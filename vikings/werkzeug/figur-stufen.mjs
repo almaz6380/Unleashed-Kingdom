@@ -6,7 +6,9 @@
 // Alle Fassungen schauen nach +z und stehen auf y = 0. Tripo liefert das nicht immer so (die Handy-App dreht die Figur
 // zur Seite und legt die Mitte in den Ursprung): Die Blickrichtung wird erkannt (Arme = breitere waagerechte Achse,
 // vorn = wohin die Fußspitzen zeigen) und lässt sich mit --dreh=<Grad um y> vorgeben. Immer am Bild nachprüfen.
-// Aufruf: node figur-stufen.mjs <gross.glb> <zielordner> <name> [mixamo] [--dreh=<Grad>] [--master]
+// Waffen (--art=waffe): Fassungen 100k/30k/10k, stehen senkrecht, Klinge oben und nach +z, Griff mittig auf y = 0.
+// Gebäude (--art=gebaeude): Fassungen 300k/100k/30k, auf dem Boden und mittig. Beide ohne Hilfsfigur für Mixamo.
+// Aufruf: node figur-stufen.mjs <gross.glb> <zielordner> <name> [mixamo] [--art=figur|waffe|gebaeude] [--dreh=<Grad>] [--master]
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { meshopt, dequantize } from '@gltf-transform/functions';
@@ -39,9 +41,40 @@ console.log('Quelle:', I.length / 3, 'Dreiecke,', P.length / 3, 'Punkte');
     for (let i = 0; i < I.length; i++) I[i] = id[I[i]];
     console.log(`doppelte Punkte zusammengelegt: ${n} → ${u}`); P = P2; N = N2; T = T2; } }
 
-// ---------- Ausrichtung: Blick nach +z, Füße auf y = 0 ----------
-const g = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-for (let i = 0; i < P.length; i += 3) for (let c = 0; c < 3; c++) { g[c] = Math.min(g[c], P[i + c]); g[c + 3] = Math.max(g[c + 3], P[i + c]); }
+// ---------- Ausrichtung ----------
+// Figur: Blick nach +z, Füße auf y = 0.  Waffe: lange Achse nach oben, Klinge (breiteres Ende) oben, Klinge zeigt nach
+// +z, Griff steht auf y = 0 in der Mitte.  Gebäude: nur auf den Boden gestellt und mittig.
+const ART = OPT.art ?? 'figur';
+const grenzen = () => { const g = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i += 3) for (let c = 0; c < 3; c++) { g[c] = Math.min(g[c], P[i + c]); g[c + 3] = Math.max(g[c + 3], P[i + c]); } return g; };
+const drehe = (w, achse) => { const co = Math.cos(w), si = Math.sin(w), [a, b] = achse === 'y' ? [0, 2] : achse === 'x' ? [1, 2] : [0, 1];
+  for (const A of [P, N]) for (let i = 0; i < A.length; i += 3) { const u = A[i + a], v = A[i + b]; A[i + a] = u * co + v * si; A[i + b] = -u * si + v * co; } };
+if (ART === 'waffe') {
+  let g = grenzen(); const lang = [0, 1, 2].reduce((m, c) => g[c + 3] - g[c] > g[m + 3] - g[m] ? c : m, 0);
+  if (lang === 0) drehe(Math.PI / 2, 'z'); if (lang === 2) drehe(-Math.PI / 2, 'x');   // lange Achse nach y
+  g = grenzen(); const L = g[4] - g[1];
+  const band = (von, bis) => { const b = [Infinity, Infinity, -Infinity, -Infinity]; let sx = 0, sz = 0, n = 0;
+    for (let i = 0; i < P.length; i += 3) { const h = (P[i + 1] - g[1]) / L; if (h < von || h > bis) continue; b[0] = Math.min(b[0], P[i]); b[1] = Math.min(b[1], P[i + 2]); b[2] = Math.max(b[2], P[i]); b[3] = Math.max(b[3], P[i + 2]); sx += P[i]; sz += P[i + 2]; n++; }
+    return { breite: Math.max(b[2] - b[0], b[3] - b[1]), x: sx / n, z: sz / n, b }; };
+  if (band(0, 0.25).breite > band(0.75, 1).breite) drehe(Math.PI, 'x');   // breiteres Ende (Klinge) nach oben
+  g = grenzen();
+  // Klinge zeigt dorthin, wo der Kopf am weitesten vom Schaft absteht. Der Schaft ist oft leicht schräg: seine Linie
+  // geht durch die Mitte des Griffs (5–20 % der Länge) und die Mitte des Schafts unter dem Kopf (45–60 %).
+  const L2 = g[4] - g[1], s0 = band(0.05, 0.2), s1 = band(0.45, 0.6), h0 = 0.125, h1 = 0.525;
+  let ax = 0, az = 0, weit = 0;
+  for (let i = 0; i < P.length; i += 3) { const h = (P[i + 1] - g[1]) / L2; if (h < 0.7) continue;
+    const t = (h - h0) / (h1 - h0), dx = P[i] - (s0.x + (s1.x - s0.x) * t), dz = P[i + 2] - (s0.z + (s1.z - s0.z) * t), d = Math.hypot(dx, dz);
+    if (d > weit) { weit = d; ax = dx; az = dz; } }
+  const w = OPT.dreh !== undefined ? +OPT.dreh * Math.PI / 180 : weit > 0.05 * L2 ? Math.atan2(ax, az) : 0;
+  for (let i = 0; i < P.length; i += 3) { P[i] -= s0.x; P[i + 2] -= s0.z; P[i + 1] -= g[1]; }
+  drehe(w, 'y');
+  console.log(`Waffe: lange Achse war ${'xyz'[lang]}, Klinge oben, um ${(w * 180 / Math.PI).toFixed(0)}° gedreht (Klinge steht ${(weit * 100 / L2).toFixed(1)} % der Länge vom Schaft ab), Griff mittig auf y = 0, Länge ${L2.toFixed(3)}`);
+} else if (ART === 'gebaeude') {
+  const g = grenzen(); if (OPT.dreh) drehe(+OPT.dreh * Math.PI / 180, 'y');
+  for (let i = 0; i < P.length; i += 3) { P[i] -= (g[0] + g[3]) / 2; P[i + 1] -= g[1]; P[i + 2] -= (g[2] + g[5]) / 2; }
+  console.log(`Gebäude: auf den Boden gestellt und mittig, ${(g[3] - g[0]).toFixed(3)} × ${(g[4] - g[1]).toFixed(3)} × ${(g[5] - g[2]).toFixed(3)}`);
+} else {
+const g = grenzen();
 const hoehe = g[4] - g[1];
 let dreh = OPT.dreh !== undefined ? +OPT.dreh : null;
 if (dreh === null) {
@@ -56,6 +89,7 @@ if (dreh === null) {
   for (const A of [P, N]) for (let i = 0; i < A.length; i += 3) { const x = A[i], z = A[i + 2]; A[i] = x * co + z * si; A[i + 2] = -x * si + z * co; }
   for (let i = 1; i < P.length; i += 3) P[i] -= g[1]; }
 console.log(`gedreht um ${dreh}°, auf den Boden gestellt (um ${(-g[1]).toFixed(3)} gehoben), Höhe ${hoehe.toFixed(3)}`);
+}
 
 function vereinfache(soll, fehler, flags) {
   const t0 = performance.now();
@@ -95,9 +129,13 @@ if (!NUR) {
   // Master: nur wenn das Original zu schwer fürs Repo ist (über 30 MB) oder mit --master. Bis 2 Mio. Dreiecke bleibt das
   // Netz vollständig und wird nur gepackt; Texturen unverändert. (Der Anführer, 4,95 Mio., bekam am 27.11. 1 Mio.)
   if (OPT.master || fs.statSync(EIN).size > 30e6) await schreibe(`${NAME}-master.glb`, I.length / 3 > 2000000 ? vereinfache(2000000, 0.01, []) : { P, N, T, I }, { farbe: 'roh', normal: 'roh', rm: 'roh' }, true, true);
-  for (const [zahl, tx] of [[600000, { farbe: 4096, normal: 4096, rm: 2048 }], [250000, { farbe: 4096, normal: 2048, rm: 2048 }], [80000, { farbe: 2048, normal: 2048, rm: 1024 }]])
-    await schreibe(`${NAME}-${zahl / 1000}k.glb`, vereinfache(zahl, 0.01, []), tx, true);
+  const STUFEN = {
+    figur:    [[600000, { farbe: 4096, normal: 4096, rm: 2048 }], [250000, { farbe: 4096, normal: 2048, rm: 2048 }], [80000, { farbe: 2048, normal: 2048, rm: 1024 }]],
+    waffe:    [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
+    gebaeude: [[300000, { farbe: 4096, normal: 2048, rm: 2048 }], [100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }]],
+  }[ART];
+  for (const [zahl, tx] of STUFEN) await schreibe(`${NAME}-${zahl / 1000}k.glb`, vereinfache(zahl, 0.01, []), tx, true);
 }
-// Hilfsfigur für Mixamo, man sieht sie im Spiel nie. Ohne 'Permissive': über Textur-Nähte hinweg zu vereinfachen
-// verschmiert die Textur, und der User sieht die Figur in Mixamo.
-await schreibe(`${NAME}-mixamo.glb`, vereinfache(24000, 0.03, []), { farbe: 2048 }, false);
+// Hilfsfigur für Mixamo (nur Figuren), man sieht sie im Spiel nie. Ohne 'Permissive': über Textur-Nähte hinweg zu
+// vereinfachen verschmiert die Textur, und der User sieht die Figur in Mixamo.
+if (ART === 'figur') await schreibe(`${NAME}-mixamo.glb`, vereinfache(24000, 0.03, []), { farbe: 2048 }, false);
