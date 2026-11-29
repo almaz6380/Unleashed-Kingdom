@@ -88,6 +88,9 @@ Originale (direkt im Chat, 4K): `runenstein-original.glb`, `holzfaellerlager-ori
 Gepackte Master (Drive-Exporte, 2K, Originale nur im Drive): `werft-master.glb`, `eisenmine-master.glb`,
 `palisade-master.glb`. Alle mit `--art=gebaeude`.
 
+## Tor der Palisade (2.10)
+- `tor-original.glb` (21 MB, 1,93 Mio. Dreiecke, 4K, direkt im Chat, 29.11.2026). `--art=gebaeude`.
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.

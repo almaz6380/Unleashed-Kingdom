@@ -136,6 +136,10 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > ich darf keine Repos anlegen), Vorlagen dann aus diesem Repo entfernen; (b) Vorlagen auf einen eigenen Zweig hier
 > (Spielseite klein, das Repo wächst trotzdem); (c) Vorlagen nur in seinem Drive und bei Tripo lassen, hier nur die
 > Spiel-Fassungen (unsicher, wenn das Tripo-Abo endet). Er entscheidet.
+> Danach das Tor (sehr gut). Es fehlen nur noch einfache Axt und Schildmaid.
+> **Wichtig (29.11.):** Er schrieb „Du sollst mir den Prompt hier reinschreiben, habe ich gesagt!!!!“. Den Prompt
+> hatte ich vor den Werkzeug-Schritten geschrieben; das sieht er am Handy offenbar nicht. **Prompts und alles, was
+> er lesen soll, immer in die letzte Nachricht am Ende der Antwort schreiben**, vollständig zum Kopieren.
 > Ein Prüflauf wurde von ihm abgebrochen, als er neue Dateien schickte: Lange Prüfungen im Hintergrund laufen lassen
 > und erst danach speichern.
 >
