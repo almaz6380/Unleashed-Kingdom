@@ -161,6 +161,21 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.click('[data-a=ganz]'); ok((await vf()).figuren === 1, 'zurück zur einzelnen Figur');
     ohneFehler(page, 'keine Fehler auf der Ansichts-Seite'); await ctx.close(); }
 
+  console.log('Dorf zum Vergleich (dorf.html): 3D und Gemälde');
+  { const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 }); page = await ctx.newPage();
+    page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); });
+    await page.goto(URL.replace(/index\.html.*$/, 'dorf.html')); await page.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    let d = await page.evaluate(() => VD.info());
+    ok(d.gebaeude >= 50 && d.fehlend.length === 0, `alle Modelle des Dorfs geladen (${d.gebaeude} Stück, keines fehlt)`);
+    ok(d.figuren >= 4, 'Figuren laufen im Dorf, einer arbeitet an der Baustelle');
+    ok(await warte(page, () => VD.info().feuerTeile > 5, null, 20000), 'das Lagerfeuer brennt (Flammen, Funken, Rauch)');
+    await page.waitForTimeout(1500); await bild(page, '10-dorf-3d');
+    await page.click('[data-art=bild]'); d = await page.evaluate(() => VD.info());
+    ok(d.art === 'bild' && await page.isVisible('#gemaelde'), 'der Knopf „Gemälde“ schaltet um');
+    await bild(page, '10-dorf-gemaelde'); await page.click('[data-art="3d"]');
+    ok((await page.evaluate(() => VD.info())).art === '3d', 'und wieder zurück zu 3D');
+    ohneFehler(page, 'keine Fehler im Dorf'); await ctx.close(); }
+
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
   process.exit(fehler ? 1 : 0);

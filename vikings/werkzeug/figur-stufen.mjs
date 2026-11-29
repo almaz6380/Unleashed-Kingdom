@@ -211,7 +211,9 @@ if (!NUR) {
     schild:   [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
     gebaeude: [[300000, { farbe: 4096, normal: 2048, rm: 2048 }], [100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }]],
   }[ART];
-  for (const [zahl, tx] of STUFEN) await schreibe(`${NAME}-${zahl / 1000}k.glb`, vereinfache(zahl, 0.01, []), tx, true);
+  // --stufen=8000,3000: eigene Flächenzahlen statt der festen (z. B. leichte Bäume für den Wald), Texturen dann 1024
+  const eigene = OPT.stufen ? OPT.stufen.split(',').map(z => [+z, { farbe: 1024, normal: 1024, rm: 1024 }]) : null;
+  for (const [zahl, tx] of eigene ?? STUFEN) await schreibe(`${NAME}-${zahl >= 1000 ? zahl / 1000 + 'k' : zahl}.glb`, vereinfache(zahl, 0.05, []), tx, true);
 }
 // Hilfsfigur für Mixamo (nur Figuren), man sieht sie im Spiel nie. Ohne 'Permissive': über Textur-Nähte hinweg zu
 // vereinfachen verschmiert die Textur, und der User sieht die Figur in Mixamo.
