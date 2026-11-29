@@ -295,6 +295,14 @@ dichten Wand). Es fehlen nur noch 2.10 Tor, 1.6 einfache Axt und 3.3 Schildmaid.
 `.git` 660 MB; mit den Spiel-Fassungen aller Figuren wird die 1-GB-Grenze von GitHub Pages überschritten. Ihm die
 Wahl vorgelegt (Abschnitt in `../UEBERGABE.md`).
 
+**Bogen, Entscheidung (29.11.):** Ein zweiter Versuch ohne Sehne wurde in Tripo ein dicker Keil mit Loch (dünne
+Dinge kann Tripo nicht). Der User behält den ersten Bogen und fragte, ob ich die Sehne dünner machen kann:
+`figur-stufen.mjs --art=bogen --sehne=0.2` zieht sie auf ein Fünftel ihres Querschnitts zusammen. Erkannt wird sie an
+der Lücke zum Wurfarm (je Höhen-Scheibe die größte Lücke in z) und, wo sie an den Spitzen anliegt, an ihren
+zusammenhängenden Netz-Stücken (Stücke, die im freien Teil zu über 80 % Sehne sind, zählen ganz). Die Mittellinie wird
+zwischen den Scheiben stetig eingeblendet (sonst Treppen). Ergebnis: dünne Schnur mit erhaltener Wicklung, an der
+oberen Spitze ein winziger Rest. Original jetzt in `eingang/bogen-original.glb`. Die Sichel-Form bleibt.
+
 **Bogen (1.8, erste Fassung 29.11.):** nur in Ordnung. Holz, Lederwicklung und Wicklungen an den Spitzen sind sauber,
 aber die Form stimmt nicht: Die Wurfarme sind von der Seite sehr tief (wie eine Sichel), von vorn dünn, also genau
 umgekehrt wie bei einem echten Bogen; die **Sehne ist ein dickes flaches Band** mit Wicklung, so dick wie ein

@@ -130,6 +130,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Drache und Seeschlange brauchen für Bewegung ein Tripo-Rig, solange sein Abo läuft. `eingang/` jetzt 516 MB.
 > Dritter Stapel: Runenstein, Holzfällerlager, Fischerhütte, Werft, Eisenmine, Palisade (alle gut bis sehr gut).
 > Es fehlen nur noch Tor, einfache Axt und Schildmaid (Prompt hat er noch einmal bekommen).
+> **Bogen entschieden (29.11.):** Der zweite Bogen (ohne Sehne, über Gemini erzeugt) wurde in Tripo ein dicker Keil.
+> Er behält den ersten; ich habe die Sehne per Werkzeug dünn gemacht (`--sehne=0.2`), Bild hat er. **Offen:** Hütte
+> (behalten, neu ohne Rauch oder herausschneiden), Feinheit des Anführers, Platz.
 > **Offene Entscheidung Platz (29.11. gefragt):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

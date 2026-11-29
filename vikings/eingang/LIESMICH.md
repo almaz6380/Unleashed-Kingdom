@@ -93,6 +93,12 @@ Gepackte Master (Drive-Exporte, 2K, Originale nur im Drive): `werft-master.glb`,
   nur in seinem Drive. Fassungen mit `figur-stufen.mjs … axt-einfach --art=waffe --dreh=89`: Ohne `--dreh` zeigte die
   Klinge nach hinten, weil die lose Lederschnur am Griff die Linie des Schafts verschiebt.
 
+## Bogen (1.8, für die Bogenschützin)
+- `bogen-original.glb` (19 MB, 1,69 Mio. Dreiecke, 4K, direkt im Chat, 29.11.2026). Tripo machte die Sehne als dickes
+  Band. Der User behält ihn trotzdem (ein zweiter Versuch ohne Sehne wurde in Tripo ein dicker Keil mit Loch).
+  Fassungen deshalb immer mit `figur-stufen.mjs … bogen --art=bogen --sehne=0.2`: zieht die Sehne auf ein Fünftel
+  ihres Querschnitts zusammen (erkannt an der Lücke zum Wurfarm und an ihren zusammenhängenden Netz-Stücken).
+
 ## Schildmaid (3.3)
 - `schildmaid-original.glb` (22 MB, 1,93 Mio. Dreiecke, 4K, direkt im Chat, 29.11.2026) und
   `schildmaid-fuer-mixamo.zip` (170 cm).

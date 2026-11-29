@@ -97,6 +97,41 @@ if (ART === 'waffe' || ART === 'schwert') {
   gx /= n; gz /= n; const my = (g[1] + g[4]) / 2;
   for (let i = 0; i < P.length; i += 3) { P[i] -= gx; P[i + 1] -= my; P[i + 2] -= gz; }
   console.log(`Bogen: lange Achse war ${'xyz'[lang]}, Länge ${L.toFixed(3)}, Krümmung ${(g[5] - g[2]).toFixed(3)} tief, Sehne hinten (−z), Griff im Ursprung`);
+  // --sehne=<Anteil>: Tripo macht die Sehne als dickes Band. Die Punkte der Sehne werden zu ihrer Mittellinie gezogen
+  // (Querschnitt × Anteil). Die Sehne ist alles, was in der Höhe h näher an der Linie zwischen den Spitzen liegt als am
+  // Wurfarm; an den Spitzen (unterste und oberste 2 %), wo sie festgebunden ist, bleibt alles, wie es ist.
+  if (OPT.sehne) {
+    const f = +OPT.sehne, gb = grenzen(), H = gb[4] - gb[1], hoch = i => (P[i + 1] - gb[1]) / H, S = 50;
+    // je Scheibe die z-Werte sortieren: Die Sehne ist der Teil unterhalb der größten Lücke (zwischen Sehne und Wurfarm
+    // ist Luft). Ohne deutliche Lücke (an den Spitzen) gehört nichts zur Sehne.
+    const zs = Array.from({ length: S }, () => []), sc = i => Math.min(S - 1, Math.floor(hoch(i) * S));
+    for (let i = 0; i < P.length; i += 3) zs[sc(i)].push(P[i + 2]);
+    const grenze = zs.map(a => { a.sort((p, q) => p - q); let best = 0, b = -Infinity; for (let j = 1; j < a.length; j++) if (a[j] - a[j - 1] > best) { best = a[j] - a[j - 1]; b = (a[j] + a[j - 1]) / 2; } return best > (+OPT.luecke || 0.01) * H ? b : -Infinity; });
+    const frei = i => P[i + 2] < grenze[sc(i)];
+    // Nahe den Spitzen liegt die Sehne am Wurfarm an, dort gibt es keine Lücke. Deshalb zählt jedes zusammenhängende
+    // Stück des Netzes, dessen Punkte im freien Teil überwiegend zur Sehne gehören, ganz zur Sehne.
+    const nv = P.length / 3, el = new Int32Array(nv).map((_, i) => i), wurzel = x => { while (el[x] !== x) { el[x] = el[el[x]]; x = el[x]; } return x; };
+    for (let t = 0; t < I.length; t += 3) { const a = wurzel(I[t]); el[wurzel(I[t + 1])] = a; el[wurzel(I[t + 2])] = a; }
+    const ja = new Map(), alle = new Map();
+    for (let v = 0; v < nv; v++) { const h = hoch(v * 3); if (h < 0.15 || h > 0.85) continue; const r = wurzel(v); alle.set(r, (alle.get(r) ?? 0) + 1); if (frei(v * 3)) ja.set(r, (ja.get(r) ?? 0) + 1); }
+    const sehnenStueck = new Set([...alle].filter(([r, n]) => (ja.get(r) ?? 0) / n > 0.8 && n > 50).map(([r]) => r));
+    const istSehne = i => sehnenStueck.size ? sehnenStueck.has(wurzel(i / 3)) : frei(i);
+    console.log(`Sehne: ${sehnenStueck.size} zusammenhängende Stücke erkannt (von ${new Set([...Array(nv).keys()].map(wurzel)).size})`);
+    const cx = new Array(S).fill(0), cz = new Array(S).fill(0), cn = new Array(S).fill(0);
+    for (let i = 0; i < P.length; i += 3) if (istSehne(i)) { const s = sc(i); cx[s] += P[i]; cz[s] += P[i + 2]; cn[s]++; }
+    for (let s = 0; s < S; s++) if (cn[s]) { cx[s] /= cn[s]; cz[s] /= cn[s]; }
+    // Mittellinie stetig: zwischen den Scheiben-Mitten linear eingeblendet (sonst entstehen Treppen)
+    const gueltig = [...Array(S).keys()].filter(s => cn[s]);
+    const linie = h => { const t = h * S - 0.5; let a = gueltig[0], b = gueltig[gueltig.length - 1];
+      for (const s of gueltig) { if (s <= t) a = s; if (s >= t) { b = s; break; } }
+      const u = b === a ? 0 : Math.min(1, Math.max(0, (t - a) / (b - a))); return [cx[a] + (cx[b] - cx[a]) * u, cz[a] + (cz[b] - cz[a]) * u]; };
+    // an den Spitzen weich ausblenden: unterhalb 2 % und oberhalb 98 % der Höhe bleibt alles, ab 4 % ist die Sehne dünn
+    const glatt = (h, w) => h <= 0.02 || h >= 0.98 ? 0 : Math.min(1, Math.min(h - 0.02, 0.98 - h) / 0.02) * w;
+    let n = 0, dicke = 0;
+    for (let i = 0; i < P.length; i += 3) { if (!istSehne(i)) continue; const h = hoch(i), [mx, mz] = linie(h);
+      const k = 1 - glatt(h, 1 - f); dicke = Math.max(dicke, Math.abs(P[i + 2] - mz)); P[i] = mx + (P[i] - mx) * k; P[i + 2] = mz + (P[i + 2] - mz) * k; n++; }
+    console.log(`Sehne dünner: ${n} Punkte zur Mittellinie gezogen (Querschnitt × ${f}), vorher bis ${(dicke * 2 / H * 100).toFixed(1)} % der Länge dick`);
+  }
 } else if (ART === 'schild') {
   // Schild: die dünne Achse wird z, die gewölbte Seite (Buckel) zeigt nach +z, die Mitte der Scheibe liegt im Ursprung
   let g = grenzen(); const duenn = [0, 1, 2].reduce((m, c) => g[c + 3] - g[c] < g[m + 3] - g[m] ? c : m, 0);

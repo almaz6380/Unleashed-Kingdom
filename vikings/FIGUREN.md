@@ -4,7 +4,8 @@
 behält ihn), 1.2 Schildträger (sehr gut, aber nur mit 2K-Texturen exportiert), 1.3 Bogenschützin (gut), 1.4 Dorfwache
 (gut). **Damit sind alle vier Figuren des Raubzugs da.** Seit 29.11.: 1.5 Axt des Anführers (gut, hängt schon in
 seiner Hand), 1.7 Rundschild (gut), 1.9 Schwert (gut), 1.10 Langhaus (sehr gut). 1.8 Bogen kam mit dicker Sehne und
-Sichel-Form; neuer Prompt ohne Sehne steht unten, der User entscheidet. 1.11 Hütte (gut, aber der Rauch wurde ein
+Sichel-Form; der zweite Versuch ohne Sehne wurde in Tripo unbrauchbar, der User behält den ersten, die Sehne macht
+das Werkzeug dünn (`--sehne=0.2`). 1.11 Hütte (gut, aber der Rauch wurde ein
 fester grauer Bogen; Prompt jetzt ohne Rauch, der User entscheidet), 1.12 Vorratshaus (sehr gut), 1.13 Wachturm (sehr
 gut), 1.14 Langschiff (sehr gut). **Aus Gruppe 1 fehlt nur noch 1.6 einfache Axt.**
 Gruppe 3 (29.11.): 3.1 Speerträger (gut), 3.2 Berserker (sehr gut), 3.4 Seherin (sehr gut), 3.5 feindlicher
