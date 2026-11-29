@@ -144,6 +144,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   `vikings/eingang/LIESMICH.md` als Wegweiser stehen lassen. Die alten Dateien bleiben in der Geschichte dieses Repos;
 >   das Repo wird also nicht kleiner, die Spielseite aber schon. Geschichte umschreiben nur mit seiner ausdrücklichen
 >   Zustimmung.
+> **Erledigt (29.11.):** Er hat das private Repo **`almaz6380/Unleashed2`** angelegt. Alle 60 Vorlagen (711 MB) liegen
+> jetzt dort unter `vorlagen/` (in 6 Portionen hochgeladen, jede Datei gegen das Original geprüft) und sind aus
+> `vikings/eingang/` entfernt; dort steht nur noch ein Wegweiser. Neue Vorlagen kommen direkt nach Unleashed2.
+> Er fragte, warum ich das Repo nicht selbst anlegen darf: Mein GitHub-Zugriff ist auf die Repos dieser Sitzung
+> beschränkt, ein neues Repo verändert sein ganzes Konto.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

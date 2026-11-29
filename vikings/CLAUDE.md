@@ -48,7 +48,7 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | `js/licht.js` | Umgebungslicht für die eigenen Figuren (Probekampf und Ansichts-Seite) |
 | `js/waffen.js` | `WAFFEN` und `haengeAn()`: Waffe an den Hand-Knochen einer Mixamo-Figur (Probekampf und Ansichts-Seite) |
 | `modelle/` | eigene Figuren des neuen Spiels (bisher: Anführer in drei Feinheiten, mit Mixamo-Skelett) |
-| `eingang/` | Vorlagen des Users (`LIESMICH.md` dort) |
+| `eingang/` | nur noch ein Wegweiser: **Die Vorlagen liegen seit 29.11. im Repo `almaz6380/Unleashed2` unter `vorlagen/`** (gleiche Dateinamen, Liste in `vorlagen/LIESMICH.md`). Wo in dieser Datei `eingang/<datei>` steht, ist `Unleashed2/vorlagen/<datei>` gemeint. Neue Vorlagen kommen direkt dorthin. |
 | `werkzeug/figur-stufen.mjs` | macht aus einem großen Tripo-Export die Spiel-Fassungen und die Hilfsfigur für Mixamo (und einen Master, wenn das Original zu groß für GitHub ist); dreht die Figur nach vorn und stellt sie auf den Boden |
 | `werkzeug/figur-bilder.cjs` | Bilder einer neuen Figur zum Prüfen: vorn, Seite, hinten, ganz nah, Hände, Beine, Rücken, Collage für den User |
 | `werkzeug/baue-anfuehrer.mjs` | setzt Mixamo-Skelett und Bewegungen mit der feinen Fassung zusammen |
