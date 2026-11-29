@@ -93,6 +93,10 @@ Gepackte Master (Drive-Exporte, 2K, Originale nur im Drive): `werft-master.glb`,
   nur in seinem Drive. Fassungen mit `figur-stufen.mjs … axt-einfach --art=waffe --dreh=89`: Ohne `--dreh` zeigte die
   Klinge nach hinten, weil die lose Lederschnur am Griff die Linie des Schafts verschiebt.
 
+## Schildmaid (3.3)
+- `schildmaid-original.glb` (22 MB, 1,93 Mio. Dreiecke, 4K, direkt im Chat, 29.11.2026) und
+  `schildmaid-fuer-mixamo.zip` (170 cm).
+
 ## Tor der Palisade (2.10)
 - `tor-original.glb` (21 MB, 1,93 Mio. Dreiecke, 4K, direkt im Chat, 29.11.2026). `--art=gebaeude`.
 

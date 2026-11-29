@@ -15,7 +15,9 @@ Gruppe 2 (29.11., dritter Stapel): 2.4 Werft, 2.5 Runenstein, 2.6 Holzfällerlag
 2.7 Eisenmine (gut bis sehr gut), 2.9 Palisade (gut, eher ein Zaun mit Lücken).
 2.10 Tor (29.11., sehr gut: zwei Tortürme, Doppeltor mit Eisenbändern, dichte Palisade an den Seiten).
 1.6 einfache Axt (29.11., gut: raue, narbige Klinge, heller Holzstiel, Lederwicklung mit loser Schnur).
-**Es fehlt noch:** 3.3 Schildmaid (neuer Prompt). Dazu seine Entscheidungen zu Bogen und Hütte.
+3.3 Schildmaid (29.11., sehr gut; nach dem ALTEN Prompt mit blonden Zöpfen und Schuppenweste erzeugt. Darauf
+hingewiesen, der User behält sie: „Nein sie passt so“).
+**Damit sind alle Modelle der Liste da.** Dazu seine Entscheidungen zu Bogen und Hütte.
 
 **Kein Rauch, kein Feuer, kein Wasser in die Prompts:** Tripo macht daraus feste Körper.
 

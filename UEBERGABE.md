@@ -137,7 +137,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > (Spielseite klein, das Repo wächst trotzdem); (c) Vorlagen nur in seinem Drive und bei Tripo lassen, hier nur die
 > Spiel-Fassungen (unsicher, wenn das Tripo-Abo endet). Er entscheidet.
 > Danach das Tor (sehr gut) und die einfache Axt (gut; er dachte, er hätte sie schon geschickt, angekommen war nur
-> die Axt des Anführers). **Damit fehlt aus der ganzen Liste nur noch die Schildmaid.**
+> die Axt des Anführers). Zuletzt die Schildmaid: sehr gut, aber nach dem alten Prompt (blonde Zöpfe,
+> Schuppenweste), den er zuvor zu nah an einer Serien-Schauspielerin fand. Darauf hingewiesen; er: „Nein sie passt
+> so.“ **Damit sind alle Modelle der Liste da (29.11.).** Er fragte „Was muss ich als nächstes tun“: Antwort war
+> (1) Mixamo für die vier Raubzug-Figuren, (2) Probekampf am Handy spielen und Rückmeldung, (3) die offenen
+> Entscheidungen (Bogen, Hütte, Feinheit, Platz), (4) Tripo-Abo kann danach weg (vorher Credits prüfen).
 > **Wichtig (29.11.):** Er schrieb „Du sollst mir den Prompt hier reinschreiben, habe ich gesagt!!!!“. Den Prompt
 > hatte ich vor den Werkzeug-Schritten geschrieben; das sieht er am Handy offenbar nicht. **Prompts und alles, was
 > er lesen soll, immer in die letzte Nachricht am Ende der Antwort schreiben**, vollständig zum Kopieren.
