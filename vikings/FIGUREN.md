@@ -4,8 +4,11 @@
 behält ihn), 1.2 Schildträger (sehr gut, aber nur mit 2K-Texturen exportiert), 1.3 Bogenschützin (gut), 1.4 Dorfwache
 (gut). **Damit sind alle vier Figuren des Raubzugs da.** Seit 29.11.: 1.5 Axt des Anführers (gut, hängt schon in
 seiner Hand), 1.7 Rundschild (gut), 1.9 Schwert (gut), 1.10 Langhaus (sehr gut). 1.8 Bogen kam mit dicker Sehne und
-Sichel-Form; neuer Prompt ohne Sehne steht unten, der User entscheidet. Es fehlen aus Gruppe 1: 1.6 einfache Axt,
-1.11 Hütte, 1.12 Vorratshaus, 1.13 Wachturm, 1.14 Langschiff.
+Sichel-Form; neuer Prompt ohne Sehne steht unten, der User entscheidet. 1.11 Hütte (gut, aber der Rauch wurde ein
+fester grauer Bogen; Prompt jetzt ohne Rauch, der User entscheidet), 1.12 Vorratshaus (sehr gut). Es fehlen aus
+Gruppe 1: 1.6 einfache Axt, 1.13 Wachturm, 1.14 Langschiff.
+
+**Kein Rauch, kein Feuer, kein Wasser in die Prompts:** Tripo macht daraus feste Körper.
 
 **In der Tripo-App am Handy:** Unter dem Bild liegen zwei Zeichen. **Diamant** = feine Stufe mit Farbe (richtig).
 **Gitter** = grobes graues Netz ohne Farbe (unbrauchbar). Vor „Generieren“ muss der Diamant hell hinterlegt sein,
@@ -84,9 +87,9 @@ A single plain early medieval one-handed sword, a straight double-edged iron bla
 A single large Viking longhouse, the hall of a chieftain, long and low with a steep turf-and-shingle roof that curves slightly like an upturned boat, carved dragon heads on the crossed gable beams, thick timber walls, a heavy double door at the front with two round painted shields beside it, a smoke hole in the roof. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
 ```
 
-**1.11 Hütte**
+**1.11 Hütte** (geändert am 29.11.: „thin smoke rising from the roof“ wurde bei Tripo ein fester grauer Bogen. Jetzt ohne Rauch.)
 ```
-A single small Viking dwelling hut, low wattle-and-daub walls, a steep thatched roof reaching almost to the ground, a small plank door, a stack of firewood beside the door, thin smoke rising from the roof. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+A single small Viking dwelling hut, low wattle-and-daub walls, a steep thatched roof reaching almost to the ground, a small plank door, a stack of firewood beside the door, a small smoke hole in the roof, no smoke, no fire. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
 ```
 
 **1.12 Vorratshaus**

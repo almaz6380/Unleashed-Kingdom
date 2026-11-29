@@ -117,6 +117,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > 29.11., ihre Modell-Liste hat nichts zu 3D). Vorgeschlagen: die 8 fehlenden Raubzug-Modelle und die Schildmaid noch
 > mit dem Tripo-Abo machen, dann kann er kündigen; später einzeln bezahlen (z. B. Tripo über fal.ai) oder das Abo für
 > einen Monat neu abschließen. Ob seine Credits beim Kündigen verfallen, weiß ich nicht, soll er bei Tripo prüfen.
+> Danach Hütte (gut, aber der verlangte Rauch ist ein fester grauer Bogen am Dach; Prompt ohne Rauch neu, er
+> entscheidet: behalten, neu erzeugen oder ich schneide den Bogen heraus) und Vorratshaus (sehr gut), beide per
+> Drive-Link als 61-MB-Web-Export mit 2K-Texturen, im Repo als gepackte Master.
 > Ein Prüflauf wurde von ihm abgebrochen, als er neue Dateien schickte: Lange Prüfungen im Hintergrund laufen lassen
 > und erst danach speichern.
 >

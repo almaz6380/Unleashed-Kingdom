@@ -59,6 +59,12 @@ Die Fassungen fürs Spiel entstehen daraus mit `../werkzeug/figur-stufen.mjs` (s
   Dreiecke, 4K. Grundfläche 0,72 × 0,98, Höhe 0,42 (Einheiten der Datei; die Tür liegt an einer Langseite).
   Fassungen mit `figur-stufen.mjs … langhaus --art=gebaeude`.
 
+## Hütte (Gebäude 1.11) und Vorratshaus (Gebäude 1.12)
+- `huette-master.glb` (15 MB) und `vorratshaus-master.glb` (15 MB): **alle Dreiecke (1,92 und 1,88 Mio.), gepackt**,
+  Texturen unverändert. Gebaut am 29.11.2026 aus den Exporten des Users per Drive-Link (je 61 MB, ungepackt, von der
+  Tripo-Web-Seite, **Texturen nur 2048 Pixel**). Die Originale liegen nur in seinem Drive. Auf den Boden gestellt und
+  mittig, doppelte Punkte zusammengelegt. Beide stehen auf einer quadratischen Erdplatte (so verlangte es der Prompt).
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.

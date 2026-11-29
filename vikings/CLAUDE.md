@@ -255,6 +255,15 @@ bemalten Schilden, Steinsockel, Rauchhäuschen). Kein „umgedrehtes Boot“, eh
 `figur.html?datei=…&hoehe=0.62` (neuer Schalter `?hoehe=` für breite Dinge). Ersetzt im Probekampf den Platzhalter
 (`baueBau` in `js/spiel.js`, Grundfläche aus `BAUTEN.langhaus`); Einbau noch offen.
 
+**Hütte (1.11) und Vorratshaus (1.12), seit 29.11. da** (beide per Drive-Link, Web-Export mit 2K-Texturen, im Repo
+als gepackte Master): Das **Vorratshaus ist sehr gut** (auf Pfosten, Schindeldach, Tür mit Eisenbeschlägen, Treppe,
+Fässer und Säcke; selbst 30k ist ganz nah sauber). Die **Hütte ist gut** (Strohdach, Flechtwände, Brennholz,
+Steinsockel), aber der verlangte „dünne Rauch aus dem Dach“ ist ein **fester grauer Bogen** geworden, der aus dem
+Rauchloch ragt. Vorschlag an den User: behalten (von oben klein), neu erzeugen ohne Rauch, oder ich versuche, den Bogen
+herauszuschneiden. Er entscheidet. Lehre für alle Prompts: **keinen Rauch, kein Feuer, keine Flüssigkeit** verlangen,
+Tripo macht daraus feste Körper. Beide stehen auf einer quadratischen Erdplatte; beim Einbau in den Boden einlassen
+oder abschneiden.
+
 **Bogen (1.8, erste Fassung 29.11.):** nur in Ordnung. Holz, Lederwicklung und Wicklungen an den Spitzen sind sauber,
 aber die Form stimmt nicht: Die Wurfarme sind von der Seite sehr tief (wie eine Sichel), von vorn dünn, also genau
 umgekehrt wie bei einem echten Bogen; die **Sehne ist ein dickes flaches Band** mit Wicklung, so dick wie ein
