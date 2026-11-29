@@ -106,6 +106,10 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > resembling any actress, celebrity or character from films or TV series“) steht in `vikings/FIGUREN.md`. Bei jeder
 > Figur darauf achten, dass sie keiner bekannten Person oder Figur ähnelt.
 >
+> **Der Rundschild ist da (29.11.), gut.** Original in `vikings/eingang/`, `figur-stufen.mjs --art=schild`. Seine
+> Kratzer sind echte Form: ganz nah braucht er 100.000 Flächen, von oben reichen 30.000. Kommt an den linken Arm des
+> Schildträgers, sobald dessen Mixamo-Bewegungen da sind.
+>
 > **Als Nächstes:** (1) Seine Mixamo-Dateien für Axtkämpfer, Bogenschützin, Schildträger und Dorfwache einbauen
 > (siehe oben), danach ihre Waffen an die Hand. (2) Seine Wahl der Feinheit
 > (er entscheidet, nicht vorgeben) und Rückmeldung zum Probekampf. (3) Weitere Modelle aus Tripo annehmen, sobald er

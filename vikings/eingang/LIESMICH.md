@@ -44,6 +44,12 @@ Die Fassungen fürs Spiel entstehen daraus mit `../werkzeug/figur-stufen.mjs` (s
   1,93 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt. Steht senkrecht, Klinge nach −x. Die Spiel-Fassungen
   (`../modelle/axt-anfuehrer-10k/30k/100k.glb`) baut `figur-stufen.mjs … axt-anfuehrer --art=waffe`.
 
+## Rundschild (Waffe 1.7, für die Schildträger)
+- `rundschild-original.glb` (20 MB): **das Original aus Tripo, unverändert** (29.11.2026, direkt im Chat):
+  1,91 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt. Liegt in der Datei auf der Seite (Scheibe in der
+  y-z-Ebene). Fassungen mit `figur-stufen.mjs … rundschild --art=schild` (aufrecht, Buckel nach +z, Mitte im
+  Ursprung); sie kommen erst ins Repo, wenn der Schildträger sein Skelett hat.
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.

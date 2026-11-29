@@ -245,6 +245,14 @@ Eisenkappe). Original `eingang/axt-anfuehrer-original.glb` (22 MB).
   beim Kriegsschrei mit (`s.mats`). **Vorläufig 30k**, umschaltbar mit `?waffe=`; der User entscheidet.
 - Bilder je Haltung: `werkzeug/figur-posen.cjs` (Ansichts-Seite mit `?bewegung=…&zeit=…&dreh=…&still`).
 
+**Rundschild (1.7, seit 29.11. da):** gut (Planken hell und dunkel geviertelt, Buckel mit Nieten, Rand mit Klammern,
+hinten Eisenkreuz und Griffplatte). Original `eingang/rundschild-original.glb`. `figur-stufen.mjs --art=schild` stellt
+ihn aufrecht, Buckel nach +z, Mitte im Ursprung. **Anders als bei der Axt** sind die vielen Kratzer echte Form, keine
+Farbe: Mit 30.000 Flächen werden sie ganz nah fleckig, mit 100.000 bleiben sie sauber (die 10k-Fassung kommt nur auf
+16.000). Von oben im Raubzug sieht man das nicht. Er kommt an den **linken Unterarm** des Schildträgers, sobald dessen
+Mixamo-Bewegungen da sind; die Lage dafür in `js/waffen.js` neu einstellen (nicht quer durch die Faust wie die Axt,
+sondern Griff in der Faust, Scheibe vor dem Unterarm).
+
 **Nächste Schritte:** (1) Mixamo-Dateien des Axtkämpfers einbauen (oben). (2) Der User wählt die Feinheit auf
 `figur.html`. (3) Die übrigen Waffen an die Hand: einfache Axt (Axtkämpfer), Schwert (Wache), Rundschild an die
 **linke** Hand (Schildträger), Bogen an die linke Hand (Bogenschützin); dafür in `WAFFEN` je Eintrag `seite` und

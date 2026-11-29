@@ -7,8 +7,9 @@
 // zur Seite und legt die Mitte in den Ursprung): Die Blickrichtung wird erkannt (Arme = breitere waagerechte Achse,
 // vorn = wohin die Fußspitzen zeigen) und lässt sich mit --dreh=<Grad um y> vorgeben. Immer am Bild nachprüfen.
 // Waffen (--art=waffe): Fassungen 100k/30k/10k, stehen senkrecht, Klinge oben und nach +z, Griff mittig auf y = 0.
-// Gebäude (--art=gebaeude): Fassungen 300k/100k/30k, auf dem Boden und mittig. Beide ohne Hilfsfigur für Mixamo.
-// Aufruf: node figur-stufen.mjs <gross.glb> <zielordner> <name> [mixamo] [--art=figur|waffe|gebaeude] [--dreh=<Grad>] [--master]
+// Schilde (--art=schild): Fassungen 100k/30k/10k, Scheibe aufrecht, Buckel nach +z, Mitte im Ursprung.
+// Gebäude (--art=gebaeude): Fassungen 300k/100k/30k, auf dem Boden und mittig. Alle drei ohne Hilfsfigur für Mixamo.
+// Aufruf: node figur-stufen.mjs <gross.glb> <zielordner> <name> [mixamo] [--art=figur|waffe|schild|gebaeude] [--dreh=<Grad>] [--master]
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { meshopt, dequantize } from '@gltf-transform/functions';
@@ -69,6 +70,17 @@ if (ART === 'waffe') {
   for (let i = 0; i < P.length; i += 3) { P[i] -= s0.x; P[i + 2] -= s0.z; P[i + 1] -= g[1]; }
   drehe(w, 'y');
   console.log(`Waffe: lange Achse war ${'xyz'[lang]}, Klinge oben, um ${(w * 180 / Math.PI).toFixed(0)}° gedreht (Klinge steht ${(weit * 100 / L2).toFixed(1)} % der Länge vom Schaft ab), Griff mittig auf y = 0, Länge ${L2.toFixed(3)}`);
+} else if (ART === 'schild') {
+  // Schild: die dünne Achse wird z, die gewölbte Seite (Buckel) zeigt nach +z, die Mitte der Scheibe liegt im Ursprung
+  let g = grenzen(); const duenn = [0, 1, 2].reduce((m, c) => g[c + 3] - g[c] < g[m + 3] - g[m] ? c : m, 0);
+  if (duenn === 0) drehe(Math.PI / 2, 'y'); if (duenn === 1) drehe(Math.PI / 2, 'x');
+  g = grenzen(); let mz = 0; for (let i = 2; i < P.length; i += 3) mz += P[i]; mz /= P.length / 3;   // Ebene der Scheibe
+  const buckelVorn = g[5] - mz >= mz - g[2];
+  if (!buckelVorn) { drehe(Math.PI, 'y'); g = grenzen(); mz = 0; for (let i = 2; i < P.length; i += 3) mz += P[i]; mz /= P.length / 3; }
+  if (OPT.dreh) drehe(+OPT.dreh * Math.PI / 180, 'z');
+  const cx = (g[0] + g[3]) / 2, cy = (g[1] + g[4]) / 2;
+  for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= mz; }
+  console.log(`Schild: dünne Achse war ${'xyz'[duenn]}, Buckel ${buckelVorn ? 'war schon' : 'jetzt'} vorn (+z), Durchmesser ${(g[4] - g[1]).toFixed(3)}, Dicke ${(g[5] - g[2]).toFixed(3)}, Mitte im Ursprung`);
 } else if (ART === 'gebaeude') {
   const g = grenzen(); if (OPT.dreh) drehe(+OPT.dreh * Math.PI / 180, 'y');
   for (let i = 0; i < P.length; i += 3) { P[i] -= (g[0] + g[3]) / 2; P[i + 1] -= g[1]; P[i + 2] -= (g[2] + g[5]) / 2; }
@@ -132,6 +144,7 @@ if (!NUR) {
   const STUFEN = {
     figur:    [[600000, { farbe: 4096, normal: 4096, rm: 2048 }], [250000, { farbe: 4096, normal: 2048, rm: 2048 }], [80000, { farbe: 2048, normal: 2048, rm: 1024 }]],
     waffe:    [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
+    schild:   [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
     gebaeude: [[300000, { farbe: 4096, normal: 2048, rm: 2048 }], [100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }]],
   }[ART];
   for (const [zahl, tx] of STUFEN) await schreibe(`${NAME}-${zahl / 1000}k.glb`, vereinfache(zahl, 0.01, []), tx, true);

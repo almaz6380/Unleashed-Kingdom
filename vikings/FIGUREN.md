@@ -3,8 +3,8 @@
 **Schon da (Stand 28.11.2026):** 1.1 Axtkämpfer (Körper und Kleidung gut, Gesicht und Haare nur in Ordnung; der User
 behält ihn), 1.2 Schildträger (sehr gut, aber nur mit 2K-Texturen exportiert), 1.3 Bogenschützin (gut), 1.4 Dorfwache
 (gut). **Damit sind alle vier Figuren des Raubzugs da.** Seit 29.11.: 1.5 Axt des Anführers (gut, hängt schon in
-seiner Hand). Es fehlen aus Gruppe 1: vier Waffen (1.6 bis 1.9), die vier Gebäude (1.10 bis 1.13) und das Langschiff
-(1.14).
+seiner Hand), 1.7 Rundschild (gut). Es fehlen aus Gruppe 1: drei Waffen (1.6 einfache Axt, 1.8 Bogen, 1.9 Schwert),
+die vier Gebäude (1.10 bis 1.13) und das Langschiff (1.14).
 
 **In der Tripo-App am Handy:** Unter dem Bild liegen zwei Zeichen. **Diamant** = feine Stufe mit Farbe (richtig).
 **Gitter** = grobes graues Netz ohne Farbe (unbrauchbar). Vor „Generieren“ muss der Diamant hell hinterlegt sein,
