@@ -11,8 +11,9 @@ Gruppe 3 (29.11.): 3.1 Speerträger (gut), 3.2 Berserker (sehr gut), 3.4 Seherin
 Bogenschütze (gut), 3.6 Hauptmann (sehr gut), 3.7 Fürst (sehr gut), 3.8 Speer (Spitze gut, Schaft zu kurz), 3.9 Stab
 (sehr gut). Gruppe 2: 2.1 Schmiede, 2.2 Methalle (beide sehr gut), 2.3 Trainingsplatz (gut). Gruppe 4: 4.1 Draugr,
 4.2 Frostriese, 4.3 Seeschlange (alle sehr gut), 4.4 Drache (gut).
-**Es fehlen noch:** 1.6 einfache Axt, 3.3 Schildmaid (neuer Prompt), aus Gruppe 2: 2.4 Werft, 2.5 Runenstein,
-2.6 Holzfällerlager, 2.7 Eisenmine, 2.8 Fischerhütte, 2.9 Palisade, 2.10 Tor. Dazu seine Entscheidungen zu Bogen und Hütte.
+Gruppe 2 (29.11., dritter Stapel): 2.4 Werft, 2.5 Runenstein, 2.6 Holzfällerlager, 2.8 Fischerhütte (alle sehr gut),
+2.7 Eisenmine (gut bis sehr gut), 2.9 Palisade (gut, eher ein Zaun mit Lücken).
+**Es fehlen noch:** 1.6 einfache Axt, 3.3 Schildmaid (neuer Prompt), 2.10 Tor. Dazu seine Entscheidungen zu Bogen und Hütte.
 
 **Kein Rauch, kein Feuer, kein Wasser in die Prompts:** Tripo macht daraus feste Körper.
 

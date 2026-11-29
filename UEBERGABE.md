@@ -128,6 +128,14 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Danach ein zweiter Stapel mit neun Modellen (Speer, Stab, Draugr, Frostriese, Seeschlange, Drache, Schmiede,
 > Methalle, Trainingsplatz), alle gut bis sehr gut; Speer mit zu kurzem Schaft (Vorschlag: im Code strecken);
 > Drache und Seeschlange brauchen für Bewegung ein Tripo-Rig, solange sein Abo läuft. `eingang/` jetzt 516 MB.
+> Dritter Stapel: Runenstein, Holzfällerlager, Fischerhütte, Werft, Eisenmine, Palisade (alle gut bis sehr gut).
+> Es fehlen nur noch Tor, einfache Axt und Schildmaid (Prompt hat er noch einmal bekommen).
+> **Offene Entscheidung Platz (29.11. gefragt):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
+> auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
+> aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
+> ich darf keine Repos anlegen), Vorlagen dann aus diesem Repo entfernen; (b) Vorlagen auf einen eigenen Zweig hier
+> (Spielseite klein, das Repo wächst trotzdem); (c) Vorlagen nur in seinem Drive und bei Tripo lassen, hier nur die
+> Spiel-Fassungen (unsicher, wenn das Tripo-Abo endet). Er entscheidet.
 > Ein Prüflauf wurde von ihm abgebrochen, als er neue Dateien schickte: Lange Prüfungen im Hintergrund laufen lassen
 > und erst danach speichern.
 >

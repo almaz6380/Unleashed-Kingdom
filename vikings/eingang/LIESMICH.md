@@ -83,6 +83,11 @@ Originale (direkt im Chat, 4K): `stab-seherin-original.glb`, `draugr-original.gl
 `speer-master.glb`, `frostriese-master.glb` (+ ZIP 220 cm), `seeschlange-master.glb`, `schmiede-master.glb`,
 `methalle-master.glb`. Waffen mit `--art=waffe`, Gebäude und die zwei Tiere (Drache, Seeschlange) mit `--art=gebaeude`.
 
+## Dritter Stapel vom 29.11.2026 (Gruppe 2)
+Originale (direkt im Chat, 4K): `runenstein-original.glb`, `holzfaellerlager-original.glb`, `fischerhuette-original.glb`.
+Gepackte Master (Drive-Exporte, 2K, Originale nur im Drive): `werft-master.glb`, `eisenmine-master.glb`,
+`palisade-master.glb`. Alle mit `--art=gebaeude`.
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.

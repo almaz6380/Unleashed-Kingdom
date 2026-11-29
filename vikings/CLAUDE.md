@@ -289,6 +289,12 @@ Die Figuren werden erst gebraucht, wenn er Feldschlachten oder weitere Inseln be
 - ZIPs für Mixamo: Draugr 180 cm, Frostriese 220 cm.
 - **Platz:** `eingang/` hat jetzt 516 MB. Ihm noch einmal vorschlagen, die Vorlagen auf einen eigenen Zweig zu legen.
 
+**Dritter Stapel (29.11.), Gruppe 2:** Runenstein, Holzfällerlager, Fischerhütte, Werft (alle sehr gut), Eisenmine
+(gut bis sehr gut; von hinten nur Fels), Palisade (gut, aber eher ein Zaun: Lücken zwischen den Pfählen statt einer
+dichten Wand). Es fehlen nur noch 2.10 Tor, 1.6 einfache Axt und 3.3 Schildmaid. **Platz:** `eingang/` 636 MB,
+`.git` 660 MB; mit den Spiel-Fassungen aller Figuren wird die 1-GB-Grenze von GitHub Pages überschritten. Ihm die
+Wahl vorgelegt (Abschnitt in `../UEBERGABE.md`).
+
 **Bogen (1.8, erste Fassung 29.11.):** nur in Ordnung. Holz, Lederwicklung und Wicklungen an den Spitzen sind sauber,
 aber die Form stimmt nicht: Die Wurfarme sind von der Seite sehr tief (wie eine Sichel), von vorn dünn, also genau
 umgekehrt wie bei einem echten Bogen; die **Sehne ist ein dickes flaches Band** mit Wicklung, so dick wie ein
