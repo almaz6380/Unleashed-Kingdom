@@ -46,6 +46,8 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | `figur.html` | Ansichts-Seite: der Anführer in drei Feinheiten zum Vergleichen (siehe unten) |
 | `FIGUREN.md` | alle Bild-Prompts für Tripo: Krieger, Waffen, Gebäude, Gegner, Endgegner |
 | `js/licht.js` | Umgebungslicht für die eigenen Figuren (Probekampf und Ansichts-Seite) |
+| `dorf.html`, `js/dorf.js` | Das eigene Dorf **zum Vergleich** (Wunsch des Users 29.11.: „Ich will beides als Vergleich“): Knopf „3D“ zeigt das Dorf aus seinen Tripo-Modellen mit Lagerfeuer (Flammen, Funken, Rauch, zuckendes Licht aus dem Code), laufenden Figuren und einer Baustelle; Knopf „Gemälde“ zeigt das gemalte Bild (`GEMAELDE.datei`, noch leer) mit flackerndem Feuer darüber. Noch ohne Bauen und Spielstand. Schalter `?ansicht=3d\|bild`, `?still`, `?ohneui`, `?dreh=`, `?neigung=`, `?abstand=`. Test-Zugriff `window.VD` |
+| `modelle/dorf/` | leichte Fassungen der Dorf-Modelle (30.000 Flächen, Kiefer 8.000, Palisade 7.000; zusammen 27 MB), aus den Vorlagen in Unleashed2 |
 | `js/waffen.js` | `WAFFEN` und `haengeAn()`: Waffe an den Hand-Knochen einer Mixamo-Figur (Probekampf und Ansichts-Seite) |
 | `modelle/` | eigene Figuren des neuen Spiels (bisher: Anführer in drei Feinheiten, mit Mixamo-Skelett) |
 | `eingang/` | nur noch ein Wegweiser: **Die Vorlagen liegen seit 29.11. im Repo `almaz6380/Unleashed2` unter `vorlagen/`** (gleiche Dateinamen, Liste in `vorlagen/LIESMICH.md`). Wo in dieser Datei `eingang/<datei>` steht, ist `Unleashed2/vorlagen/<datei>` gemeint. Neue Vorlagen kommen direkt dorthin. |

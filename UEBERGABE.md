@@ -149,6 +149,14 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > `vikings/eingang/` entfernt; dort steht nur noch ein Wegweiser. Neue Vorlagen kommen direkt nach Unleashed2.
 > Er fragte, warum ich das Repo nicht selbst anlegen darf: Mein GitHub-Zugriff ist auf die Repos dieser Sitzung
 > beschränkt, ein neues Repo verändert sein ganzes Konto.
+> **Dorf (29.11.):** Er fragte, ob man im Dorf Figuren beim Ausbauen und ein bewegtes Lagerfeuer sieht. Darauf
+> 3D-Dorf statt Gemälde vorgeschlagen; er: **„Ich will beides als Vergleich“**. Gebaut: `vikings/dorf.html`
+> (Knöpfe 3D / Gemälde). Das 3D-Dorf steht aus 57 seiner Modelle (Methalle in der Mitte, Lagerfeuer auf dem Platz,
+> Palisade mit Tor, Werft und Fischerhütte am Strand, Langschiff im Wasser, Kiefern), 4 Figuren laufen bzw. hämmern
+> an der Baustelle (der Anführer mit Axt, sonst noch Platzhalter). **Für das Gemälde fehlt noch sein Bild** (Prompt
+> bekam er im Chat); danach `GEMAELDE.datei` und die Lage des Feuers (`GEMAELDE.feuer`) eintragen. Er entscheidet
+> nach dem Vergleich. Baugerüst aus Tripo steht noch aus (sonst im Code bauen). Neue Werkzeug-Option
+> `figur-stufen.mjs --stufen=8000` für leichte Kulissen-Modelle.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
