@@ -45,7 +45,7 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > **Der Anführer bewegt sich (27.11.):** Mixamo hat die ZIP angenommen. Der User hat sechs Bewegungen geschickt
 > (Stehen, Laufen, Hieb von oben, Hieb seitlich, Kriegsschrei, Fallen). Sie sind in alle drei Feinheiten eingebaut,
 > die Ansichts-Seite spielt sie ab, und **der Anführer läuft im Probekampf mit** (vorläufig in der mittleren Feinheit
-> 250k, weil er noch nicht gewählt hat). Er schlägt noch mit leerer Hand, die Axt fehlt.
+> 250k, weil er noch nicht gewählt hat). Seit 29.11. hält er seine Axt (siehe unten).
 >
 > **Sein Tripo-Abo läuft bald aus (27.11.).** Er will alle Modelle vorher erzeugen und hat dafür **alle Bild-Prompts
 > auf einmal** bekommen: [`vikings/FIGUREN.md`](vikings/FIGUREN.md), 37 Stück, nach Dringlichkeit: (1) alles für den
@@ -98,9 +98,16 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Vorschlag machen (zum Beispiel ein eigener Zweig, der nicht ausgeliefert wird). Ihm gesagt: **Originale im Drive
 > nicht löschen.** Seine Tripo-Credits (28.11.): 2860, ein Modell kostet 55.
 >
+> **Die Axt des Anführers ist da und in seiner Hand (29.11.):** gut, im Probekampf und auf der Ansichts-Seite,
+> geprüft in allen sechs Bewegungen (Bilder hat er bekommen). `figur-stufen.mjs --art=waffe|gebaeude`, `js/waffen.js`.
+> Vorläufig 30.000 Flächen (`?waffe=10k|30k|100k`), er entscheidet. Details in `vikings/CLAUDE.md`, Abschnitt Waffen.
+> Am selben Tag: **Die Schildmaid (3.3) sah ihm zu sehr nach einer Schauspielerin aus der Serie „Vikings“ aus.** Neuer
+> Prompt (älter, stämmig, dunkles kurzes Haar, gewöhnliches Gesicht mit Narbe, Steppmantel, dazu der Satz „not
+> resembling any actress, celebrity or character from films or TV series“) steht in `vikings/FIGUREN.md`. Bei jeder
+> Figur darauf achten, dass sie keiner bekannten Person oder Figur ähnelt.
+>
 > **Als Nächstes:** (1) Seine Mixamo-Dateien für Axtkämpfer, Bogenschützin, Schildträger und Dorfwache einbauen
-> (siehe oben). Waffen und Gebäude brauchen in `figur-stufen.mjs` noch einen eigenen Weg (keine Arme und Füße zum
-> Ausrichten, weniger Flächen, keine Hilfsfigur für Mixamo). (2) Seine Wahl der Feinheit
+> (siehe oben), danach ihre Waffen an die Hand. (2) Seine Wahl der Feinheit
 > (er entscheidet, nicht vorgeben) und Rückmeldung zum Probekampf. (3) Weitere Modelle aus Tripo annehmen, sobald er
 > Links schickt: je Figur zuerst ansehen und ihm Bilder schicken (bei Fehlern kann er neu erzeugen, solange das Abo
 > läuft), dann `figur-stufen.mjs`, ZIP für Mixamo, Bewegungen einbauen (Schritte in `vikings/CLAUDE.md`); Waffen an

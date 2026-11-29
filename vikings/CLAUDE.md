@@ -46,6 +46,7 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | `figur.html` | Ansichts-Seite: der Anführer in drei Feinheiten zum Vergleichen (siehe unten) |
 | `FIGUREN.md` | alle Bild-Prompts für Tripo: Krieger, Waffen, Gebäude, Gegner, Endgegner |
 | `js/licht.js` | Umgebungslicht für die eigenen Figuren (Probekampf und Ansichts-Seite) |
+| `js/waffen.js` | `WAFFEN` und `haengeAn()`: Waffe an den Hand-Knochen einer Mixamo-Figur (Probekampf und Ansichts-Seite) |
 | `modelle/` | eigene Figuren des neuen Spiels (bisher: Anführer in drei Feinheiten, mit Mixamo-Skelett) |
 | `eingang/` | Vorlagen des Users (`LIESMICH.md` dort) |
 | `werkzeug/figur-stufen.mjs` | macht aus einem großen Tripo-Export die Spiel-Fassungen und die Hilfsfigur für Mixamo (und einen Master, wenn das Original zu groß für GitHub ist); dreht die Figur nach vorn und stellt sie auf den Boden |
@@ -109,7 +110,8 @@ ende`). `step()` leert die Liste am Anfang: Ereignisse aus `setze()` und `schrei
 | `window.VK` | Für Tests: `bereit`, `app`, `info()`, `starte()`, `absetzenWelt()`, `schreie()`, `weltZuBild()`, `K`, `EINHEITEN`, `BAUTEN`, `TRUPPE`, `Raubzug` |
 
 Schalter: `?start`, `?auto` (kluger Computer-Spieler), `?auto=plump`, `?tempo=8`, `?seed=`, `?grafik=hoch|sparsam|auto`,
-`?ohne=modelle` (Ersatzfiguren aus Grundformen).
+`?ohne=modelle` (Ersatzfiguren aus Grundformen), `?figur=80k|250k|600k` (Feinheit des Anführers),
+`?waffe=10k|30k|100k|ohne` (Feinheit der Waffen, auch auf `figur.html`).
 
 ## Eigene Figuren: der Anführer (in Arbeit seit 27.11.)
 Der User will bessere Qualität als „10.000 Flächen, 2K“ und exportiert aus Tripo nur noch einmal in der höchsten
@@ -228,9 +230,25 @@ fliegt los, wenn die Sehne losgelassen wird (Schnitt mit `ana-anim.mjs` messen).
 erlaubt höchstens 1 GB. Für die Figuren des Raubzugs reicht das; bei allen 37 Modellen nicht. Sobald der User die
 Feinheit gewählt hat, die übrigen Fassungen entfernen, und für die Originale einen Vorschlag machen.
 
+## Waffen: die Axt des Anführers (seit 29.11. in seiner Hand)
+Erste Waffe aus Tripo (1.5): 1,93 Mio. Dreiecke, 4K, **gut** (Knotenmuster auf der Klinge scharf, Lederwicklung,
+Eisenkappe). Original `eingang/axt-anfuehrer-original.glb` (22 MB).
+- **Werkzeug:** `figur-stufen.mjs … --art=waffe` richtet Waffen selbst aus: lange Achse nach oben, das breitere Ende
+  (Klinge) oben, Klinge nach +z (Richtung, in der der Kopf am weitesten von der Linie des Schafts absteht; der Schaft
+  ist oft leicht schräg), Griff mittig auf y = 0. Fassungen 100k/30k/10k, keine Hilfsfigur. Zwischen 100k und 30k ist
+  selbst ganz nah kaum ein Unterschied. `--art=gebaeude` (für später): nur auf den Boden und mittig, 300k/100k/30k.
+- **In der Hand:** `js/waffen.js` `haengeAn(figur, vorlage, WAFFEN[name], hoehe)` hängt die Waffe an `RightHand`:
+  Schaft quer durch die Faust (`RightHandPinky1 → RightHandIndex1`), Klinge in Richtung der Finger (`Middle1`), Faust
+  bei `griff` = 0,16 der Länge, Länge `anteil` = 0,38 × Körpergröße, `neige` = 0,45 (Kopf kippt zu den
+  Fingerspitzen; ohne Neigung hält er die Axt im Stehen steif waagerecht nach vorn). Geprüft in allen sechs
+  Bewegungen: Stehen (hängt locker), Laufen (aufrecht), beide Hiebe, Schrei, Fallen. Im Probekampf leuchtet die Axt
+  beim Kriegsschrei mit (`s.mats`). **Vorläufig 30k**, umschaltbar mit `?waffe=`; der User entscheidet.
+- Bilder je Haltung: `werkzeug/figur-posen.cjs` (Ansichts-Seite mit `?bewegung=…&zeit=…&dreh=…&still`).
+
 **Nächste Schritte:** (1) Mixamo-Dateien des Axtkämpfers einbauen (oben). (2) Der User wählt die Feinheit auf
-`figur.html`. (3) Waffen: Anführer und Axtkämpfer schlagen mit leerer Hand. Die Äxte kommen als eigene Modelle aus
-Tripo und werden an die Hand gehängt wie das Schwert im alten Spiel (`baueSchwert`). (4) Die übrigen Krieger, Waffen
+`figur.html`. (3) Die übrigen Waffen an die Hand: einfache Axt (Axtkämpfer), Schwert (Wache), Rundschild an die
+**linke** Hand (Schildträger), Bogen an die linke Hand (Bogenschützin); dafür in `WAFFEN` je Eintrag `seite` und
+für Schild und Bogen eigene Lage am Bild einstellen. (4) Die übrigen Krieger, Waffen
 und Gebäude: alle Bild-Prompts stehen in [`FIGUREN.md`](FIGUREN.md), nach Dringlichkeit geordnet. **Das Tripo-Abo
 des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist nicht eilig.
 

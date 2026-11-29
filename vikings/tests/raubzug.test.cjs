@@ -57,6 +57,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await page.evaluate(() => document.querySelector('[data-karte=anfuehrer]').disabled), 'die Anführer-Karte ist verbraucht');
   ok(await warte(page, () => { const f = VK.app.r.anfuehrer(), s = f && VK.app.figBild.get(f.id); return !!s && ['steh', 'lauf', 'schlag1', 'schlag2', 'schrei', 'tod'].every(n => s.akt[n]); }, null, 20000),
     'der Anführer ist die eigene Figur des Users mit allen sechs Bewegungen');
+  ok(await page.evaluate(() => { const s = VK.app.figBild.get(VK.app.r.anfuehrer().id), w = s.waffe; let n = 0; w?.traverse(o => { if (o.isMesh) n += o.geometry.index.count / 3; });
+    return !!w && w.visible && /RightHand$/.test(w.parent.name) && n > 20000 && n < 40000; }), 'der Anführer hält seine Axt in der rechten Hand (30.000 Flächen)');
   // den Rest der Truppe absetzen und schneller laufen lassen
   await page.evaluate(sz => { const r = VK.app.r; let k = 0; for (const typ of ['schild', 'axt', 'bogen']) while (r.vorrat[typ] > 0) VK.absetzenWelt(typ, -5 + (k++ % 9) * 1.2, sz + (typ === 'bogen' ? 1.2 : -0.6)); VK.app.tempo = 4; }, SZ);
   // gezählt wird, wer abgesetzt wurde; ob einer inzwischen gefallen ist, hängt vom Tempo des Testrechners ab
@@ -142,6 +144,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     let v = await vf();
     ok(v.fassung === '250k' && v.dreiecke === 250000 && v.figuren === 1, 'lädt zuerst die mittlere Fassung (250.000 Flächen), eine Figur');
     ok(['steh', 'lauf', 'schlag1', 'schlag2', 'schrei', 'tod'].every(n => v.bewegungen.includes(n)) && v.mixer === 1, 'die Figur hat ihr Skelett und alle sechs Bewegungen');
+    ok(v.waffe && v.imBild > v.dreiecke, 'der Anführer hält auch hier seine Axt');
     await page.click('[data-b=schlag1]'); ok((await vf()).bewegung === 'schlag1', 'die Leiste schaltet die Bewegung um');
     await page.waitForTimeout(900); await bild(page, '9-anfuehrer-hieb'); await page.click('[data-b=steh]');
     await page.waitForTimeout(1200); await bild(page, '9-anfuehrer-ganz');

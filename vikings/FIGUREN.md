@@ -2,8 +2,9 @@
 
 **Schon da (Stand 28.11.2026):** 1.1 Axtkämpfer (Körper und Kleidung gut, Gesicht und Haare nur in Ordnung; der User
 behält ihn), 1.2 Schildträger (sehr gut, aber nur mit 2K-Texturen exportiert), 1.3 Bogenschützin (gut), 1.4 Dorfwache
-(gut). **Damit sind alle vier Figuren des Raubzugs da.** Es fehlen aus Gruppe 1: die fünf Waffen (1.5 bis 1.9), die
-vier Gebäude (1.10 bis 1.13) und das Langschiff (1.14).
+(gut). **Damit sind alle vier Figuren des Raubzugs da.** Seit 29.11.: 1.5 Axt des Anführers (gut, hängt schon in
+seiner Hand). Es fehlen aus Gruppe 1: vier Waffen (1.6 bis 1.9), die vier Gebäude (1.10 bis 1.13) und das Langschiff
+(1.14).
 
 **In der Tripo-App am Handy:** Unter dem Bild liegen zwei Zeichen. **Diamant** = feine Stufe mit Farbe (richtig).
 **Gitter** = grobes graues Netz ohne Farbe (unbrauchbar). Vor „Generieren“ muss der Diamant hell hinterlegt sein,
@@ -167,9 +168,11 @@ A single tall young Viking spearman about 20 years old, long blond hair tied in 
 A single huge Viking berserker in his thirties, a bare chest covered in dark blue tattoos and old scars, a brown bear pelt worn as a cloak with the bear's head as a hood, a wild black beard, a wide belt with iron rings, fur-trimmed trousers, leather wraps around the wrists, heavy boots, no weapons. Gritty semi-realistic style, realistic body proportions, weathered skin, worn and patched clothing, muted earthy colors, cold overcast light, grim serious expression, sharp detailed face with clearly visible eyes. Full body from head to feet, front view, standing upright in a clear A-pose with both arms held about 40 degrees away from the body, hands open and empty, legs slightly apart with a gap between them, tall portrait image, the whole figure fits inside the frame with only a small margin above the head and below the feet, plain light grey background, even lighting, no ground shadow, no text.
 ```
 
-**3.3 Schildmaid**
+**3.3 Schildmaid** (neu am 29.11.: die erste Fassung mit blonden Zöpfen und Lederrüstung sah dem User zu sehr nach
+einer Schauspielerin aus der Serie „Vikings“ aus. Deshalb jetzt älter, stämmig, dunkles kurzes Haar, gewöhnliches
+Gesicht, Steppmantel.)
 ```
-A single Viking shieldmaiden in her late twenties with a strong build, blonde hair in several tight braids pulled back, a lamellar vest of leather and small iron plates over a dark blue tunic, leather bracers, a leather belt, dark trousers, wrapped leg bindings and boots, no helmet, no shield, no weapons. Gritty semi-realistic style, realistic body proportions, weathered skin, worn and patched clothing, muted earthy colors, cold overcast light, grim serious expression, sharp detailed face with clearly visible eyes. Full body from head to feet, front view, standing upright in a clear A-pose with both arms held about 40 degrees away from the body, hands open and empty, legs slightly apart with a gap between them, tall portrait image, the whole figure fits inside the frame with only a small margin above the head and below the feet, plain light grey background, even lighting, no ground shadow, no text.
+A single Viking shieldmaiden in her late thirties, short and stocky with broad shoulders and strong arms, dark brown hair cut short at the jaw and tied back with a leather cord, a round weathered face with freckles, a crooked nose that was once broken, a pale scar through the left eyebrow, an ordinary unglamorous face, a thick moss-green quilted wool coat reaching to the knees with leather patches on the shoulders, a brown wool hood lying back on the shoulders, a wide leather belt with a small knife in a sheath, grey wool trousers, wrapped leg bindings and worn leather boots, no helmet, no shield, no weapons. An original character, not resembling any actress, celebrity or character from films or TV series. Gritty semi-realistic style, realistic body proportions, weathered skin, worn and patched clothing, muted earthy colors, cold overcast light, grim serious expression, sharp detailed face with clearly visible eyes. Full body from head to feet, front view, standing upright in a clear A-pose with both arms held about 40 degrees away from the body, hands open and empty, legs slightly apart with a gap between them, tall portrait image, the whole figure fits inside the frame with only a small margin above the head and below the feet, plain light grey background, even lighting, no ground shadow, no text.
 ```
 
 **3.4 Seherin**

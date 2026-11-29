@@ -39,6 +39,11 @@ Die Fassungen fürs Spiel entstehen daraus mit `../werkzeug/figur-stufen.mjs` (s
 - `schildtraeger-fuer-mixamo.zip` (1,6 MB): Hilfsfigur für Mixamo, 24.000 Dreiecke, 185 cm.
 - `mixamo/schildtraeger/` (kommt noch): wie beim Axtkämpfer.
 
+## Axt des Anführers (Waffe 1.5)
+- `axt-anfuehrer-original.glb` (22 MB): **das Original aus Tripo, unverändert** (29.11.2026, direkt im Chat):
+  1,93 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt. Steht senkrecht, Klinge nach −x. Die Spiel-Fassungen
+  (`../modelle/axt-anfuehrer-10k/30k/100k.glb`) baut `figur-stufen.mjs … axt-anfuehrer --art=waffe`.
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.
