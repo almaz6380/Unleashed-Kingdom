@@ -20,7 +20,7 @@ Gruppe 2 (29.11., dritter Stapel): 2.4 Werft, 2.5 Runenstein, 2.6 Holzfällerlag
 hingewiesen, der User behält sie: „Nein sie passt so“).
 **Damit sind alle Modelle der Liste da.** Dazu seine Entscheidungen zu Bogen und Hütte.
 
-**Kulisse (29.11., Zusatz, im Chat vorgeschlagen):** Kiefer, Felsen (beide gut, liegen in Unleashed2). Offen: Birke, Schatztruhe,
+**Kulisse (29.11., Zusatz, im Chat vorgeschlagen):** Kiefer, Felsen, Schatztruhe (gut), Keule des Frostriesen (sehr gut), Birke (schwach: kahl, Vorschlag nur Kiefern; er entscheidet). Alle in Unleashed2. Früher offen: Birke, Schatztruhe,
 Keule des Frostriesen, eventuell Tripo-Rig für Drache und Seeschlange. Prompts dafür stehen im Chat vom 29.11.
 
 **Kein Rauch, kein Feuer, kein Wasser in die Prompts:** Tripo macht daraus feste Körper.
