@@ -125,6 +125,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Hauptmann, Fürst; alle gut bis sehr gut, ZIPs für Mixamo hat er). **Platz:** `vikings/eingang` hat jetzt 358 MB,
 > das Repo 385 MB. GitHub Pages liefert alles auf `main` aus und erlaubt höchstens 1 GB. Bevor es eng wird, ihm
 > vorschlagen, die Vorlagen (`eingang/`) auf einen eigenen Zweig zu legen, der nicht ausgeliefert wird. Er entscheidet.
+> Danach ein zweiter Stapel mit neun Modellen (Speer, Stab, Draugr, Frostriese, Seeschlange, Drache, Schmiede,
+> Methalle, Trainingsplatz), alle gut bis sehr gut; Speer mit zu kurzem Schaft (Vorschlag: im Code strecken);
+> Drache und Seeschlange brauchen für Bewegung ein Tripo-Rig, solange sein Abo läuft. `eingang/` jetzt 516 MB.
 > Ein Prüflauf wurde von ihm abgebrochen, als er neue Dateien schickte: Lange Prüfungen im Hintergrund laufen lassen
 > und erst danach speichern.
 >

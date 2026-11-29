@@ -77,6 +77,12 @@ Je Figur das Original bzw. der Master und die ZIP für Mixamo (`<name>-fuer-mixa
 - `bogenschuetze-feind-master.glb`, `hauptmann-master.glb`, `fuerst-master.glb` (je 15 MB, alle Dreiecke, gepackt):
   aus Drive-Links, 57–59 MB ungepackt, Texturen 2K; Originale nur im Drive des Users. ZIPs 175 / 185 / 180 cm.
 
+## Zweiter Stapel vom 29.11.2026 (Gruppen 2, 3 und 4)
+Originale (direkt im Chat, 4K): `stab-seherin-original.glb`, `draugr-original.glb` (+ ZIP 180 cm), `drache-original.glb`,
+`trainingsplatz-original.glb`. Gepackte Master mit allen Dreiecken (Drive-Exporte, 2K, Originale nur im Drive):
+`speer-master.glb`, `frostriese-master.glb` (+ ZIP 220 cm), `seeschlange-master.glb`, `schmiede-master.glb`,
+`methalle-master.glb`. Waffen mit `--art=waffe`, Gebäude und die zwei Tiere (Drache, Seeschlange) mit `--art=gebaeude`.
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.

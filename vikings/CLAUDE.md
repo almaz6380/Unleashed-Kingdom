@@ -277,6 +277,18 @@ Kleid, Federumhang an den Armen) und Fürst (langer Mantel) werden sich beim Lau
 Mixamo kann Stoff nicht frei schwingen lassen. Am Bild prüfen; notfalls Bewegungen mit wenig Beinarbeit wählen.
 Die Figuren werden erst gebraucht, wenn er Feldschlachten oder weitere Inseln beschließt.
 
+**Zweiter Stapel (29.11.): Gruppe 2 bis 4 fast vollständig.**
+- Draugr (sehr gut), Frostriese (sehr gut; Glatze und geflochtener Eisbart, durch die blaue Eishaut keine Ähnlichkeit
+  mit bekannten Figuren, dem User trotzdem gesagt), Seeschlange (sehr gut), Drache (gut; Flügel nur halb gespreizt).
+  **Drache und Seeschlange kann Mixamo nicht.** Für Bewegung bräuchten sie ein Skelett aus Tripo („Rig“, nur solange
+  sein Abo läuft) oder einfache Bewegungen im Code. Er entscheidet.
+- Schmiede (sehr gut), Methalle (sehr gut; geschnitzter Türrahmen, Trinkhörner, Bänke, Fässer), Trainingsplatz (gut).
+- Stab der Seherin (sehr gut; Rabenschädel, Federn, Bernstein). Speer: Spitze gut, aber der **Schaft ist viel zu kurz**
+  (die Spitze ist fast halb so lang wie der ganze Speer). Vorschlag: den glatten Schaft beim Bauen der Fassungen
+  strecken (alle Punkte unterhalb der Lederbindung in y dehnen), statt neu zu erzeugen.
+- ZIPs für Mixamo: Draugr 180 cm, Frostriese 220 cm.
+- **Platz:** `eingang/` hat jetzt 516 MB. Ihm noch einmal vorschlagen, die Vorlagen auf einen eigenen Zweig zu legen.
+
 **Bogen (1.8, erste Fassung 29.11.):** nur in Ordnung. Holz, Lederwicklung und Wicklungen an den Spitzen sind sauber,
 aber die Form stimmt nicht: Die Wurfarme sind von der Seite sehr tief (wie eine Sichel), von vorn dünn, also genau
 umgekehrt wie bei einem echten Bogen; die **Sehne ist ein dickes flaches Band** mit Wicklung, so dick wie ein
