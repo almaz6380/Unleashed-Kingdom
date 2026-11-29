@@ -65,6 +65,18 @@ Die Fassungen fürs Spiel entstehen daraus mit `../werkzeug/figur-stufen.mjs` (s
   Tripo-Web-Seite, **Texturen nur 2048 Pixel**). Die Originale liegen nur in seinem Drive. Auf den Boden gestellt und
   mittig, doppelte Punkte zusammengelegt. Beide stehen auf einer quadratischen Erdplatte (so verlangte es der Prompt).
 
+## Wachturm (1.13) und Langschiff (1.14), 29.11.2026, direkt im Chat
+- `wachturm-original.glb` (19 MB, 1,89 Mio. Dreiecke, 4K) und `langschiff-original.glb` (19 MB, 1,96 Mio., 4K):
+  Originale aus Tripo, unverändert. Fassungen mit `figur-stufen.mjs … --art=gebaeude`.
+
+## Gruppe 3 (Figuren für spätere Etappen), 29.11.2026
+Je Figur das Original bzw. der Master und die ZIP für Mixamo (`<name>-fuer-mixamo.zip`, 24.000 Dreiecke):
+- `speertraeger-original.glb` (21 MB, 1,95 Mio., 4K, im Chat), ZIP 182 cm.
+- `berserker-original.glb` (20 MB, 1,94 Mio., 4K, im Chat), ZIP 195 cm.
+- `seherin-original.glb` (19 MB, 1,87 Mio., 4K, im Chat), ZIP 165 cm.
+- `bogenschuetze-feind-master.glb`, `hauptmann-master.glb`, `fuerst-master.glb` (je 15 MB, alle Dreiecke, gepackt):
+  aus Drive-Links, 57–59 MB ungepackt, Texturen 2K; Originale nur im Drive des Users. ZIPs 175 / 185 / 180 cm.
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.

@@ -120,6 +120,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Danach Hütte (gut, aber der verlangte Rauch ist ein fester grauer Bogen am Dach; Prompt ohne Rauch neu, er
 > entscheidet: behalten, neu erzeugen oder ich schneide den Bogen heraus) und Vorratshaus (sehr gut), beide per
 > Drive-Link als 61-MB-Web-Export mit 2K-Texturen, im Repo als gepackte Master.
+> Am selben Tag noch acht Modelle: **Wachturm und Langschiff (beide sehr gut)**, damit fehlt aus Gruppe 1 nur die
+> einfache Axt; dazu sechs Figuren aus Gruppe 3 (Speerträger, Berserker, Seherin, feindlicher Bogenschütze,
+> Hauptmann, Fürst; alle gut bis sehr gut, ZIPs für Mixamo hat er). **Platz:** `vikings/eingang` hat jetzt 358 MB,
+> das Repo 385 MB. GitHub Pages liefert alles auf `main` aus und erlaubt höchstens 1 GB. Bevor es eng wird, ihm
+> vorschlagen, die Vorlagen (`eingang/`) auf einen eigenen Zweig zu legen, der nicht ausgeliefert wird. Er entscheidet.
 > Ein Prüflauf wurde von ihm abgebrochen, als er neue Dateien schickte: Lange Prüfungen im Hintergrund laufen lassen
 > und erst danach speichern.
 >

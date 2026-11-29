@@ -5,8 +5,11 @@ behält ihn), 1.2 Schildträger (sehr gut, aber nur mit 2K-Texturen exportiert),
 (gut). **Damit sind alle vier Figuren des Raubzugs da.** Seit 29.11.: 1.5 Axt des Anführers (gut, hängt schon in
 seiner Hand), 1.7 Rundschild (gut), 1.9 Schwert (gut), 1.10 Langhaus (sehr gut). 1.8 Bogen kam mit dicker Sehne und
 Sichel-Form; neuer Prompt ohne Sehne steht unten, der User entscheidet. 1.11 Hütte (gut, aber der Rauch wurde ein
-fester grauer Bogen; Prompt jetzt ohne Rauch, der User entscheidet), 1.12 Vorratshaus (sehr gut). Es fehlen aus
-Gruppe 1: 1.6 einfache Axt, 1.13 Wachturm, 1.14 Langschiff.
+fester grauer Bogen; Prompt jetzt ohne Rauch, der User entscheidet), 1.12 Vorratshaus (sehr gut), 1.13 Wachturm (sehr
+gut), 1.14 Langschiff (sehr gut). **Aus Gruppe 1 fehlt nur noch 1.6 einfache Axt.**
+Gruppe 3 (29.11.): 3.1 Speerträger (gut), 3.2 Berserker (sehr gut), 3.4 Seherin (sehr gut), 3.5 feindlicher
+Bogenschütze (gut), 3.6 Hauptmann (sehr gut), 3.7 Fürst (sehr gut). Es fehlen: 3.3 Schildmaid (neuer Prompt), 3.8 Speer,
+3.9 Stab, Gruppe 2 (Dorf-Gebäude, nur Vorschlag) und Gruppe 4 (Endgegner).
 
 **Kein Rauch, kein Feuer, kein Wasser in die Prompts:** Tripo macht daraus feste Körper.
 

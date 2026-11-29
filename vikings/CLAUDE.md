@@ -264,6 +264,19 @@ herauszuschneiden. Er entscheidet. Lehre für alle Prompts: **keinen Rauch, kein
 Tripo macht daraus feste Körper. Beide stehen auf einer quadratischen Erdplatte; beim Einbau in den Boden einlassen
 oder abschneiden.
 
+**Wachturm (1.13) und Langschiff (1.14), seit 29.11. da, beide sehr gut.** Wachturm: Leiter, Plattform mit Brüstung,
+Schindeldach, Signalhorn, Steinfüße (neben einem Fuß liegt eine flache helle Platte, kaum zu sehen). Langschiff:
+Drachenkopf, eingerollter Achtersteven, Schilde an der Seite, gerefftes rot-weißes Segel, Takelage; liegt auf dem
+Kiel, keine Erdplatte. Damit ist **Gruppe 1 bis auf die einfache Axt (1.6) da**; Bogen und Hütte wartet auf seine
+Entscheidung.
+
+**Gruppe 3 (spätere Etappen), seit 29.11. da:** Speerträger (gut), Berserker (sehr gut; die Tätowierungen auf der Brust
+sind helle erhabene Muster statt dunkelblauer Farbe), Seherin (sehr gut), feindlicher Bogenschütze (gut), feindlicher
+Hauptmann (sehr gut), feindlicher Fürst (sehr gut). ZIPs für Mixamo hat er. **Achtung beim Rig:** Seherin (langes
+Kleid, Federumhang an den Armen) und Fürst (langer Mantel) werden sich beim Laufen und bei Armbewegungen verziehen;
+Mixamo kann Stoff nicht frei schwingen lassen. Am Bild prüfen; notfalls Bewegungen mit wenig Beinarbeit wählen.
+Die Figuren werden erst gebraucht, wenn er Feldschlachten oder weitere Inseln beschließt.
+
 **Bogen (1.8, erste Fassung 29.11.):** nur in Ordnung. Holz, Lederwicklung und Wicklungen an den Spitzen sind sauber,
 aber die Form stimmt nicht: Die Wurfarme sind von der Seite sehr tief (wie eine Sichel), von vorn dünn, also genau
 umgekehrt wie bei einem echten Bogen; die **Sehne ist ein dickes flaches Band** mit Wicklung, so dick wie ein
