@@ -66,6 +66,7 @@ const PLAN = [
   { m: 'huette', x: -13, z: 10, groesse: 7, r: 70 },
   { m: 'vorratshaus', x: 12, z: 10, groesse: 6, r: -70 },
   { m: 'baumaterial', x: -9.5, z: -1, groesse: 3.4, r: 20 },
+  { m: 'geruest', x: -11.5, z: 1.5, groesse: 5, r: 60 },   // Baustelle: die Schmiede wird gerade ausgebaut
   { m: 'truhe', x: 4.5, z: -6.5, groesse: 1.3, r: -20 },
   { m: 'werft', x: -14, z: 23, groesse: 16 },
   { m: 'fischerhuette', x: 13, z: 21, groesse: 9, r: 180 },
@@ -83,7 +84,7 @@ PLAN.push(...BAUM, { m: 'felsen', x: 24, z: -25, groesse: 5, r: 30 }, { m: 'fels
   { m: 'felsen', x: -6, z: 19, groesse: 2.6, r: 80 });
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
-const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, werft: 0.12, fischerhuette: 0.12,
+const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
   feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, methalle: 0.05 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {}, stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0 };
