@@ -14,7 +14,8 @@ Bogenschütze (gut), 3.6 Hauptmann (sehr gut), 3.7 Fürst (sehr gut), 3.8 Speer 
 Gruppe 2 (29.11., dritter Stapel): 2.4 Werft, 2.5 Runenstein, 2.6 Holzfällerlager, 2.8 Fischerhütte (alle sehr gut),
 2.7 Eisenmine (gut bis sehr gut), 2.9 Palisade (gut, eher ein Zaun mit Lücken).
 2.10 Tor (29.11., sehr gut: zwei Tortürme, Doppeltor mit Eisenbändern, dichte Palisade an den Seiten).
-**Es fehlen noch:** 1.6 einfache Axt, 3.3 Schildmaid (neuer Prompt). Dazu seine Entscheidungen zu Bogen und Hütte.
+1.6 einfache Axt (29.11., gut: raue, narbige Klinge, heller Holzstiel, Lederwicklung mit loser Schnur).
+**Es fehlt noch:** 3.3 Schildmaid (neuer Prompt). Dazu seine Entscheidungen zu Bogen und Hütte.
 
 **Kein Rauch, kein Feuer, kein Wasser in die Prompts:** Tripo macht daraus feste Körper.
 
