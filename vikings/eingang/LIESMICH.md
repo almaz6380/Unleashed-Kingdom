@@ -50,6 +50,15 @@ Die Fassungen fürs Spiel entstehen daraus mit `../werkzeug/figur-stufen.mjs` (s
   y-z-Ebene). Fassungen mit `figur-stufen.mjs … rundschild --art=schild` (aufrecht, Buckel nach +z, Mitte im
   Ursprung); sie kommen erst ins Repo, wenn der Schildträger sein Skelett hat.
 
+## Schwert (Waffe 1.9, für die Dorfwache)
+- `schwert-original.glb` (17 MB): **das Original aus Tripo, unverändert** (29.11.2026, direkt im Chat): 1,61 Mio.
+  Dreiecke, 4K. Fassungen mit `figur-stufen.mjs … schwert --art=schwert` (Parierstange unten, Schneiden nach ±z).
+
+## Langhaus (Gebäude 1.10)
+- `langhaus-original.glb` (24 MB): **das Original aus Tripo, unverändert** (29.11.2026, direkt im Chat): 1,94 Mio.
+  Dreiecke, 4K. Grundfläche 0,72 × 0,98, Höhe 0,42 (Einheiten der Datei; die Tür liegt an einer Langseite).
+  Fassungen mit `figur-stufen.mjs … langhaus --art=gebaeude`.
+
 ## Dorfwache (Gegner)
 - `dorfwache-original.glb` (18 MB): **das Original aus Tripo, unverändert** (28.11.2026, Tripo-App, direkt im Chat):
   1,88 Mio. Dreiecke, Farbe/ORM/Normal in 4K, gltfpack/Meshopt, ohne Skelett, schaut nach +x.

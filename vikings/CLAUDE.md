@@ -245,6 +245,25 @@ Eisenkappe). Original `eingang/axt-anfuehrer-original.glb` (22 MB).
   beim Kriegsschrei mit (`s.mats`). **Vorläufig 30k**, umschaltbar mit `?waffe=`; der User entscheidet.
 - Bilder je Haltung: `werkzeug/figur-posen.cjs` (Ansichts-Seite mit `?bewegung=…&zeit=…&dreh=…&still`).
 
+**Schwert (1.9, seit 29.11. da):** gut, schlicht wie verlangt (Hohlkehle, Lederwicklung mit Schnur, runder Knauf).
+`figur-stufen.mjs --art=schwert`: Bei Schwertern ist das breite Ende (Parierstange) unten, deshalb eine eigene Regel:
+die breiteste Stelle kommt nach unten, die Schneiden zeigen nach ±z, Griff mittig auf y = 0. Für die Dorfwache.
+
+**Langhaus (1.10, seit 29.11. da):** sehr gut (Schindeldach mit Moos, Drachenköpfe an den Giebeln, Doppeltür mit zwei
+bemalten Schilden, Steinsockel, Rauchhäuschen). Kein „umgedrehtes Boot“, eher eine Halle mit Quergiebel; passt.
+`figur-stufen.mjs --art=gebaeude` (300k/100k/30k): Selbst ganz nah ist 30k fast so gut wie 300k. Ansehen auf
+`figur.html?datei=…&hoehe=0.62` (neuer Schalter `?hoehe=` für breite Dinge). Ersetzt im Probekampf den Platzhalter
+(`baueBau` in `js/spiel.js`, Grundfläche aus `BAUTEN.langhaus`); Einbau noch offen.
+
+**Bogen (1.8, erste Fassung 29.11.):** nur in Ordnung. Holz, Lederwicklung und Wicklungen an den Spitzen sind sauber,
+aber die Form stimmt nicht: Die Wurfarme sind von der Seite sehr tief (wie eine Sichel), von vorn dünn, also genau
+umgekehrt wie bei einem echten Bogen; die **Sehne ist ein dickes flaches Band** mit Wicklung, so dick wie ein
+Wurfarm. Tripo kann dünne Sehnen offenbar nicht. Vorschlag an den User: neu erzeugen **ohne Sehne** (Prompt unten in
+`FIGUREN.md`, 1.8 neu) und die Sehne im Spiel als dünne Linie zwischen den Spitzen zeichnen; dann lässt sie sich
+beim Schuss auch nach hinten ziehen. Er entscheidet. Die Datei liegt nur im Scratchpad und in seinen Uploads, nicht
+im Repo, bis er entschieden hat. `figur-stufen.mjs --art=bogen`: lange Achse nach oben, Krümmung nach z, Sehne hinten
+(die Spitzen liegen auf der Seite der Sehne), Griff in der Mitte im Ursprung. 30k und 100k sehen gleich aus.
+
 **Rundschild (1.7, seit 29.11. da):** gut (Planken hell und dunkel geviertelt, Buckel mit Nieten, Rand mit Klammern,
 hinten Eisenkreuz und Griffplatte). Original `eingang/rundschild-original.glb`. `figur-stufen.mjs --art=schild` stellt
 ihn aufrecht, Buckel nach +z, Mitte im Ursprung. **Anders als bei der Axt** sind die vielen Kratzer echte Form, keine

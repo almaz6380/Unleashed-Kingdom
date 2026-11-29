@@ -3,8 +3,9 @@
 **Schon da (Stand 28.11.2026):** 1.1 Axtkämpfer (Körper und Kleidung gut, Gesicht und Haare nur in Ordnung; der User
 behält ihn), 1.2 Schildträger (sehr gut, aber nur mit 2K-Texturen exportiert), 1.3 Bogenschützin (gut), 1.4 Dorfwache
 (gut). **Damit sind alle vier Figuren des Raubzugs da.** Seit 29.11.: 1.5 Axt des Anführers (gut, hängt schon in
-seiner Hand), 1.7 Rundschild (gut). Es fehlen aus Gruppe 1: drei Waffen (1.6 einfache Axt, 1.8 Bogen, 1.9 Schwert),
-die vier Gebäude (1.10 bis 1.13) und das Langschiff (1.14).
+seiner Hand), 1.7 Rundschild (gut), 1.9 Schwert (gut), 1.10 Langhaus (sehr gut). 1.8 Bogen kam mit dicker Sehne und
+Sichel-Form; neuer Prompt ohne Sehne steht unten, der User entscheidet. Es fehlen aus Gruppe 1: 1.6 einfache Axt,
+1.11 Hütte, 1.12 Vorratshaus, 1.13 Wachturm, 1.14 Langschiff.
 
 **In der Tripo-App am Handy:** Unter dem Bild liegen zwei Zeichen. **Diamant** = feine Stufe mit Farbe (richtig).
 **Gitter** = grobes graues Netz ohne Farbe (unbrauchbar). Vor „Generieren“ muss der Diamant hell hinterlegt sein,
@@ -67,9 +68,10 @@ A single simple Viking hand axe, a plain wooden shaft darkened by use, a small r
 A single round wooden Viking shield made of planks, painted in faded dark blue and off-white quarters, a domed iron boss in the centre, a rawhide rim with iron clamps, scratches and dents. Gritty semi-realistic style, worn and used, muted earthy colors, cold overcast light. The shield stands upright and is seen exactly from the front, shown alone, whole object visible, plain light grey background, even lighting, no hand, no person, no ground shadow, no text.
 ```
 
-**1.8 Bogen**
+**1.8 Bogen** (neu am 29.11.: Mit dem ersten Prompt kam die Sehne als dickes Band, und die Wurfarme waren sichelförmig.
+Jetzt ohne Sehne, die zeichnet das Spiel selbst als dünne Linie.)
 ```
-A single wooden Viking longbow with a taut string, a leather-wrapped grip in the middle, slightly curved limbs, plain and well used. Gritty semi-realistic style, worn and used, muted earthy colors, cold overcast light. The bow stands perfectly vertical and is seen flat from the side, shown alone, whole object visible, plain light grey background, even lighting, no hand, no person, no ground shadow, no text.
+A single slender Viking longbow carved from one piece of yew wood, about as tall as a man, narrow thin limbs that taper evenly towards both tips, a gentle even curve like a strung bow, a short leather-wrapped grip in the middle, small notches at both tips, no bowstring, no string at all, no arrow. Gritty semi-realistic style, worn and used, muted earthy colors, cold overcast light. The bow stands perfectly vertical and is seen flat from the side so that the curve is clearly visible, shown alone, whole object visible, plain light grey background, even lighting, no hand, no person, no ground shadow, no text.
 ```
 
 **1.9 Schwert (für die Wache)**

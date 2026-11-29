@@ -51,7 +51,7 @@ import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './js/waffe
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const FASSUNGEN = { '80k': 'modelle/anfuehrer-80k.glb', '250k': 'modelle/anfuehrer-250k.glb', '600k': 'modelle/anfuehrer-600k.glb' };
-const HOEHE = 1.85, DREH = +(Q.get('dreh') ?? 0);            // DREH: Vorderseite zur Kamera
+const HOEHE = +(Q.get('hoehe') || 1.85), DREH = +(Q.get('dreh') ?? 0);   // DREH: Vorderseite zur Kamera; ?hoehe= für breite Dinge (Gebäude)
 // Zum Prüfen lässt sich jede GLB-Datei dieses Ordners ansehen: ?datei=modelle/irgendwas.glb
 if (/^[\w\-./]+\.glb$/.test(Q.get('datei') ?? '') && !Q.get('datei').includes('..')) FASSUNGEN.datei = Q.get('datei');
 const zustand = { fassung: FASSUNGEN.datei ? 'datei' : FASSUNGEN[Q.get('fassung')] ? Q.get('fassung') : '250k', ansicht: ['ganz', 'nah', 'raubzug'].includes(Q.get('ansicht')) ? Q.get('ansicht') : 'ganz',

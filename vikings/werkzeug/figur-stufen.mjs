@@ -8,8 +8,9 @@
 // vorn = wohin die Fußspitzen zeigen) und lässt sich mit --dreh=<Grad um y> vorgeben. Immer am Bild nachprüfen.
 // Waffen (--art=waffe): Fassungen 100k/30k/10k, stehen senkrecht, Klinge oben und nach +z, Griff mittig auf y = 0.
 // Schilde (--art=schild): Fassungen 100k/30k/10k, Scheibe aufrecht, Buckel nach +z, Mitte im Ursprung.
+// Bögen (--art=bogen): Fassungen 100k/30k/10k, aufrecht, Sehne hinten (−z), Griff in der Mitte im Ursprung.
 // Gebäude (--art=gebaeude): Fassungen 300k/100k/30k, auf dem Boden und mittig. Alle drei ohne Hilfsfigur für Mixamo.
-// Aufruf: node figur-stufen.mjs <gross.glb> <zielordner> <name> [mixamo] [--art=figur|waffe|schild|gebaeude] [--dreh=<Grad>] [--master]
+// Aufruf: node figur-stufen.mjs <gross.glb> <zielordner> <name> [mixamo] [--art=figur|waffe|schwert|bogen|schild|gebaeude] [--dreh=<Grad>] [--master]
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { meshopt, dequantize } from '@gltf-transform/functions';
@@ -50,13 +51,24 @@ const grenzen = () => { const g = [Infinity, Infinity, Infinity, -Infinity, -Inf
   for (let i = 0; i < P.length; i += 3) for (let c = 0; c < 3; c++) { g[c] = Math.min(g[c], P[i + c]); g[c + 3] = Math.max(g[c + 3], P[i + c]); } return g; };
 const drehe = (w, achse) => { const co = Math.cos(w), si = Math.sin(w), [a, b] = achse === 'y' ? [0, 2] : achse === 'x' ? [1, 2] : [0, 1];
   for (const A of [P, N]) for (let i = 0; i < A.length; i += 3) { const u = A[i + a], v = A[i + b]; A[i + a] = u * co + v * si; A[i + b] = -u * si + v * co; } };
-if (ART === 'waffe') {
+if (ART === 'waffe' || ART === 'schwert') {
   let g = grenzen(); const lang = [0, 1, 2].reduce((m, c) => g[c + 3] - g[c] > g[m + 3] - g[m] ? c : m, 0);
   if (lang === 0) drehe(Math.PI / 2, 'z'); if (lang === 2) drehe(-Math.PI / 2, 'x');   // lange Achse nach y
   g = grenzen(); const L = g[4] - g[1];
   const band = (von, bis) => { const b = [Infinity, Infinity, -Infinity, -Infinity]; let sx = 0, sz = 0, n = 0;
     for (let i = 0; i < P.length; i += 3) { const h = (P[i + 1] - g[1]) / L; if (h < von || h > bis) continue; b[0] = Math.min(b[0], P[i]); b[1] = Math.min(b[1], P[i + 2]); b[2] = Math.max(b[2], P[i]); b[3] = Math.max(b[3], P[i + 2]); sx += P[i]; sz += P[i + 2]; n++; }
     return { breite: Math.max(b[2] - b[0], b[3] - b[1]), x: sx / n, z: sz / n, b }; };
+  if (ART === 'schwert') {
+    // Schwert: die Parierstange ist die breiteste Stelle und sitzt am Griff-Ende; sie kommt nach unten. Die Schneiden
+    // zeigen in die Richtung, in die die Parierstange reicht; diese Richtung wird z (wie die Klinge der Axt).
+    let breit = 0, hb = 0; for (let h = 0; h < 1; h += 0.025) { const b = band(h, h + 0.025).breite; if (b > breit) { breit = b; hb = h; } }
+    if (hb > 0.5) { drehe(Math.PI, 'x'); g = grenzen(); hb = 1 - hb; }
+    const pb = band(hb, hb + 0.025).b; if (pb[2] - pb[0] > pb[3] - pb[1]) drehe(Math.PI / 2, 'y');
+    g = grenzen(); const s0 = band(0.02, Math.max(0.05, hb - 0.01));
+    if (OPT.dreh) drehe(+OPT.dreh * Math.PI / 180, 'y');
+    for (let i = 0; i < P.length; i += 3) { P[i] -= s0.x; P[i + 2] -= s0.z; P[i + 1] -= g[1]; }
+    console.log(`Schwert: lange Achse war ${'xyz'[lang]}, Parierstange bei ${(hb * 100).toFixed(0)} % der Länge (unten), Schneiden nach ±z, Griff mittig auf y = 0, Länge ${L.toFixed(3)}`);
+  } else {
   if (band(0, 0.25).breite > band(0.75, 1).breite) drehe(Math.PI, 'x');   // breiteres Ende (Klinge) nach oben
   g = grenzen();
   // Klinge zeigt dorthin, wo der Kopf am weitesten vom Schaft absteht. Der Schaft ist oft leicht schräg: seine Linie
@@ -70,6 +82,21 @@ if (ART === 'waffe') {
   for (let i = 0; i < P.length; i += 3) { P[i] -= s0.x; P[i + 2] -= s0.z; P[i + 1] -= g[1]; }
   drehe(w, 'y');
   console.log(`Waffe: lange Achse war ${'xyz'[lang]}, Klinge oben, um ${(w * 180 / Math.PI).toFixed(0)}° gedreht (Klinge steht ${(weit * 100 / L2).toFixed(1)} % der Länge vom Schaft ab), Griff mittig auf y = 0, Länge ${L2.toFixed(3)}`);
+  }
+} else if (ART === 'bogen') {
+  // Bogen: lange Achse nach oben, die Krümmung liegt in der y-z-Ebene, die Sehne hinten (−z, zum Schützen hin), der
+  // Rücken des Bogens vorn (+z, Schussrichtung); der Griff in der Mitte liegt im Ursprung.
+  let g = grenzen(); const lang = [0, 1, 2].reduce((m, c) => g[c + 3] - g[c] > g[m + 3] - g[m] ? c : m, 0);
+  if (lang === 0) drehe(Math.PI / 2, 'z'); if (lang === 2) drehe(-Math.PI / 2, 'x');
+  g = grenzen(); if (g[3] - g[0] > g[5] - g[2]) { drehe(Math.PI / 2, 'y'); g = grenzen(); }   // Krümmung nach z
+  const L = g[4] - g[1], mittel = (von, bis) => { let s = 0, n = 0; for (let i = 0; i < P.length; i += 3) { const h = (P[i + 1] - g[1]) / L; if (h >= von && h <= bis) { s += P[i + 2]; n++; } } return s / n; };
+  const spitzen = (mittel(0, 0.04) + mittel(0.96, 1)) / 2, griffZ = mittel(0.45, 0.55);
+  if (spitzen > griffZ) { drehe(Math.PI, 'y'); g = grenzen(); }
+  if (OPT.dreh) drehe(+OPT.dreh * Math.PI / 180, 'y');
+  let gx = 0, gz = 0, n = 0; for (let i = 0; i < P.length; i += 3) { const h = (P[i + 1] - g[1]) / L; if (h >= 0.45 && h <= 0.55) { gx += P[i]; gz += P[i + 2]; n++; } }
+  gx /= n; gz /= n; const my = (g[1] + g[4]) / 2;
+  for (let i = 0; i < P.length; i += 3) { P[i] -= gx; P[i + 1] -= my; P[i + 2] -= gz; }
+  console.log(`Bogen: lange Achse war ${'xyz'[lang]}, Länge ${L.toFixed(3)}, Krümmung ${(g[5] - g[2]).toFixed(3)} tief, Sehne hinten (−z), Griff im Ursprung`);
 } else if (ART === 'schild') {
   // Schild: die dünne Achse wird z, die gewölbte Seite (Buckel) zeigt nach +z, die Mitte der Scheibe liegt im Ursprung
   let g = grenzen(); const duenn = [0, 1, 2].reduce((m, c) => g[c + 3] - g[c] < g[m + 3] - g[m] ? c : m, 0);
@@ -143,7 +170,9 @@ if (!NUR) {
   if (OPT.master || fs.statSync(EIN).size > 30e6) await schreibe(`${NAME}-master.glb`, I.length / 3 > 2000000 ? vereinfache(2000000, 0.01, []) : { P, N, T, I }, { farbe: 'roh', normal: 'roh', rm: 'roh' }, true, true);
   const STUFEN = {
     figur:    [[600000, { farbe: 4096, normal: 4096, rm: 2048 }], [250000, { farbe: 4096, normal: 2048, rm: 2048 }], [80000, { farbe: 2048, normal: 2048, rm: 1024 }]],
+    schwert:  [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
     waffe:    [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
+    bogen:    [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
     schild:   [[100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }], [10000, { farbe: 1024, normal: 1024, rm: 1024 }]],
     gebaeude: [[300000, { farbe: 4096, normal: 2048, rm: 2048 }], [100000, { farbe: 2048, normal: 2048, rm: 2048 }], [30000, { farbe: 2048, normal: 2048, rm: 1024 }]],
   }[ART];

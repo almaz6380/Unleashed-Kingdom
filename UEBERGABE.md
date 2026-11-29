@@ -110,6 +110,16 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Kratzer sind echte Form: ganz nah braucht er 100.000 Flächen, von oben reichen 30.000. Kommt an den linken Arm des
 > Schildträgers, sobald dessen Mixamo-Bewegungen da sind.
 >
+> **Bogen, Schwert, Langhaus (29.11.):** Schwert gut, Langhaus sehr gut (Originale in `vikings/eingang/`). Der Bogen
+> kam mit einer Sehne so dick wie ein Wurfarm und sichelförmigen Wurfarmen: Vorschlag an ihn, ihn **ohne Sehne** neu
+> zu erzeugen (neuer Prompt in `vikings/FIGUREN.md`) und die Sehne im Spiel als dünne Linie zu zeichnen; er
+> entscheidet, das erste Original liegt bis dahin nicht im Repo. Er fragte, ob kie.ai auch 3D kann: **nein** (Stand
+> 29.11., ihre Modell-Liste hat nichts zu 3D). Vorgeschlagen: die 8 fehlenden Raubzug-Modelle und die Schildmaid noch
+> mit dem Tripo-Abo machen, dann kann er kündigen; später einzeln bezahlen (z. B. Tripo über fal.ai) oder das Abo für
+> einen Monat neu abschließen. Ob seine Credits beim Kündigen verfallen, weiß ich nicht, soll er bei Tripo prüfen.
+> Ein Prüflauf wurde von ihm abgebrochen, als er neue Dateien schickte: Lange Prüfungen im Hintergrund laufen lassen
+> und erst danach speichern.
+>
 > **Als Nächstes:** (1) Seine Mixamo-Dateien für Axtkämpfer, Bogenschützin, Schildträger und Dorfwache einbauen
 > (siehe oben), danach ihre Waffen an die Hand. (2) Seine Wahl der Feinheit
 > (er entscheidet, nicht vorgeben) und Rückmeldung zum Probekampf. (3) Weitere Modelle aus Tripo annehmen, sobald er
