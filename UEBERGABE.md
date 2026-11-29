@@ -133,7 +133,18 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > **Bogen entschieden (29.11.):** Der zweite Bogen (ohne Sehne, über Gemini erzeugt) wurde in Tripo ein dicker Keil.
 > Er behält den ersten; ich habe die Sehne per Werkzeug dünn gemacht (`--sehne=0.2`), Bild hat er. **Offen:** Hütte
 > (behalten, neu ohne Rauch oder herausschneiden), Feinheit des Anführers, Platz.
-> **Offene Entscheidung Platz (29.11. gefragt):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
+> **Seine Entscheidungen (29.11.):** „Zweites Repo machen. Feinheiten 250000, Hütte behalten.“
+> - **Feinheit 250.000 Flächen** (der Anführer läuft im Probekampf schon so). „Feinheiten“ gilt vermutlich für alle
+>   Figuren; ihm gesagt, dass 13 Figuren mit je 250.000 Flächen ein Handy bremsen können und ich das messe, sobald
+>   die Raubzug-Figuren drin sind. Waffen bleiben vorläufig bei 30.000.
+> - **Hütte bleibt**, wie sie ist (mit dem grauen Bogen am Dach).
+> - **Zweites Repo für die Vorlagen:** Er legt es an (ich darf keine Repos anlegen), Vorschlag `vikings-vorlagen`,
+>   privat, und gibt der Claude-App darauf Zugriff. Danach: mit `add_repo` (Zugriff „push“) hinzufügen, alle Dateien
+>   aus `vikings/eingang/` dorthin schieben (je Datei unter 100 MB, also ohne Git LFS), hier aus `main` entfernen und
+>   `vikings/eingang/LIESMICH.md` als Wegweiser stehen lassen. Die alten Dateien bleiben in der Geschichte dieses Repos;
+>   das Repo wird also nicht kleiner, die Spielseite aber schon. Geschichte umschreiben nur mit seiner ausdrücklichen
+>   Zustimmung.
+> **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
 > ich darf keine Repos anlegen), Vorlagen dann aus diesem Repo entfernen; (b) Vorlagen auf einen eigenen Zweig hier

@@ -160,7 +160,7 @@ oder die Ansichts-Seite mit `?bewegung=…&zeit=…`.
 auf solche Figuren), `lauf: 4.0` (Tempo, bei dem die Lauf-Bewegung in echter Geschwindigkeit passt) und `tod: 1.3`
 (Dauer des Fallens). Die Hiebe wechseln sich ab (`schlag1`, `schlag2`). Beim Kriegsschrei legt `rufe()` die
 Schrei-Bewegung mit hohem Gewicht über das, was die Figur gerade tut: Die Beine laufen oder stehen weiter.
-**Die Feinheit ist vorläufig 250k, bis der User gewählt hat** (`FEINHEIT`, umschaltbar mit `?figur=80k|250k|600k`).
+**Feinheit: 250k, vom User am 29.11. so entschieden („Feinheiten 250000“, vermutlich für alle Figuren; auf dem Handy messen)** (`FEINHEIT`, umschaltbar mit `?figur=80k|250k|600k`).
 
 ## Weitere Figuren: der Axtkämpfer (in Arbeit seit 28.11.)
 Erstes Modell aus [`FIGUREN.md`](FIGUREN.md), vom User in der **Tripo-App am Handy** erzeugt und als Drive-Link
