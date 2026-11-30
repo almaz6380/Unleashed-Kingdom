@@ -171,6 +171,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > dem zweiten Prompt (gleichmäßig, Muscheln). Gras und Sand hat Gemini im Bild 2×2 wiederholt (Flecken werden
 > ausgeglichen). Damit neu gebaut; das Gras im Spiel etwas gedämpfter (vorher zu knallgrün). Der Weg bleibt unbenutzt.
 > Nächster Schritt: derselbe Boden im Raubzug (`maleBoden` in `vikings/js/spiel.js`).
+> **Absturz am iPhone (30.11.):** Er öffnete `dorf.html` in Safari: „wiederholt ein Problem aufgetreten“ (Seite
+> abgestürzt). Ursache: zu viel Grafikspeicher, die 19 Dorf-Modelle hatten je zwei 2048er-Bilder, zusammen fast
+> 900 MB. Behoben: `vikings/werkzeug/texturen-klein.mjs` (Farbe 1024, Normal- und Rauheits-Karte 512; aus der Nähe
+> kaum ein Unterschied, Dorf-Modelle 27 → 15 MB), Anführer und Axt im Dorf zur Laufzeit auf 1024 (`verkleinere`).
+> Jetzt 221 MB; die Prüfung schlägt ab 300 MB an (`VD.info().texturMB`). **Ob es auf seinem iPhone jetzt läuft, ist
+> ungeprüft.** Der Raubzug lädt den Anführer mit 4096er-Bild (zusammen gut 180 MB), dort bisher kein Absturz gemeldet.
+> Er fragte, ob eine „richtige App“ das verhindert: nein, auch Apps haben Speichergrenzen; Antwort und Optionen im Chat.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

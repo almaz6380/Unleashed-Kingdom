@@ -269,6 +269,8 @@ async function baueFiguren() {
     const mixer = new THREE.AnimationMixer(m), akt = {}; for (const c of g.animations) akt[c.name] = mixer.clipAction(c); scene.add(grp);
     return { grp, m, mixer, akt, jetzt: null }; };
   const spiele = (f, n) => { const a = f.akt[n]; if (!a || f.jetzt === a) return; a.reset().play(); if (f.jetzt) a.crossFadeFrom(f.jetzt, 0.25, false); f.jetzt = a; };
+  // Im Dorf sind die Figuren klein: ihre Bilder auf höchstens 1024 Punkte verkleinern (spart über 100 MB Grafikspeicher)
+  for (const g of [anf, axt]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
   const a = neu(anf, 1.9); if (a && axt) haengeAn(a.m, axt.scene, WAFFEN.axtAnfuehrer, 1.9);
   const leute = [a, neu(kr, 1.8), neu(sch, 1.7, 0xdde8cc)];
   leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: WEGE[i], ziel: 1, pause: 0, tempo: i === 0 ? 1.5 : 1.3, spiele });
@@ -277,6 +279,9 @@ async function baueFiguren() {
   const b = neu(kr, 1.8, 0xc8d4ff); if (b) { b.grp.position.set(-8.2, 0, -2.6); b.grp.rotation.y = -2.2; b.baut = true; b.spiele = spiele; figuren.push(b); }
   stand.figuren = figuren.length;
 }
+function verkleinere(t, max) { const i = t.image; if (!i?.width || i.width <= max || t.userData.klein) return;
+  const c = document.createElement('canvas'), f = max / Math.max(i.width, i.height); c.width = Math.round(i.width * f); c.height = Math.round(i.height * f);
+  c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close?.(); t.image = c; t.userData.klein = true; t.needsUpdate = true; }
 function zeigeFiguren(dt) {
   for (const f of figuren) {
     if (f.baut) { const a = f.akt.schlag1; if (a && f.jetzt !== a) { a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0.8; a.play(); f.jetzt = a; } f.mixer.update(dt); continue; }
@@ -341,6 +346,11 @@ function bild() {
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
     $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
 }
-const VD = window.VD = { bereit: false, stand, kam, zeigeArt, info: () => ({ ...stand, art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+// Grafikspeicher der Bilder auf allen Oberflächen schätzen (Breite × Höhe × 4 Byte, mit kleineren Stufen ×4/3).
+// Über etwa 500 MB stürzt Safari auf dem iPhone ab (30.11. beim User passiert, damals fast 900 MB).
+function texturMB() { const ts = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) ts.add(m[k]); });
+  for (const u of Object.values(bodenU)) ts.add(u.value);
+  let b = 0; for (const t of ts) { const i = t.image; if (i?.width) b += i.width * i.height * 4 * 4 / 3; } return Math.round(b / 1e6); }
+const VD = window.VD = { bereit: false, stand, kam, zeigeArt, info: () => ({ ...stand, texturMB: texturMB(), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streue(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });
