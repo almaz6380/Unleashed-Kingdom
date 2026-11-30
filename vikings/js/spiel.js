@@ -101,18 +101,18 @@ zoneRand.position.y = 0.06; scene.add(zoneRand);
 // breite: längste waagerechte Seite in Metern (oder hoehe), r: Drehung um y in Grad (Tür zum Strand), senk: Erdplatte in den Boden.
 // Fehlt eine Datei oder mit ?ohne=modelle, bleiben die alten Platzhalter aus Klötzen.
 const GEBAEUDE = {
-  palisade: { datei: 'modelle/dorf/palisade.glb', breite: 1.95, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
+  palisade: { datei: 'modelle/dorf/palisade-leicht.glb', breite: 1.95, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
   // gross: so viel größer als die Grundfläche im Kampf wird das Modell gezeigt (nur Bild)
   langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06, gross: 1.25 },
-  vorrat:   { datei: 'modelle/dorf/vorratshaus.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },
-  huette:   { datei: 'modelle/dorf/huette.glb', breite: 2.9, r: 0, senk: 0.1, gross: 1.45 },
+  vorrat:   { datei: 'modelle/dorf/vorratshaus-leicht.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },
+  huette:   { datei: 'modelle/dorf/huette-leicht.glb', breite: 2.9, r: 0, senk: 0.1, gross: 1.45 },
   turm:     { datei: 'modelle/dorf/wachturm.glb', breite: 2.6, r: 0, senk: 0.02, gross: 1.45 },
 };
-const KULISSE = { schiff: { datei: 'modelle/dorf/langschiff.glb', breite: 7.2, r: 90, senk: -0.3 }, kiefer: { datei: 'modelle/dorf/kiefer.glb' } };
+const KULISSE = { schiff: { datei: 'modelle/dorf/langschiff-leicht.glb', breite: 7.2, r: 90, senk: -0.3 }, kiefer: { datei: 'modelle/dorf/kiefer-leicht.glb' } };
 // Kleinkram für ?probe: Palisade hinten und an den Seiten, Lagerfeuer, Baumaterial, Truhe, Felsen, Runenstein (nur Bild,
 // die Krieger laufen hindurch). [modell, x, z, breite oder {hoehe}, Drehung]
-const DEKO = { palisade: 'modelle/dorf/palisade.glb', feuerstelle: 'modelle/dorf/feuerstelle.glb', baumaterial: 'modelle/dorf/baumaterial.glb',
-  truhe: 'modelle/dorf/truhe.glb', kiefer: 'modelle/dorf/kiefer.glb', felsen: 'modelle/dorf/felsen.glb', runenstein: 'modelle/dorf/runenstein.glb', holzfaellerlager: 'modelle/dorf/holzfaellerlager.glb' };
+const DEKO = { palisade: 'modelle/dorf/palisade-leicht.glb', feuerstelle: 'modelle/dorf/feuerstelle-leicht.glb', baumaterial: 'modelle/dorf/baumaterial-leicht.glb',
+  truhe: 'modelle/dorf/truhe-leicht.glb', kiefer: 'modelle/dorf/kiefer-leicht.glb', felsen: 'modelle/dorf/felsen-leicht.glb', runenstein: 'modelle/dorf/runenstein-leicht.glb', holzfaellerlager: 'modelle/dorf/holzfaellerlager-leicht.glb' };
 const DEKO_PLAN = [
   // im Dorf (innerhalb der Palisade x −11…11, z −16…6)
   ['feuerstelle', 2.4, -4.4, 1.5, 0], ['baumaterial', 8.0, 3.2, 1.8, 30], ['truhe', -4.6, -12.4, 0.8, 20], ['runenstein', -2.4, 4.2, { hoehe: 1.6 }, 20],
@@ -476,8 +476,12 @@ function schritt(r) { // ein Rechenschritt samt allem, was davor an Eingaben fä
   for (const f of r.figuren) { f.px = f.x; f.pz = f.z; }
   r.step(); for (const e of r.ereignisse) fx(e);
 }
+// ?fps: kleine Anzeige „Bilder pro Sekunde“ zum Messen auf dem Handy des Users
+const fps = Q.has('fps') ? Object.assign(document.body.appendChild(document.createElement('div')), { style: 'position:fixed;left:8px;top:58px;z-index:50;font:700 13px system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none' }) : null;
+const fpsZaehler = { t: 0, n: 0 };
 function bild() {
-  requestAnimationFrame(bild); const echt = Math.min(0.1, uhr.getDelta()); zeit += echt; const r = app.r; wind.value = zeit;
+  requestAnimationFrame(bild); const echt0 = uhr.getDelta(), echt = Math.min(0.1, echt0); zeit += echt; const r = app.r; wind.value = zeit;
+  if (fps) { fpsZaehler.t += echt0; fpsZaehler.n++; if (fpsZaehler.t >= 1) { fps.textContent = `${Math.round(fpsZaehler.n / fpsZaehler.t)} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000)} Tsd. Flächen`; fpsZaehler.t = 0; fpsZaehler.n = 0; } }
   if (feuer.licht) { feuer.licht.intensity = 16 + Math.sin(zeit * 13) * 3 + Math.sin(zeit * 23.7) * 2.5; feuer.glut.material.opacity = 0.7 + Math.sin(zeit * 17) * 0.15; }
   if (r && app.läuft) {
     if (!grafik.mess.fertig && !r.fertig) { const g = grafik.mess; g.t += echt; g.n++; if (g.t >= 4) { g.fertig = true; const stufe = g.n / g.t < 40 ? 'sparsam' : 'hoch'; speicher.schreib('grafikAuto', stufe); if (stufe !== grafik.stufe) setzeGrafik(stufe); } }
@@ -502,7 +506,7 @@ async function init() {
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
   VK.bereit = true; if (Q.has('start')) starte();
 }
-const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
+const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
   info: () => { const r = app.r; return { läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
