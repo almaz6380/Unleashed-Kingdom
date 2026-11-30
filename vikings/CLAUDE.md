@@ -12,7 +12,7 @@ Link: `https://almaz6380.github.io/Unleashed-Kingdom/vikings/`
 
 ## Was der Probekampf ist
 Ein Raubzug auf ein Beispiel-Dorf, damit der User spürt, wie sich „Krieger einzeln losschicken“ spielt.
-**Alles Sichtbare ist Platzhalter** (Boden im Code gemalt, Häuser aus Klötzen, freie Figuren aus `../modelle/`).
+**Fast alles Sichtbare ist Platzhalter** (Häuser aus Klötzen, freie Figuren aus `../modelle/`).
 - Unten der Strand mit dem Langschiff, darüber das fremde Dorf. Hochformat, feste Kamera von schräg oben.
 - Karte wählen, auf den Strand tippen: ein Krieger. Finger halten: alle 0,2 s ein weiterer.
 - Die Krieger kämpfen von selbst. Zwei Wachtürme schießen, fünf Wachen verteidigen.
@@ -47,7 +47,7 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | `FIGUREN.md` | alle Bild-Prompts für Tripo: Krieger, Waffen, Gebäude, Gegner, Endgegner |
 | `js/licht.js` | Umgebungslicht für die eigenen Figuren (Probekampf und Ansichts-Seite) |
 | `dorf.html`, `js/dorf.js` | Das eigene Dorf **zum Vergleich** (Wunsch des Users 29.11.: „Ich will beides als Vergleich“): Knopf „3D“ zeigt das Dorf aus seinen Tripo-Modellen mit Lagerfeuer (Flammen, Funken, Rauch, zuckendes Licht aus dem Code), laufenden Figuren und einer Baustelle; Knopf „Gemälde“ zeigt das gemalte Bild (`GEMAELDE.datei`, noch leer) mit flackerndem Feuer darüber. Noch ohne Bauen und Spielstand. Schalter `?ansicht=3d\|bild`, `?still`, `?ohneui`, `?dreh=`, `?neigung=`, `?abstand=`. Test-Zugriff `window.VD` |
-| `bilder/boden/` | Boden-Bilder des Users aus Gemini (Gras, Erde, Sand), nahtlos gemacht mit `werkzeug/boden-kachel.py <bild> <ziel.webp> [--ausschnitt=x,y,breite] [--weich=30] [--flach=0.9]` (gleicht große Flecken je Farbe aus, überblendet die Ränder, legt eine 3×3-Probe daneben). Seit 30.11. aus seinen Originalen (Unleashed2 `vorlagen/boden/`); der Weg-Entwurf ist unbenutzt, Wege nehmen das Erde-Bild. Im Dorf (`js/dorf.js`): Maske aus dem Code (`maleMaske`: rot Erde, grün Sand, blau Weg), Mischung im Boden-Material (`bodenMat.onBeforeCompile`), `hoehe(x, z)` für die Hügel außerhalb der Palisade, `streue()` für Grasbüschel, Blumen (Wind im Vertex-Shader, `wind`) und Steine; weniger bei `?grafik=sparsam` oder wenn der Raubzug „sparsam“ gemessen hat |
+| `bilder/boden/` | Boden-Bilder des Users aus Gemini (Gras, Erde, Sand), nahtlos gemacht mit `werkzeug/boden-kachel.py <bild> <ziel.webp> [--ausschnitt=x,y,breite] [--weich=30] [--flach=0.9]` (gleicht große Flecken je Farbe aus, überblendet die Ränder, legt eine 3×3-Probe daneben). Seit 30.11. aus seinen Originalen (Unleashed2 `vorlagen/boden/`); der Weg-Entwurf ist unbenutzt, Wege nehmen das Erde-Bild. Gemeinsam für Dorf und Raubzug in **`js/boden.js`**: `maskeAus(canvas, breite, tiefe)` (Maske als Textur plus `grund(x, z)` = gras/erde/sand/wasser), `bodenMaterial({ maske, blau: 'weg'|'wasser', nass, wasser, gras, erde, sand })` (Mischung im Shader, zwei Lagen je Bild, große Flecken), `streue(scene, {...})` für Grasbüschel, Blumen (Wind im Vertex-Shader, `wind.value` = Zeit) und Steine. Jede Seite malt ihre Maske selbst (rot Erde, grün Sand, blau Weg bzw. Meer): Dorf `maleMaske()` mit Hügeln `hoehe(x, z)`; Raubzug `maleBoden(bauten)` (Wege aus der Lage der Gebäude, Meer mit Schaum, 1.500 Büschel, sparsam 500; `VK.info().boden`). Weniger Büschel bei `?grafik=sparsam` |
 | `modelle/dorf/` | leichte Fassungen der Dorf-Modelle (30.000 Flächen, Kiefer 8.000, Palisade 7.000; zusammen 15 MB), aus den Vorlagen in Unleashed2. Seit 30.11. Bilder klein (`werkzeug/texturen-klein.mjs`: Farbe 1024, Normal/Rauheit 512), weil Safari am iPhone bei fast 900 MB Grafikspeicher abstürzte. **Grenze für eine Seite: unter 300 MB Bilder** (`VD.info().texturMB`, geprüft) |
 | `js/waffen.js` | `WAFFEN` und `haengeAn()`: Waffe an den Hand-Knochen einer Mixamo-Figur (Probekampf und Ansichts-Seite) |
 | `modelle/` | eigene Figuren des neuen Spiels (bisher: Anführer in drei Feinheiten, mit Mixamo-Skelett) |
@@ -102,7 +102,7 @@ ende`). `step()` leert die Liste am Anfang: Ereignisse aus `setze()` und `schrei
 
 | Baustein in `js/spiel.js` | Aufgabe |
 | --- | --- |
-| `maleBoden(bauten)`, `baueKulisse`, `zone` | Wiese, Wege (aus der Lage der Gebäude), Strand, Wasser, Langschiff, Bäume; leuchtende Absetz-Zone |
+| `maleBoden(bauten)`, `baueKulisse`, `zone` | Boden aus den Bildern des Users (`js/boden.js`, seit 30.11.): Wiese, Wege (aus der Lage der Gebäude), Strand, Meer; Langschiff, Bäume; leuchtende Absetz-Zone |
 | `baueBau`, `zeigeBau`, `dach`, `kasten` | Platzhalter-Häuser, Wackeln bei Treffern, Einsturz |
 | `AUSSEHEN`, `ladeVorlagen`, `baueFigur`, `zeigeFigur`, `spiele` | Figur je Typ (Datei, Höhe, Farbton, `glut` = Eigenleuchten). Nur `koerper` dreht sich, Ring und Lebensbalken bleiben gerade. Lage zwischen zwei Rechenschritten eingeblendet (`px/pz`) |
 | `fx(e)` | Ereignisse ⇒ Funken, Pfeile, Welle des Kriegsschreis, Banner, Töne, Wackeln |

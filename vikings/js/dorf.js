@@ -10,6 +10,7 @@ import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { umgebung } from './licht.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
+import { maskeAus, bodenMaterial, streue, wind } from './boden.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'umschalter']) document.getElementById(id).style.display = 'none'; });
@@ -34,6 +35,7 @@ sonne.shadow.bias = -0.0005; sonne.shadow.normalBias = 0.05; scene.add(sonne);
 const B = 140, KUESTE = 24;   // Bodengröße, Strand beginnt bei z = KUESTE
 const GRAFIK = (() => { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q;
   try { const w = localStorage.getItem('vk_grafik'); if (w === 'hoch' || w === 'sparsam') return w; return localStorage.getItem('vk_grafikAuto') === 'sparsam' ? 'sparsam' : 'hoch'; } catch (_) { return 'hoch'; } })();
+const stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0, bodenBilder: 0, buesche: 0, blumen: 0, steine: 0, grafik: GRAFIK };
 const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Höhe des Landes: im Dorf (x −28…28, z −29…Küste) flach, draußen sanft ansteigend, zum Strand hin wieder flach
 function hoehe(x, z) {
@@ -56,116 +58,22 @@ function maleMaske() {
   // festgetretene Flecken vor den Häusern
   for (const [x, z, r] of [[-15, -3, 4.5], [16, -3, 6], [-13, 10, 3.5], [12, 10, 3], [-10.5, 0.5, 3.2], [0, -8.5, 4], [-19, -16, 4.5], [19, -18, 4.5]])
     for (const [f, a] of [[1.4, .2], [1, .45]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(x), P(z), M(r * f), M(r * 0.8 * f), 0.4, 0, 7); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.flipY = false; return { t, daten: g.getImageData(0, 0, W, W).data, W };
+  return c;
 }
-// große, sanfte Flecken (wiederholbar), gegen das Wiederholungs-Muster und für etwas Leben im Boden
-function maleRauschen() {
-  const N = 64, W = 256, k = document.createElement('canvas'); k.width = k.height = N; const kg = k.getContext('2d'), r = mulberry32(11), bild = kg.createImageData(N, N);
-  for (let i = 0; i < N * N; i++) { const v = r() * 255; bild.data.set([v, r() * 255, r() * 255, 255], i * 4); } kg.putImageData(bild, 0, 0);
-  const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'); g.filter = 'blur(6px)';
-  for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) g.drawImage(k, dx, dy, W, W);   // ringsum, damit es nahtlos bleibt
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-}
-const texLader = new THREE.TextureLoader();
-const bodenBild = datei => { const t = texLader.load(datei, () => stand.bodenBilder++, undefined, () => stand.fehlend.push(datei));
-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-const maske = maleMaske();
-const bodenU = { tGras: { value: bodenBild('bilder/boden/gras.webp') }, tErde: { value: bodenBild('bilder/boden/erde.webp') }, tSand: { value: bodenBild('bilder/boden/sand.webp') },
-  tMaske: { value: maske.t }, tRausch: { value: maleRauschen() } };
-const bodenMat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-bodenMat.onBeforeCompile = sh => {
-  Object.assign(sh.uniforms, bodenU);
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position.xz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vB; uniform sampler2D tGras, tErde, tSand, tMaske, tRausch;
-vec3 lege(sampler2D t, vec2 p, float m, float w) {          // zwei Lagen in verschiedener Größe, über Flecken gemischt
-  vec3 a = texture2D(t, p / m).rgb, b = texture2D(t, mat2(0.8, -0.6, 0.6, 0.8) * p / (m * 1.9) + 0.31).rgb;
-  return mix(a, b, smoothstep(0.35, 0.65, w)); }`).replace('#include <map_fragment>', `
-  vec3 r1 = texture2D(tRausch, vB / 45.0).rgb, r2 = texture2D(tRausch, vB / 13.0 + 0.5).rgb;
-  vec4 mk = texture2D(tMaske, vB / ${B.toFixed(1)} + 0.5);
-  vec3 gras = lege(tGras, vB, 4.0, r1.r);
-  vec3 grasMittel = texture2D(tGras, vB / 4.0, 8.0).rgb;            // stark verwischt: so lassen sich die Halme betonen
-  gras = grasMittel + (gras - grasMittel) * 1.6; float gl = dot(gras, vec3(0.3, 0.59, 0.11));
-  gras = mix(vec3(gl), gras, 1.25);                                  // etwas kräftigeres Grün
-  // große Flächen: saftig, trocken oder dunkel, damit die Wiese nicht wie ein Tuch aussieht
-  vec3 ton = mix(vec3(0.78, 1.0, 0.62), vec3(1.18, 1.05, 0.66), smoothstep(0.35, 0.75, r1.g));
-  ton = mix(ton, vec3(0.62, 0.74, 0.56), smoothstep(0.55, 0.85, r2.r) * 0.7);
-  gras *= ton;
-  vec3 erde = lege(tErde, vB, 3.0, r2.r) * (1.0 - 0.18 * mk.b);
-  vec3 sand = lege(tSand, vB, 4.2, r1.b) * vec3(0.74, 0.7, 0.6);
-  sand *= mix(1.0, 0.5, smoothstep(${(KUESTE + 3).toFixed(1)}, ${(KUESTE + 7.5).toFixed(1)}, vB.y + (r2.g - 0.5) * 2.0));   // nasser Sand am Wasser
-  float ke = smoothstep(0.25, 0.75, mk.r + (r2.g - 0.5) * 0.5 + (gl - 0.12) * 1.5);   // unregelmäßiger Rand zwischen Gras und Erde
-  float ks = smoothstep(0.3, 0.7, mk.g + (r2.b - 0.5) * 0.4);
-  vec3 farbe = mix(mix(gras, erde, ke), sand, ks) * (0.86 + 0.28 * r1.r);
-  diffuseColor.rgb *= farbe;`);
-};
+const maske = maskeAus(maleMaske(), B, B), grund = maske.grund;
+const { material: bodenMat, uniforms: bodenU } = bodenMaterial({ maske, blau: 'weg', nass: [KUESTE + 3, KUESTE + 7.5], stand });
 const bodenGeo = new THREE.PlaneGeometry(B, B, 140, 140).rotateX(-Math.PI / 2);
 { const p = bodenGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hoehe(p.getX(i), p.getZ(i))); bodenGeo.computeVertexNormals(); }
 const boden = new THREE.Mesh(bodenGeo, bodenMat); boden.receiveShadow = true; scene.add(boden);
-// Was liegt an der Stelle? 'erde', 'sand' oder 'gras' (für Grasbüschel und Steine)
-function grund(x, z) { const W = maske.W, i = (Math.floor((z / B + 0.5) * W) * W + Math.floor((x / B + 0.5) * W)) * 4;
-  if (i < 0 || i >= maske.daten.length) return 'gras'; return maske.daten[i + 1] > 60 ? 'sand' : maske.daten[i] > 40 ? 'erde' : 'gras'; }
-
-// ---------- Grasbüschel, Blumen und Steine auf der Wiese, im Wind ----------
-function maleHalme(blumen) {
-  const W = 128, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), r = mulberry32(blumen ? 5 : 4);
-  for (let i = 0; i < 44; i++) { const x = W / 2 + (r() - 0.5) * W * 0.6, h = W * (0.35 + r() * 0.6), neig = (r() - 0.5) * W * 0.6;
-    const grn = 75 + r() * 45; g.strokeStyle = r() < 0.2 ? `rgb(${130 + r() * 30},${120 + r() * 20},${70 + r() * 15})` : `rgb(${grn * 0.72},${grn},${grn * 0.5})`;
-    g.lineWidth = 1.2 + r() * 1.8; g.beginPath(); g.moveTo(x, W); g.quadraticCurveTo(x + neig * 0.3, W - h * 0.6, x + neig, W - h); g.stroke(); }
-  if (blumen) { const f = ['#e9e4d2', '#e0c24e', '#9c7cc4', '#c9a7d6'][Math.floor(r() * 4)];   // je Büschel eine Blumenart
-    for (let i = 0; i < 5; i++) { const x = W * (0.25 + r() * 0.5), y = W * (0.08 + r() * 0.35);
-      g.fillStyle = f; g.beginPath(); g.arc(x, y, 2.5 + r() * 2, 0, 7); g.fill(); g.fillStyle = '#d9b444'; g.beginPath(); g.arc(x, y, 1, 0, 7); g.fill(); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const wind = { value: 0 };
-function windMaterial(map) {
-  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
-  m.onBeforeCompile = sh => { sh.uniforms.zeit = wind;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float zeit;').replace('#include <begin_vertex>', `#include <begin_vertex>
-  vec2 ort = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
-  float boe = sin(zeit * 1.6 + ort.x * 0.25 + ort.y * 0.18) * 0.6 + sin(zeit * 3.1 + ort.x * 0.7) * 0.25;
-  transformed.x += boe * 0.22 * position.y * position.y; transformed.z += boe * 0.08 * position.y;`);
-    // Licht wie der Boden: von oben, nicht von der Seite der Halme
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);'); };
-  return m;
-}
+// ---------- Grasbüschel, Blumen und Steine (js/boden.js) ----------
 const frei = (() => {   // keine Büschel in Häusern, Bäumen oder der Palisade
   const flaechen = PLAN_FLAECHEN();
   return (x, z) => !flaechen.some(([fx, fz, r]) => (x - fx) ** 2 + (z - fz) ** 2 < r * r) && !(Math.abs(z + 28) < 1.3 && Math.abs(x) < 29) && !(Math.abs(Math.abs(x) - 27.5) < 1.3 && z > -29 && z < 13);
 });
-function streue() {
-  const r = mulberry32(21), sparsam = GRAFIK === 'sparsam', istFrei = frei();
-  const halm = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), kreuz = halm.clone().rotateY(Math.PI / 3), kreuz2 = halm.clone().rotateY(-Math.PI / 3);
-  const geo = mergeGeos([halm, kreuz, kreuz2]);
-  const setze = (n, mat, groesse, nachRand) => {
-    const im = new THREE.InstancedMesh(geo, mat, n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color(); let k = 0, versuche = 0;
-    while (k < n && versuche++ < n * 20) {
-      // in Gruppen: um einen Mittelpunkt gestreut, gern am Rand von Wegen und Häusern
-      const cx = (r() - 0.5) * (B - 6), cz = (r() - 0.5) * (B - 6) - 4; if (grund(cx, cz) !== 'gras' || !istFrei(cx, cz)) continue;
-      if (nachRand && grund(cx + 2, cz) === 'gras' && grund(cx - 2, cz) === 'gras' && grund(cx, cz + 2) === 'gras' && grund(cx, cz - 2) === 'gras' && r() < 0.6) continue;
-      for (let j = 0; j < 8 && k < n; j++) { const x = cx + (r() - 0.5) * 3, z = cz + (r() - 0.5) * 3; if (grund(x, z) !== 'gras' || !istFrei(x, z)) continue;
-        const s = groesse * (0.6 + r() * 0.7); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.3);
-        m.compose(new THREE.Vector3(x, hoehe(x, z) - 0.03, z), q, new THREE.Vector3(s * (0.8 + r() * 0.5), s, s * (0.8 + r() * 0.5))); im.setMatrixAt(k, m);
-        im.setColorAt(k, farbe.setHSL(0.18 + r() * 0.08, 0.2, 0.5 + r() * 0.3)); k++; } }
-    im.count = k; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return k; };
-  stand.buesche = setze(sparsam ? 3000 : 9000, windMaterial(maleHalme(false)), 0.5, true);
-  stand.blumen = setze(sparsam ? 150 : 400, windMaterial(maleHalme(true)), 0.45, false);
-  // Steine: kleine verbeulte Kugeln, auf Gras und am Rand der Wege
-  const sg = new THREE.IcosahedronGeometry(1, 2); { const p = sg.attributes.position, rr = mulberry32(9); for (let i = 0; i < p.count; i++) { const f = 0.75 + rr() * 0.45; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.55, p.getZ(i) * f); } sg.computeVertexNormals(); }
-  const n = sparsam ? 150 : 450, st = new THREE.InstancedMesh(sg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), n), m = new THREE.Matrix4(), farbe = new THREE.Color(); let k = 0;
-  for (let v = 0; v < n * 10 && k < n; v++) { const x = (r() - 0.5) * (B - 6), z = (r() - 0.5) * (B - 6); if (grund(x, z) !== 'gras' || !istFrei(x, z)) continue;
-    const s = 0.06 + r() ** 3 * 0.28; m.compose(new THREE.Vector3(x, hoehe(x, z) + s * 0.1, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 0.4, r() * 6.3, r() * 0.4)), new THREE.Vector3(s, s, s));
-    st.setMatrixAt(k, m); st.setColorAt(k, farbe.setHSL(0.1 + r() * 0.06, 0.06, 0.05 + r() * 0.08)); k++; }
-  st.count = k; st.castShadow = true; st.receiveShadow = true; scene.add(st); stand.steine = k;
-}
-// einfache Zusammenführung gleich gebauter Flächen (ohne Zusatz-Datei)
-function mergeGeos(liste) {
-  const pos = [], nor = [], uv = [], idx = []; let off = 0;
-  for (const g of liste) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); uv.push(u.getX(i), u.getY(i)); }
-    for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); off += p.count; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+function streueDorf() {
+  const sparsam = GRAFIK === 'sparsam', istFrei = frei();
+  Object.assign(stand, streue(scene, { buesche: sparsam ? 3000 : 9000, blumen: sparsam ? 150 : 400, steine: sparsam ? 150 : 450,
+    bereich: [-(B - 6) / 2, (B - 6) / 2, -(B - 6) / 2 - 4, (B - 6) / 2 - 4], istGras: (x, z) => grund(x, z) === 'gras' && istFrei(x, z), hoehe }));
 }
 const wasserGeo = new THREE.PlaneGeometry(B, 60, 80, 30).rotateX(-Math.PI / 2);
 const wasser = new THREE.Mesh(wasserGeo, new THREE.MeshStandardMaterial({ color: 0x2f5f74, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }));
@@ -209,7 +117,7 @@ function PLAN_FLAECHEN() { return PLAN.filter(p => p.m !== 'palisade').map(p => 
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
   feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, methalle: 0.05 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const vorlagen = {}, stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0, bodenBilder: 0, buesche: 0, blumen: 0, steine: 0, grafik: GRAFIK };
+const vorlagen = {};
 async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = loader.loadAsync(datei).catch(e => { stand.fehlend.push(datei); return null; }); return vorlagen[datei]; }
 async function baueDorf() {
   await Promise.all([...new Set(PLAN.map(p => p.m))].map(m => lade(`modelle/dorf/${m}.glb`)));
@@ -352,5 +260,5 @@ function texturMB() { const ts = new Set(); scene.traverse(o => { for (const m o
   for (const u of Object.values(bodenU)) ts.add(u.value);
   let b = 0; for (const t of ts) { const i = t.image; if (i?.width) b += i.width * i.height * 4 * 4 / 3; } return Math.round(b / 1e6); }
 const VD = window.VD = { bereit: false, stand, kam, zeigeArt, info: () => ({ ...stand, texturMB: texturMB(), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
-streue(); setzeKamera(); zeigeArt(anzeige.art);
+streueDorf(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

@@ -178,6 +178,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Jetzt 221 MB; die Prüfung schlägt ab 300 MB an (`VD.info().texturMB`). **Ob es auf seinem iPhone jetzt läuft, ist
 > ungeprüft.** Der Raubzug lädt den Anführer mit 4096er-Bild (zusammen gut 180 MB), dort bisher kein Absturz gemeldet.
 > Er fragte, ob eine „richtige App“ das verhindert: nein, auch Apps haben Speichergrenzen; Antwort und Optionen im Chat.
+> **Boden im Raubzug (30.11., er: „Ja mach das“):** derselbe Boden wie im Dorf, gemeinsamer Code in `vikings/js/boden.js`;
+> Meer mit Schaum am Ufer, 1.500 Grasbüschel. Starttext sagt nur noch „Figuren und Häuser sind noch Platzhalter“.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

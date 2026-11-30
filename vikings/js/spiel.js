@@ -1,5 +1,5 @@
 // Vikings – Bild, Ton und Bedienung des Probekampfs. Die Regeln stehen in sim.js.
-// Fast alles Sichtbare ist Platzhalter: Boden gemalt im Code, Häuser aus Klötzen, Krieger aus freien Figuren (../modelle).
+// Fast alles Sichtbare ist Platzhalter: Häuser aus Klötzen (der Boden kommt seit 30.11. aus Bildern des Users), Krieger aus freien Figuren (../modelle).
 // Der Anführer ist die erste eigene Figur des Users (modelle/anfuehrer-*.glb).
 // Zugriff für Tests: window.VK
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
+import { maskeAus, bodenMaterial, streue, wind } from './boden.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, amStrand, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -42,31 +43,42 @@ grafik.stufe = grafik.wahl === 'auto' ? speicher.lies('grafikAuto', 'hoch') : gr
 function setzeGrafik(stufe) { grafik.stufe = stufe; const sm = stufe === 'sparsam' ? 1024 : 2048;
   if (sonne.shadow.mapSize.x !== sm) { sonne.shadow.mapSize.set(sm, sm); sonne.shadow.map?.dispose(); sonne.shadow.map = null; } passeAn(); }
 
-// ---------- Boden: Wiese, Wege, Strand, Wasser (im Code gemalt) ----------
+// ---------- Boden: Wiese, Wege, Strand, Wasser ----------
+// Seit 30.11. aus den Bildern des Users (Gras, Erde, Sand; js/boden.js wie im Dorf). Hier wird nur die Maske gemalt:
+// rot = Wege aus Erde (aus der Lage der Gebäude), grün = Strand, grün und blau = Meer mit Schaum am Ufer.
+const bodenStand = { bodenBilder: 0, fehlend: [], buesche: 0, blumen: 0, steine: 0 };
 function maleBoden(bauten) {
   const BW = K.BREITE + 12, BT = K.TIEFE + 12, W = 1024, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), X = x => (x + BW / 2) / BW * W, Z = z => (z + BT / 2) / BT * H, M = m => m / BW * W, rnd = mulberry32(11);
-  const wasser = g.createLinearGradient(0, Z(HZ - 1), 0, H); wasser.addColorStop(0, '#4a94ae'); wasser.addColorStop(1, '#1f4a66'); g.fillStyle = wasser; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#5d8a3e'; g.fillRect(0, 0, W, Z(STRAND_Z) + 2);
-  for (let i = 0; i < 900; i++) { const x = rnd() * W, y = rnd() * Z(STRAND_Z), r = M(0.3 + rnd() * 0.9);
-    g.fillStyle = rnd() < 0.5 ? 'rgba(40,80,30,.18)' : 'rgba(160,195,95,.15)'; g.beginPath(); g.ellipse(x, y, r, r * 0.6, rnd() * 3, 0, 7); g.fill(); }
+  const g = c.getContext('2d'), X = x => (x + BW / 2) / BW * W, Z = z => (z + BT / 2) / BT * H, M = m => m / BW * W;
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  // Strand mit welligem, weichem Rand zur Wiese
+  g.filter = `blur(${M(0.35)}px)`; g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); g.moveTo(-20, H + 20);
+  for (let x = -20; x <= W + 20; x += 16) g.lineTo(x, Z(STRAND_Z) + Math.sin(x * 0.02) * M(0.25) - M(0.2));
+  g.lineTo(W + 20, H + 20); g.closePath(); g.fill();
+  // Meer ab dem Ufer (weicher Rand, dort entsteht der Schaum)
   const ufer = x => Z(HZ + 0.4) + Math.sin(x * 0.015 + 1) * M(0.35);
-  g.fillStyle = '#d9c08a'; g.beginPath(); g.moveTo(0, Z(STRAND_Z));
-  for (let x = 0; x <= W; x += 16) g.lineTo(x, Z(STRAND_Z) + Math.sin(x * 0.02) * M(0.25) - M(0.2));
-  for (let x = W; x >= 0; x -= 16) g.lineTo(x, ufer(x)); g.closePath(); g.fill();
-  for (let i = 0; i < 500; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(120,95,50,.2)' : 'rgba(255,245,210,.25)'; g.beginPath(); g.arc(rnd() * W, Z(STRAND_Z + rnd() * (K.STRAND + 0.3)), M(0.05 + rnd() * 0.12), 0, 7); g.fill(); }
-  g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = M(0.2); g.beginPath(); for (let x = 0; x <= W; x += 16) x ? g.lineTo(x, ufer(x) + M(0.12)) : g.moveTo(x, ufer(x) + M(0.12)); g.stroke();
-  g.strokeStyle = '#b89a66'; g.lineCap = 'round'; g.lineJoin = 'round';
-  const weg = (breit, pts) => { g.lineWidth = M(breit); g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); };
-  // Hauptweg vom Strand zum Langhaus, Abzweige zu den übrigen Häusern
+  g.filter = `blur(${M(0.18)}px)`; g.fillStyle = 'rgb(0,0,255)'; g.beginPath(); g.moveTo(-20, H + 20);
+  for (let x = -20; x <= W + 20; x += 16) g.lineTo(x, ufer(x)); g.lineTo(W + 20, H + 20); g.closePath(); g.fill(); g.filter = 'none';
+  // Wege aus festgetretener Erde, weiche Ränder: außen breit und blass, innen schmal und kräftig
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const weg = (breit, pts) => { for (const [f, a] of [[1.7, .25], [1.3, .4], [1, .8]]) { g.strokeStyle = `rgba(255,0,0,${a})`; g.lineWidth = M(breit * f); g.beginPath();
+    pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); } };
+  // Hauptweg vom Strand zum Langhaus, Abzweige zu den übrigen Häusern, festgetretene Flecken vor den Türen
   const haupt = bauten.find(b => BAUTEN[b.typ].haupt) ?? bauten[0], z0 = STRAND_Z + 0.6, z1 = haupt.z + haupt.radius + 0.4;
   const mitte = z => { const k = klemme((z0 - z) / (z0 - z1), 0, 1); return haupt.x * k + Math.sin(k * Math.PI * 2) * 0.9; };
   const spur = []; for (let i = 0; i <= 24; i++) { const z = lerp(z0, z1, i / 24); spur.push([mitte(z), z]); } weg(1.5, spur);
-  for (const b of bauten) { if (b === haupt || BAUTEN[b.typ].schaden || Math.abs(b.x - mitte(b.z)) < 2) continue;
+  for (const b of bauten) { if (BAUTEN[b.typ].schaden) continue;
+    for (const [f, a] of [[1.5, .2], [1.1, .4]]) { g.fillStyle = `rgba(255,0,0,${a})`; g.beginPath(); g.ellipse(X(b.x), Z(b.z + b.radius * 0.6), M(b.radius * f), M(b.radius * 0.7 * f), 0, 0, 7); g.fill(); }
+    if (b === haupt || Math.abs(b.x - mitte(b.z)) < 2) continue;
     const z = b.z + 0.5; weg(1.0, [[mitte(z), z], [b.x - Math.sign(b.x - mitte(z)) * b.radius * 0.7, z]]); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t })); boden.receiveShadow = true; scene.add(boden);
+  const maske = maskeAus(c, BW, BT);
+  const { material } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 6], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4 });
+  const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden);
   const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(0x1f4a66)); weit.position.y = -0.05; scene.add(weit);
+  // Grasbüschel, Blumen und Steine auf der Wiese, nicht in Häusern und nicht auf Wegen
+  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + 0.4) ** 2);
+  Object.assign(bodenStand, streue(scene, { buesche: sparsam ? 500 : 1500, blumen: sparsam ? 40 : 110, steine: sparsam ? 40 : 120,
+    bereich: [-BW / 2 + 0.5, BW / 2 - 0.5, -BT / 2 + 0.5, STRAND_Z], istGras: frei }));
 }
 
 // Strand-Markierung: zeigt, wo man absetzen darf
@@ -362,7 +374,7 @@ function schritt(r) { // ein Rechenschritt samt allem, was davor an Eingaben fä
   r.step(); for (const e of r.ereignisse) fx(e);
 }
 function bild() {
-  requestAnimationFrame(bild); const echt = Math.min(0.1, uhr.getDelta()); zeit += echt; const r = app.r;
+  requestAnimationFrame(bild); const echt = Math.min(0.1, uhr.getDelta()); zeit += echt; const r = app.r; wind.value = zeit;
   if (r && app.läuft) {
     if (!grafik.mess.fertig && !r.fertig) { const g = grafik.mess; g.t += echt; g.n++; if (g.t >= 4) { g.fertig = true; const stufe = g.n / g.t < 40 ? 'sparsam' : 'hoch'; speicher.schreib('grafikAuto', stufe); if (stufe !== grafik.stufe) setzeGrafik(stufe); } }
     const h = eingabe.halten; if (h && !r.fertig) { h.t += echt; if (h.t >= 0.2) { h.t = 0; if (!absetzen(h.x, h.y)) eingabe.halten = null; } }
@@ -389,5 +401,5 @@ async function init() {
 const VK = window.VK = { bereit: false, app, grafik, K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
   info: () => { const r = app.r; return { läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
-    bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute } }; } };
+    bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand } }; } };
 init().catch(e => { console.error(e); $('meldung').textContent = 'Fehler beim Start: ' + e.message; });
