@@ -195,6 +195,14 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > ist Standard (`?alt` = früher). Feld 22 × 46 m, Dorf hinten, Wiese davor; Türme seitlich. Er wählte **Wischen und
 > zoomen** (statt alles sichtbar oder Kamera folgt). Schwierigkeit neu abgestimmt: klug 3,0 Runen/97 s, ohne Schrei
 > 2,1, Ecke 0,3 (Zahlen in `vikings/CLAUDE.md`). Ungeprüft auf seinem Handy: ob Wischen und Tippen sich gut anfühlen.
+> **1.12.:** Er: „Wischen geht gut, aber die Krieger sehen billig aus.. man soll das Dorf seitlicher und nicht so frontal
+> sehen und das Dorf von allen 4 Seiten angreifen können.“ Seine Wahl: Krieger „Ich versuche es selbst“ (Skelett des
+> Anführers automatisch übertragen), Karte „Küste an einer Seite“, Palisade „Echte Mauer zum Zerstören“, Kamera
+> „Schräg von der Ecke + drehen“. **Die automatische Übertragung fand er „Katastrophe“** (Bilder zeigten Gummi-Arme
+> beim ersten Versuch; abgebrochen, Werkzeug verworfen): **Er macht Mixamo selbst** (Axtkämpfer zuerst; Anleitung und
+> Bewegungsliste im Chat). Danach „Ja mach fertig“ für Karte/Mauer/Kamera: gebaut (Feld 40 × 50, Palisade aus
+> 56 Stücken, Absetzen überall außerhalb, drehbare Kamera; Zahlen in `vikings/CLAUDE.md`). Ungeprüft am Handy:
+> Drehen mit zwei Fingern (im Test nur über `VK.drehe`, die Geste selbst lässt sich im simulierten Handy nicht prüfen).
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
