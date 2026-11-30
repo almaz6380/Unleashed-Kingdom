@@ -26,6 +26,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   const SZ = await page.evaluate(() => VK.K.TIEFE / 2 - VK.K.STRAND / 2);      // Mitte des Strands
   ohneFehler(page, 'keine Fehler beim Laden');
   ok((await page.evaluate(() => VK.fehlend.length)) === 0, 'alle Figuren geladen');
+  { await page.waitForFunction('VK.info().boden.bodenBilder === 3', null, { timeout: 60000 }).catch(() => {}); const bo = await page.evaluate(() => VK.info().boden);
+    ok(bo.bodenBilder === 3 && bo.fehlend.length === 0 && bo.buesche > 300, `Boden aus den Bildern wie im Dorf, ${bo.buesche} Grasbüschel`); }
   ok(await page.isVisible('#start') && await page.isEnabled('#los') && !(await page.isVisible('#karten')), 'Startfenster mit Knopf, Karten noch verborgen');
   await bild(page, '1-start');
   await page.click('#los');
