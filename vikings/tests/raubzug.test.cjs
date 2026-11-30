@@ -119,8 +119,19 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const e = await page.evaluate(() => { const K = VK.K, hx = K.BREITE / 2, hz = K.TIEFE / 2, ecken = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(([x, z]) => VK.weltZuBild(x, z));
       const karten = document.getElementById('karten').getBoundingClientRect(), oben = document.getElementById('oben').getBoundingClientRect();
       return { ecken, kartenOben: karten.top, anzeigeUnten: oben.bottom, w: innerWidth, h: innerHeight, strandOben: VK.weltZuBild(0, hz - K.STRAND).y }; });
-    ok(e.ecken.every(p => p.x >= 0 && p.x <= e.w) && e.ecken[0].y >= e.anzeigeUnten - 2 && e.ecken[2].y <= e.kartenOben + 2,
-      `${g.width}×${g.height}: das ganze Feld liegt zwischen Anzeige und Karten`);
+    const mitteVorn = await page.evaluate(() => VK.weltZuBild(0, VK.K.TIEFE / 2));
+    ok(mitteVorn.y <= e.kartenOben + 2 && mitteVorn.y > e.kartenOben - 260 && e.ecken[0].y < e.anzeigeUnten + 60,
+      `${g.width}×${g.height}: zu Beginn liegt der Strand unten im Bild, das Dorf dahinter`);
+    { const v = await page.evaluate(() => { const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'), vor = VK.weltZuBild(lh.x, lh.z).y;
+        const p = VK.weltZuBild(0, 4); return { vor, p }; });
+      // mit dem Finger nach unten wischen: die Karte rückt nach, das Langhaus kommt ins Bild
+      await page.mouse.move(e.w / 2, e.h * 0.35); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(e.w / 2, e.h * 0.35 + i * e.h * 0.04); await page.mouse.up();
+      const nach = await page.evaluate(() => { const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'); return { y: VK.weltZuBild(lh.x, lh.z).y, eigene: VK.info().eigene }; });
+      // auf langen Handys passt das Dorf schon ohne Wischen ins Bild, dann gibt es nichts zu schieben
+      ok((nach.y > v.vor + 40 || v.vor > e.anzeigeUnten + 20) && nach.eigene === 0, `${g.width}×${g.height}: Wischen schiebt die Karte (Langhaus ${Math.round(v.vor)} → ${Math.round(nach.y)} px), setzt niemanden ab`);
+      await page.evaluate(() => VK.zoome(10)); const ganz = await page.evaluate(() => { const K = VK.K, hx = K.BREITE / 2, hz = K.TIEFE / 2; return [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(([x, z]) => VK.weltZuBild(x, z)); });
+      ok(ganz.every(p => p.x >= -2 && p.x <= e.w + 2 && p.y >= e.anzeigeUnten - 4 && p.y <= e.kartenOben + 4), `${g.width}×${g.height}: ganz herausgezoomt passt die ganze Karte ins Bild`);
+      await page.evaluate(() => VK.zoome(0.01)); }
     ok(e.kartenOben - e.strandOben > 60, `${g.width}×${g.height}: der Strand ist groß genug zum Tippen (${Math.round(e.kartenOben - e.strandOben)} Pixel hoch)`);
     if (g.width !== 390) await bild(page, `7-groesse-${g.width}x${g.height}`);
     await page.context().close();
