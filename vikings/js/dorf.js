@@ -27,27 +27,146 @@ const sonne = new THREE.DirectionalLight(0xffe0b8, 2.0); sonne.position.set(-35,
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 5, far: 140 });
 sonne.shadow.bias = -0.0005; sonne.shadow.normalBias = 0.05; scene.add(sonne);
 
-// ---------- Boden: Wiese, Dorfplatz, Wege, Strand, Wasser (im Code gemalt) ----------
+// ---------- Boden: Bilder des Users (Gemini) für Gras, Erde und Sand, gemischt über eine Maske ----------
+// Die Maske ist im Code gemalt (rot = Erde von Dorfplatz und Wegen, grün = Sand, blau = Weg etwas dunkler). Jedes
+// Bild wird zweimal in verschiedener Größe und leicht gedreht gelegt und über große, sanfte Flecken gemischt, damit
+// man das Wiederholen nicht sieht. Außerhalb der Palisade steigt das Land zu leichten Hügeln an.
 const B = 140, KUESTE = 24;   // Bodengröße, Strand beginnt bei z = KUESTE
-function maleBoden() {
-  const W = 2048, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), P = v => (v + B / 2) / B * W, M = m => m / B * W, r = mulberry32(3);
-  g.fillStyle = '#556f3d'; g.fillRect(0, 0, W, W);
-  for (let i = 0; i < 40000; i++) { const x = r() * W, y = r() * W, s = M(0.08 + r() * 0.35); g.fillStyle = r() < 0.5 ? 'rgba(40,60,28,.18)' : r() < 0.7 ? 'rgba(130,150,85,.16)' : 'rgba(120,105,70,.12)'; g.beginPath(); g.ellipse(x, y, s, s * 0.5, r() * 3, 0, 7); g.fill(); }
-  // Strand und Wasser
-  g.fillStyle = '#cdb685'; g.fillRect(0, P(KUESTE), W, W); for (let i = 0; i < 1500; i++) { g.fillStyle = r() < 0.5 ? 'rgba(110,90,50,.2)' : 'rgba(255,245,210,.2)'; g.beginPath(); g.arc(r() * W, P(KUESTE) + r() * M(B / 2 - KUESTE), M(0.08 + r() * 0.2), 0, 7); g.fill(); }
-  // Dorfplatz und Wege aus festgetretener Erde
-  // weiche Ränder: jede Fläche dreimal, außen breit und blass, innen schmal und kräftig
-  const erde = a => `rgba(112,94,64,${a})`;
-  for (const [f, a] of [[1.5, .25], [1.2, .45], [1, .75]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(0), P(2), M(6.5 * f), M(5.5 * f), 0, 0, 7); g.fill(); }
+const GRAFIK = (() => { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q;
+  try { const w = localStorage.getItem('vk_grafik'); if (w === 'hoch' || w === 'sparsam') return w; return localStorage.getItem('vk_grafikAuto') === 'sparsam' ? 'sparsam' : 'hoch'; } catch (_) { return 'hoch'; } })();
+const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Höhe des Landes: im Dorf (x −28…28, z −29…Küste) flach, draußen sanft ansteigend, zum Strand hin wieder flach
+function hoehe(x, z) {
+  const dx = Math.max(Math.abs(x) - 28, 0), dz = Math.max(-29 - z, 0), d = Math.hypot(dx, dz);
+  const t = glatt(2, 16, d) * (1 - glatt(KUESTE - 12, KUESTE - 3, z));
+  return t * Math.max(0, 2.4 + 1.5 * Math.sin(x * 0.09 + 1.3) * Math.cos(z * 0.11) + 0.8 * Math.sin(x * 0.23 + z * 0.17 + 2));
+}
+function maleMaske() {
+  const W = 1024, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), P = v => (v + B / 2) / B * W, M = m => m / B * W;
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'lighter';
+  // Strand: weicher Übergang ab der Küste
+  const s = g.createLinearGradient(0, P(KUESTE - 1.5), 0, P(KUESTE + 2.5)); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgb(0,255,0)'); g.fillStyle = s; g.fillRect(0, P(KUESTE - 1.5), W, W);
+  // Dorfplatz und Wege aus festgetretener Erde, weiche Ränder: außen breit und blass, innen schmal und kräftig
+  const erde = a => `rgba(255,0,0,${a})`, wegFarbe = a => `rgba(255,0,110,${a})`;
+  for (const [f, a] of [[1.45, .3], [1.2, .45], [1, .9]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(0), P(2), M(6.5 * f), M(5.5 * f), 0, 0, 7); g.fill(); }
   g.lineCap = 'round'; g.lineJoin = 'round';
-  const weg = (b, ...pkt) => { for (const [f, a] of [[1.8, .2], [1.35, .4], [1, .7]]) { g.strokeStyle = erde(a); g.lineWidth = M(b * f); g.beginPath(); pkt.forEach(([x, z], i) => i ? g.lineTo(P(x), P(z)) : g.moveTo(P(x), P(z))); g.stroke(); } };
+  const weg = (b, ...pkt) => { for (const [f, a] of [[1.7, .25], [1.3, .4], [1, .8]]) { g.strokeStyle = wegFarbe(a); g.lineWidth = M(b * f); g.beginPath(); pkt.forEach(([x, z], i) => i ? g.lineTo(P(x), P(z)) : g.moveTo(P(x), P(z))); g.stroke(); } };
   weg(1.8, [0, 2], [0, -8]); weg(1.4, [0, 2], [-13, -3]); weg(1.4, [0, 2], [13, -3]); weg(1.3, [0, 2], [-12, 10]); weg(1.3, [0, 2], [11, 10]);
   weg(1.6, [0, 2], [0, 14], [-12, 21]); weg(1.5, [0, 14], [11, 20]); weg(1.3, [-13, -3], [-18, -13]); weg(1.3, [13, -3], [18, -14]); weg(1.8, [0, -8], [0, -27]);
-  for (let i = 0; i < 900; i++) { const x = r() * W, y = r() * W; g.fillStyle = 'rgba(90,70,40,.12)'; g.beginPath(); g.arc(x, y, M(0.15 + r() * 0.3), 0, 7); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  // festgetretene Flecken vor den Häusern
+  for (const [x, z, r] of [[-15, -3, 4.5], [16, -3, 6], [-13, 10, 3.5], [12, 10, 3], [-10.5, 0.5, 3.2], [0, -8.5, 4], [-19, -16, 4.5], [19, -18, 4.5]])
+    for (const [f, a] of [[1.4, .2], [1, .45]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(x), P(z), M(r * f), M(r * 0.8 * f), 0.4, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.flipY = false; return { t, daten: g.getImageData(0, 0, W, W).data, W };
 }
-const boden = new THREE.Mesh(new THREE.PlaneGeometry(B, B).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: maleBoden(), roughness: 1, metalness: 0 }));
-boden.receiveShadow = true; scene.add(boden);
+// große, sanfte Flecken (wiederholbar), gegen das Wiederholungs-Muster und für etwas Leben im Boden
+function maleRauschen() {
+  const N = 64, W = 256, k = document.createElement('canvas'); k.width = k.height = N; const kg = k.getContext('2d'), r = mulberry32(11), bild = kg.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) { const v = r() * 255; bild.data.set([v, r() * 255, r() * 255, 255], i * 4); } kg.putImageData(bild, 0, 0);
+  const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'); g.filter = 'blur(6px)';
+  for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) g.drawImage(k, dx, dy, W, W);   // ringsum, damit es nahtlos bleibt
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const texLader = new THREE.TextureLoader();
+const bodenBild = datei => { const t = texLader.load(datei, () => stand.bodenBilder++, undefined, () => stand.fehlend.push(datei));
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+const maske = maleMaske();
+const bodenU = { tGras: { value: bodenBild('bilder/boden/gras.webp') }, tErde: { value: bodenBild('bilder/boden/erde.webp') }, tSand: { value: bodenBild('bilder/boden/sand.webp') },
+  tMaske: { value: maske.t }, tRausch: { value: maleRauschen() } };
+const bodenMat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+bodenMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, bodenU);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position.xz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vB; uniform sampler2D tGras, tErde, tSand, tMaske, tRausch;
+vec3 lege(sampler2D t, vec2 p, float m, float w) {          // zwei Lagen in verschiedener Größe, über Flecken gemischt
+  vec3 a = texture2D(t, p / m).rgb, b = texture2D(t, mat2(0.8, -0.6, 0.6, 0.8) * p / (m * 1.9) + 0.31).rgb;
+  return mix(a, b, smoothstep(0.35, 0.65, w)); }`).replace('#include <map_fragment>', `
+  vec3 r1 = texture2D(tRausch, vB / 45.0).rgb, r2 = texture2D(tRausch, vB / 13.0 + 0.5).rgb;
+  vec4 mk = texture2D(tMaske, vB / ${B.toFixed(1)} + 0.5);
+  vec3 gras = lege(tGras, vB, 4.0, r1.r);
+  vec3 grasMittel = texture2D(tGras, vB / 4.0, 8.0).rgb;            // stark verwischt: so lassen sich die Halme betonen
+  gras = grasMittel + (gras - grasMittel) * 1.6; float gl = dot(gras, vec3(0.3, 0.59, 0.11));
+  gras = mix(vec3(gl), gras, 1.6);                                   // kräftigeres Grün
+  // große Flächen: saftig, trocken oder dunkel, damit die Wiese nicht wie ein Tuch aussieht
+  vec3 ton = mix(vec3(0.78, 1.0, 0.62), vec3(1.18, 1.05, 0.66), smoothstep(0.35, 0.75, r1.g));
+  ton = mix(ton, vec3(0.62, 0.74, 0.56), smoothstep(0.55, 0.85, r2.r) * 0.7);
+  gras *= ton;
+  vec3 erde = lege(tErde, vB, 3.0, r2.r) * (1.0 - 0.18 * mk.b);
+  vec3 sand = lege(tSand, vB, 4.2, r1.b) * vec3(0.74, 0.7, 0.6);
+  sand *= mix(1.0, 0.5, smoothstep(${(KUESTE + 3).toFixed(1)}, ${(KUESTE + 7.5).toFixed(1)}, vB.y + (r2.g - 0.5) * 2.0));   // nasser Sand am Wasser
+  float ke = smoothstep(0.25, 0.75, mk.r + (r2.g - 0.5) * 0.5 + (gl - 0.12) * 1.5);   // unregelmäßiger Rand zwischen Gras und Erde
+  float ks = smoothstep(0.3, 0.7, mk.g + (r2.b - 0.5) * 0.4);
+  vec3 farbe = mix(mix(gras, erde, ke), sand, ks) * (0.86 + 0.28 * r1.r);
+  diffuseColor.rgb *= farbe;`);
+};
+const bodenGeo = new THREE.PlaneGeometry(B, B, 140, 140).rotateX(-Math.PI / 2);
+{ const p = bodenGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hoehe(p.getX(i), p.getZ(i))); bodenGeo.computeVertexNormals(); }
+const boden = new THREE.Mesh(bodenGeo, bodenMat); boden.receiveShadow = true; scene.add(boden);
+// Was liegt an der Stelle? 'erde', 'sand' oder 'gras' (für Grasbüschel und Steine)
+function grund(x, z) { const W = maske.W, i = (Math.floor((z / B + 0.5) * W) * W + Math.floor((x / B + 0.5) * W)) * 4;
+  if (i < 0 || i >= maske.daten.length) return 'gras'; return maske.daten[i + 1] > 60 ? 'sand' : maske.daten[i] > 40 ? 'erde' : 'gras'; }
+
+// ---------- Grasbüschel, Blumen und Steine auf der Wiese, im Wind ----------
+function maleHalme(blumen) {
+  const W = 128, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), r = mulberry32(blumen ? 5 : 4);
+  for (let i = 0; i < 44; i++) { const x = W / 2 + (r() - 0.5) * W * 0.6, h = W * (0.35 + r() * 0.6), neig = (r() - 0.5) * W * 0.6;
+    const grn = 75 + r() * 45; g.strokeStyle = r() < 0.2 ? `rgb(${130 + r() * 30},${120 + r() * 20},${70 + r() * 15})` : `rgb(${grn * 0.72},${grn},${grn * 0.5})`;
+    g.lineWidth = 1.2 + r() * 1.8; g.beginPath(); g.moveTo(x, W); g.quadraticCurveTo(x + neig * 0.3, W - h * 0.6, x + neig, W - h); g.stroke(); }
+  if (blumen) { const f = ['#e9e4d2', '#e0c24e', '#9c7cc4', '#c9a7d6'][Math.floor(r() * 4)];   // je Büschel eine Blumenart
+    for (let i = 0; i < 5; i++) { const x = W * (0.25 + r() * 0.5), y = W * (0.08 + r() * 0.35);
+      g.fillStyle = f; g.beginPath(); g.arc(x, y, 2.5 + r() * 2, 0, 7); g.fill(); g.fillStyle = '#d9b444'; g.beginPath(); g.arc(x, y, 1, 0, 7); g.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const wind = { value: 0 };
+function windMaterial(map) {
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
+  m.onBeforeCompile = sh => { sh.uniforms.zeit = wind;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float zeit;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  vec2 ort = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
+  float boe = sin(zeit * 1.6 + ort.x * 0.25 + ort.y * 0.18) * 0.6 + sin(zeit * 3.1 + ort.x * 0.7) * 0.25;
+  transformed.x += boe * 0.22 * position.y * position.y; transformed.z += boe * 0.08 * position.y;`);
+    // Licht wie der Boden: von oben, nicht von der Seite der Halme
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);'); };
+  return m;
+}
+const frei = (() => {   // keine Büschel in Häusern, Bäumen oder der Palisade
+  const flaechen = PLAN_FLAECHEN();
+  return (x, z) => !flaechen.some(([fx, fz, r]) => (x - fx) ** 2 + (z - fz) ** 2 < r * r) && !(Math.abs(z + 28) < 1.3 && Math.abs(x) < 29) && !(Math.abs(Math.abs(x) - 27.5) < 1.3 && z > -29 && z < 13);
+});
+function streue() {
+  const r = mulberry32(21), sparsam = GRAFIK === 'sparsam', istFrei = frei();
+  const halm = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), kreuz = halm.clone().rotateY(Math.PI / 3), kreuz2 = halm.clone().rotateY(-Math.PI / 3);
+  const geo = mergeGeos([halm, kreuz, kreuz2]);
+  const setze = (n, mat, groesse, nachRand) => {
+    const im = new THREE.InstancedMesh(geo, mat, n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color(); let k = 0, versuche = 0;
+    while (k < n && versuche++ < n * 20) {
+      // in Gruppen: um einen Mittelpunkt gestreut, gern am Rand von Wegen und Häusern
+      const cx = (r() - 0.5) * (B - 6), cz = (r() - 0.5) * (B - 6) - 4; if (grund(cx, cz) !== 'gras' || !istFrei(cx, cz)) continue;
+      if (nachRand && grund(cx + 2, cz) === 'gras' && grund(cx - 2, cz) === 'gras' && grund(cx, cz + 2) === 'gras' && grund(cx, cz - 2) === 'gras' && r() < 0.6) continue;
+      for (let j = 0; j < 8 && k < n; j++) { const x = cx + (r() - 0.5) * 3, z = cz + (r() - 0.5) * 3; if (grund(x, z) !== 'gras' || !istFrei(x, z)) continue;
+        const s = groesse * (0.6 + r() * 0.7); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.3);
+        m.compose(new THREE.Vector3(x, hoehe(x, z) - 0.03, z), q, new THREE.Vector3(s * (0.8 + r() * 0.5), s, s * (0.8 + r() * 0.5))); im.setMatrixAt(k, m);
+        im.setColorAt(k, farbe.setHSL(0.18 + r() * 0.08, 0.2, 0.5 + r() * 0.3)); k++; } }
+    im.count = k; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return k; };
+  stand.buesche = setze(sparsam ? 3000 : 9000, windMaterial(maleHalme(false)), 0.5, true);
+  stand.blumen = setze(sparsam ? 150 : 400, windMaterial(maleHalme(true)), 0.45, false);
+  // Steine: kleine verbeulte Kugeln, auf Gras und am Rand der Wege
+  const sg = new THREE.IcosahedronGeometry(1, 2); { const p = sg.attributes.position, rr = mulberry32(9); for (let i = 0; i < p.count; i++) { const f = 0.75 + rr() * 0.45; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.55, p.getZ(i) * f); } sg.computeVertexNormals(); }
+  const n = sparsam ? 150 : 450, st = new THREE.InstancedMesh(sg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), n), m = new THREE.Matrix4(), farbe = new THREE.Color(); let k = 0;
+  for (let v = 0; v < n * 10 && k < n; v++) { const x = (r() - 0.5) * (B - 6), z = (r() - 0.5) * (B - 6); if (grund(x, z) !== 'gras' || !istFrei(x, z)) continue;
+    const s = 0.06 + r() ** 3 * 0.28; m.compose(new THREE.Vector3(x, hoehe(x, z) + s * 0.1, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 0.4, r() * 6.3, r() * 0.4)), new THREE.Vector3(s, s, s));
+    st.setMatrixAt(k, m); st.setColorAt(k, farbe.setHSL(0.1 + r() * 0.06, 0.06, 0.05 + r() * 0.08)); k++; }
+  st.count = k; st.castShadow = true; st.receiveShadow = true; scene.add(st); stand.steine = k;
+}
+// einfache Zusammenführung gleich gebauter Flächen (ohne Zusatz-Datei)
+function mergeGeos(liste) {
+  const pos = [], nor = [], uv = [], idx = []; let off = 0;
+  for (const g of liste) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); uv.push(u.getX(i), u.getY(i)); }
+    for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); off += p.count; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
 const wasserGeo = new THREE.PlaneGeometry(B, 60, 80, 30).rotateX(-Math.PI / 2);
 const wasser = new THREE.Mesh(wasserGeo, new THREE.MeshStandardMaterial({ color: 0x2f5f74, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }));
 wasser.position.set(0, 0.25, KUESTE + 8 + 30); wasser.receiveShadow = true; scene.add(wasser);
@@ -83,18 +202,22 @@ BAUM.push({ m: 'kiefer', x: -22, z: 4, hoehe: 11, r: 10 }, { m: 'kiefer', x: 23,
 PLAN.push(...BAUM, { m: 'felsen', x: 24, z: -25, groesse: 5, r: 30 }, { m: 'felsen', x: 31, z: -12, groesse: 4, r: 120 }, { m: 'felsen', x: -33, z: -22, groesse: 4.5, r: 210 },
   { m: 'felsen', x: -6, z: 19, groesse: 2.6, r: 80 });
 
+// Grundflächen für das Gras (Mitte und Halbmesser): keine Büschel in Häusern und Bäumen
+function PLAN_FLAECHEN() { return PLAN.filter(p => p.m !== 'palisade').map(p => [p.x, p.z, p.m === 'kiefer' ? 1.2 : p.m === 'felsen' ? p.groesse * 0.5 : (p.groesse ?? 2) * 0.55]); }
+
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
   feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, methalle: 0.05 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const vorlagen = {}, stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0 };
+const vorlagen = {}, stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0, bodenBilder: 0, buesche: 0, blumen: 0, steine: 0, grafik: GRAFIK };
 async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = loader.loadAsync(datei).catch(e => { stand.fehlend.push(datei); return null; }); return vorlagen[datei]; }
 async function baueDorf() {
   await Promise.all([...new Set(PLAN.map(p => p.m))].map(m => lade(`modelle/dorf/${m}.glb`)));
   for (const p of PLAN) { const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) continue;
     const o = g.scene.clone(true), box = new THREE.Box3().setFromObject(o), gr = box.getSize(new THREE.Vector3());
     const s = p.hoehe ? p.hoehe / gr.y : p.groesse / Math.max(gr.x, gr.z); o.scale.setScalar(s);
-    o.position.set(p.x, -(p.senk ?? SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;   // Erdplatte unter dem Modell in den Boden
+    const tief = Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(p.x + a, p.z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
+    o.position.set(p.x, tief - (p.senk ?? SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;   // Erdplatte unter dem Modell in den Boden
     o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; });
     scene.add(o); stand.gebaeude++; }
 }
@@ -212,11 +335,12 @@ function bild() {
   requestAnimationFrame(bild); const dt = STILL ? 1 / 60 : Math.min(0.05, uhr.getDelta());
   if (anzeige.art === 'bild') { zeigeGemaeldeFeuer(dt); return; }   // im Gemälde ruht die 3D-Szene
   if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); zeigeFiguren(STILL ? 0 : dt); }
+  wind.value = STILL ? 0.8 : zeit;
   if (!STILL) { const p = wasserGeo.attributes.position; for (let i = 0; i < p.count; i++) p.array[i * 3 + 1] = wasserY[i * 3 + 1] + Math.sin(wasserY[i * 3] * 0.35 + zeit * 1.3) * 0.08 + Math.cos(wasserY[i * 3 + 2] * 0.5 + zeit) * 0.06; p.needsUpdate = true; }
   renderer.render(scene, camera);
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
     $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
 }
 const VD = window.VD = { bereit: false, stand, kam, zeigeArt, info: () => ({ ...stand, art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
-setzeKamera(); zeigeArt(anzeige.art);
+streue(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

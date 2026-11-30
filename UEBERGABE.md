@@ -157,6 +157,16 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > bekam er im Chat); danach `GEMAELDE.datei` und die Lage des Feuers (`GEMAELDE.feuer`) eintragen. Er entscheidet
 > nach dem Vergleich. Baugerüst aus Tripo steht noch aus (sonst im Code bauen). Neue Werkzeug-Option
 > `figur-stufen.mjs --stufen=8000` für leichte Kulissen-Modelle.
+> **Boden im Dorf (30.11.):** Er fand Wiese und Boden „billig“. Er schickte vier Boden-Bilder aus Gemini, aber nur
+> als **Bildschirmfotos** (runde Ecken, Knopf darauf). Urteil: Gras gut, Erde gut, Sand nur in Ordnung (feuchte
+> Flecken im Raster), Weg neu erzeugen oder weglassen (sieht aus wie Plastik). Ihm die neuen Prompts für Sand und Weg
+> gegeben und um die Bilder selbst gebeten. **Vorläufig gebaut aus den Bildschirmfotos** (Ausschnitt ohne Ecken und
+> Knopf, `vikings/werkzeug/boden-kachel.py`: große Flecken je Farbe ausgleichen, Ränder überblenden, 3×3-Probe).
+> Im 3D-Dorf jetzt: Gras, Erde (Platz und Wege, Wege etwas dunkler) und Sand (am Wasser nass) als Bilder, gemischt
+> über eine gemalte Maske; zwei Lagen je Bild gegen das Wiederholen; große Flecken saftig/trocken/dunkel; leichte
+> Hügel außerhalb der Palisade (Bäume stehen am Hang auf der tiefsten Stelle); 9.000 Grasbüschel und 400 mit Blumen
+> im Wind, 450 kleine Steine (sparsam: 3.000/150/150). Sobald die Original-Bilder kommen: mit `boden-kachel.py`
+> neu bauen (Ausschnitt dann nicht nötig) und `vikings/bilder/boden/` ersetzen. Danach dasselbe im Raubzug.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
