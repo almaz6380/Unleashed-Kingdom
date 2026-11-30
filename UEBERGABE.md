@@ -203,6 +203,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bewegungsliste im Chat). Danach „Ja mach fertig“ für Karte/Mauer/Kamera: gebaut (Feld 40 × 50, Palisade aus
 > 56 Stücken, Absetzen überall außerhalb, drehbare Kamera; Zahlen in `vikings/CLAUDE.md`). Ungeprüft am Handy:
 > Drehen mit zwei Fingern (im Test nur über `VK.drehe`, die Geste selbst lässt sich im simulierten Handy nicht prüfen).
+> Danach: „Die Bewegung vom Axtkämpfer sieht nicht flüssig aus“ (am Handy, im Raubzug). Gemessen: 1,55 Mio. Flächen je Bild
+> (Kiefern, Palisade, Felsen voll). Leichte Fassungen für den Raubzug, jetzt etwa 0,6 Mio.; `?fps` zur Messung beim User.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
