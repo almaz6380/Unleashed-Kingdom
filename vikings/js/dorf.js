@@ -86,7 +86,7 @@ vec3 lege(sampler2D t, vec2 p, float m, float w) {          // zwei Lagen in ver
   vec3 gras = lege(tGras, vB, 4.0, r1.r);
   vec3 grasMittel = texture2D(tGras, vB / 4.0, 8.0).rgb;            // stark verwischt: so lassen sich die Halme betonen
   gras = grasMittel + (gras - grasMittel) * 1.6; float gl = dot(gras, vec3(0.3, 0.59, 0.11));
-  gras = mix(vec3(gl), gras, 1.6);                                   // kräftigeres Grün
+  gras = mix(vec3(gl), gras, 1.25);                                  // etwas kräftigeres Grün
   // große Flächen: saftig, trocken oder dunkel, damit die Wiese nicht wie ein Tuch aussieht
   vec3 ton = mix(vec3(0.78, 1.0, 0.62), vec3(1.18, 1.05, 0.66), smoothstep(0.35, 0.75, r1.g));
   ton = mix(ton, vec3(0.62, 0.74, 0.56), smoothstep(0.55, 0.85, r2.r) * 0.7);
