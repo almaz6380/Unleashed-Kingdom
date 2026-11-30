@@ -180,6 +180,10 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Er fragte, ob eine „richtige App“ das verhindert: nein, auch Apps haben Speichergrenzen; Antwort und Optionen im Chat.
 > **Boden im Raubzug (30.11., er: „Ja mach das“):** derselbe Boden wie im Dorf, gemeinsamer Code in `vikings/js/boden.js`;
 > Meer mit Schaum am Ufer, 1.500 Grasbüschel. Starttext sagt nur noch „Figuren und Häuser sind noch Platzhalter“.
+> **Seine Häuser im Raubzug (30.11.):** Er fragte empört, warum im Raubzug noch die Klötze stehen statt seiner Tripo-
+> Häuser. Ehrlich gesagt: die Modelle waren bisher nur im Dorf. Jetzt im Raubzug: Langhaus, 2 Vorratshäuser, 3 Hütten,
+> 2 Wachtürme, Langschiff, 52 Kiefern aus seinen Modellen (Langhaus und Wachturm neu als 30k mit kleinen Bildern in
+> `vikings/modelle/dorf/`). Grafikspeicher im Raubzug 79 MB. Platzhalter sind nur noch die Krieger außer dem Anführer.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

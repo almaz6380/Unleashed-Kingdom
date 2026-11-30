@@ -10,7 +10,7 @@ import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { umgebung } from './licht.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
-import { maskeAus, bodenMaterial, streue, wind } from './boden.js';
+import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'umschalter']) document.getElementById(id).style.display = 'none'; });
@@ -254,11 +254,6 @@ function bild() {
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
     $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
 }
-// Grafikspeicher der Bilder auf allen Oberflächen schätzen (Breite × Höhe × 4 Byte, mit kleineren Stufen ×4/3).
-// Über etwa 500 MB stürzt Safari auf dem iPhone ab (30.11. beim User passiert, damals fast 900 MB).
-function texturMB() { const ts = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) ts.add(m[k]); });
-  for (const u of Object.values(bodenU)) ts.add(u.value);
-  let b = 0; for (const t of ts) { const i = t.image; if (i?.width) b += i.width * i.height * 4 * 4 / 3; } return Math.round(b / 1e6); }
-const VD = window.VD = { bereit: false, stand, kam, zeigeArt, info: () => ({ ...stand, texturMB: texturMB(), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+const VD = window.VD = { bereit: false, stand, kam, zeigeArt, info: () => ({ ...stand, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

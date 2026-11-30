@@ -28,6 +28,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok((await page.evaluate(() => VK.fehlend.length)) === 0, 'alle Figuren geladen');
   { await page.waitForFunction('VK.info().boden.bodenBilder === 3', null, { timeout: 60000 }).catch(() => {}); const bo = await page.evaluate(() => VK.info().boden);
     ok(bo.bodenBilder === 3 && bo.fehlend.length === 0 && bo.buesche > 300, `Boden aus den Bildern wie im Dorf, ${bo.buesche} Grasbüschel`); }
+  { const i = await page.evaluate(() => VK.info()); ok(i.gebaeudeModelle === 8 && i.kulisse === 1 && i.baeume >= 40, `Häuser, Langschiff und Kiefern aus den Tripo-Modellen (${i.gebaeudeModelle} Häuser, ${i.baeume} Bäume)`);
+    ok(i.texturMB < 300, `Bilder auf den Oberflächen im Raubzug: ${i.texturMB} MB Grafikspeicher (unter 300)`); }
   ok(await page.isVisible('#start') && await page.isEnabled('#los') && !(await page.isVisible('#karten')), 'Startfenster mit Knopf, Karten noch verborgen');
   await bild(page, '1-start');
   await page.click('#los');
@@ -135,6 +137,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.context().close();
   page = await neu('seed=5&ohne=modelle&auto&tempo=6&start');
   ok((await page.evaluate(() => VK.fehlend.length)) > 0 && await warte(page, () => VK.info().bauten.some(b => b.leben < b.max), null, 180000), 'ohne Figuren-Dateien geht es mit Ersatzfiguren weiter');
+  ok((await page.evaluate(() => VK.info().gebaeudeModelle)) === 0, 'ohne Modelle stehen die alten Häuser aus Klötzen da');
   await bild(page, '8-ersatzfiguren'); ohneFehler(page, 'keine Fehler mit Ersatzfiguren');
   await page.context().close();
 

@@ -12,7 +12,7 @@ Link: `https://almaz6380.github.io/Unleashed-Kingdom/vikings/`
 
 ## Was der Probekampf ist
 Ein Raubzug auf ein Beispiel-Dorf, damit der User spürt, wie sich „Krieger einzeln losschicken“ spielt.
-**Fast alles Sichtbare ist Platzhalter** (Häuser aus Klötzen, freie Figuren aus `../modelle/`).
+Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder des Users; **Platzhalter sind nur noch die Krieger** außer dem Anführer (freie Figuren aus `../modelle/`).
 - Unten der Strand mit dem Langschiff, darüber das fremde Dorf. Hochformat, feste Kamera von schräg oben.
 - Karte wählen, auf den Strand tippen: ein Krieger. Finger halten: alle 0,2 s ein weiterer.
 - Die Krieger kämpfen von selbst. Zwei Wachtürme schießen, fünf Wachen verteidigen.
@@ -103,7 +103,8 @@ ende`). `step()` leert die Liste am Anfang: Ereignisse aus `setze()` und `schrei
 | Baustein in `js/spiel.js` | Aufgabe |
 | --- | --- |
 | `maleBoden(bauten)`, `baueKulisse`, `zone` | Boden aus den Bildern des Users (`js/boden.js`, seit 30.11.): Wiese, Wege (aus der Lage der Gebäude), Strand, Meer; Langschiff, Bäume; leuchtende Absetz-Zone |
-| `baueBau`, `zeigeBau`, `dach`, `kasten` | Platzhalter-Häuser, Wackeln bei Treffern, Einsturz |
+| `GEBAEUDE`, `KULISSE`, `ladeBauten`, `modell` | Tripo-Modelle aus `modelle/dorf/` (Langhaus, Vorratshaus, Hütte, Wachturm, Langschiff, Kiefer): `breite` bzw. `hoehe`, Drehung `r`, `senk`. Fehlt eine Datei oder `?ohne=modelle`: Klötze bzw. Kegel als Ersatz. `VK.info()`: `gebaeudeModelle`, `kulisse`, `baeume`, `texturMB` (79 MB) |
+| `baueBau`, `zeigeBau`, `dach`, `kasten` | Haus aus Modell (sonst Klötze), Wackeln bei Treffern, Einsturz (dunkel, sackt zusammen) |
 | `AUSSEHEN`, `ladeVorlagen`, `baueFigur`, `zeigeFigur`, `spiele` | Figur je Typ (Datei, Höhe, Farbton, `glut` = Eigenleuchten). Nur `koerper` dreht sich, Ring und Lebensbalken bleiben gerade. Lage zwischen zwei Rechenschritten eingeblendet (`px/pz`) |
 | `fx(e)` | Ereignisse ⇒ Funken, Pfeile, Welle des Kriegsschreis, Banner, Töne, Wackeln |
 | `passeAn`, `setzeKamera`, `NEIGUNG` | Kamera 61° von oben; sucht Abstand und Lage so, dass das ganze Feld zwischen Anzeige oben und Karten unten passt |
