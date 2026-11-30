@@ -167,6 +167,10 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Hügel außerhalb der Palisade (Bäume stehen am Hang auf der tiefsten Stelle); 9.000 Grasbüschel und 400 mit Blumen
 > im Wind, 450 kleine Steine (sparsam: 3.000/150/150). Sobald die Original-Bilder kommen: mit `boden-kachel.py`
 > neu bauen (Ausschnitt dann nicht nötig) und `vikings/bilder/boden/` ersetzen. Danach dasselbe im Raubzug.
+> **Nachtrag 30.11.:** Die Originale sind da (je 1024², in Unleashed2 `vorlagen/boden/`), dazu ein neuer Sand nach
+> dem zweiten Prompt (gleichmäßig, Muscheln). Gras und Sand hat Gemini im Bild 2×2 wiederholt (Flecken werden
+> ausgeglichen). Damit neu gebaut; das Gras im Spiel etwas gedämpfter (vorher zu knallgrün). Der Weg bleibt unbenutzt.
+> Nächster Schritt: derselbe Boden im Raubzug (`maleBoden` in `vikings/js/spiel.js`).
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
