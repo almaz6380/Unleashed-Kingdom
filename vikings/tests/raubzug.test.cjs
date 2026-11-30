@@ -168,6 +168,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     let d = await page.evaluate(() => VD.info());
     ok(d.gebaeude >= 50 && d.fehlend.length === 0, `alle Modelle des Dorfs geladen (${d.gebaeude} Stück, keines fehlt)`);
     ok(d.figuren >= 4, 'Figuren laufen im Dorf, einer arbeitet an der Baustelle');
+    ok(d.bodenBilder === 3 && d.buesche > 3000 && d.blumen > 100 && d.steine > 100, `Boden aus Bildern (Gras, Erde, Sand), ${d.buesche} Grasbüschel, ${d.blumen} mit Blumen, ${d.steine} Steine`);
     ok(await warte(page, () => VD.info().feuerTeile > 5, null, 20000), 'das Lagerfeuer brennt (Flammen, Funken, Rauch)');
     await page.waitForTimeout(1500); await bild(page, '10-dorf-3d');
     await page.click('[data-art=bild]'); d = await page.evaluate(() => VD.info());
