@@ -8,7 +8,7 @@ import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
-import { maskeAus, bodenMaterial, streue, wind } from './boden.js';
+import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, amStrand, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -46,7 +46,7 @@ function setzeGrafik(stufe) { grafik.stufe = stufe; const sm = stufe === 'sparsa
 // ---------- Boden: Wiese, Wege, Strand, Wasser ----------
 // Seit 30.11. aus den Bildern des Users (Gras, Erde, Sand; js/boden.js wie im Dorf). Hier wird nur die Maske gemalt:
 // rot = Wege aus Erde (aus der Lage der Gebäude), grün = Strand, grün und blau = Meer mit Schaum am Ufer.
-const bodenStand = { bodenBilder: 0, fehlend: [], buesche: 0, blumen: 0, steine: 0 };
+const bodenStand = { bodenBilder: 0, fehlend: [], buesche: 0, blumen: 0, steine: 0 }; let bodenUniforms = {};
 function maleBoden(bauten) {
   const BW = K.BREITE + 12, BT = K.TIEFE + 12, W = 1024, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), X = x => (x + BW / 2) / BW * W, Z = z => (z + BT / 2) / BT * H, M = m => m / BW * W;
@@ -72,11 +72,11 @@ function maleBoden(bauten) {
     if (b === haupt || Math.abs(b.x - mitte(b.z)) < 2) continue;
     const z = b.z + 0.5; weg(1.0, [[mitte(z), z], [b.x - Math.sign(b.x - mitte(z)) * b.radius * 0.7, z]]); }
   const maske = maskeAus(c, BW, BT);
-  const { material } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 6], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4 });
-  const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden);
+  const { material, uniforms } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 6], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4 });
+  const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden); bodenUniforms = uniforms;
   const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(0x1f4a66)); weit.position.y = -0.05; scene.add(weit);
   // Grasbüschel, Blumen und Steine auf der Wiese, nicht in Häusern und nicht auf Wegen
-  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + 0.4) ** 2);
+  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ].breite * 0.5) ** 2);
   Object.assign(bodenStand, streue(scene, { buesche: sparsam ? 500 : 1500, blumen: sparsam ? 40 : 110, steine: sparsam ? 40 : 120,
     bereich: [-BW / 2 + 0.5, BW / 2 - 0.5, -BT / 2 + 0.5, STRAND_Z], istGras: frei }));
 }
@@ -88,8 +88,37 @@ zone.position.set(0, 0.03, STRAND_Z + (K.STRAND - 0.3) / 2); zone.userData = { r
 const zoneRand = new THREE.LineSegments(new THREE.EdgesGeometry(zone.geometry), new THREE.LineBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0 }));
 zoneRand.position.copy(zone.position); zoneRand.position.y = 0.05; scene.add(zoneRand);
 
+// ---------- Gebäude, Langschiff und Bäume aus den Tripo-Modellen des Users (seit 30.11.) ----------
+// breite: längste waagerechte Seite in Metern (oder hoehe), r: Drehung um y in Grad (Tür zum Strand), senk: Erdplatte in den Boden.
+// Fehlt eine Datei oder mit ?ohne=modelle, bleiben die alten Platzhalter aus Klötzen.
+const GEBAEUDE = {
+  langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06 },
+  vorrat:   { datei: 'modelle/dorf/vorratshaus.glb', breite: 3.3, r: 0, senk: 0.08 },
+  huette:   { datei: 'modelle/dorf/huette.glb', breite: 2.9, r: 0, senk: 0.1 },
+  turm:     { datei: 'modelle/dorf/wachturm.glb', breite: 2.6, r: 0, senk: 0.02 },
+};
+const KULISSE = { schiff: { datei: 'modelle/dorf/langschiff.glb', breite: 7.2, r: 90, senk: -0.3 }, kiefer: { datei: 'modelle/dorf/kiefer.glb' } };
+const bauVorlagen = {};
+async function ladeBauten() {
+  if (Q.get('ohne') === 'modelle') return;
+  await Promise.all([...Object.values(GEBAEUDE), ...Object.values(KULISSE)].map(async g => { if (bauVorlagen[g.datei]) return;
+    try { const v = await loader.loadAsync(g.datei); v.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
+    catch (e) { bauVorlagen[g.datei] = null; } }));
+}
+// Klon eines Modells auf Maß gebracht; gibt die Gruppe und ihre Höhe zurück (oder null)
+function modell(g, mass = {}) {
+  const v = bauVorlagen[g.datei]; if (!v) return null;
+  const o = v.clone(true), box = new THREE.Box3().setFromObject(o), gr = box.getSize(new THREE.Vector3());
+  const k = mass.hoehe ? mass.hoehe / gr.y : (mass.breite ?? g.breite) / Math.max(gr.x, gr.z); o.scale.setScalar(k);
+  o.rotation.y = (g.r ?? 0) * Math.PI / 180; o.position.y = -(g.senk ?? 0);
+  const grp = new THREE.Group(); grp.add(o); return { grp, hoehe: gr.y * k - (g.senk ?? 0) };
+}
+
 function baueKulisse() {
-  // Langschiff am Ufer
+  const rnd = mulberry32(4);
+  // Langschiff am Ufer: Modell des Users, sonst aus Grundformen
+  const echt = modell(KULISSE.schiff); if (echt) { echt.grp.position.set(0, 0, HZ + 1.75); scene.add(echt.grp); stand.kulisse = (stand.kulisse || 0) + 1; }
+  else {
   const schiff = new THREE.Group(), holz = lambert(0x6a4326);
   const rumpf = new THREE.Mesh(new THREE.CapsuleGeometry(0.75, 5.2, 6, 12).rotateZ(Math.PI / 2), holz); rumpf.scale.set(1, 0.6, 1); rumpf.position.y = 0.2; rumpf.castShadow = true;
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.6, 8), holz); mast.position.y = 2.1; mast.castShadow = true;
@@ -99,10 +128,12 @@ function baueKulisse() {
   schiff.add(rumpf, mast, segel);
   for (const s of [-1, 1]) { const steven = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.17, 1.5, 8), holz); steven.position.set(s * 3.15, 0.95, 0); steven.rotation.z = -s * 0.55; schiff.add(steven); }
   for (let i = 0; i < 6; i++) { const schild = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 14).rotateX(Math.PI / 2), lambert([0xb23a2e, 0xe0b040, 0x3a6ea8][i % 3])); schild.position.set(-2 + i * 0.8, 0.5, -0.47); schiff.add(schild); }
-  schiff.position.set(0, 0, HZ + 1.75); scene.add(schiff);
-  // Bäume rund um das Feld
-  const rnd = mulberry32(4), laub = lambert(0x2f5a2c), stamm = lambert(0x5a3c22);
-  const baum = (x, z) => { const g = new THREE.Group(), h = 1.9 + rnd() * 1.3; const k = new THREE.Mesh(new THREE.ConeGeometry(0.75 + rnd() * 0.3, h, 7), laub); k.position.y = 0.5 + h / 2; k.castShadow = true;
+  schiff.position.set(0, 0, HZ + 1.75); scene.add(schiff); }
+  // Bäume rund um das Feld: Kiefern des Users, sonst Kegel
+  const laub = lambert(0x2f5a2c), stamm = lambert(0x5a3c22);
+  const baum = (x, z) => { const kf = modell(KULISSE.kiefer, { hoehe: 3.6 + rnd() * 1.8 });
+    if (kf) { kf.grp.position.set(x, 0, z); kf.grp.rotation.y = rnd() * 6.3; scene.add(kf.grp); stand.baeume = (stand.baeume || 0) + 1; return; }
+    const g = new THREE.Group(), h = 1.9 + rnd() * 1.3; const k = new THREE.Mesh(new THREE.ConeGeometry(0.75 + rnd() * 0.3, h, 7), laub); k.position.y = 0.5 + h / 2; k.castShadow = true;
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 6), stamm); s.position.y = 0.3; g.add(k, s); g.position.set(x, 0, z); scene.add(g); };
   for (let i = 0; i < 16; i++) baum(-HX - 1.2 - rnd() * 3.5, -HZ + rnd() * (K.TIEFE - K.STRAND - 1));
   for (let i = 0; i < 16; i++) baum(HX + 1.2 + rnd() * 3.5, -HZ + rnd() * (K.TIEFE - K.STRAND - 1));
@@ -129,7 +160,9 @@ function baueBau(b) {
   const grp = new THREE.Group(), haus = new THREE.Group(); grp.add(haus); let hoehe = 2;
   const teil = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; haus.add(m); return m; };
   const tuer = (h, z) => teil(kasten(0.55, h, 0.08, 0x2e1c10), 0, h / 2, z);        // Tür an der Seite zur Kamera
-  if (b.typ === 'huette') { teil(kasten(1.7, 1.5, 1.5, 0x8a6238), 0, 0.75, 0); teil(dach(2.0, 1.2, 1.9, 0xb89a4e), 0, 1.5, 0); teil(kasten(2.05, 0.1, 0.14, 0x6a4a2a), 0, 2.72, 0); tuer(1.0, 0.76); hoehe = 2.8; }
+  const echt = modell(GEBAEUDE[b.typ]);
+  if (echt) { haus.add(echt.grp); hoehe = echt.hoehe; }
+  else if (b.typ === 'huette') { teil(kasten(1.7, 1.5, 1.5, 0x8a6238), 0, 0.75, 0); teil(dach(2.0, 1.2, 1.9, 0xb89a4e), 0, 1.5, 0); teil(kasten(2.05, 0.1, 0.14, 0x6a4a2a), 0, 2.72, 0); tuer(1.0, 0.76); hoehe = 2.8; }
   else if (b.typ === 'vorrat') { teil(kasten(2.1, 1.7, 1.9, 0x9a7446), 0, 0.85, 0); teil(dach(2.4, 1.3, 2.3, 0x7a5a36), 0, 1.7, 0); teil(kasten(2.45, 0.1, 0.14, 0x4e3620), 0, 3.02, 0); tuer(1.1, 0.96); hoehe = 3.1;
     for (const x of [-0.8, 0.8]) teil(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.55, 10), lambert(0x6a4a2a)), x, 0.28, 1.2); }
   else if (b.typ === 'langhaus') { teil(kasten(3.5, 2.0, 2.5, 0x7a5230), 0, 1.0, 0); teil(dach(4.0, 1.9, 3.0, 0x5e3a22), 0, 2.0, 0); teil(kasten(4.1, 0.14, 0.18, 0x3a2414), 0, 3.92, 0); tuer(1.4, 1.26); hoehe = 4.0;
@@ -139,7 +172,7 @@ function baueBau(b) {
     teil(new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.0, 4).rotateY(Math.PI / 4), lambert(0x5e3a22)), 0, 4.8, 0); hoehe = 5.3; }
   const lb = balken(Math.max(1.4, b.radius * 1.6), 0xff6a5a); lb.position.y = hoehe + 0.5; grp.add(lb);
   grp.position.set(b.x, 0, b.z); scene.add(grp);
-  return { grp, haus, balken: lb, hoehe, weg: false, t: 0, wackel: 0 };
+  return { grp, haus, balken: lb, hoehe, weg: false, t: 0, wackel: 0, modell: !!echt };
 }
 function zeigeBau(s, b, dt) {
   setzeBalken(s.balken, b.leben / b.maxLeben);
@@ -392,7 +425,7 @@ function bild() {
 }
 
 async function init() {
-  app.r = new Raubzug(1); maleBoden(app.r.bauten); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
+  app.r = new Raubzug(1); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
@@ -401,5 +434,5 @@ async function init() {
 const VK = window.VK = { bereit: false, app, grafik, K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
   info: () => { const r = app.r; return { läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
-    bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand } }; } };
+    bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 init().catch(e => { console.error(e); $('meldung').textContent = 'Fehler beim Start: ' + e.message; });

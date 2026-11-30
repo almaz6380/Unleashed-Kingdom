@@ -124,3 +124,10 @@ export function streue(scene, { buesche, blumen, steine, bereich, istGras, hoehe
   st.count = k; st.castShadow = true; st.receiveShadow = true; scene.add(st); zahl.steine = k;
   return zahl;
 }
+
+// Grafikspeicher der Bilder auf allen Oberflächen schätzen (Breite × Höhe × 4 Byte, mit kleineren Stufen ×4/3).
+// Über etwa 500 MB stürzt Safari auf dem iPhone ab (30.11. beim User passiert, damals fast 900 MB im Dorf).
+export function texturMB(scene, weitere = []) {
+  const ts = new Set(weitere); scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) ts.add(m[k]); });
+  let b = 0; for (const t of ts) { const i = t?.image; if (i?.width) b += i.width * i.height * 4 * 4 / 3; } return Math.round(b / 1e6);
+}
