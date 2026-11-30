@@ -12,6 +12,9 @@ import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, amStrand, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+// ?probe: Probebild vom 30.11. (Wunsch des Users „alles zusammen“): schräge Kamera, größere Häuser, Palisade und
+// Kleinkram aus seinen Modellen, wärmeres Licht mit Dunst. Ohne den Schalter bleibt alles wie bisher.
+const PROBE = Q.has('probe');
 const lerp = (a, b, t) => a + (b - a) * t, klemme = (v, a, b) => Math.min(b, Math.max(a, v));
 const HX = K.BREITE / 2, HZ = K.TIEFE / 2, STRAND_Z = HZ - K.STRAND;
 const speicher = {
@@ -30,9 +33,10 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1f4a66);
 const camera = new THREE.PerspectiveCamera(38, 1, 1, 400);
-scene.add(new THREE.HemisphereLight(0xfff0d8, 0x4a5a44, 1.25));
+scene.add(new THREE.HemisphereLight(0xfff0d8, 0x4a5a44, PROBE ? 0.85 : 1.25));
+if (PROBE) { renderer.toneMappingExposure = 1.12; scene.fog = new THREE.Fog(0xa9bcc4, 60, 140); }
 scene.environment = umgebung(renderer); scene.environmentIntensity = 0.45;   // nur für die eigenen Figuren, siehe licht.js
-const sonne = new THREE.DirectionalLight(0xffdca8, 2.3); sonne.position.set(-12, 24, 12); sonne.castShadow = true;
+const sonne = new THREE.DirectionalLight(PROBE ? 0xffcf94 : 0xffdca8, PROBE ? 2.9 : 2.3); sonne.position.set(-12, PROBE ? 15 : 24, PROBE ? 6 : 12); sonne.castShadow = true;
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -20, right: 20, top: 24, bottom: -24, near: 1, far: 80 });
 sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.05; scene.add(sonne);
 const lambert = (farbe, mehr = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...mehr });
@@ -76,7 +80,7 @@ function maleBoden(bauten) {
   const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden); bodenUniforms = uniforms;
   const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(0x1f4a66)); weit.position.y = -0.05; scene.add(weit);
   // Grasbüschel, Blumen und Steine auf der Wiese, nicht in Häusern und nicht auf Wegen
-  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ].breite * 0.5) ** 2);
+  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ].breite * (PROBE ? 0.62 : 0.5)) ** 2);
   Object.assign(bodenStand, streue(scene, { buesche: sparsam ? 500 : 1500, blumen: sparsam ? 40 : 110, steine: sparsam ? 40 : 120,
     bereich: [-BW / 2 + 0.5, BW / 2 - 0.5, -BT / 2 + 0.5, STRAND_Z], istGras: frei }));
 }
@@ -98,10 +102,21 @@ const GEBAEUDE = {
   turm:     { datei: 'modelle/dorf/wachturm.glb', breite: 2.6, r: 0, senk: 0.02 },
 };
 const KULISSE = { schiff: { datei: 'modelle/dorf/langschiff.glb', breite: 7.2, r: 90, senk: -0.3 }, kiefer: { datei: 'modelle/dorf/kiefer.glb' } };
+// Kleinkram für ?probe: Palisade hinten und an den Seiten, Lagerfeuer, Baumaterial, Truhe, Felsen, Runenstein (nur Bild,
+// die Krieger laufen hindurch). [modell, x, z, breite oder {hoehe}, Drehung]
+const DEKO = { palisade: 'modelle/dorf/palisade.glb', feuerstelle: 'modelle/dorf/feuerstelle.glb', baumaterial: 'modelle/dorf/baumaterial.glb',
+  truhe: 'modelle/dorf/truhe.glb', felsen: 'modelle/dorf/felsen.glb', runenstein: 'modelle/dorf/runenstein.glb', holzfaellerlager: 'modelle/dorf/holzfaellerlager.glb' };
+const DEKO_PLAN = [
+  ...[-7.6, -3.8, 3.8, 7.6].map(x => ['palisade', x, -15.4, 3.9, 0]),
+  ...[-12.2, -8.4, -4.6, -0.8, 3].flatMap(z => [['palisade', -9.9, z, 3.9, 90], ['palisade', 9.9, z, 3.9, 90]]),
+  ['feuerstelle', -2.3, -8.3, 1.5, 0], ['baumaterial', 7.2, -3.6, 2.0, 30], ['truhe', -3.6, -11.6, 0.8, 20], ['runenstein', -2.2, 5.6, { hoehe: 1.7 }, 20],
+  ['felsen', -7.8, 8.4, 1.8, 40], ['felsen', 8.0, 6.4, 1.5, 200], ['felsen', 6.8, -12.6, 1.6, 100], ['holzfaellerlager', -7.4, -12.4, 3.2, 60],
+];
 const bauVorlagen = {};
 async function ladeBauten() {
   if (Q.get('ohne') === 'modelle') return;
-  await Promise.all([...Object.values(GEBAEUDE), ...Object.values(KULISSE)].map(async g => { if (bauVorlagen[g.datei]) return;
+  const deko = PROBE ? Object.values(DEKO).map(datei => ({ datei })) : [];
+  await Promise.all([...Object.values(GEBAEUDE), ...Object.values(KULISSE), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
     try { const v = await loader.loadAsync(g.datei); v.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
     catch (e) { bauVorlagen[g.datei] = null; } }));
 }
@@ -114,7 +129,17 @@ function modell(g, mass = {}) {
   const grp = new THREE.Group(); grp.add(o); return { grp, hoehe: gr.y * k - (g.senk ?? 0) };
 }
 
+const feuer = { licht: null };
+function baueDeko() {
+  for (const [m, x, z, mass, r] of DEKO_PLAN) { const g = modell({ datei: DEKO[m], r, senk: 0.05 }, typeof mass === 'number' ? { breite: mass } : mass);
+    if (!g) continue; g.grp.position.set(x, 0, z); scene.add(g.grp); stand.deko = (stand.deko || 0) + 1; }
+  const [, fx0, fz0] = DEKO_PLAN.find(d => d[0] === 'feuerstelle');
+  feuer.licht = new THREE.PointLight(0xff9a40, 18, 9, 1.6); feuer.licht.position.set(fx0, 1.0, fz0); scene.add(feuer.licht);
+  const glut = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffa24a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glut.scale.set(0.9, 1.1, 1); glut.position.set(fx0, 0.45, fz0); scene.add(glut); feuer.glut = glut;
+}
 function baueKulisse() {
+  if (PROBE) baueDeko();
   const rnd = mulberry32(4);
   // Langschiff am Ufer: Modell des Users, sonst aus Grundformen
   const echt = modell(KULISSE.schiff); if (echt) { echt.grp.position.set(0, 0, HZ + 1.75); scene.add(echt.grp); stand.kulisse = (stand.kulisse || 0) + 1; }
@@ -160,7 +185,7 @@ function baueBau(b) {
   const grp = new THREE.Group(), haus = new THREE.Group(); grp.add(haus); let hoehe = 2;
   const teil = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; haus.add(m); return m; };
   const tuer = (h, z) => teil(kasten(0.55, h, 0.08, 0x2e1c10), 0, h / 2, z);        // Tür an der Seite zur Kamera
-  const echt = modell(GEBAEUDE[b.typ]);
+  const echt = modell(GEBAEUDE[b.typ], { breite: GEBAEUDE[b.typ].breite * (PROBE ? 1.45 : 1) });
   if (echt) { haus.add(echt.grp); hoehe = echt.hoehe; }
   else if (b.typ === 'huette') { teil(kasten(1.7, 1.5, 1.5, 0x8a6238), 0, 0.75, 0); teil(dach(2.0, 1.2, 1.9, 0xb89a4e), 0, 1.5, 0); teil(kasten(2.05, 0.1, 0.14, 0x6a4a2a), 0, 2.72, 0); tuer(1.0, 0.76); hoehe = 2.8; }
   else if (b.typ === 'vorrat') { teil(kasten(2.1, 1.7, 1.9, 0x9a7446), 0, 0.85, 0); teil(dach(2.4, 1.3, 2.3, 0x7a5a36), 0, 1.7, 0); teil(kasten(2.45, 0.1, 0.14, 0x4e3620), 0, 3.02, 0); tuer(1.1, 0.96); hoehe = 3.1;
@@ -310,16 +335,17 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
 // =====================================================================
 // Kamera: fest von schräg oben, das ganze Feld passt zwischen Anzeige oben und Karten unten
 // =====================================================================
-const kam = { d: 60, s: 0 }, NEIGUNG = 61 * Math.PI / 180;
+const kam = { d: 60, s: 0 }, NEIGUNG = (PROBE ? 44 : 61) * Math.PI / 180;
 function setzeKamera(wx = 0, wz = 0) { camera.position.set(wx, kam.d * Math.sin(NEIGUNG), kam.s + kam.d * Math.cos(NEIGUNG) + wz); camera.lookAt(wx, 0, kam.s + wz); camera.updateMatrixWorld(); }
 function passeAn() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, grafik.stufe === 'sparsam' ? 1.25 : 2)); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
-  const oben = 1 - 2 * 62 / h, unten = -1 + 2 * 128 / h, ecken = [[-HX - 0.4, -HZ - 0.4], [HX + 0.4, -HZ - 0.4], [-HX - 0.4, HZ + 2.3], [HX + 0.4, HZ + 2.3]];
+  // mit ?probe dürfen vorn die Ecken des Strands etwas angeschnitten sein, dafür füllt das Feld das Bild
+  const vx = PROBE ? HX - 2.5 : HX + 0.4, oben = 1 - 2 * 62 / h, unten = -1 + 2 * 128 / h, ecken = [[-HX - 0.4, -HZ - 0.4], [HX + 0.4, -HZ - 0.4], [-vx, HZ + 2.3], [vx, HZ + 2.3]];
   let best = null;
   for (let d = 14; d <= 160 && !best; d += 1) for (let s = -14; s <= 14; s += 0.5) { kam.d = d; kam.s = s; setzeKamera();
     let passt = true, yo = -9, yu = 9; for (const [x, z] of ecken) { _p.set(x, 0, z).project(camera); if (Math.abs(_p.x) > 0.985) passt = false; yo = Math.max(yo, _p.y); yu = Math.min(yu, _p.y); }
-    if (passt && yo <= oben && yu >= unten) { const schief = Math.abs((oben - yo) - (yu - unten)); if (!best || schief < best.schief) best = { d, s, schief }; } }
+    if (passt && yo <= oben && yu >= unten) { const schief = PROBE ? Math.abs(yu - unten) : Math.abs((oben - yo) - (yu - unten)); if (!best || schief < best.schief) best = { d, s, schief }; } }
   best ??= { d: 70, s: 0 }; kam.d = best.d; kam.s = best.s; setzeKamera();
 }
 window.addEventListener('resize', passeAn);
@@ -408,6 +434,7 @@ function schritt(r) { // ein Rechenschritt samt allem, was davor an Eingaben fä
 }
 function bild() {
   requestAnimationFrame(bild); const echt = Math.min(0.1, uhr.getDelta()); zeit += echt; const r = app.r; wind.value = zeit;
+  if (feuer.licht) { feuer.licht.intensity = 16 + Math.sin(zeit * 13) * 3 + Math.sin(zeit * 23.7) * 2.5; feuer.glut.material.opacity = 0.7 + Math.sin(zeit * 17) * 0.15; }
   if (r && app.läuft) {
     if (!grafik.mess.fertig && !r.fertig) { const g = grafik.mess; g.t += echt; g.n++; if (g.t >= 4) { g.fertig = true; const stufe = g.n / g.t < 40 ? 'sparsam' : 'hoch'; speicher.schreib('grafikAuto', stufe); if (stufe !== grafik.stufe) setzeGrafik(stufe); } }
     const h = eingabe.halten; if (h && !r.fertig) { h.t += echt; if (h.t >= 0.2) { h.t = 0; if (!absetzen(h.x, h.y)) eingabe.halten = null; } }

@@ -184,6 +184,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Häuser. Ehrlich gesagt: die Modelle waren bisher nur im Dorf. Jetzt im Raubzug: Langhaus, 2 Vorratshäuser, 3 Hütten,
 > 2 Wachtürme, Langschiff, 52 Kiefern aus seinen Modellen (Langhaus und Wachturm neu als 30k mit kleinen Bildern in
 > `vikings/modelle/dorf/`). Grafikspeicher im Raubzug 79 MB. Platzhalter sind nur noch die Krieger außer dem Anführer.
+> Er fand es weiter „billig“ und fragte, ob ich nicht „richtig 3D modellieren“ kann. Antwort: Modelle wie Tripo kann
+> ich nicht von Hand bauen; billig wirkt es durch Kamera fast senkrecht von oben, zu kleine Häuser, leeres Dorf, flaches
+> Licht, Platzhalter-Krieger. Er: „alles zusammen, mach das Probebild“. **Probebild hinter `?probe`** (Standard
+> unverändert): Kamera 44° statt 61°, Feld füllt das Bild (vorn dürfen Strand-Ecken angeschnitten sein), Häuser 1,45×,
+> Palisade, Lagerfeuer mit Licht, Holzfällerlager, Baumaterial, Truhe, Felsen, Runenstein (`DEKO_PLAN`, nur Bild),
+> wärmere tiefere Sonne, leichter Dunst. 137 MB Grafikspeicher. Offen: seine Entscheidung; die Wachtürme verdecken
+> das Langhaus teilweise (Lage aus `beispielDorf` in sim.js, Änderung wäre eine Regel-Änderung → Zahlen neu messen).
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
