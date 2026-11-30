@@ -7,9 +7,10 @@ export const DT = 1 / 30;            // fester Zeitschritt in Sekunden
 
 // Alle Stellschrauben an einer Stelle
 export const K = {
-  BREITE: 22, TIEFE: 46,             // Feld in Metern: x von −11 bis 11, z von −23 (hinten, Dorf) bis 23 (vorn, Wasser);
-                                     // seit 30.11. größer (Wunsch des Users): zwischen Strand und Dorf liegt ein Stück Wiese
-  STRAND: 5.5,                       // so tief ist der Strand am vorderen Rand; nur dort darf man Krieger absetzen
+  BREITE: 40, TIEFE: 50,             // Feld in Metern: x von −20 bis 20, z von −25 (hinten) bis 25 (vorn, Wasser).
+                                     // Seit 1.12. (Wunsch des Users): das Dorf mit Palisade in der Mitte, Angriff von allen Seiten
+  STRAND: 5.5,                       // so tief ist der Strand am vorderen Rand
+  ABSTAND: 2.5,                      // so weit vor der Palisade darf man frühestens absetzen
   ZEIT: 120,                         // Dauer eines Raubzugs in Sekunden
   SICHT: 5,                          // eigene Krieger greifen Wachen in diesem Umkreis zuerst an
   WACH_SICHT: 6.5, WACH_LEINE: 9,    // Wachen greifen an, was so nah kommt, und bleiben so nah an ihrem Posten
@@ -38,20 +39,32 @@ export const BAUTEN = {
   vorrat:   { name: 'Vorratshaus', leben: 1100, radius: 1.3, beute: { holz: 60, eisen: 30 } },
   huette:   { name: 'Hütte',       leben: 715,  radius: 1.1 },
   turm:     { name: 'Wachturm',    leben: 935,  radius: 0.9, schaden: 11, takt: 0.8, reichweite: 8 },
+  // Palisade: ein Stück von STUECK Metern, hält Krieger auf, zählt nicht zu „Zerstört %“
+  palisade: { name: 'Palisade',    leben: 300,  radius: 0.85, mauer: true },
 };
+export const STUECK = 1.6;   // Abstand der Palisaden-Stücke; die Kreise überlappen, niemand schlüpft durch
 export const BEUTE = ['holz', 'eisen', 'silber'];
 
+// Palisade als Rechteck aus einzelnen Stücken (x0…x1, z0…z1)
+export function palisade(x0, x1, z0, z1) {
+  const teile = [], seite = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.round(l / STUECK);
+    for (let i = 0; i < n; i++) teile.push({ typ: 'palisade', x: ax + (bx - ax) * i / n, z: az + (bz - az) * i / n, r: Math.atan2(bz - az, bx - ax) }); };
+  seite(x0, z0, x1, z0); seite(x1, z0, x1, z1); seite(x1, z1, x0, z1); seite(x0, z1, x0, z0);
+  return teile;
+}
 export function beispielDorf() {
+  const mauer = { x0: -11, x1: 11, z0: -16, z1: 6 };
   return {
+    mauer,
     bauten: [
-      // seit 30.11.: Dorf hinten, davor Wiese; die Türme stehen seitlich, damit sie das Langhaus nicht verdecken.
-      // Die Lage ist auf die Schwierigkeit abgestimmt (sim.test.mjs); schon 1 m Verschiebung kippt das Ergebnis.
-      { typ: 'langhaus', x: 0, z: -19 },
-      { typ: 'vorrat', x: -3.8, z: -14 }, { typ: 'vorrat', x: 4.0, z: -14.8 },
-      { typ: 'huette', x: -5.4, z: -5 }, { typ: 'huette', x: 5.2, z: -5.8 }, { typ: 'huette', x: 0.3, z: -8.6 },
-      { typ: 'turm', x: -8.4, z: -11 }, { typ: 'turm', x: 8.4, z: -11.6 },
+      // Lage auf die Schwierigkeit abgestimmt (sim.test.mjs); schon 1 m Verschiebung kann das Ergebnis kippen.
+      { typ: 'langhaus', x: 0, z: -11.5 },
+      { typ: 'vorrat', x: -3.8, z: -7 }, { typ: 'vorrat', x: 4.0, z: -7.8 },
+      { typ: 'huette', x: -5.4, z: 2 }, { typ: 'huette', x: 5.2, z: 1.2 }, { typ: 'huette', x: 0.3, z: -1.6 },
+      { typ: 'turm', x: -8.2, z: -4 }, { typ: 'turm', x: 8.2, z: -4.6 },
+      ...palisade(mauer.x0, mauer.x1, mauer.z0, mauer.z1),
     ],
-    wachen: [{ x: -1.6, z: -14.6 }, { x: 1.6, z: -14.6 }, { x: 0, z: -13.2 }, { x: 4.4, z: -7.8 }, { x: -4.4, z: -7 }],
+    wachen: [{ x: -1.6, z: -7.6 }, { x: 1.6, z: -7.6 }, { x: 0, z: -6.2 }, { x: 4.4, z: -0.8 }, { x: -4.4, z: 0 }],
   };
 }
 
@@ -60,14 +73,16 @@ export function mulberry32(a) {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
-// Darf man hier absetzen? Nur auf dem Strand am vorderen Rand.
-export function amStrand(x, z) {
-  return Math.abs(x) <= K.BREITE / 2 - 0.4 && z >= K.TIEFE / 2 - K.STRAND && z <= K.TIEFE / 2 - 0.3;
+// Darf man hier absetzen? Überall im Feld (Strand und Wiese), nur nicht in der Palisade und nicht dicht davor.
+export function darfAbsetzen(x, z, mauer = beispielDorf().mauer) {
+  if (Math.abs(x) > K.BREITE / 2 - 0.4 || z > K.TIEFE / 2 - 0.3 || z < -K.TIEFE / 2 + 0.4) return false;
+  if (!mauer) return true;
+  const a = K.ABSTAND; return !(x > mauer.x0 - a && x < mauer.x1 + a && z > mauer.z0 - a && z < mauer.z1 + a);
 }
 
 export class Raubzug {
   constructor(seed = 1, dorf = beispielDorf(), truppe = TRUPPE) {
-    this.seed = seed; this.rnd = mulberry32(seed);
+    this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null;
     this.tick = 0; this.zeit = 0; this.fertig = false; this.grund = '';
     this.vorrat = { ...truppe };                      // noch nicht abgesetzte Krieger
     this.figuren = []; this.naechsteId = 0;
@@ -77,7 +92,7 @@ export class Raubzug {
     this.schrei = { frei: true, bis: 0 };
     this.beute = Object.fromEntries(BEUTE.map(b => [b, 0]));
     this.bauten = dorf.bauten.map((b, i) => { const t = BAUTEN[b.typ];
-      return { i, typ: b.typ, x: b.x, z: b.z, radius: t.radius, leben: t.leben, maxLeben: t.leben, zerstoert: false, takt: 0.5 + i * 0.13 }; });
+      return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: t.radius, leben: t.leben, maxLeben: t.leben, zerstoert: false, takt: 0.5 + i * 0.13 }; });
     for (const w of dorf.wachen) this.neueFigur('wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
   }
 
@@ -90,7 +105,7 @@ export class Raubzug {
 
   // ---------- Eingaben des Spielers ----------
   setze(typ, x, z) {
-    if (this.fertig || !(this.vorrat[typ] > 0) || !amStrand(x, z)) return null;
+    if (this.fertig || !(this.vorrat[typ] > 0) || !darfAbsetzen(x, z, this.mauer)) return null;
     this.vorrat[typ]--; this.eingaben.push({ tick: this.tick, art: 'setze', typ, x, z });
     const f = this.neueFigur(typ, 0, x, z); this.ereignisse.push({ art: 'gesetzt', id: f.id, typ, x, z }); return f;
   }
@@ -108,8 +123,10 @@ export class Raubzug {
   // ---------- Auskunft ----------
   eigene() { return this.figuren.filter(f => f.team === 0 && f.zustand !== 'tot'); }
   rest() { return KARTEN.reduce((s, k) => s + (this.vorrat[k] ?? 0), 0); }
-  prozent() { let weg = 0, alle = 0; for (const b of this.bauten) { alle += b.maxLeben; if (b.zerstoert) weg += b.maxLeben; } return Math.floor(100 * weg / alle); }
-  runen() { const p = this.prozent(), haupt = this.bauten.some(b => BAUTEN[b.typ].haupt && b.zerstoert); return (p >= 50 ? 1 : 0) + (haupt ? 1 : 0) + (p >= 100 ? 1 : 0); }
+  darfAbsetzen(x, z) { return darfAbsetzen(x, z, this.mauer); }
+  haeuser() { return this.bauten.filter(b => !BAUTEN[b.typ].mauer); }   // alles außer der Palisade
+  prozent() { let weg = 0, alle = 0; for (const b of this.haeuser()) { alle += b.maxLeben; if (b.zerstoert) weg += b.maxLeben; } return Math.floor(100 * weg / alle); }
+  runen() { const p = this.prozent(), haupt = this.haeuser().some(b => BAUTEN[b.typ].haupt && b.zerstoert); return (p >= 50 ? 1 : 0) + (haupt ? 1 : 0) + (p >= 100 ? 1 : 0); }
 
   // ---------- ein Zeitschritt ----------
   step() {
@@ -124,7 +141,7 @@ export class Raubzug {
     // 4. Niemand steht in einem Gebäude oder in einem anderen, niemand verlässt das Feld
     this.schiebe();
     // 5. Ende?
-    if (this.bauten.every(b => b.zerstoert)) this.beende('alles zerstört');
+    if (this.haeuser().every(b => b.zerstoert)) this.beende('alles zerstört');
     else if (this.zeit >= K.ZEIT) this.beende('Zeit um');
     else if (this.rest() === 0 && this.eigene().length === 0) this.beende('alle gefallen');
   }
@@ -144,12 +161,25 @@ export class Raubzug {
     let best = null, bd = Infinity;
     if (f.team === 0) {
       for (const g of this.figuren) { if (g.team !== 1 || g.zustand === 'tot') continue; const d = this.abstand(f, g); if (d < K.SICHT && d < bd) { bd = d; best = { fig: g.id }; } }
-      if (best) return best;
-      for (const b of this.bauten) { if (b.zerstoert) continue; const d = this.abstand(f, b); if (d < bd) { bd = d; best = { bau: b.i }; } }
-      return best;
+      if (!best) for (const b of this.bauten) { if (b.zerstoert || BAUTEN[b.typ].mauer) continue; const d = this.abstand(f, b); if (d < bd) { bd = d; best = { bau: b.i }; } }
+      if (!best) return null;
+      // Steht ein Stück Palisade im Weg, wird zuerst das eingerissen
+      const z = best.bau !== undefined ? this.bauten[best.bau] : this.figuren[best.fig], m = this.mauerImWeg(f, z.x, z.z);
+      return m ? { bau: m.i } : best;
     }
     for (const g of this.figuren) { if (g.team !== 0 || g.zustand === 'tot') continue;
       const d = this.abstand(f, g); if (d < K.WACH_SICHT && Math.hypot(g.x - f.posten.x, g.z - f.posten.z) < K.WACH_LEINE && d < bd) { bd = d; best = { fig: g.id }; } }
+    return best;
+  }
+
+  // das erste heile Stück Palisade auf der Strecke von f nach (zx, zz), sonst null
+  mauerImWeg(f, zx, zz) {
+    if (!this.mauer) return null;
+    const dx = zx - f.x, dz = zz - f.z, l2 = dx * dx + dz * dz || 1e-9; let best = null, bt = Infinity;
+    for (const b of this.bauten) { if (b.zerstoert || !BAUTEN[b.typ].mauer) continue;
+      const t = ((b.x - f.x) * dx + (b.z - f.z) * dz) / l2; if (t < 0 || t > 1) continue;
+      const px = f.x + dx * t - b.x, pz = f.z + dz * t - b.z; if (px * px + pz * pz > (b.radius + f.radius * 0.5) ** 2) continue;
+      if (t < bt) { bt = t; best = b; } }
     return best;
   }
 
@@ -242,17 +272,20 @@ export class Raubzug {
 }
 
 // Ein Computer-Spieler für Tests und zum Zuschauen (?auto). Liefert Eingaben mit Zeitpunkt.
-// 'klug': Schildträger zuerst (sie fangen die Pfeile), dann Äxte und Anführer, Bogenschützen dahinter, Kriegsschrei im Dorf.
-// 'plump': alle auf einmal in einer Ecke, ohne Kriegsschrei.
-export const SCHREI_NACH = 20;   // Sekunden nach dem Start, wann der kluge Computer-Spieler ruft (wenn die Truppe im Dorf ist)
-export function botEingaben(art = 'klug', truppe = TRUPPE) {
-  const e = [], z0 = K.TIEFE / 2 - K.STRAND + 0.6, t = s => Math.round(s / DT);
-  const reihe = (typ, n, sek, mitte, weite, z) => { for (let i = 0; i < n; i++) e.push({ tick: t(sek + i * 0.25), art: 'setze', typ, x: n === 1 ? mitte : mitte - weite / 2 + weite * i / (n - 1), z }); };
-  if (art === 'plump') { let i = 0; for (const typ of KARTEN) for (let k = 0; k < (truppe[typ] ?? 0); k++, i++) e.push({ tick: t(0.5 + i * 0.1), art: 'setze', typ, x: K.BREITE / 2 - 0.5 - (i % 4) * 0.5, z: z0 + 1 + Math.floor(i / 4) * 0.6 }); return e; }
-  reihe('schild', truppe.schild ?? 0, 0.5, 0, 3, z0);
-  reihe('axt', truppe.axt ?? 0, 2.5, 0, 7, z0 + 0.6);
-  reihe('anfuehrer', truppe.anfuehrer ?? 0, 4.5, 0, 0, z0 + 0.4);
-  reihe('bogen', truppe.bogen ?? 0, 6, 0, 6, z0 + 1.6);
+// 'klug': alle an einer Ecke der Palisade beim linken Turm, Schildträger zuerst (sie fangen die Pfeile), dann Äxte und
+//         Anführer, Bogenschützen dahinter, Kriegsschrei nach dem Durchbruch.
+// 'plump': alle auf einmal vorn mitten vor die Palisade, ohne Kriegsschrei.
+export const SCHREI_NACH = 10;   // Sekunden nach dem Start, wann der kluge Computer-Spieler ruft (kurz nach dem Ankommen an der Palisade)
+export const ANGRIFF = { x: -14.5, z: -4 };   // Stelle des klugen Plans (links neben der Palisade, auf Höhe des Turms)
+export function botEingaben(art = 'klug', truppe = TRUPPE, ort = ANGRIFF) {
+  const e = [], t = s => Math.round(s / DT);
+  if (art === 'plump') { let i = 0; for (const typ of KARTEN) for (let k = 0; k < (truppe[typ] ?? 0); k++, i++) e.push({ tick: t(0.5 + i * 0.1), art: 'setze', typ, x: -3 + (i % 7) * 1.0, z: 10 + Math.floor(i / 7) * 0.8 }); return e; }
+  // eine Reihe quer zur Anmarschrichtung (nach +x auf die Palisade zu), hinten die Bogenschützen
+  const reihe = (typ, n, sek, tiefe, weite) => { for (let i = 0; i < n; i++) e.push({ tick: t(sek + i * 0.25), art: 'setze', typ, x: ort.x - tiefe, z: n === 1 ? ort.z : ort.z - weite / 2 + weite * i / (n - 1) }); };
+  reihe('schild', truppe.schild ?? 0, 0.5, 0, 2.5);
+  reihe('axt', truppe.axt ?? 0, 2.5, 0.8, 5);
+  reihe('anfuehrer', truppe.anfuehrer ?? 0, 4.5, 0.6, 0);
+  reihe('bogen', truppe.bogen ?? 0, 6, 2, 4);
   if (truppe.anfuehrer) e.push({ tick: t(SCHREI_NACH), art: 'schrei' });
   return e;
 }

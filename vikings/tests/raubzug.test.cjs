@@ -23,12 +23,12 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
   console.log('Start');
   let page = await neu('seed=5', undefined, 2);
-  const SZ = await page.evaluate(() => VK.K.TIEFE / 2 - VK.K.STRAND / 2);      // Mitte des Strands
+  const SZ = 11;      // vor der Palisade auf der Wiese (seit 1.12. darf man überall außerhalb der Palisade absetzen)
   ohneFehler(page, 'keine Fehler beim Laden');
   ok((await page.evaluate(() => VK.fehlend.length)) === 0, 'alle Figuren geladen');
   { await page.waitForFunction('VK.info().boden.bodenBilder === 3', null, { timeout: 60000 }).catch(() => {}); const bo = await page.evaluate(() => VK.info().boden);
     ok(bo.bodenBilder === 3 && bo.fehlend.length === 0 && bo.buesche > 300, `Boden aus den Bildern wie im Dorf, ${bo.buesche} Grasbüschel`); }
-  { const i = await page.evaluate(() => VK.info()); ok(i.gebaeudeModelle === 8 && i.kulisse === 1 && i.baeume >= 40, `Häuser, Langschiff und Kiefern aus den Tripo-Modellen (${i.gebaeudeModelle} Häuser, ${i.baeume} Bäume)`);
+  { const i = await page.evaluate(() => VK.info()); ok(i.gebaeudeModelle === i.bauten.length && i.bauten.length > 40 && i.kulisse === 1 && i.baeume >= 40, `Häuser, Palisade, Langschiff und Kiefern aus den Tripo-Modellen (${i.bauten.filter(b => b.typ !== 'palisade').length} Häuser, ${i.bauten.filter(b => b.typ === 'palisade').length} Palisaden-Stücke, ${i.baeume} Bäume)`);
     ok(i.texturMB < 300, `Bilder auf den Oberflächen im Raubzug: ${i.texturMB} MB Grafikspeicher (unter 300)`); }
   ok(await page.isVisible('#start') && await page.isEnabled('#los') && !(await page.isVisible('#karten')), 'Startfenster mit Knopf, Karten noch verborgen');
   await bild(page, '1-start');
@@ -41,12 +41,13 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log('Krieger absetzen');
   await page.click('[data-karte=axt]');
   ok((await info(page)).karte === 'axt' && await page.evaluate(() => document.querySelector('[data-karte=axt]').classList.contains('an')), 'Karte wählen: Axtkämpfer ist markiert');
-  await tippe(page, 0, 2);
+  await tippe(page, 0, -3);
   i = await info(page);
-  ok(i.eigene === 0 && i.vorrat.axt === 6 && await page.evaluate(() => document.getElementById('hinweis').classList.contains('falsch')), 'Tipp ins Dorf setzt niemanden ab und zeigt einen Hinweis');
+  ok(i.eigene === 0 && i.vorrat.axt === 6 &&  await page.evaluate(() => document.getElementById('hinweis').classList.contains('falsch')), 'Tipp ins Dorf setzt niemanden ab und zeigt einen Hinweis');
   await tippe(page, -2, SZ);
   i = await info(page);
-  ok(i.eigene === 1 && i.vorrat.axt === 5 && await page.textContent('[data-karte=axt] i') === '5', 'Tipp auf den Strand setzt einen Axtkämpfer ab, die Karte zählt herunter');
+  ok(i.eigene === 1 && i.vorrat.axt === 5 && await page.textContent('[data-karte=axt] i') === '5', 'Tipp auf die Wiese vor der Palisade setzt einen Axtkämpfer ab, die Karte zählt herunter');
+  ok(await page.evaluate(() => { const m = VK.app.r.mauer; return VK.absetzenWelt('axt', m.x0 - 4, -5) && VK.absetzenWelt('axt', 0, m.z0 - 4); }), 'auch links und hinten am Dorf lässt sich absetzen (Angriff von allen Seiten)');
   const p = await punkt(page, 2, SZ); await page.mouse.move(p.x, p.y); await page.mouse.down();
   ok(await warte(page, () => VK.info().eigene >= 4, null, 30000), 'Finger halten setzt mehrere nacheinander ab');
   await page.mouse.up(); const n1 = (await info(page)).eigene; await page.waitForTimeout(700);
@@ -116,23 +117,22 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log('Andere Handy-Größen');
   for (const g of [{ width: 360, height: 640 }, { width: 430, height: 932 }, { width: 390, height: 780 }]) {
     page = await neu('seed=5&start', g);
-    const e = await page.evaluate(() => { const K = VK.K, hx = K.BREITE / 2, hz = K.TIEFE / 2, ecken = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(([x, z]) => VK.weltZuBild(x, z));
-      const karten = document.getElementById('karten').getBoundingClientRect(), oben = document.getElementById('oben').getBoundingClientRect();
-      return { ecken, kartenOben: karten.top, anzeigeUnten: oben.bottom, w: innerWidth, h: innerHeight, strandOben: VK.weltZuBild(0, hz - K.STRAND).y }; });
-    const mitteVorn = await page.evaluate(() => VK.weltZuBild(0, VK.K.TIEFE / 2));
-    ok(mitteVorn.y <= e.kartenOben + 2 && mitteVorn.y > e.kartenOben - 260 && e.ecken[0].y < e.anzeigeUnten + 60,
-      `${g.width}×${g.height}: zu Beginn liegt der Strand unten im Bild, das Dorf dahinter`);
-    { const v = await page.evaluate(() => { const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'), vor = VK.weltZuBild(lh.x, lh.z).y;
-        const p = VK.weltZuBild(0, 4); return { vor, p }; });
-      // mit dem Finger nach unten wischen: die Karte rückt nach, das Langhaus kommt ins Bild
-      await page.mouse.move(e.w / 2, e.h * 0.35); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(e.w / 2, e.h * 0.35 + i * e.h * 0.04); await page.mouse.up();
-      const nach = await page.evaluate(() => { const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'); return { y: VK.weltZuBild(lh.x, lh.z).y, eigene: VK.info().eigene }; });
-      // auf langen Handys passt das Dorf schon ohne Wischen ins Bild, dann gibt es nichts zu schieben
-      ok((nach.y > v.vor + 40 || v.vor > e.anzeigeUnten + 20) && nach.eigene === 0, `${g.width}×${g.height}: Wischen schiebt die Karte (Langhaus ${Math.round(v.vor)} → ${Math.round(nach.y)} px), setzt niemanden ab`);
-      await page.evaluate(() => VK.zoome(10)); const ganz = await page.evaluate(() => { const K = VK.K, hx = K.BREITE / 2, hz = K.TIEFE / 2; return [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(([x, z]) => VK.weltZuBild(x, z)); });
-      ok(ganz.every(p => p.x >= -2 && p.x <= e.w + 2 && p.y >= e.anzeigeUnten - 4 && p.y <= e.kartenOben + 4), `${g.width}×${g.height}: ganz herausgezoomt passt die ganze Karte ins Bild`);
+    const e = await page.evaluate(() => { const karten = document.getElementById('karten').getBoundingClientRect(), oben = document.getElementById('oben').getBoundingClientRect();
+      const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus');
+      return { lh: VK.weltZuBild(lh.x, lh.z), vorn: VK.weltZuBild(0, 11), kartenOben: karten.top, anzeigeUnten: oben.bottom, w: innerWidth, h: innerHeight }; });
+    const drin = p => p.x > 0 && p.x < e.w && p.y > e.anzeigeUnten && p.y < e.kartenOben;
+    ok(drin(e.lh) && drin(e.vorn), `${g.width}×${g.height}: zu Beginn sind das Dorf und die Wiese davor im Bild`);
+    { const k0 = await page.evaluate(() => ({ x: VK.kam.x, s: VK.kam.s }));
+      await page.mouse.move(e.w / 2, e.h * 0.35); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(e.w / 2 + i * 6, e.h * 0.35 + i * e.h * 0.03); await page.mouse.up();
+      const k1 = await page.evaluate(() => ({ x: VK.kam.x, s: VK.kam.s, eigene: VK.info().eigene }));
+      ok(Math.hypot(k1.x - k0.x, k1.s - k0.s) > 1 && k1.eigene === 0, `${g.width}×${g.height}: Wischen schiebt die Karte (${Math.hypot(k1.x - k0.x, k1.s - k0.s).toFixed(1)} m), setzt niemanden ab`);
+      const vorher = await page.evaluate(() => { const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'); VK.schiebe(-VK.kam.x, -VK.kam.s); return VK.weltZuBild(lh.x + 8, lh.z); });
+      const nach = await page.evaluate(() => { const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'); VK.drehe(Math.PI / 2); return VK.weltZuBild(lh.x + 8, lh.z); });
+      ok(Math.hypot(nach.x - vorher.x, nach.y - vorher.y) > 40, `${g.width}×${g.height}: Drehen ändert den Blick (die Ansicht dreht sich um das Dorf)`);
+      await page.evaluate(() => { VK.drehe(-Math.PI / 2); VK.zoome(10); });
+      const ganz = await page.evaluate(() => { const m = VK.app.r.mauer; return [[m.x0, m.z0], [m.x1, m.z0], [m.x0, m.z1], [m.x1, m.z1]].map(([x, z]) => VK.weltZuBild(x, z)); });
+      ok(ganz.every(drin), `${g.width}×${g.height}: herausgezoomt ist das ganze Dorf mit der Palisade im Bild`);
       await page.evaluate(() => VK.zoome(0.01)); }
-    ok(e.kartenOben - e.strandOben > 60, `${g.width}×${g.height}: der Strand ist groß genug zum Tippen (${Math.round(e.kartenOben - e.strandOben)} Pixel hoch)`);
     if (g.width !== 390) await bild(page, `7-groesse-${g.width}x${g.height}`);
     await page.context().close();
   }
