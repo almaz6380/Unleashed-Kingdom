@@ -7,7 +7,8 @@ export const DT = 1 / 30;            // fester Zeitschritt in Sekunden
 
 // Alle Stellschrauben an einer Stelle
 export const K = {
-  BREITE: 18, TIEFE: 32,             // Feld in Metern: x von −9 bis 9, z von −16 (hinten, Dorf) bis 16 (vorn, Wasser)
+  BREITE: 22, TIEFE: 46,             // Feld in Metern: x von −11 bis 11, z von −23 (hinten, Dorf) bis 23 (vorn, Wasser);
+                                     // seit 30.11. größer (Wunsch des Users): zwischen Strand und Dorf liegt ein Stück Wiese
   STRAND: 5.5,                       // so tief ist der Strand am vorderen Rand; nur dort darf man Krieger absetzen
   ZEIT: 120,                         // Dauer eines Raubzugs in Sekunden
   SICHT: 5,                          // eigene Krieger greifen Wachen in diesem Umkreis zuerst an
@@ -43,12 +44,14 @@ export const BEUTE = ['holz', 'eisen', 'silber'];
 export function beispielDorf() {
   return {
     bauten: [
-      { typ: 'langhaus', x: 0, z: -10.5 },
-      { typ: 'vorrat', x: -5.2, z: -6.5 }, { typ: 'vorrat', x: 5.2, z: -7.5 },
-      { typ: 'huette', x: -5.4, z: 2.0 }, { typ: 'huette', x: 5.2, z: 1.2 }, { typ: 'huette', x: 0.3, z: -1.6 },
-      { typ: 'turm', x: -2.4, z: -5.6 }, { typ: 'turm', x: 3.2, z: -2.4 },
+      // seit 30.11.: Dorf hinten, davor Wiese; die Türme stehen seitlich, damit sie das Langhaus nicht verdecken.
+      // Die Lage ist auf die Schwierigkeit abgestimmt (sim.test.mjs); schon 1 m Verschiebung kippt das Ergebnis.
+      { typ: 'langhaus', x: 0, z: -19 },
+      { typ: 'vorrat', x: -3.8, z: -14 }, { typ: 'vorrat', x: 4.0, z: -14.8 },
+      { typ: 'huette', x: -5.4, z: -5 }, { typ: 'huette', x: 5.2, z: -5.8 }, { typ: 'huette', x: 0.3, z: -8.6 },
+      { typ: 'turm', x: -8.4, z: -11 }, { typ: 'turm', x: 8.4, z: -11.6 },
     ],
-    wachen: [{ x: -1.6, z: -7.6 }, { x: 1.6, z: -7.6 }, { x: 0, z: -6.2 }, { x: 4.4, z: -0.8 }, { x: -4.4, z: 0 }],
+    wachen: [{ x: -1.6, z: -14.6 }, { x: 1.6, z: -14.6 }, { x: 0, z: -13.2 }, { x: 4.4, z: -7.8 }, { x: -4.4, z: -7 }],
   };
 }
 
@@ -241,14 +244,15 @@ export class Raubzug {
 // Ein Computer-Spieler für Tests und zum Zuschauen (?auto). Liefert Eingaben mit Zeitpunkt.
 // 'klug': Schildträger zuerst (sie fangen die Pfeile), dann Äxte und Anführer, Bogenschützen dahinter, Kriegsschrei im Dorf.
 // 'plump': alle auf einmal in einer Ecke, ohne Kriegsschrei.
+export const SCHREI_NACH = 20;   // Sekunden nach dem Start, wann der kluge Computer-Spieler ruft (wenn die Truppe im Dorf ist)
 export function botEingaben(art = 'klug', truppe = TRUPPE) {
   const e = [], z0 = K.TIEFE / 2 - K.STRAND + 0.6, t = s => Math.round(s / DT);
   const reihe = (typ, n, sek, mitte, weite, z) => { for (let i = 0; i < n; i++) e.push({ tick: t(sek + i * 0.25), art: 'setze', typ, x: n === 1 ? mitte : mitte - weite / 2 + weite * i / (n - 1), z }); };
-  if (art === 'plump') { let i = 0; for (const typ of KARTEN) for (let k = 0; k < (truppe[typ] ?? 0); k++, i++) e.push({ tick: t(0.5 + i * 0.1), art: 'setze', typ, x: 8.5 - (i % 4) * 0.5, z: z0 + 1 + Math.floor(i / 4) * 0.6 }); return e; }
+  if (art === 'plump') { let i = 0; for (const typ of KARTEN) for (let k = 0; k < (truppe[typ] ?? 0); k++, i++) e.push({ tick: t(0.5 + i * 0.1), art: 'setze', typ, x: K.BREITE / 2 - 0.5 - (i % 4) * 0.5, z: z0 + 1 + Math.floor(i / 4) * 0.6 }); return e; }
   reihe('schild', truppe.schild ?? 0, 0.5, 0, 3, z0);
   reihe('axt', truppe.axt ?? 0, 2.5, 0, 7, z0 + 0.6);
   reihe('anfuehrer', truppe.anfuehrer ?? 0, 4.5, 0, 0, z0 + 0.4);
   reihe('bogen', truppe.bogen ?? 0, 6, 0, 6, z0 + 1.6);
-  if (truppe.anfuehrer) e.push({ tick: t(13), art: 'schrei' });
+  if (truppe.anfuehrer) e.push({ tick: t(SCHREI_NACH), art: 'schrei' });
   return e;
 }

@@ -12,9 +12,9 @@ import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, amStrand, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-// ?probe: Probebild vom 30.11. (Wunsch des Users „alles zusammen“): schräge Kamera, größere Häuser, Palisade und
-// Kleinkram aus seinen Modellen, wärmeres Licht mit Dunst. Ohne den Schalter bleibt alles wie bisher.
-const PROBE = Q.has('probe');
+// Bild seit 30.11. (Probebild, vom User übernommen): schräge Kamera, größere Häuser, Palisade und Kleinkram aus seinen
+// Modellen, wärmeres Licht mit Dunst. ?alt zeigt das frühere Bild (Kamera steil von oben, ohne Kleinkram).
+const PROBE = !Q.has('alt');
 const lerp = (a, b, t) => a + (b - a) * t, klemme = (v, a, b) => Math.min(b, Math.max(a, v));
 const HX = K.BREITE / 2, HZ = K.TIEFE / 2, STRAND_Z = HZ - K.STRAND;
 const speicher = {
@@ -52,7 +52,7 @@ function setzeGrafik(stufe) { grafik.stufe = stufe; const sm = stufe === 'sparsa
 // rot = Wege aus Erde (aus der Lage der Gebäude), grün = Strand, grün und blau = Meer mit Schaum am Ufer.
 const bodenStand = { bodenBilder: 0, fehlend: [], buesche: 0, blumen: 0, steine: 0 }; let bodenUniforms = {};
 function maleBoden(bauten) {
-  const BW = K.BREITE + 12, BT = K.TIEFE + 12, W = 1024, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const BW = K.BREITE + 12, BT = K.TIEFE + 40, W = 1024, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), X = x => (x + BW / 2) / BW * W, Z = z => (z + BT / 2) / BT * H, M = m => m / BW * W;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   // Strand mit welligem, weichem Rand zur Wiese
@@ -76,11 +76,11 @@ function maleBoden(bauten) {
     if (b === haupt || Math.abs(b.x - mitte(b.z)) < 2) continue;
     const z = b.z + 0.5; weg(1.0, [[mitte(z), z], [b.x - Math.sign(b.x - mitte(z)) * b.radius * 0.7, z]]); }
   const maske = maskeAus(c, BW, BT);
-  const { material, uniforms } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 6], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4 });
+  const { material, uniforms } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 16], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4 });
   const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden); bodenUniforms = uniforms;
   const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(0x1f4a66)); weit.position.y = -0.05; scene.add(weit);
   // Grasbüschel, Blumen und Steine auf der Wiese, nicht in Häusern und nicht auf Wegen
-  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ].breite * (PROBE ? 0.62 : 0.5)) ** 2);
+  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross * 0.45 : 0.5)) ** 2);
   Object.assign(bodenStand, streue(scene, { buesche: sparsam ? 500 : 1500, blumen: sparsam ? 40 : 110, steine: sparsam ? 40 : 120,
     bereich: [-BW / 2 + 0.5, BW / 2 - 0.5, -BT / 2 + 0.5, STRAND_Z], istGras: frei }));
 }
@@ -96,21 +96,24 @@ zoneRand.position.copy(zone.position); zoneRand.position.y = 0.05; scene.add(zon
 // breite: längste waagerechte Seite in Metern (oder hoehe), r: Drehung um y in Grad (Tür zum Strand), senk: Erdplatte in den Boden.
 // Fehlt eine Datei oder mit ?ohne=modelle, bleiben die alten Platzhalter aus Klötzen.
 const GEBAEUDE = {
-  langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06 },
-  vorrat:   { datei: 'modelle/dorf/vorratshaus.glb', breite: 3.3, r: 0, senk: 0.08 },
-  huette:   { datei: 'modelle/dorf/huette.glb', breite: 2.9, r: 0, senk: 0.1 },
-  turm:     { datei: 'modelle/dorf/wachturm.glb', breite: 2.6, r: 0, senk: 0.02 },
+  // gross: so viel größer als die Grundfläche im Kampf wird das Modell gezeigt (nur Bild)
+  langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06, gross: 1.25 },
+  vorrat:   { datei: 'modelle/dorf/vorratshaus.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },
+  huette:   { datei: 'modelle/dorf/huette.glb', breite: 2.9, r: 0, senk: 0.1, gross: 1.45 },
+  turm:     { datei: 'modelle/dorf/wachturm.glb', breite: 2.6, r: 0, senk: 0.02, gross: 1.45 },
 };
 const KULISSE = { schiff: { datei: 'modelle/dorf/langschiff.glb', breite: 7.2, r: 90, senk: -0.3 }, kiefer: { datei: 'modelle/dorf/kiefer.glb' } };
 // Kleinkram für ?probe: Palisade hinten und an den Seiten, Lagerfeuer, Baumaterial, Truhe, Felsen, Runenstein (nur Bild,
 // die Krieger laufen hindurch). [modell, x, z, breite oder {hoehe}, Drehung]
 const DEKO = { palisade: 'modelle/dorf/palisade.glb', feuerstelle: 'modelle/dorf/feuerstelle.glb', baumaterial: 'modelle/dorf/baumaterial.glb',
-  truhe: 'modelle/dorf/truhe.glb', felsen: 'modelle/dorf/felsen.glb', runenstein: 'modelle/dorf/runenstein.glb', holzfaellerlager: 'modelle/dorf/holzfaellerlager.glb' };
+  truhe: 'modelle/dorf/truhe.glb', kiefer: 'modelle/dorf/kiefer.glb', felsen: 'modelle/dorf/felsen.glb', runenstein: 'modelle/dorf/runenstein.glb', holzfaellerlager: 'modelle/dorf/holzfaellerlager.glb' };
 const DEKO_PLAN = [
-  ...[-7.6, -3.8, 3.8, 7.6].map(x => ['palisade', x, -15.4, 3.9, 0]),
-  ...[-12.2, -8.4, -4.6, -0.8, 3].flatMap(z => [['palisade', -9.9, z, 3.9, 90], ['palisade', 9.9, z, 3.9, 90]]),
-  ['feuerstelle', -2.3, -8.3, 1.5, 0], ['baumaterial', 7.2, -3.6, 2.0, 30], ['truhe', -3.6, -11.6, 0.8, 20], ['runenstein', -2.2, 5.6, { hoehe: 1.7 }, 20],
-  ['felsen', -7.8, 8.4, 1.8, 40], ['felsen', 8.0, 6.4, 1.5, 200], ['felsen', 6.8, -12.6, 1.6, 100], ['holzfaellerlager', -7.4, -12.4, 3.2, 60],
+  ...[-9.6, -5.8, 5.8, 9.6].map(x => ['palisade', x, -23.2, 3.9, 0]),
+  ...[-20.4, -16.6, -12.8, -9, -5.2].flatMap(z => [['palisade', -11.9, z, 3.9, 90], ['palisade', 11.9, z, 3.9, 90]]),
+  ['feuerstelle', 2.3, -11.2, 1.5, 0], ['baumaterial', 7.8, -4.2, 2.0, 30], ['truhe', -4.4, -18.6, 0.8, 20], ['holzfaellerlager', -8.2, -17.8, 3.4, 60],
+  ['runenstein', -2.6, 1.2, { hoehe: 1.8 }, 20], ['felsen', 8.6, -20.4, 1.7, 100],
+  ['kiefer', -9.4, 3.2, { hoehe: 4.6 }, 10], ['kiefer', -8.6, 11.6, { hoehe: 3.9 }, 80], ['kiefer', 9.6, 9.0, { hoehe: 4.4 }, 200], ['kiefer', 9.2, -1.0, { hoehe: 5.0 }, 150],
+  ['felsen', -8.4, 7.4, 1.9, 40], ['felsen', 8.2, 4.6, 1.5, 200], ['felsen', -3.6, 10.2, 1.1, 300], ['felsen', 5.4, 12.2, 1.3, 150],
 ];
 const bauVorlagen = {};
 async function ladeBauten() {
@@ -135,7 +138,9 @@ function baueDeko() {
     if (!g) continue; g.grp.position.set(x, 0, z); scene.add(g.grp); stand.deko = (stand.deko || 0) + 1; }
   const [, fx0, fz0] = DEKO_PLAN.find(d => d[0] === 'feuerstelle');
   feuer.licht = new THREE.PointLight(0xff9a40, 18, 9, 1.6); feuer.licht.position.set(fx0, 1.0, fz0); scene.add(feuer.licht);
-  const glut = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffa24a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g2 = c.getContext('2d'), v = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+  v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(0.35, 'rgba(255,255,255,.5)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = v; g2.fillRect(0, 0, 64, 64);
+  const glut = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: 0xffa24a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
   glut.scale.set(0.9, 1.1, 1); glut.position.set(fx0, 0.45, fz0); scene.add(glut); feuer.glut = glut;
 }
 function baueKulisse() {
@@ -185,7 +190,7 @@ function baueBau(b) {
   const grp = new THREE.Group(), haus = new THREE.Group(); grp.add(haus); let hoehe = 2;
   const teil = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; haus.add(m); return m; };
   const tuer = (h, z) => teil(kasten(0.55, h, 0.08, 0x2e1c10), 0, h / 2, z);        // Tür an der Seite zur Kamera
-  const echt = modell(GEBAEUDE[b.typ], { breite: GEBAEUDE[b.typ].breite * (PROBE ? 1.45 : 1) });
+  const echt = modell(GEBAEUDE[b.typ], { breite: GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross : 1) });
   if (echt) { haus.add(echt.grp); hoehe = echt.hoehe; }
   else if (b.typ === 'huette') { teil(kasten(1.7, 1.5, 1.5, 0x8a6238), 0, 0.75, 0); teil(dach(2.0, 1.2, 1.9, 0xb89a4e), 0, 1.5, 0); teil(kasten(2.05, 0.1, 0.14, 0x6a4a2a), 0, 2.72, 0); tuer(1.0, 0.76); hoehe = 2.8; }
   else if (b.typ === 'vorrat') { teil(kasten(2.1, 1.7, 1.9, 0x9a7446), 0, 0.85, 0); teil(dach(2.4, 1.3, 2.3, 0x7a5a36), 0, 1.7, 0); teil(kasten(2.45, 0.1, 0.14, 0x4e3620), 0, 3.02, 0); tuer(1.1, 0.96); hoehe = 3.1;
@@ -335,19 +340,42 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
 // =====================================================================
 // Kamera: fest von schräg oben, das ganze Feld passt zwischen Anzeige oben und Karten unten
 // =====================================================================
-const kam = { d: 60, s: 0 }, NEIGUNG = (PROBE ? 44 : 61) * Math.PI / 180;
-function setzeKamera(wx = 0, wz = 0) { camera.position.set(wx, kam.d * Math.sin(NEIGUNG), kam.s + kam.d * Math.cos(NEIGUNG) + wz); camera.lookAt(wx, 0, kam.s + wz); camera.updateMatrixWorld(); }
+// Kamera schräg von vorn. Seit 30.11. ist das Feld größer als der Bildschirm (Wunsch des Users: „Wischen und zoomen“):
+// zu Beginn liegt der Strand unten im Bild, über die ganze Breite, das Dorf liegt dahinter. Ein Finger wischt die
+// Karte vor und zurück (und etwas zur Seite), zwei Finger zoomen bis die ganze Karte zu sehen ist. ?alt: wie früher,
+// ganze Karte steil von oben ohne Wischen. Mit ?auto (Zuschauen) startet die Kamera ganz herausgezoomt.
+const kam = { d: 60, s: 0, x: 0, dStart: 40, dMax: 60, sMin: 0, sMax: 0, xMax: 0, fertig: false }, NEIGUNG = (PROBE ? 44 : 61) * Math.PI / 180;
+function setzeKamera(wx = 0, wz = 0) { const x = kam.x + wx; camera.position.set(x, kam.d * Math.sin(NEIGUNG), kam.s + kam.d * Math.cos(NEIGUNG) + wz); camera.lookAt(x, 0, kam.s + wz); camera.updateMatrixWorld(); }
+const RAND = { oben: 62, unten: 128 };
+const ndc = y => 1 - 2 * y / innerHeight;   // Bildschirm-Höhe in Pixeln → -1..1
+// s so suchen, dass der Bodenpunkt bei z genau auf Bildhöhe ziel liegt (je weiter s nach vorn, desto höher im Bild)
+function sFuer(z, ziel) { let lo = -80, hi = 80; for (let i = 0; i < 40; i++) { kam.s = (lo + hi) / 2; setzeKamera(); _p.set(kam.x, 0, z).project(camera); if (_p.y > ziel) hi = kam.s; else lo = kam.s; } return kam.s; }
+function grenzen() {
+  const s0 = kam.s, oben = ndc(RAND.oben), unten = ndc(innerHeight - RAND.unten);
+  kam.sMax = sFuer(HZ + 2.3, unten); kam.sMin = sFuer(-HZ - 1, oben);
+  if (kam.sMin > kam.sMax) kam.sMin = kam.sMax = (kam.sMin + kam.sMax) / 2;
+  // zur Seite: nur so weit, wie das Feld breiter ist als das Bild
+  kam.s = kam.sMax; kam.x = 0; setzeKamera(); _p.set(HX + 0.6, 0, HZ - K.STRAND / 2).project(camera);
+  kam.xMax = _p.x > 1 ? (HX + 0.6) * (1 - 1 / _p.x) : 0;
+  kam.s = klemme(s0, kam.sMin, kam.sMax); kam.x = klemme(kam.xAlt ?? 0, -kam.xMax, kam.xMax); setzeKamera();
+}
 function passeAn() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, grafik.stufe === 'sparsam' ? 1.25 : 2)); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
-  // mit ?probe dürfen vorn die Ecken des Strands etwas angeschnitten sein, dafür füllt das Feld das Bild
-  const vx = PROBE ? HX - 2.5 : HX + 0.4, oben = 1 - 2 * 62 / h, unten = -1 + 2 * 128 / h, ecken = [[-HX - 0.4, -HZ - 0.4], [HX + 0.4, -HZ - 0.4], [-vx, HZ + 2.3], [vx, HZ + 2.3]];
-  let best = null;
-  for (let d = 14; d <= 160 && !best; d += 1) for (let s = -14; s <= 14; s += 0.5) { kam.d = d; kam.s = s; setzeKamera();
-    let passt = true, yo = -9, yu = 9; for (const [x, z] of ecken) { _p.set(x, 0, z).project(camera); if (Math.abs(_p.x) > 0.985) passt = false; yo = Math.max(yo, _p.y); yu = Math.min(yu, _p.y); }
-    if (passt && yo <= oben && yu >= unten) { const schief = PROBE ? Math.abs(yu - unten) : Math.abs((oben - yo) - (yu - unten)); if (!best || schief < best.schief) best = { d, s, schief }; } }
-  best ??= { d: 70, s: 0 }; kam.d = best.d; kam.s = best.s; setzeKamera();
+  const vx = PROBE ? HX + 0.4 : HX + 0.4, oben = ndc(RAND.oben), unten = ndc(h - RAND.unten);
+  // dMax: die ganze Karte passt ins Bild
+  kam.x = 0; kam.dStart = 0; kam.dMax = 0;
+  for (let d = 10; d <= 200; d += 0.5) { kam.d = d; const s = sFuer(HZ + 2.3, unten);
+    _p.set(vx, 0, HZ + 2.3).project(camera); const breitOk = Math.abs(_p.x) <= 0.985;
+    if (breitOk && !kam.dStart) kam.dStart = d;
+    _p.set(HX + 0.4, 0, -HZ - 0.4).project(camera); const hinten = _p.y <= oben && Math.abs(_p.x) <= 0.985;
+    if (breitOk && hinten) { kam.dMax = d; break; } kam.s = s; }
+  kam.dMax ||= 90; kam.dStart = PROBE ? kam.dMax * 0.6 : kam.dMax;   // zu Beginn näher dran: Häuser groß, die Karte lässt sich schieben
+  if (!kam.fertig) { kam.d = Q.has('auto') ? kam.dMax : kam.dStart; kam.s = 999; kam.fertig = true; }
+  kam.d = klemme(kam.d, kam.dMax * 0.35, kam.dMax); kam.xAlt = kam.x; grenzen();
 }
+function zoome(faktor) { kam.d = klemme(kam.d * faktor, kam.dMax * 0.35, kam.dMax); kam.xAlt = kam.x; grenzen(); }
+function schiebe(dx, dz) { kam.s = klemme(kam.s + dz, kam.sMin, kam.sMax); kam.x = klemme(kam.x + dx, -kam.xMax, kam.xMax); setzeKamera(); }
 window.addEventListener('resize', passeAn);
 
 // =====================================================================
@@ -373,11 +401,28 @@ function absetzen(cx, cy) {
   if (!amStrand(x, z)) { zone.userData.rot = 0.5; hinweis('Krieger kannst du nur am Strand absetzen', true, 1600); ton(140, 0.12, 'square', 0.04, 90); return false; }
   return absetzenWelt(app.karte, x, z);
 }
-canvas.addEventListener('pointerdown', e => { if (!app.läuft || app.r.fertig) return; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-  if (absetzen(e.clientX, e.clientY)) eingabe.halten = { id: e.pointerId, x: e.clientX, y: e.clientY, t: 0 }; });
-canvas.addEventListener('pointermove', e => { const h = eingabe.halten; if (h && h.id === e.pointerId) { h.x = e.clientX; h.y = e.clientY; } });
+// Ein Finger: kurz tippen setzt ab (auf dem Strand) oder zeigt den Hinweis; halten setzt alle 0,2 s einen weiteren ab;
+// wischen schiebt die Karte. Zwei Finger zoomen. Mausrad zoomt am Rechner.
+const finger = new Map(); let pinch = 0;
+const nahStrand = (cx, cy) => { const p = bodenPunkt(cx, cy); return p && p.z > STRAND_Z - 1 && p.z < HZ + 1.5 && Math.abs(p.x) < HX + 1; };
+canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  finger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, zug: false });
+  if (finger.size === 2) { loslassen(); const [a, b] = [...finger.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); for (const f of finger.values()) f.zug = true; return; }
+  if (app.läuft && !app.r.fertig && nahStrand(e.clientX, e.clientY)) eingabe.halten = { id: e.pointerId, x: e.clientX, y: e.clientY, t: 0, n: 0 }; });
+canvas.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if (!f) return;
+  if (finger.size === 2) { f.x = e.clientX; f.y = e.clientY; const [a, b] = [...finger.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch && d > 0) zoome(pinch / d); pinch = d; return; }
+  if (!f.zug && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) > 10) { f.zug = true; const h = eingabe.halten; if (h && h.id === e.pointerId && h.n === 0) eingabe.halten = null; }
+  const h = eingabe.halten; if (h && h.id === e.pointerId) { h.x = e.clientX; h.y = e.clientY; }
+  if (f.zug && !(h && h.id === e.pointerId)) { const a = bodenPunkt(f.x, f.y), b = bodenPunkt(e.clientX, e.clientY); if (a && b) schiebe(a.x - b.x, a.z - b.z); }
+  f.x = e.clientX; f.y = e.clientY; });
 const loslassen = e => { const h = eingabe.halten; if (h && (!e || e.pointerId === h.id)) eingabe.halten = null; };
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) { canvas.addEventListener(t, loslassen); window.addEventListener(t, loslassen); }
+const fingerWeg = e => { const f = finger.get(e.pointerId), h = eingabe.halten;
+  // kurzer Tipp ohne Wischen: ein Krieger (oder der Hinweis, dass nur der Strand geht)
+  if (f && !f.zug && finger.size === 1 && app.läuft && !app.r.fertig && !(h && h.id === e.pointerId && h.n > 0)) absetzen(e.clientX, e.clientY);
+  finger.delete(e.pointerId); if (finger.size < 2) pinch = 0; loslassen(e); };
+for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, fingerWeg);
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) window.addEventListener(t, e => { if (finger.has(e.pointerId)) fingerWeg(e); else loslassen(e); });
+canvas.addEventListener('wheel', e => { zoome(1 + e.deltaY * 0.001); }, { passive: true });
 window.addEventListener('blur', () => loslassen()); document.addEventListener('visibilitychange', () => loslassen());
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 function schreie() { const r = app.r; if (!r || !app.läuft || !r.schreie()) return false; nimmEreignisse(); return true; }
@@ -437,7 +482,7 @@ function bild() {
   if (feuer.licht) { feuer.licht.intensity = 16 + Math.sin(zeit * 13) * 3 + Math.sin(zeit * 23.7) * 2.5; feuer.glut.material.opacity = 0.7 + Math.sin(zeit * 17) * 0.15; }
   if (r && app.läuft) {
     if (!grafik.mess.fertig && !r.fertig) { const g = grafik.mess; g.t += echt; g.n++; if (g.t >= 4) { g.fertig = true; const stufe = g.n / g.t < 40 ? 'sparsam' : 'hoch'; speicher.schreib('grafikAuto', stufe); if (stufe !== grafik.stufe) setzeGrafik(stufe); } }
-    const h = eingabe.halten; if (h && !r.fertig) { h.t += echt; if (h.t >= 0.2) { h.t = 0; if (!absetzen(h.x, h.y)) eingabe.halten = null; } }
+    const h = eingabe.halten; if (h && !r.fertig) { h.t += echt; if (h.t >= 0.2) { h.t = 0; if (absetzen(h.x, h.y)) h.n++; else eingabe.halten = null; } }
     app.rest += echt * app.tempo; let n = 0; while (app.rest >= DT && n++ < 90) { app.rest -= DT; if (!r.fertig) schritt(r); }
   }
   if (r) { const anteil = r.fertig ? 1 : klemme(app.rest / DT, 0, 1);
@@ -458,7 +503,7 @@ async function init() {
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
   VK.bereit = true; if (Q.has('start')) starte();
 }
-const VK = window.VK = { bereit: false, app, grafik, K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
+const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
   info: () => { const r = app.r; return { läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };

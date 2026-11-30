@@ -191,6 +191,10 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Palisade, Lagerfeuer mit Licht, Holzfällerlager, Baumaterial, Truhe, Felsen, Runenstein (`DEKO_PLAN`, nur Bild),
 > wärmere tiefere Sonne, leichter Dunst. 137 MB Grafikspeicher. Offen: seine Entscheidung; die Wachtürme verdecken
 > das Langhaus teilweise (Lage aus `beispielDorf` in sim.js, Änderung wäre eine Regel-Änderung → Zahlen neu messen).
+> **Übernommen (30.11., er: „Ja übernehmen und Türme woanders hin.. und eventuell die Mappe größer machen“):** Probebild
+> ist Standard (`?alt` = früher). Feld 22 × 46 m, Dorf hinten, Wiese davor; Türme seitlich. Er wählte **Wischen und
+> zoomen** (statt alles sichtbar oder Kamera folgt). Schwierigkeit neu abgestimmt: klug 3,0 Runen/97 s, ohne Schrei
+> 2,1, Ecke 0,3 (Zahlen in `vikings/CLAUDE.md`). Ungeprüft auf seinem Handy: ob Wischen und Tippen sich gut anfühlen.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

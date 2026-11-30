@@ -59,7 +59,8 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | `tests/raubzug.test.cjs` | Simuliertes Handy: laden, absetzen, halten, Kriegsschrei, ganzer Raubzug, Nachrechnen, Handy-Größen, Grafik-Stufen, Ersatzfiguren, Ansichts-Seite, Bilder |
 
 ## Werte (in `js/sim.js`: `K`, `EINHEITEN`, `BAUTEN`, `TRUPPE`, `beispielDorf`)
-Feld 18 × 32 m (x −9…9, z −16 hinten bis 16 vorn am Wasser), Strand 5,5 m tief, 30 Rechenschritte je Sekunde.
+Feld **seit 30.11. 22 × 46 m** (x −11…11, z −23 hinten bis 23 vorn am Wasser; vorher 18 × 32), Strand 5,5 m tief, 30 Rechenschritte je Sekunde.
+Zwischen Strand und Dorf liegt Wiese (Wunsch des Users: „nicht direkt vor dem Dorf“); die Wachtürme stehen seitlich (x ±8,4), damit sie das Langhaus nicht verdecken. Der kluge Computer-Spieler ruft nach 20 s (`SCHREI_NACH`).
 
 | Krieger | Anzahl | Leben | Tempo | Schaden | Takt | Reichweite |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -85,9 +86,12 @@ vorbei (`laufe`).
 **Gemessen** (`sim.test.mjs`, je 20 Raubzüge, Computer-Spieler):
 | Plan | Runen | zerstört | Dauer | überleben |
 | --- | --- | --- | --- | --- |
-| klug (Schildträger zuerst, Kriegsschrei im Dorf) | 3,0 | 100 % | 98 s | 6,0 von 13 |
-| klug, ohne Kriegsschrei | 1,7 | 72 % | 118 s | 4,0 |
-| alle auf einmal in einer Ecke | 1,8 | 81 % | 112 s | 4,8 |
+| klug (Schildträger zuerst, Kriegsschrei im Dorf) | 3,0 | 100 % | 97 s | 5,3 von 13 |
+| klug, ohne Kriegsschrei | 2,1 | 79 % | 117 s | 3,5 |
+| alle auf einmal in einer Ecke | 0,3 | 35 % | 94 s | 1,1 |
+
+(Neue Karte, 30.11.; vorher 3,0/100 %/98 s, 1,7/72 %, 1,8/81 %. Die Lage wurde mit einer Suche über Turm- und
+Vorratshaus-Stellen gefunden; die meisten Lagen kippten, z. B. Türme seitlich weiter vorn: Ecke schlägt klug.)
 
 Das Gleichgewicht steht auf Messers Schneide: Entscheidend ist, ob die Türme fallen, bevor die Truppe aufgerieben
 ist. Kleine Änderungen an Turm-Schaden oder Gebäude-Leben kippen das Ergebnis stark. **Wer an den Werten dreht:
@@ -103,11 +107,12 @@ ende`). `step()` leert die Liste am Anfang: Ereignisse aus `setze()` und `schrei
 | Baustein in `js/spiel.js` | Aufgabe |
 | --- | --- |
 | `maleBoden(bauten)`, `baueKulisse`, `zone` | Boden aus den Bildern des Users (`js/boden.js`, seit 30.11.): Wiese, Wege (aus der Lage der Gebäude), Strand, Meer; Langschiff, Bäume; leuchtende Absetz-Zone |
-| `GEBAEUDE`, `KULISSE`, `ladeBauten`, `modell` | Tripo-Modelle aus `modelle/dorf/` (Langhaus, Vorratshaus, Hütte, Wachturm, Langschiff, Kiefer): `breite` bzw. `hoehe`, Drehung `r`, `senk`. Fehlt eine Datei oder `?ohne=modelle`: Klötze bzw. Kegel als Ersatz. `VK.info()`: `gebaeudeModelle`, `kulisse`, `baeume`, `texturMB` (79 MB) |
+| `GEBAEUDE`, `KULISSE`, `DEKO`, `DEKO_PLAN`, `ladeBauten`, `modell`, `baueDeko` | Häuser im Bild größer als ihre Grundfläche im Kampf (`gross` 1,25–1,45). Kleinkram nur Bild (Krieger laufen hindurch): Palisade, Lagerfeuer mit Licht, Holzfällerlager, Baumaterial, Truhe, Runenstein, Felsen, Kiefern auf der Wiese. Licht wärmer und tiefer, leichter Dunst. |
+| (Modelle) | Tripo-Modelle aus `modelle/dorf/` (Langhaus, Vorratshaus, Hütte, Wachturm, Langschiff, Kiefer): `breite` bzw. `hoehe`, Drehung `r`, `senk`. Fehlt eine Datei oder `?ohne=modelle`: Klötze bzw. Kegel als Ersatz. `VK.info()`: `gebaeudeModelle`, `kulisse`, `baeume`, `texturMB` (etwa 140 MB) |
 | `baueBau`, `zeigeBau`, `dach`, `kasten` | Haus aus Modell (sonst Klötze), Wackeln bei Treffern, Einsturz (dunkel, sackt zusammen) |
 | `AUSSEHEN`, `ladeVorlagen`, `baueFigur`, `zeigeFigur`, `spiele` | Figur je Typ (Datei, Höhe, Farbton, `glut` = Eigenleuchten). Nur `koerper` dreht sich, Ring und Lebensbalken bleiben gerade. Lage zwischen zwei Rechenschritten eingeblendet (`px/pz`) |
 | `fx(e)` | Ereignisse ⇒ Funken, Pfeile, Welle des Kriegsschreis, Banner, Töne, Wackeln |
-| `passeAn`, `setzeKamera`, `NEIGUNG` | Kamera 61° von oben; sucht Abstand und Lage so, dass das ganze Feld zwischen Anzeige oben und Karten unten passt |
+| `passeAn`, `setzeKamera`, `grenzen`, `zoome`, `schiebe`, `NEIGUNG`, `kam` | Kamera 44° (seit 30.11., `?alt` = früher 61° und ganzes Feld). Start: 0,6 × des Abstands, bei dem die ganze Karte passt (`kam.dMax`); Strand unten. Ein Finger wischt (vor/zurück in `sMin…sMax`, seitlich bis `xMax`), zwei Finger und Mausrad zoomen (0,35 … 1 × `dMax`). Kurzer Tipp setzt ab (beim Loslassen), Halten setzt nach 0,2 s und dann alle 0,2 s ab, Wischen setzt nichts ab. `?auto` startet ganz herausgezoomt |
 | `absetzen`, `absetzenWelt`, `schreie`, `zeichneKarten` | Bedienung |
 | `starte`, `schritt`, `bild`, `zeigeErgebnis` | Ablauf, fester Zeitschritt, Ergebnis-Fenster |
 | `grafik`, `setzeGrafik` | Stufen 'hoch' / 'sparsam' wie im alten Spiel, 'auto' misst 4 s im ersten Kampf (`vk_grafikAuto`) |
