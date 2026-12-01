@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#16242e">
-<title>Vikings – Dein Dorf (Vergleich)</title>
+<title>Vikings – Dein Dorf</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #16242e; color: #fff;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
@@ -23,6 +25,35 @@
   #hinweis { position: fixed; left: 0; right: 0; bottom: calc(70px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; opacity: .75;
     text-shadow: 0 2px 5px #000; pointer-events: none; }
   #lade { position: fixed; inset: 0; display: grid; place-items: center; font-size: 16px; background: #16242e; }
+  /* Querformat wie der Raubzug: oben Rohstoffe, unten rechts Raubzug, Umschalter oben rechts */
+  #oben { top: calc(6px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); right: auto; } #oben b { font-size: 17px; } #mess { font-size: 11px; }
+  #roh { position: fixed; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  #roh span { padding: 4px 10px; border-radius: 999px; background: rgba(14,22,30,.78); box-shadow: inset 0 0 0 1.5px rgba(255,220,150,.3); font-size: 13px; font-weight: 800; white-space: nowrap; }
+  #roh span.voll { box-shadow: inset 0 0 0 2px #ff9a6a; } #roh small { font-weight: 600; opacity: .7; font-size: 11px; }
+  #umschalter { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; top: calc(44px + env(safe-area-inset-top)); bottom: auto; }
+  #umschalter button { padding: 6px 14px; font-size: 12px; }
+  #hinweis { bottom: calc(14px + env(safe-area-inset-bottom)); }
+  #raubzug { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px;
+    padding: 12px 22px; font-size: 17px; font-weight: 900; background: #ffd27a; color: #2a1806; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #baut { position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 13px; font-weight: 800;
+    padding: 6px 12px; border-radius: 999px; background: rgba(14,22,30,.8); display: none; }
+  #fenster { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(8,14,20,.5); z-index: 20; }
+  #fenster.an { display: flex; }
+  #fenster .karte { width: min(520px, 92vw); max-height: calc(100vh - 24px); overflow: auto; padding: 14px 18px; border-radius: 18px; background: rgba(28,40,52,.97);
+    box-shadow: 0 10px 40px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(255,210,122,.35); }
+  #fenster h2 { margin: 0 0 2px; font-size: 22px; } #fenster .stufe { color: #ffd27a; font-weight: 800; font-size: 13px; }
+  #fenster p { margin: 6px 0; font-size: 13px; line-height: 1.4; color: #dbe6ee; }
+  #fenster .kosten { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; } #fenster .kosten span { background: #16222c; border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 13px; }
+  #fenster .kosten span.fehlt { color: #ff9a86; }
+  #fenster .knoepfe { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+  #fenster button { border: 0; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 800; background: #ffd27a; color: #2a1806; }
+  #fenster button.zwei { background: #3a4b5a; color: #fff; } #fenster button:disabled { background: #5d6b76; color: #aeb9c2; }
+  #fenster .grund { font-size: 12px; color: #ffcf9a; }
+  #drehen { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #16242e; text-align: center; font-size: 18px; font-weight: 800; padding: 30px; }
+  #drehen .pfeil { font-size: 64px; animation: drehen 1.6s ease-in-out infinite; }
+  @keyframes drehen { 0%, 30% { transform: rotate(0); } 70%, 100% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) { #drehen { display: flex; } }
 </style>
 </head>
 <body>
@@ -30,7 +61,12 @@
 <div id="gemaelde"><img id="gemaeldeBild" alt=""><canvas id="gemaeldeFeuer"></canvas>
   <div id="fehlt">Das gemalte Dorf fehlt noch.<br>Den Prompt dafür findest du im Chat.</div></div>
 <div id="oben"><b>Dein Dorf</b><div id="mess"></div></div>
-<div id="hinweis">Wischen dreht das Dorf · zwei Finger zoomen</div>
+<div id="roh"></div>
+<div id="baut"></div>
+<a id="raubzug" href="index.html">⚔️ Raubzug</a>
+<div id="hinweis">Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen</div>
+<div id="fenster"><div class="karte" id="fensterInhalt"></div></div>
+<div id="drehen"><div class="pfeil">📱</div>Bitte dreh dein Handy quer.</div>
 <div id="umschalter"><button data-art="3d" class="an">3D</button><button data-art="bild">Gemälde</button></div>
 <div id="lade">Dorf wird geladen …</div>
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>

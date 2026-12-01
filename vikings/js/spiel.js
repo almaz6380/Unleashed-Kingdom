@@ -9,15 +9,15 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
 const PROBE = true;
 const MAUER = beispielDorf().mauer;
-// Querformat (seit 1.12.): wo die Karten mit den Kriegern stehen. Der User vergleicht ?karten=unten|rechts|links.
-const KARTEN_ORT = ['unten', 'rechts', 'links'].includes(Q.get('karten')) ? Q.get('karten') : 'unten';
-document.body.dataset.karten = KARTEN_ORT;
+// Querformat (seit 1.12.), die Karten mit den Kriegern unten (vom User so gewählt)
+document.body.dataset.karten = 'unten';
 const hochkant = () => innerHeight > innerWidth;   // dann deckt „Bitte drehen“ das Spiel ab   // Palisade um das Dorf (seit 1.12. echte Mauer, Angriff von allen Seiten)
 const lerp = (a, b, t) => a + (b - a) * t, klemme = (v, a, b) => Math.min(b, Math.max(a, v));
 const HX = K.BREITE / 2, HZ = K.TIEFE / 2, STRAND_Z = HZ - K.STRAND;
@@ -105,7 +105,7 @@ zoneRand.position.y = 0.06; scene.add(zoneRand);
 // breite: längste waagerechte Seite in Metern (oder hoehe), r: Drehung um y in Grad (Tür zum Strand), senk: Erdplatte in den Boden.
 // Fehlt eine Datei oder mit ?ohne=modelle, bleiben die alten Platzhalter aus Klötzen.
 const GEBAEUDE = {
-  palisade: { datei: 'modelle/dorf/palisade-leicht.glb', breite: 1.95, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
+  palisade: { datei: 'modelle/dorf/palisade-leicht.glb', breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
   // gross: so viel größer als die Grundfläche im Kampf wird das Modell gezeigt (nur Bild)
   langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06, gross: 1.25 },
   vorrat:   { datei: 'modelle/dorf/vorratshaus-leicht.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },
@@ -155,8 +155,14 @@ function baueDeko() {
   const glut = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: 0xffa24a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
   glut.scale.set(0.9, 1.1, 1); glut.position.set(fx0, 0.45, fz0); scene.add(glut); feuer.glut = glut;
 }
+// Eckpfosten der Palisade: dicke Stämme mit Spitze, damit die Ecken geschlossen sind
+function baueEckpfosten() { const holz = new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 0.95 });
+  for (const [x, z] of [[MAUER.x0, MAUER.z0], [MAUER.x1, MAUER.z0], [MAUER.x1, MAUER.z1], [MAUER.x0, MAUER.z1]]) {
+    const g = new THREE.Group(), stamm = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 3.0, 10), holz), spitze = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.6, 10), holz);
+    stamm.position.y = 1.5; spitze.position.y = 3.3; for (const m of [stamm, spitze]) { m.castShadow = true; m.receiveShadow = true; g.add(m); }
+    g.position.set(x, 0, z); scene.add(g); } }
 function baueKulisse() {
-  if (PROBE) baueDeko();
+  if (PROBE) baueDeko(); baueEckpfosten();
   const rnd = mulberry32(4);
   // Langschiff am Ufer: Modell des Users, sonst aus Grundformen
   const echt = modell(KULISSE.schiff); if (echt) { echt.grp.position.set(0, 0, HZ + 1.75); scene.add(echt.grp); stand.kulisse = (stand.kulisse || 0) + 1; }
@@ -335,7 +341,7 @@ function ton(freq, dauer, art = 'square', laut = 0.07, ziel = freq) { if (!stand
 let wackel = 0, bannerUhr = 0, hinweisUhr = 0;
 function banner(text, ms = 1100) { const el = $('banner'); el.textContent = text; el.classList.add('an'); clearTimeout(bannerUhr); bannerUhr = setTimeout(() => el.classList.remove('an'), ms); }
 function hinweis(text, falsch = false, ms = 0) { const el = $('hinweis'); el.textContent = text; el.classList.toggle('falsch', falsch); el.classList.toggle('an', !!text); clearTimeout(hinweisUhr); if (ms) hinweisUhr = setTimeout(() => el.classList.remove('an'), ms); }
-const BEUTE_BILD = { holz: '🪵', eisen: '⛏️', silber: '🪙' }, BEUTE_NAME = { holz: 'Holz', eisen: 'Eisen', silber: 'Silber' };
+const BEUTE_BILD = ROH_BILD, BEUTE_NAME = ROH_NAME;   // Holz, Lehm, Eisen, Gold wie im eigenen Dorf
 
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
@@ -362,7 +368,7 @@ function setzeKamera(wx = 0, wz = 0) { const x = kam.x + wx, z = kam.s + wz, w =
   if (scene.fog) { scene.fog.near = kam.d * 1.1; scene.fog.far = kam.d * 3.2; }   // leichter Dunst nur in der Ferne, gleich bei jedem Zoom
   camera.position.set(x + Math.sin(kam.dreh) * w, kam.d * Math.sin(NEIGUNG), z + Math.cos(kam.dreh) * w); camera.lookAt(x, 0, z); camera.updateMatrixWorld(); }
 // freier Bereich für die Karte (Pixel): oben die Anzeige, dazu die Leiste der Karten je nach Variante
-const RAND = KARTEN_ORT === 'unten' ? { oben: 40, unten: 74, links: 0, rechts: 0 } : KARTEN_ORT === 'rechts' ? { oben: 40, unten: 0, links: 0, rechts: 100 } : { oben: 40, unten: 0, links: 100, rechts: 0 };
+const RAND = { oben: 40, unten: 74, links: 0, rechts: 0 };
 const ndc = y => 1 - 2 * y / innerHeight;   // Bildschirm-Höhe in Pixeln → -1..1
 function passeAn() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, grafik.stufe === 'sparsam' ? 1.25 : 2)); renderer.setSize(w, h, false);
@@ -452,11 +458,17 @@ function zeigeAnzeige() {
 // =====================================================================
 let zeit = 0;
 function raeumeAuf() { for (const s of app.figBild?.values() ?? []) scene.remove(s.grp); for (const s of app.bauBild ?? []) scene.remove(s.grp); for (const t of teile.splice(0)) scene.remove(t); }
+// Eigenes Dorf (dorf.html, js/wirtschaft.js): gibt es einen Spielstand, bringt er Bonus und mehr Krieger mit, und die
+// Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
+const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf')) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
+  schreib(st) { try { localStorage.setItem('vk_dorf', JSON.stringify(st)); } catch (e) {} } };
 function starte(opt = {}) {
   raeumeAuf();
+  const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
+  const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = b ? truppeMit(TRUPPE, b) : TRUPPE;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
-  app.r = new Raubzug(app.seed); app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
-  app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
+  app.r = new Raubzug(app.seed, beispielDorf(), truppe, b); app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
+  app.verbucht = false; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug').sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex';
   zeichneKarten(); hinweis(app.bot ? '' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
@@ -469,6 +481,10 @@ function zeigeErgebnis() {
   $('ergText').textContent = `${r.prozent()} % zerstört in ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${gefallen} von ${alle} Kriegern gefallen`
     + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
   $('ergBeute').innerHTML = BEUTE.filter(k => r.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${r.beute[k]} ${BEUTE_NAME[k]}</span>`).join('');
+  // Beute ins eigene Dorf (einmal je Raubzug)
+  if (app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()), da = verbucheBeute(st, r.beute); dorfSpeicher.schreib(st); app.verbucht = true;
+    const voll = BEUTE.filter(k => (r.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
+  $('insDorf').style.display = app.dorf ? '' : 'none';
   $('ergebnis').classList.add('an');
 }
 $('los').addEventListener('click', () => starte()); $('nochmal').addEventListener('click', () => starte());
