@@ -231,6 +231,17 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Holzfäller, Mine, Vorratshaus, Schmiede, Trainingsplatz, Werft (nur größer).
 > Danach kamen doch noch S.5–S.7 (Lehmgrube 1–3, alle sehr gut) und sind eingebaut (`lehmgrube-s1..s3`, Bilder
 > Farbe 1024, Rest 256, weil der Grafikspeicher des Dorfs nah an 300 MB ist). Die Grundformen-Grube ist entfernt.
+> **Freies Bauen (1.12., vom User entschieden):** „Bauplätze selbst wählen und alles verschiebbar“, auch Mauer und
+> Tor; **ein neues Dorf beginnt leer** (nur das Langhaus), alles andere setzt er beim ersten Bauen selbst. Dazu: **jedes
+> Gebäude belegt in allen Stufen denselben Platz** („damit sie sich vom Platz nicht verschieben“). Gebaut:
+> `vikings/js/dorfplan.js` (Bauarten mit festem Platz, Überlappen, Bauland, Werft am Ufer, Mauerstücke rasten bündig
+> an, alte Plätze für alte Spielstände), Stufe 0 = ungebaut in `wirtschaft.js` (Kosten und Bauzeit für den ersten
+> Bau, Mauerstück 25 Holz, Turm, Tor), Knopf „Bauen“ mit Liste und Setzen mit dem Finger (Tipp holt das Gebäude
+> hin, Ziehen schiebt, „Drehen“, grün/rot), „Verschieben“ in jedem Fenster, „Wegräumen“ für Schmuck und Mauerstücke.
+> Boden, Wege, Gras, Feuer und Leute folgen den Plätzen. Langhaus jetzt in allen Stufen 16 m lang, Lehmgrube 9 m;
+> Wachtürme haben einen festen Platz von 9 × 9 m, jede Stufe nutzt ihn anders, weil Stufe 2 sonst kleiner wirkte
+> als Stufe 1. Modelle werden erst geladen, wenn sie gebraucht werden: Grafikspeicher alles auf Stufe 3 unter 300 MB.
+> Nur im nachgebauten Handy geprüft; wie sich das Ziehen anfühlt, weiß nur er.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

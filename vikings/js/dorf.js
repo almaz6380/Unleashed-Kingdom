@@ -13,12 +13,23 @@ import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
-  kosten, lagerGrenze, eigenesLager, wirkung } from './wirtschaft.js';
+  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle } from './wirtschaft.js';
+import { BAUARTEN, ARTEN_GEBAEUDE, LAND, grundflaeche, laengsteSeite, modellStufe, ecken, passt, schnappe, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'umschalter']) document.getElementById(id).style.display = 'none'; });
 const zufall = mulberry32(7);
+
+// ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
+let versatz = 0;                                   // Tests spulen die Zeit vor (VD.spule)
+const jetzt = () => Date.now() + versatz;
+const speicher = { lies() { if (Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
+  schreib() { try { // war inzwischen ein Raubzug (anderer Tab), erst dessen Beute übernehmen, nicht überschreiben
+      const t = localStorage.getItem('vk_dorf'), da = t ? JSON.parse(t) : null; if (da && da.raubzuege > dorf.raubzuege) Object.assign(dorf, da);
+      localStorage.setItem('vk_dorf', JSON.stringify(dorf)); } catch (e) {} } };
+const dorf = ergaenze(speicher.lies() ?? neuerSpielstand(jetzt()));   // ältere Spielstände: Orte und neue Gebäude ergänzen
+aktualisiere(dorf, jetzt()); speicher.schreib();
 
 // ---------- Szene ----------
 const canvas = $('bild'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -47,86 +58,61 @@ function hoehe(x, z) {
   const t = glatt(2, 16, d) * (1 - glatt(KUESTE - 12, KUESTE - 3, z));
   return t * Math.max(0, 2.4 + 1.5 * Math.sin(x * 0.09 + 1.3) * Math.cos(z * 0.11) + 0.8 * Math.sin(x * 0.23 + z * 0.17 + 2));
 }
+const maskeLeinwand = document.createElement('canvas'); maskeLeinwand.width = maskeLeinwand.height = 1024;
 function maleMaske() {
-  const W = 1024, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), P = v => (v + B / 2) / B * W, M = m => m / B * W;
+  const W = 1024, c = maskeLeinwand; const g = c.getContext('2d'), P = v => (v + B / 2) / B * W, M = m => m / B * W;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'lighter';
   // Strand: weicher Übergang ab der Küste
   const s = g.createLinearGradient(0, P(KUESTE - 1.5), 0, P(KUESTE + 2.5)); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgb(0,255,0)'); g.fillStyle = s; g.fillRect(0, P(KUESTE - 1.5), W, W);
   // Dorfplatz und Wege aus festgetretener Erde, weiche Ränder: außen breit und blass, innen schmal und kräftig
   const erde = a => `rgba(255,0,0,${a})`, wegFarbe = a => `rgba(255,0,110,${a})`;
-  for (const [f, a] of [[1.45, .3], [1.2, .45], [1, .9]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(0), P(2), M(6.5 * f), M(5.5 * f), 0, 0, 7); g.fill(); }
   g.lineCap = 'round'; g.lineJoin = 'round';
   const weg = (b, ...pkt) => { for (const [f, a] of [[1.7, .25], [1.3, .4], [1, .8]]) { g.strokeStyle = wegFarbe(a); g.lineWidth = M(b * f); g.beginPath(); pkt.forEach(([x, z], i) => i ? g.lineTo(P(x), P(z)) : g.moveTo(P(x), P(z))); g.stroke(); } };
-  weg(1.8, [0, 2], [0, -8]); weg(1.4, [0, 2], [-13, -3]); weg(1.4, [0, 2], [13, -3]); weg(1.3, [0, 2], [-12, 10]); weg(1.3, [0, 2], [11, 10]);
-  weg(1.6, [0, 2], [0, 14], [-12, 21]); weg(1.5, [0, 14], [11, 20]); weg(1.3, [-13, -3], [-18, -13]); weg(1.3, [13, -3], [18, -14]); weg(1.8, [0, -8], [0, -27]);
-  // festgetretene Flecken vor den Häusern
-  for (const [x, z, r] of [[-15, -3, 4.5], [16, -3, 6], [-13, 10, 3.5], [12, 10, 3], [-10.5, 0.5, 3.2], [0, -8.5, 4], [-19, -16, 4.5], [19, -18, 4.5]])
-    for (const [f, a] of [[1.4, .2], [1, .45]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(x), P(z), M(r * f), M(r * 0.8 * f), 0.4, 0, 7); g.fill(); }
+  // seit 1.12. aus den Orten: Dorfplatz am Lagerfeuer (sonst vor dem Langhaus), Wege zu jedem Gebäude, Erdflecken darunter
+  const p = platz();
+  for (const [f, a] of [[1.45, .3], [1.2, .45], [1, .9]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(p.x), P(p.z), M(6.5 * f), M(5.5 * f), 0, 0, 7); g.fill(); }
+  for (const o of dorf.orte) { const b = BAUARTEN[o.art]; if (!b || o.art === 'palisade' || o.art === 'kiefer' || o.art === 'felsen' || o.art === 'truhe') continue;
+    const [gx, gz] = grundflaeche(o.art), r = Math.max(gx, gz) * 0.5;
+    if (!b.schmuck || o.art === 'huette' || o.art === 'fischerhuette') weg(b.geb || o.art === 'tor' ? 1.5 : 1.2, [p.x, p.z], [o.x, o.z]);
+    for (const [f, a] of [[1.25, .2], [0.95, .45]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(o.x), P(o.z), M(r * f), M(r * 0.8 * f), -o.r * Math.PI / 180, 0, 7); g.fill(); } }
   return c;
 }
+// Dorfplatz: am Lagerfeuer, sonst ein Stück vor dem Langhaus
+function platz() { const f = dorf.orte.find(o => o.art === 'feuerstelle'); if (f) return { x: f.x, z: f.z };
+  const l = dorf.orte.find(o => o.art === 'langhaus') ?? { x: 0, z: -12 }; return { x: l.x, z: Math.min(LAND.z1 - 4, l.z + 12) }; }
 const maske = maskeAus(maleMaske(), B, B), grund = maske.grund;
 const { material: bodenMat, uniforms: bodenU } = bodenMaterial({ maske, blau: 'weg', nass: [KUESTE + 3, KUESTE + 7.5], stand });
 const bodenGeo = new THREE.PlaneGeometry(B, B, 140, 140).rotateX(-Math.PI / 2);
 { const p = bodenGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hoehe(p.getX(i), p.getZ(i))); bodenGeo.computeVertexNormals(); }
 const boden = new THREE.Mesh(bodenGeo, bodenMat); boden.receiveShadow = true; scene.add(boden);
 // ---------- Grasbüschel, Blumen und Steine (js/boden.js) ----------
-const frei = (() => {   // keine Büschel in Häusern, Bäumen oder der Palisade
-  const flaechen = PLAN_FLAECHEN();
-  return (x, z) => !flaechen.some(([fx, fz, r]) => (x - fx) ** 2 + (z - fz) ** 2 < r * r) && !(Math.abs(z + 28) < 1.3 && Math.abs(x) < 29) && !(Math.abs(Math.abs(x) - 27.5) < 1.3 && z > -29 && z < 13);
-});
+// in einem Ort (gedrehtes Rechteck plus Rand)? Dort wächst kein Gras.
+function imOrt(x, z, rand = 0.4) {
+  return dorf.orte.some(o => { const [b, t] = grundflaeche(o.art), w = o.r * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), dx = x - o.x, dz = z - o.z;
+    return Math.abs(dx * c - dz * s) < b / 2 + rand && Math.abs(dx * s + dz * c) < t / 2 + rand; });
+}
+let gras = null;
 function streueDorf() {
-  const sparsam = GRAFIK === 'sparsam', istFrei = frei();
-  Object.assign(stand, streue(scene, { buesche: sparsam ? 3000 : 9000, blumen: sparsam ? 150 : 400, steine: sparsam ? 150 : 450,
-    bereich: [-(B - 6) / 2, (B - 6) / 2, -(B - 6) / 2 - 4, (B - 6) / 2 - 4], istGras: (x, z) => grund(x, z) === 'gras' && istFrei(x, z), hoehe }));
+  const sparsam = GRAFIK === 'sparsam'; gras?.weg();
+  gras = streue(scene, { buesche: sparsam ? 3000 : 9000, blumen: sparsam ? 150 : 400, steine: sparsam ? 150 : 450,
+    bereich: [-(B - 6) / 2, (B - 6) / 2, -(B - 6) / 2 - 4, (B - 6) / 2 - 4], istGras: (x, z) => grund(x, z) === 'gras' && !imOrt(x, z) && !baumDa(x, z), hoehe });
+  Object.assign(stand, gras);
 }
 const wasserGeo = new THREE.PlaneGeometry(B, 60, 80, 30).rotateX(-Math.PI / 2);
 const wasser = new THREE.Mesh(wasserGeo, new THREE.MeshStandardMaterial({ color: 0x2f5f74, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }));
 wasser.position.set(0, 0.25, KUESTE + 8 + 30); wasser.receiveShadow = true; scene.add(wasser);
 const wasserY = wasserGeo.attributes.position.array.slice();
 
-// ---------- Gebäude und Kulisse aus den Modellen des Users ----------
+// ---------- Kulisse und Gebäude aus den Modellen des Users ----------
+// Fest stehen nur noch Langschiff, Wald und Felsen draußen. Alles im Dorf steht dort, wo der Spielstand es sagt
+// (dorf.orte, Bauarten und Grundflächen in js/dorfplan.js); seit 1.12. frei zu setzen und zu verschieben.
 // groesse: längste waagerechte Seite in Metern (oder hoehe: Höhe in Metern), r: Drehung um y in Grad
-const PLAN = [
-  // geb: Gebäude des eigenen Dorfs (js/wirtschaft.js), antippbar und verbesserbar
-  // Langhaus: je Stufe ein eigenes Tripo-Modell (vom User am 1.12. so entschieden: schlichtes Langhaus → S.1 → S.2).
-  // Die Methalle stand bis dahin hier; sie wird später ein eigenes Gebäude. r: Drehung, damit die Tür nach vorn zeigt.
-  { m: 'langhaus', x: 0, z: -15, groesse: 14, geb: 'langhaus', stufen: [{ m: 'langhaus', groesse: 14, r: 0 }, { m: 'langhaus-s2', groesse: 16, r: 90 }, { m: 'langhaus-s3', groesse: 21, r: 90 }] },
-  { m: 'schmiede', x: -15, z: -3, groesse: 8.5, r: 60, geb: 'schmiede' },
-  { m: 'trainingsplatz', x: 16, z: -3, groesse: 13, r: -20, geb: 'trainingsplatz' },
-  { m: 'holzfaellerlager', x: -19, z: -16, groesse: 10, r: 40, geb: 'holzfaeller' },
-  { m: 'eisenmine', x: 19, z: -18, groesse: 10, r: -40, geb: 'eisenmine' },
-  { m: 'runenstein', x: -5, z: 0, hoehe: 2.8, r: 30 },
-  { m: 'feuerstelle', x: 0, z: 2, groesse: 3.2 },
-  { m: 'huette', x: -13, z: 10, groesse: 7, r: 70 },
-  { m: 'vorratshaus', x: 12, z: 10, groesse: 6, r: -70, geb: 'vorratshaus' },
-  { m: 'baumaterial', x: -9.5, z: -1, groesse: 3.4, r: 20 },
-  { m: 'truhe', x: 4.5, z: -6.5, groesse: 1.3, r: -20 },
-  { m: 'werft', x: -14, z: 23, groesse: 16, geb: 'werft' },
-  { m: 'fischerhuette', x: 13, z: 21, groesse: 9, r: 180 },
-  { m: 'langschiff', x: 4, z: 31, groesse: 19, r: 90 },
-  { m: 'tor', x: 0, z: -28, groesse: 10, r: 90 },
-];
-// Lehmgrube: seit 1.12. die Tripo-Modelle des Users je Stufe (S.5–S.7)
-const LEHMGRUBE = { x: -21.5, z: 7, groesse: 10 };
-PLAN.push({ m: 'lehmgrube-s1', ...LEHMGRUBE, groesse: 7, r: 70, geb: 'lehmgrube',
-  stufen: [{ m: 'lehmgrube-s1', groesse: 7 }, { m: 'lehmgrube-s2', groesse: 9 }, { m: 'lehmgrube-s3', groesse: 10 }] });
-// Palisade: hinten und an den Seiten, zur See hin offen
-// Wachtürme an den hinteren Ecken (seit 1.12.), ein verbesserbares Gebäude aus zwei Stücken: Modelle des Users (Wachturm, S.16, S.17)
-const TURM = [{ m: 'wachturm', hoehe: 9 }, { m: 'wachturm-s2', hoehe: 9.5 }, { m: 'wachturm-s3', hoehe: 11 }];
-for (const x of [-23.5, 23.5]) PLAN.push({ m: 'wachturm', x, z: -24.5, hoehe: 9, r: x < 0 ? 30 : -30, geb: 'wachturm', stufen: TURM.map(t => ({ ...t, r: x < 0 ? 30 : -30 })) });
-// seit 1.12. ein verbesserbares Gebäude: je Stufe ein eigenes Modell des Users (S.18, S.19), alle Stücke wechseln zusammen
-const PAL = r => [{ m: 'palisade', groesse: 6.4, r }, { m: 'palisade-s2', groesse: 6.4, r }, { m: 'palisade-s3', groesse: 6.4, r }];
-for (let x = -24; x <= 24; x += 6.2) if (Math.abs(x) > 5) PLAN.push({ m: 'palisade', x, z: -28, groesse: 6.4, geb: 'palisade', stufen: PAL(0) });
-for (let z = -21.8; z <= 12; z += 6.2) { PLAN.push({ m: 'palisade', x: -27.5, z, groesse: 6.4, r: 90, geb: 'palisade', stufen: PAL(90) }); PLAN.push({ m: 'palisade', x: 27.5, z, groesse: 6.4, r: 90, geb: 'palisade', stufen: PAL(90) }); }
-// Wald und Felsen außerhalb der Palisade, ein paar Bäume im Dorf
+const KULISSE = [{ m: 'langschiff', x: 4, z: 31, groesse: 19, r: 90 }];
+// Wald und Felsen außerhalb des Baulands
 const BAUM = []; for (let i = 0; i < 26; i++) { const w = zufall() * Math.PI * 2, d = 33 + zufall() * 20, x = Math.cos(w) * d, z = Math.sin(w) * d * 0.9 - 8;
-  if (z > KUESTE - 6) continue; BAUM.push({ m: 'kiefer', x, z, hoehe: 10 + zufall() * 5, r: zufall() * 360 }); }
-BAUM.push({ m: 'kiefer', x: -24, z: -6, hoehe: 11, r: 10 }, { m: 'kiefer', x: 23, z: 3, hoehe: 12, r: 80 }, { m: 'kiefer', x: 8, z: -24, hoehe: 10, r: 200 });
-PLAN.push(...BAUM, { m: 'felsen', x: 24, z: -25, groesse: 5, r: 30 }, { m: 'felsen', x: 31, z: -12, groesse: 4, r: 120 }, { m: 'felsen', x: -33, z: -22, groesse: 4.5, r: 210 },
-  { m: 'felsen', x: -6, z: 19, groesse: 2.6, r: 80 });
-
-// Grundflächen für das Gras (Mitte und Halbmesser): keine Büschel in Häusern und Bäumen
-function PLAN_FLAECHEN() { return [[LEHMGRUBE.x, LEHMGRUBE.z, 4.5], ...PLAN.filter(p => p.m !== 'palisade').map(p => [p.x, p.z, p.m === 'kiefer' ? 1.2 : p.m === 'felsen' ? p.groesse * 0.5 : (p.groesse ?? 2) * 0.55])]; }
+  if (z > KUESTE - 6) continue; if (x > LAND.x0 - 3 && x < LAND.x1 + 3 && z > LAND.z0 - 3) continue; BAUM.push({ m: 'kiefer', x, z, hoehe: 10 + zufall() * 5, r: zufall() * 360 }); }
+KULISSE.push(...BAUM, { m: 'felsen', x: 31, z: -12, groesse: 4, r: 120 }, { m: 'felsen', x: -33, z: -22, groesse: 4.5, r: 210 });
+const baumDa = (x, z) => BAUM.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < 1.44);
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
@@ -134,29 +120,58 @@ const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eis
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {};
 async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = loader.loadAsync(datei).catch(e => { stand.fehlend.push(datei); return null; }); return vorlagen[datei]; }
+const bodenY = (x, z) => Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(x + a, z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
+function schatten(o) { o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; }); }
+async function baueKulisse() {
+  await Promise.all(KULISSE.map(async p => { const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) return;
+    const o = g.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+    o.scale.setScalar(p.hoehe ? p.hoehe / gr.y : p.groesse / Math.max(gr.x, gr.z)); o.position.set(p.x, bodenY(p.x, p.z) - (SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;
+    schatten(o); scene.add(o); }));
+}
+
+// Ein Ort im Dorf: eine Gruppe an seiner Stelle, darin je Stufe ein Modell (geladen erst, wenn es gebraucht wird; das
+// spart Grafikspeicher). Jede Stufe wird auf dieselbe längste Seite gebracht: der Platz bleibt beim Verbessern gleich.
+const objekte = new Map();   // id → { ort, g, modelle[], laden[], si, hoehe }
+const stufeVon = art => { const g = BAUARTEN[art].geb; return g ? Math.max(1, dorf.stufe[g]) : 1; };
+async function modellFuer(art, si) {
+  const b = BAUARTEN[art], st = b.stufen[si], v = await lade(`modelle/dorf/${st.m}.glb`); if (!v) return null;
+  const o = v.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), s = b.hoehe ? b.hoehe / gr.y : laengsteSeite(art, si) / Math.max(gr.x, gr.z);
+  o.scale.setScalar(s); o.rotation.y = st.r * Math.PI / 180; o.position.y = -(SENK[st.m] ?? 0); o.userData.hoehe = gr.y * s; schatten(o); return o;
+}
+async function zeigeOrt(ort) {
+  let ob = objekte.get(ort.id);
+  if (!ob) { ob = { ort, g: new THREE.Group(), modelle: [], laden: [], si: -1, hoehe: 4 }; ob.g.userData.id = ort.id; scene.add(ob.g); objekte.set(ort.id, ob); }
+  ob.ort = ort; ob.g.position.set(ort.x, bodenY(ort.x, ort.z), ort.z); ob.g.rotation.y = ort.r * Math.PI / 180;
+  const si = modellStufe(ort.art, stufeVon(ort.art));
+  ob.laden[si] ??= modellFuer(ort.art, si).then(o => { ob.modelle[si] = o; if (o) { if (ob.geist) geisterhaft(o, true); ob.g.add(o); } });
+  await ob.laden[si];
+  const jetztSi = modellStufe(ort.art, stufeVon(ort.art)); if (jetztSi !== si && !ob.laden[jetztSi]) return zeigeOrt(ort);
+  ob.si = jetztSi; for (const [i, o] of ob.modelle.entries()) if (o) o.visible = i === jetztSi;
+  ob.hoehe = ob.modelle[jetztSi]?.userData.hoehe ?? ob.hoehe; stand.gebaeude = objekte.size;
+  return ob;
+}
+function entferneOrt(id) { const ob = objekte.get(id); if (!ob) return; scene.remove(ob.g); objekte.delete(id); stand.gebaeude = objekte.size; }
+// halb durchsichtig, solange ein Ort gesetzt oder verschoben wird (eigene Kopie der Materialien: andere Häuser teilen sie)
+function geisterhaft(wurzel, an) {
+  wurzel.traverse(k => { if (!k.isMesh) return;
+    if (an && !k.userData.echt) { k.userData.echt = k.material; k.material = k.material.clone(); k.material.transparent = true; k.material.opacity = 0.62; k.material.depthWrite = false; }
+    else if (!an && k.userData.echt) { k.material.dispose(); k.material = k.userData.echt; delete k.userData.echt; } });
+}
 async function baueDorf() {
-  await Promise.all([...new Set(PLAN.flatMap(p => [p.m, ...(p.stufen ?? []).map(st => st.m)]))].map(m => lade(`modelle/dorf/${m}.glb`)));
-  for (const p0 of PLAN) for (const [si, st] of (p0.stufen ?? [null]).entries()) { const p = st ? { ...p0, ...st } : p0; const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) continue;
-    const o = g.scene.clone(true), box = new THREE.Box3().setFromObject(o), gr = box.getSize(new THREE.Vector3());
-    const s = p.hoehe ? p.hoehe / gr.y : p.groesse / Math.max(gr.x, gr.z); o.scale.setScalar(s);
-    const tief = Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(p.x + a, p.z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
-    o.position.set(p.x, tief - (p.senk ?? SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;   // Erdplatte unter dem Modell in den Boden
-    o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; });
-    scene.add(o); stand.gebaeude++;
-    // je Stufe ein Modell; ein Gebäude kann aus mehreren Stücken bestehen (Palisade), alle wechseln zusammen
-    if (p.geb && st) { o.userData.geb = p.geb; const w = bauwerk[p.geb] ??= { stufen: [], teile: [], p: p0 }; w.teile.push({ o, stufe: si + 1 });
-      w.stufen[si + 1] ??= { o, hoehe: gr.y * s, y: o.position.y }; Object.assign(w, { o: w.o ?? o, s: 1, y: w.y ?? o.position.y }); }
-    else if (p.geb) { o.userData.geb = p.geb; bauwerk[p.geb] = { o, s, p, y: o.position.y, hoehe: gr.y * s }; } }
+  lade('modelle/dorf/geruest.glb');
+  await Promise.all([baueKulisse(), ...dorf.orte.map(zeigeOrt)]);
   zeigeStufen();
 }
-const bauwerk = {};   // je Gebäude des Dorfs: Modell, Grund-Maßstab, Lage
+// erstes Ort eines Gebäudes (für Schild, Gerüst und Tests)
+const ersterOrt = art => dorf.orte.find(o => o.art === art);
 
 // ---------- Lagerfeuer: Flammen, Funken, Rauch, zuckendes Licht ----------
-const FEUER = new THREE.Vector3(0, 0.35, 2);
+const FEUER = new THREE.Vector3(0, 0.35, 2), feuer = { da: false };   // folgt der Feuerstelle (setzeFeuer)
 const fleck = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), v = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(0.4, 'rgba(255,255,255,.55)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c); })();
-const feuerLicht = new THREE.PointLight(0xff9a40, 60, 22, 1.6); feuerLicht.position.copy(FEUER).add(new THREE.Vector3(0, 1.2, 0)); feuerLicht.castShadow = false; scene.add(feuerLicht);
+const feuerLicht = new THREE.PointLight(0xff9a40, 60, 22, 1.6); feuerLicht.castShadow = false; scene.add(feuerLicht);
+function setzeFeuer() { const f = ersterOrt('feuerstelle'); feuer.da = !!f; if (f) FEUER.set(f.x, 0.35, f.z); feuerLicht.position.copy(FEUER).add(new THREE.Vector3(0, 1.2, 0)); feuerLicht.visible = feuer.da; }
 const teile = [];
 function teilchen(art) {
   const f = art === 'flamme', fu = art === 'funke';
@@ -171,7 +186,7 @@ function teilchen(art) {
 const feuerTakt = { flamme: 0, funke: 0, rauch: 0 };
 function zeigeFeuer(dt, zeit) {
   feuerTakt.flamme += dt * 26; feuerTakt.funke += dt * 5; feuerTakt.rauch += dt * 4;
-  for (const art of ['flamme', 'funke', 'rauch']) while (feuerTakt[art] >= 1) { feuerTakt[art] -= 1; teilchen(art); }
+  for (const art of ['flamme', 'funke', 'rauch']) while (feuerTakt[art] >= 1) { feuerTakt[art] -= 1; if (feuer.da) teilchen(art); }
   for (let i = teile.length - 1; i >= 0; i--) { const t = teile[i], q = (t.alt += dt) / t.dauer;
     if (q >= 1) { scene.remove(t.s); t.s.material.dispose(); teile.splice(i, 1); continue; }
     t.s.position.addScaledVector(t.v, dt);
@@ -183,11 +198,16 @@ function zeigeFeuer(dt, zeit) {
 
 // ---------- Figuren: laufen über Wege, eine hämmert an der Baustelle ----------
 // Platzhalter aus dem alten Spiel, bis die Raubzug-Figuren aus Mixamo da sind; der Anführer ist schon die eigene Figur.
-const WEGE = [
-  [[0, -6], [-12, -3], [-16, -12], [-12, -3], [0, -6], [0, 9], [11, 18], [0, 9]],
-  [[3, 6], [12, -1], [17, -12], [12, -1], [3, 6], [-10, 11], [-12, 20], [-10, 11]],
-  [[-2, 12], [9, 9], [14, -6], [3, -9], [-11, -5], [-11, 8]],
-];
+// Wege der Leute: vom Dorfplatz zu den Gebäuden und zurück (seit 1.12. aus den Orten, neu nach jedem Setzen)
+function wegeAus() {
+  const p = platz(), ziele = dorf.orte.filter(o => BAUARTEN[o.art].geb && o.art !== 'palisade').map(o => {
+    const [b, t] = grundflaeche(o.art), dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 1, r = Math.max(b, t) / 2 + 1;
+    return [o.x + dx / d * r, o.z + dz / d * r]; });
+  return [0, 1, 2].map(i => { const meine = ziele.filter((_, k) => k % 3 === i || ziele.length < 3), w = [];
+    for (const z of meine) w.push([p.x + (i - 1) * 1.5, p.z + 1.5], z);
+    return w.length ? w : [[p.x - 3, p.z + 2], [p.x + 3, p.z + 2], [p.x, p.z - 3]]; });
+}
+function neueWege() { const w = wegeAus(); figuren.filter(f => !f.baut).forEach((f, i) => { f.weg = w[i % 3]; f.ziel %= f.weg.length; }); }
 const figuren = [];
 async function baueFiguren() {
   const anf = await lade('modelle/anfuehrer-250k.glb'), kr = await lade('../modelle/krieger.glb'), sch = await lade('../modelle/schurkin.glb');
@@ -202,11 +222,18 @@ async function baueFiguren() {
   for (const g of [anf, axt]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
   const a = neu(anf, 1.9); if (a && axt) haengeAn(a.m, axt.scene, WAFFEN.axtAnfuehrer, 1.9);
   const leute = [a, neu(kr, 1.8), neu(sch, 1.7, 0xdde8cc)];
-  leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: WEGE[i], ziel: 1, pause: 0, tempo: i === 0 ? 1.5 : 1.3, spiele });
-    f.grp.position.set(...[WEGE[i][0][0], 0, WEGE[i][0][1]]); figuren.push(f); });
-  // Baustelle: einer hämmert am Baumaterial
-  const b = neu(kr, 1.8, 0xc8d4ff); if (b) { b.grp.position.set(-8.2, 0, -2.6); b.grp.rotation.y = -2.2; b.baut = true; b.spiele = spiele; figuren.push(b); }
+  const wege = wegeAus();
+  leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: wege[i], ziel: 1 % wege[i].length, pause: 0, tempo: i === 0 ? 1.5 : 1.3, spiele });
+    f.grp.position.set(wege[i][0][0], 0, wege[i][0][1]); figuren.push(f); });
+  // Baustelle: einer hämmert am Gebäude, das gerade gebaut wird, sonst am Baumaterial (stelleArbeiter)
+  const b = neu(kr, 1.8, 0xc8d4ff); if (b) { b.baut = true; b.spiele = spiele; figuren.push(b); }
+  stelleArbeiter();
   stand.figuren = figuren.length;
+}
+function stelleArbeiter() {
+  const b = figuren.find(f => f.baut); if (!b) return;
+  const o = dorf.bau ? ersterOrt(dorf.bau.geb) : ersterOrt('baumaterial'); b.grp.visible = !!o; if (!o) return;
+  const [x, z] = ecken(o, dorf.bau ? 1.6 : 0.6)[2]; b.grp.position.set(x, 0, z); b.grp.rotation.y = Math.atan2(o.x - x, o.z - z);
 }
 function verkleinere(t, max) { const i = t.image; if (!i?.width || i.width <= max || t.userData.klein) return;
   const c = document.createElement('canvas'), f = max / Math.max(i.width, i.height); c.width = Math.round(i.width * f); c.height = Math.round(i.height * f);
@@ -232,14 +259,22 @@ function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixe
   camera.lookAt(kam.ziel); }
 addEventListener('resize', setzeKamera);
 const finger = new Map(); let pinch = 0;
-canvas.addEventListener('pointerdown', e => { finger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+// Boden unter einem Bildpunkt (das Dorf ist flach)
+const boden0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _b = new THREE.Vector3();
+function bodenPunkt(cx, cy) { _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera); return strahl.ray.intersectPlane(boden0, _b) ? { x: _b.x, z: _b.z } : null; }
+canvas.addEventListener('pointerdown', e => { const f = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; finger.set(e.pointerId, f); try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  // Setzen: wer auf das Gebäude (oder dicht daneben) drückt, zieht es; sonst dreht der Finger wie immer die Kamera
+  if (setz && finger.size === 1) { const p = bodenPunkt(e.clientX, e.clientY); if (p && unterFinger(setz.ort, p)) f.zieht = { dx: setz.ort.x - p.x, dz: setz.ort.z - p.z }; } });
 canvas.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if (!f) return;
+  if (f.zieht && finger.size === 1) { const p = bodenPunkt(e.clientX, e.clientY); if (p) bewegeSetz(p.x + f.zieht.dx, p.z + f.zieht.dz); f.x = e.clientX; f.y = e.clientY; return; }
   if (finger.size === 1) { kam.dreh -= (e.clientX - f.x) * 0.006; kam.neigung = Math.min(1.35, Math.max(0.3, kam.neigung + (e.clientY - f.y) * 0.004)); }
   f.x = e.clientX; f.y = e.clientY;
   if (finger.size === 2) { const [a, b] = [...finger.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) kam.abstand = Math.min(120, Math.max(18, kam.abstand * pinch / d)); pinch = d; }
   setzeKamera(); });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { const f = finger.get(e.pointerId);
-  if (t === 'pointerup' && f && finger.size === 1 && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 10) tippe(e.clientX, e.clientY);
+  if (t === 'pointerup' && f && finger.size === 1 && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 10) {
+    if (setz) { const p = bodenPunkt(e.clientX, e.clientY); if (p) bewegeSetz(p.x, p.z); }   // beim Setzen: ein Tipp holt das Gebäude dorthin (auch innerhalb seiner Fläche)
+    else tippe(e.clientX, e.clientY); }
   finger.delete(e.pointerId); pinch = 0; });
 canvas.addEventListener('wheel', e => { kam.abstand = Math.min(120, Math.max(18, kam.abstand * (1 + e.deltaY * 0.001))); setzeKamera(); }, { passive: true });
 
@@ -267,15 +302,6 @@ function zeigeGemaeldeFeuer(dt) {
 
 // ---------- Ablauf ----------
 // ===================== Eigenes Dorf: Spielstand, Bauen, Sammeln =====================
-let versatz = 0;                                   // Tests spulen die Zeit vor (VD.spule)
-const jetzt = () => Date.now() + versatz;
-const speicher = { lies() { if (Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
-  schreib() { try { // war inzwischen ein Raubzug (anderer Tab), erst dessen Beute übernehmen, nicht überschreiben
-      const t = localStorage.getItem('vk_dorf'), da = t ? JSON.parse(t) : null; if (da && da.raubzuege > dorf.raubzuege) Object.assign(dorf, da);
-      localStorage.setItem('vk_dorf', JSON.stringify(dorf)); } catch (e) {} } };
-const dorf = speicher.lies() ?? neuerSpielstand(jetzt());
-for (const k of Object.keys(DORF_GEBAEUDE)) dorf.stufe[k] ??= 1;   // ältere Spielstände: neue Gebäude ergänzen
-aktualisiere(dorf, jetzt()); speicher.schreib();
 addEventListener('pageshow', () => { speicher.schreib(); zeigeRoh(); });   // zurück aus dem Raubzug: Beute anzeigen
 const zahl = n => Math.floor(n).toLocaleString('de');
 function zeigeRoh() {
@@ -292,67 +318,160 @@ function schild(text, farbe = '#ffd27a') {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.scale.set(8, 2.25, 1); sp.renderOrder = 10; return sp;
 }
-const schilder = {}, geruest = { o: null };
+const schilder = {}, geruest = { o: null, geb: null };
+// Gebäude mit Schild: alle mit eigener Stufe (Langhaus … Werft, Wachtürme, Palisade); das Schild steht über dem ersten Ort
 function zeigeStufen() {
-  for (const [geb, w] of Object.entries(bauwerk)) {
-    const st = dorf.stufe[geb]; let f = [1, 1, 1.12, 1.25][st];   // höhere Stufe: bis die Tripo-Modelle da sind, etwas größer
-    if (w.stufen) { f = 1; const da = w.stufen[st] ? st : 1; for (const t of w.teile) t.o.visible = t.stufe === da; const m = w.stufen[da]; w.o = m.o; w.hoehe = m.hoehe; w.y = m.y; }   // eigenes Modell je Stufe
-    else if (geb !== 'lehmgrube') w.o.scale.setScalar(w.s * f); else w.o.scale.setScalar(f);
-    const hoch = w.hoehe * f + 1.6;
-    // Stufe und Sammeln als Schild
-    const prod = DORF_GEBAEUDE[geb].prod, bereit = prod ? Math.floor(dorf.voll[geb]) : 0;
-    const text = prod && bereit >= 10 ? `${ROH_BILD[prod]} ${zahl(bereit)}` : st > 1 ? `Stufe ${st}` : '';
-    const alt = schilder[geb]; if (alt && alt.userData.text === text) continue;
-    if (alt) { scene.remove(alt); alt.material.map.dispose(); alt.material.dispose(); delete schilder[geb]; }
+  for (const ob of objekte.values()) if (ob.si >= 0 && ob.si !== modellStufe(ob.ort.art, stufeVon(ob.ort.art))) zeigeOrt(ob.ort);   // neue Stufe: anderes Modell, gleicher Platz
+  for (const geb of Object.keys(DORF_GEBAEUDE)) {   // die Mauer zeigt ihre Stufe nur im Fenster (sonst stehen Schilder an jedem Stück)
+    const st = dorf.stufe[geb], o = geb === 'palisade' ? null : ersterOrt(geb), ob = o && objekte.get(o.id);
+    const prod = DORF_GEBAEUDE[geb].prod, bereit = prod && st > 0 ? Math.floor(dorf.voll[geb]) : 0;
+    const text = !ob ? '' : st === 0 ? (dorf.bau?.geb === geb ? 'Im Bau' : '') : prod && bereit >= 10 ? `${ROH_BILD[prod]} ${zahl(bereit)}` : st > 1 ? `Stufe ${st}` : '';
+    const alt = schilder[geb];
+    if (alt && (alt.userData.text !== text || !ob)) { scene.remove(alt); alt.material.map.dispose(); alt.material.dispose(); delete schilder[geb]; }
     if (!text) continue;
-    const sp = schild(text, prod && bereit >= 10 ? '#9be37a' : '#ffd27a'); sp.userData = { text, geb }; sp.position.set(w.p.x, w.y + hoch, w.p.z); scene.add(sp); schilder[geb] = sp; }
-  // Baustelle: das Gerüst steht neben dem Gebäude, das gerade verbessert wird
+    if (!schilder[geb]) { const sp = schild(text, prod && bereit >= 10 ? '#9be37a' : '#ffd27a'); sp.userData = { text, geb }; scene.add(sp); schilder[geb] = sp; }
+    schilder[geb].position.set(o.x, ob.g.position.y + ob.hoehe + 1.6, o.z); }
+  // Baustelle: das Gerüst steht an der Ecke des Gebäudes, das gerade gebaut wird
   const b = dorf.bau, gv = vorlagen['modelle/dorf/geruest.glb'];
-  if (b && !geruest.o && gv) { gv.then(g => { if (!g || geruest.o || !dorf.bau) return; const w = bauwerk[dorf.bau.geb], o = g.scene.clone(true), box = new THREE.Box3().setFromObject(o), gr = box.getSize(new THREE.Vector3());
-      o.scale.setScalar(5 / Math.max(gr.x, gr.z)); const r = (w.p.groesse ?? 6) * 0.55; o.position.set(w.p.x + r, w.y, w.p.z + r * 0.6); o.traverse(k => { if (k.isMesh) k.castShadow = true; }); scene.add(o); geruest.o = o; }); }
-  if (!b && geruest.o) { scene.remove(geruest.o); geruest.o = null; }
+  if (geruest.o && (!b || geruest.geb !== b.geb)) { scene.remove(geruest.o); geruest.o = null; }
+  if (b && !geruest.o && !geruest.laedt && gv) { geruest.laedt = true; gv.then(g => { geruest.laedt = false; if (!g || geruest.o || !dorf.bau) return;
+      const o = g.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+      o.scale.setScalar(5 / Math.max(gr.x, gr.z)); o.traverse(k => { if (k.isMesh) k.castShadow = true; }); scene.add(o); geruest.o = o; geruest.geb = dorf.bau.geb; zeigeStufen(); }); }
+  if (geruest.o) { const o = ersterOrt(geruest.geb); if (o) { const [x, z] = ecken(o, 0.5)[2]; geruest.o.position.set(x, 0, z); } geruest.o.visible = !!o; }
+  stelleArbeiter();
 }
-lade('modelle/dorf/geruest.glb');
-// Fenster eines Gebäudes
-let offen = null;
-function zeigeFenster(geb) {
-  offen = geb; const g = DORF_GEBAEUDE[geb], st = dorf.stufe[geb], ziel = st + 1, k = kosten(geb, ziel), kann = kannVerbessern(dorf, geb), b = dorf.bau;
-  const grundTruppe = Object.values(TRUPPE).reduce((a, c) => a + c, 0);
-  let h = `<h2>${g.name}</h2><div class="stufe">Stufe ${st} von ${MAX_STUFE}</div><p>${g.was}</p><p><b>Jetzt:</b> ${wirkung(geb, st, grundTruppe)}</p>`;
-  if (g.prod) h += `<p><b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${ROH_NAME[g.prod]} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})</p>`;
-  if (b && b.geb === geb) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)); h += `<p><b>Wird verbessert auf Stufe ${b.stufe}</b>, noch etwa ${rest} Minute${rest === 1 ? '' : 'n'}.</p>`; }
-  else if (k) { h += `<p><b>Stufe ${ziel}:</b> ${wirkung(geb, ziel, grundTruppe)} · Bauzeit ${g.zeit[ziel]} Minuten</p><div class="kosten">` +
-      ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${ROH_BILD[r]} ${zahl(k[r])}</span>`).join('') + '</div>';
-    if (!kann.ok) h += `<div class="grund">${kann.grund}</div>`; }
-  h += '<div class="knoepfe">';
-  if (g.prod) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>Einsammeln</button>`;
-  if (b && b.geb === geb) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt()) ? 'disabled' : ''}>Sofort fertig (${goldFuerSofort(dorf, jetzt())} 🪙)</button>`;
-  else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>Verbessern</button>`;
-  h += '<button class="zwei" id="fZu">Schließen</button></div>';
+// Nach jedem Setzen, Verschieben oder Wegräumen: Boden, Gras, Feuer und Wege folgen den Orten
+function orteGeaendert() { maleMaske(); maske.erneuere(); streueDorf(); setzeFeuer(); neueWege(); zeigeStufen(); speicher.schreib(); }
+
+// ---------- Fenster eines Orts ----------
+let offen = null;   // { id }
+function zeigeFenster(id) {
+  const o = dorf.orte.find(q => q.id === id); if (!o) return schliesse();
+  const art = BAUARTEN[o.art], geb = art.geb; offen = { id };
+  let h;
+  if (!geb) {   // Tor und Schmuck: nur Verschieben (Schmuck auch Wegräumen)
+    h = `<h2>${art.name}</h2><p>${art.schmuck ? 'Schmuck für dein Dorf. Kostenlos, du kannst es jederzeit verschieben oder wegräumen.' : 'Das Tor in deiner Mauer.'}</p><div class="knoepfe">` +
+      `<button id="fVerschieben">Verschieben</button>${art.schmuck ? '<button class="zwei" id="fWeg">Wegräumen</button>' : ''}<button class="zwei" id="fZu">Schließen</button></div>`;
+  } else {
+    const g = DORF_GEBAEUDE[geb], st = dorf.stufe[geb], ziel = st + 1, k = st > 0 ? kosten(geb, ziel) : null, kann = kannVerbessern(dorf, geb), b = dorf.bau;
+    const grundTruppe = Object.values(TRUPPE).reduce((a, c) => a + c, 0);
+    h = `<h2>${g.name}</h2><div class="stufe">${st === 0 ? 'Wird gebaut' : `Stufe ${st} von ${MAX_STUFE}`}</div><p>${g.was}</p>`;
+    if (st > 0) h += `<p><b>Jetzt:</b> ${wirkung(geb, st, grundTruppe)}</p>`;
+    if (g.prod && st > 0) h += `<p><b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${ROH_NAME[g.prod]} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})</p>`;
+    if (b && b.geb === geb) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)); h += `<p><b>${b.stufe === 1 ? 'Wird gebaut' : 'Wird verbessert auf Stufe ' + b.stufe}</b>, noch etwa ${rest} Minute${rest === 1 ? '' : 'n'}.</p>`; }
+    else if (k) { h += `<p><b>Stufe ${ziel}:</b> ${wirkung(geb, ziel, grundTruppe)} · Bauzeit ${g.zeit[ziel]} Minuten</p><div class="kosten">` +
+        ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${ROH_BILD[r]} ${zahl(k[r])}</span>`).join('') + '</div>';
+      if (!kann.ok) h += `<div class="grund">${kann.grund}</div>`; }
+    h += '<div class="knoepfe">';
+    if (g.prod && st > 0) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>Einsammeln</button>`;
+    if (b && b.geb === geb) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt()) ? 'disabled' : ''}>Sofort fertig (${goldFuerSofort(dorf, jetzt())} 🪙)</button>`;
+    else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>Verbessern</button>`;
+    h += `<button class="zwei" id="fVerschieben">${o.art === 'palisade' ? 'Dieses Stück verschieben' : 'Verschieben'}</button>`;
+    if (o.art === 'palisade') h += '<button class="zwei" id="fWeg">Wegräumen</button>';
+    h += '<button class="zwei" id="fZu">Schließen</button></div>';
+  }
   // nur neu aufbauen, wenn sich etwas geändert hat (sonst geht ein Tipp auf einen Knopf ins Leere)
   if ($('fensterInhalt').dataset.html === h && $('fenster').classList.contains('an')) return;
   $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
+  const neu = () => { speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(id); };
   $('fZu').onclick = schliesse;
-  if ($('fSammeln')) $('fSammeln').onclick = () => { aktualisiere(dorf, jetzt()); sammle(dorf, geb); speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(geb); };
-  if ($('fBauen')) $('fBauen').onclick = () => { if (verbessere(dorf, geb, jetzt())) { speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(geb); } };
-  if ($('fSofort')) $('fSofort').onclick = () => { if (sofort(dorf, jetzt())) { speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(geb); } };
+  $('fVerschieben').onclick = () => { schliesse(); starteSetzen(o.art, id); };
+  if ($('fWeg')) $('fWeg').onclick = () => { dorf.orte = dorf.orte.filter(q => q.id !== id); entferneOrt(id); schliesse(); orteGeaendert(); };
+  if ($('fSammeln')) $('fSammeln').onclick = () => { aktualisiere(dorf, jetzt()); sammle(dorf, geb); neu(); };
+  if ($('fBauen')) $('fBauen').onclick = () => { if (verbessere(dorf, geb, jetzt())) neu(); };
+  if ($('fSofort')) $('fSofort').onclick = () => { if (sofort(dorf, jetzt())) neu(); };
 }
-function schliesse() { offen = null; $('fenster').classList.remove('an'); }
+function schliesse() { offen = null; $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
 function tippe(cx, cy) {
-  if (anzeige.art !== '3d') return;
+  if (anzeige.art !== '3d' || setz) return null;
   _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera);
-  const ziele = [...Object.values(bauwerk).flatMap(w => w.teile ? w.teile.map(t => t.o) : [w.o]).filter(o => o.visible), ...Object.values(schilder)];
-  for (const t of strahl.intersectObjects(ziele, true)) { let o = t.object; while (o && !o.userData.geb) o = o.parent; if (o) { zeigeFenster(o.userData.geb); return o.userData.geb; } }
+  const ziele = [...[...objekte.values()].map(ob => ob.g), ...Object.values(schilder)];
+  for (const t of strahl.intersectObjects(ziele, true)) { if (!t.object.visible) continue; let o = t.object; while (o && !o.userData.id && !o.userData.geb) o = o.parent;
+    const id = o?.userData.id ?? (o && ersterOrt(o.userData.geb)?.id); if (id) { zeigeFenster(id); return id; } }
   return null;
 }
+
+// ---------- Bauen: Liste, dann setzen ----------
+// Was man noch setzen kann: Gebäude (Stufe 0), Mauer, Türme, Tor, Schmuck. { art, ok, grund, preis, zeit, n }
+function bauListe() {
+  const L = [];
+  for (const art of Object.keys(BAUARTEN)) { const b = BAUARTEN[art], n = anzahl(dorf.orte, art); if (art === 'langhaus') continue;
+    const e = { art, name: b.name, n, max: b.max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus' };
+    if (n >= b.max) { e.grund = b.max === 1 ? 'Steht schon' : `Alle ${b.max} gesetzt`; L.push(e); continue; }
+    if (b.geb && dorf.stufe[b.geb] === 0) {   // erster Bau mit Bauzeit
+      e.preis = kosten(b.geb, 1); e.zeit = DORF_GEBAEUDE[b.geb].zeit[1];
+      e.grund = n > 0 ? 'Wird schon gebaut' : kannVerbessern(dorf, b.geb).grund; }
+    else if (b.stueck) { e.preis = b.stueck; e.grund = fehlt(dorf, b.stueck); }
+    e.ok = !e.grund; L.push(e); }
+  return L;
+}
+function zeigeBauListe() {
+  const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${ROH_BILD[r]} ${zahl(e.preis[r])}</span>`).join('') : '<span>kostenlos</span>';
+  const gr = { haus: 'Gebäude', mauer: 'Mauer und Türme', schmuck: 'Schmuck' };
+  let h = '<h2>Bauen</h2><p>Wähle aus, dann setzt du es selbst: auf den Boden tippen oder mit dem Finger ziehen.</p>';
+  for (const g of Object.keys(gr)) { h += `<h3>${gr[g]}</h3><div class="liste">`;
+    for (const e of bauListe().filter(e => e.gruppe === g)) h += `<button class="eintrag" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}><b>${e.name}</b>` +
+      `${e.max > 1 ? ` <small>${e.n}/${e.max}</small>` : ''}<div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${e.zeit} Min.</span>` : ''}</div>` +
+      `${e.grund ? `<div class="grund">${e.grund}</div>` : ''}</button>`;
+    h += '</div>'; }
+  h += '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>';
+  offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
+  $('fZu').onclick = schliesse;
+  for (const k of document.querySelectorAll('[data-bau]')) k.onclick = () => { schliesse(); starteSetzen(k.dataset.bau); };
+}
+$('bauen').onclick = () => { if (!setz) zeigeBauListe(); };
+
+// Setzen und Verschieben: das Gebäude halb durchsichtig, darunter ein Rahmen (grün = passt, rot = nicht)
+let setz = null;   // { art, neu, ort, alt, ok, grund }
+const rahmen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6fe06f, transparent: true, opacity: 0.38, depthWrite: false }));
+rahmen.renderOrder = 5; rahmen.visible = false; scene.add(rahmen);
+const unterFinger = (o, p) => { const [b, t] = grundflaeche(o.art), w = o.r * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), dx = p.x - o.x, dz = p.z - o.z;
+  return Math.abs(dx * c - dz * s) < b / 2 + 1.5 && Math.abs(dx * s + dz * c) < t / 2 + 1.5; };
+async function starteSetzen(art, id) {
+  if (setz) return;
+  let ort;
+  if (id) ort = { ...dorf.orte.find(o => o.id === id) };
+  else { const m = bodenPunkt(innerWidth / 2, innerHeight / 2) ?? { x: 0, z: 0 }, f = freierPlatz(dorf.orte, art, Math.max(LAND.x0 + 6, Math.min(LAND.x1 - 6, m.x)), Math.max(LAND.z0 + 6, Math.min(LAND.z1 - 6, m.z)));
+    ort = { ...(f ?? { x: m.x, z: m.z, r: 0 }), id: neueId(dorf.orte, art), art }; }
+  setz = { art, neu: !id, ort, alt: { ...ort } };
+  document.body.classList.add('setzt'); $('setzOk').textContent = id ? 'Hier hin' : 'Hier bauen';
+  pruefeSetz(); const ob = await zeigeOrtGeist(ort); if (setz) pruefeSetz(); return ob;
+}
+async function zeigeOrtGeist(ort) { const vorher = objekte.get(ort.id); if (vorher) { vorher.geist = true; geisterhaft(vorher.g, true); }
+  const ob = await zeigeOrt(ort); ob.geist = true; geisterhaft(ob.g, true); return ob; }
+function bewegeSetz(x, z) { if (!setz) return; setz.ort.x = Math.round(x * 10) / 10; setz.ort.z = Math.round(z * 10) / 10; setz.ort = schnappe(dorf.orte.filter(o => o.id !== setz.ort.id), setz.ort); pruefeSetz(); }
+function dreheSetz() { if (!setz) return; setz.ort.r = (setz.ort.r + (BAUARTEN[setz.art].dreh ?? 45)) % 360; setz.ort = schnappe(dorf.orte.filter(o => o.id !== setz.ort.id), setz.ort); pruefeSetz(); }
+function pruefeSetz() {
+  const o = setz.ort, p = passt(dorf.orte.filter(q => q.id !== o.id), o), [b, t] = grundflaeche(o.art), ob = objekte.get(o.id);
+  setz.ok = p.ok; setz.grund = p.grund;
+  if (ob) { ob.g.position.set(o.x, bodenY(o.x, o.z) + 0.05, o.z); ob.g.rotation.y = o.r * Math.PI / 180; }
+  rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
+  $('setzText').textContent = p.ok ? BAUARTEN[o.art].name + ': hier ist Platz' : p.grund; $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
+}
+function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; document.body.classList.remove('setzt'); }
+function setzFertig() {
+  if (!setz?.ok) return false;
+  const { art, ort } = setz, b = BAUARTEN[art];
+  if (setz.neu) {
+    let bezahlt = true;
+    if (b.geb && dorf.stufe[b.geb] === 0) bezahlt = verbessere(dorf, b.geb, jetzt());   // erster Bau: Kosten und Bauzeit
+    else if (b.stueck) bezahlt = bezahle(dorf, b.stueck);                                // weiteres Mauerstück, Turm, Tor
+    if (!bezahlt) { setzAbbrechen(); return false; }
+    dorf.orte.push({ id: ort.id, art, x: ort.x, z: ort.z, r: ort.r });
+  } else Object.assign(dorf.orte.find(o => o.id === ort.id), { x: ort.x, z: ort.z, r: ort.r });
+  endeSetzen(); zeigeOrt(dorf.orte.find(o => o.id === ort.id)); zeigeRoh(); orteGeaendert(); return true;
+}
+function setzAbbrechen() { if (!setz) return; const { neu, ort, alt } = setz; endeSetzen(); if (neu) entferneOrt(ort.id); else zeigeOrt(Object.assign(dorf.orte.find(o => o.id === ort.id), alt)); }
+$('setzDreh').onclick = dreheSetz; $('setzOk').onclick = setzFertig; $('setzWeg').onclick = setzAbbrechen;
+
 let gespeichert = 0;
 function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
   aktualisiere(dorf, jetzt());
   zeigeStufen();
-  zeigeRoh(); if (offen) zeigeFenster(offen);
+  zeigeRoh(); if (offen) zeigeFenster(offen.id);
   if (++gespeichert % 5 === 0) speicher.schreib();
 }
 setInterval(wirtschaftTakt, 1000); zeigeRoh();
@@ -368,7 +487,11 @@ function bild() {
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
     $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
 }
-const VD = window.VD = { bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, bauwerk, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
-streueDorf(); setzeKamera(); zeigeArt(anzeige.art);
+// Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
+function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
+  const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
+const VD = window.VD = { bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+  setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
+  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });
