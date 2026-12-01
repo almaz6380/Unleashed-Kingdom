@@ -28,6 +28,9 @@ export const DORF_GEBAEUDE = {
   trainingsplatz: { name: 'Trainingsplatz', was: 'Mehr Krieger je Raubzug, und sie halten mehr aus.', leben: [0, 0, 0.05, 0.1],
     truppe: [null, {}, { axt: 2, bogen: 1 }, { axt: 4, bogen: 2, schild: 1 }],
     kosten: { 2: { holz: 400, lehm: 250, eisen: 200 }, 3: { holz: 1000, lehm: 700, eisen: 600 } }, zeit: { 2: 6, 3: 30 } },
+  palisade:      { name: 'Palisade', was: 'Die Mauer um dein Dorf. Sie hält Angreifer auf, sobald andere Wikinger dein Dorf überfallen können (kommt mit dem Online-Spiel).',
+    mauerLeben: [0, 300, 450, 650],
+    kosten: { 2: { holz: 500, lehm: 300, eisen: 100 }, 3: { holz: 900, lehm: 1200, eisen: 300 } }, zeit: { 2: 5, 3: 25 } },
   werft:         { name: 'Werft', was: 'Größere Langschiffe: der Kriegsschrei des Anführers hält länger.', schrei: [0, 6, 7, 8],
     kosten: { 2: { holz: 700, lehm: 150, eisen: 200 }, 3: { holz: 1600, lehm: 400, eisen: 600 } }, zeit: { 2: 8, 3: 35 } },
 };
@@ -110,5 +113,6 @@ export function wirkung(geb, s, grundTruppe = 13) {
   if (geb === 'schmiede') return s > 1 ? `+${Math.round(g.schaden[s] * 100)} % Schaden` : 'noch kein Stahl (Stufe 2: +10 % Schaden)';
   if (geb === 'trainingsplatz') { const n = grundTruppe + Object.values(g.truppe[s]).reduce((a, b) => a + b, 0); return `${n} Krieger je Raubzug` + (s > 1 ? `, +${Math.round(g.leben[s] * 100)} % Leben` : ''); }
   if (geb === 'werft') return `Kriegsschrei ${g.schrei[s]} Sekunden`;
+  if (geb === 'palisade') return `${g.mauerLeben[s]} Leben je Mauerstück` + (s === 1 ? ' (Holzpfähle)' : s === 2 ? ' (Pfähle auf Steinfundament)' : ' (Steinmauer mit Pfählen)');
   return '';
 }
