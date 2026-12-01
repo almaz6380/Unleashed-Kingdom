@@ -229,6 +229,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > zwei Wachtürme an den hinteren Ecken seines Dorfs, verbesserbar (`wachturm` in `DORF_GEBAEUDE`, Pfeil 11/15/20, wirkt erst
 > mit Online). **Sein Tripo-Abo ist damit aufgebraucht.** Ohne eigenes Modell: Lehmgrube (Grundformen), höhere Stufen von
 > Holzfäller, Mine, Vorratshaus, Schmiede, Trainingsplatz, Werft (nur größer).
+> Danach kamen doch noch S.5–S.7 (Lehmgrube 1–3, alle sehr gut) und sind eingebaut (`lehmgrube-s1..s3`, Bilder
+> Farbe 1024, Rest 256, weil der Grafikspeicher des Dorfs nah an 300 MB ist). Die Grundformen-Grube ist entfernt.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
