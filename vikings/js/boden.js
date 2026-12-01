@@ -19,11 +19,13 @@ function maleRauschen() {
 // Maske aus einem Canvas: als Textur für den Boden und zum Nachschlagen, was an einer Stelle liegt
 export function maskeAus(canvas, breite, tiefe) {
   const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.NoColorSpace; t.flipY = false;
-  const W = canvas.width, H = canvas.height, d = canvas.getContext('2d').getImageData(0, 0, W, H).data;
+  const W = canvas.width, H = canvas.height; let d = canvas.getContext('2d').getImageData(0, 0, W, H).data;
   const grund = (x, z) => { const u = Math.floor((x / breite + 0.5) * W), v = Math.floor((z / tiefe + 0.5) * H);
     if (u < 0 || v < 0 || u >= W || v >= H) return 'gras'; const i = (v * W + u) * 4;
     return d[i + 1] > 60 ? (d[i + 2] > 60 ? 'wasser' : 'sand') : d[i] > 40 ? 'erde' : 'gras'; };
-  return { t, grund, breite, tiefe };
+  // nach neuem Malen auf dieselbe Leinwand (Dorf: Gebäude verschoben) Maske und grund() auffrischen
+  const erneuere = () => { d = canvas.getContext('2d').getImageData(0, 0, W, H).data; t.needsUpdate = true; };
+  return { t, grund, breite, tiefe, erneuere };
 }
 
 // Material für den Boden. blau: 'weg' (Wege etwas dunkler) oder 'wasser' (blau zeigt das Meer, mit Schaum am Rand).
@@ -101,7 +103,7 @@ function vereine(liste) {
 }
 // bereich: [x von, x bis, z von, z bis]; istGras(x, z): darf hier etwas wachsen; hoehe(x, z): Höhe des Bodens
 export function streue(scene, { buesche, blumen, steine, bereich, istGras, hoehe = () => 0, seed = 21 }) {
-  const r = mulberry32(seed), [x0, x1, z0, z1] = bereich, ort = () => [x0 + r() * (x1 - x0), z0 + r() * (z1 - z0)];
+  const r = mulberry32(seed), [x0, x1, z0, z1] = bereich, ort = () => [x0 + r() * (x1 - x0), z0 + r() * (z1 - z0)], teile = [];
   const halm = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), geo = vereine([halm, halm.clone().rotateY(Math.PI / 3), halm.clone().rotateY(-Math.PI / 3)]);
   const setze = (n, mat, groesse, nachRand) => {
     const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), farbe = new THREE.Color(), oben = new THREE.Vector3(0, 1, 0); let k = 0, versuche = 0;
@@ -113,7 +115,7 @@ export function streue(scene, { buesche, blumen, steine, bereich, istGras, hoehe
         const s = groesse * (0.6 + r() * 0.7); q.setFromAxisAngle(oben, r() * 6.3);
         m.compose(new THREE.Vector3(x, hoehe(x, z) - 0.03, z), q, new THREE.Vector3(s * (0.8 + r() * 0.5), s, s * (0.8 + r() * 0.5))); im.setMatrixAt(k, m);
         im.setColorAt(k, farbe.setHSL(0.18 + r() * 0.08, 0.2, 0.5 + r() * 0.3)); k++; } }
-    im.count = k; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return k; };
+    im.count = k; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); teile.push(im); return k; };
   const zahl = { buesche: setze(buesche, windMaterial(maleHalme(false)), 0.5, true), blumen: setze(blumen, windMaterial(maleHalme(true)), 0.45, false) };
   // Steine: kleine verbeulte Kugeln auf der Wiese
   const sg = new THREE.IcosahedronGeometry(1, 2); { const p = sg.attributes.position, rr = mulberry32(9); for (let i = 0; i < p.count; i++) { const f = 0.75 + rr() * 0.45; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.55, p.getZ(i) * f); } sg.computeVertexNormals(); }
@@ -121,7 +123,9 @@ export function streue(scene, { buesche, blumen, steine, bereich, istGras, hoehe
   for (let v = 0; v < steine * 10 && k < steine; v++) { const [x, z] = ort(); if (!istGras(x, z)) continue;
     const s = 0.06 + r() ** 3 * 0.28; m.compose(new THREE.Vector3(x, hoehe(x, z) + s * 0.1, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 0.4, r() * 6.3, r() * 0.4)), new THREE.Vector3(s, s, s));
     st.setMatrixAt(k, m); st.setColorAt(k, farbe.setHSL(0.1 + r() * 0.06, 0.06, 0.05 + r() * 0.08)); k++; }
-  st.count = k; st.castShadow = true; st.receiveShadow = true; scene.add(st); zahl.steine = k;
+  st.count = k; st.castShadow = true; st.receiveShadow = true; scene.add(st); zahl.steine = k; teile.push(st);
+  // weg(): alles wieder entfernen (Dorf: nach dem Verschieben neu streuen); nicht aufzählbar, damit es nicht in Test-Ausgaben landet
+  Object.defineProperty(zahl, 'weg', { enumerable: false, value: () => { for (const t of teile) { scene.remove(t); t.geometry.dispose(); t.material.map?.dispose(); t.material.dispose(); } } });
   return zahl;
 }
 

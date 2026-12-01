@@ -9,7 +9,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute } from './wirtschaft.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, ergaenze } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -460,7 +460,7 @@ let zeit = 0;
 function raeumeAuf() { for (const s of app.figBild?.values() ?? []) scene.remove(s.grp); for (const s of app.bauBild ?? []) scene.remove(s.grp); for (const t of teile.splice(0)) scene.remove(t); }
 // Eigenes Dorf (dorf.html, js/wirtschaft.js): gibt es einen Spielstand, bringt er Bonus und mehr Krieger mit, und die
 // Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
-const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf')) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
+const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf')) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
   schreib(st) { try { localStorage.setItem('vk_dorf', JSON.stringify(st)); } catch (e) {} } };
 function starte(opt = {}) {
   raeumeAuf();

@@ -32,7 +32,7 @@
   #roh span.voll { box-shadow: inset 0 0 0 2px #ff9a6a; } #roh small { font-weight: 600; opacity: .7; font-size: 11px; }
   #umschalter { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; top: calc(44px + env(safe-area-inset-top)); bottom: auto; }
   #umschalter button { padding: 6px 14px; font-size: 12px; }
-  #hinweis { bottom: calc(14px + env(safe-area-inset-bottom)); }
+  #hinweis { top: calc(44px + env(safe-area-inset-top)); bottom: auto; left: calc(10px + env(safe-area-inset-left)); right: auto; text-align: left; }
   #raubzug { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px;
     padding: 12px 22px; font-size: 17px; font-weight: 900; background: #ffd27a; color: #2a1806; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
   #baut { position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 13px; font-weight: 800;
@@ -49,6 +49,21 @@
   #fenster button { border: 0; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 800; background: #ffd27a; color: #2a1806; }
   #fenster button.zwei { background: #3a4b5a; color: #fff; } #fenster button:disabled { background: #5d6b76; color: #aeb9c2; }
   #fenster .grund { font-size: 12px; color: #ffcf9a; }
+  /* Bauen (seit 1.12.): Liste zum Auswählen, dann selbst setzen */
+  #bauen { position: fixed; right: calc(178px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px;
+    padding: 12px 20px; font-size: 17px; font-weight: 900; background: #f4ead2; color: #2a1806; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #fenster h3 { margin: 10px 0 4px; font-size: 14px; color: #ffd27a; }
+  #fenster .liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  #fenster button.eintrag { text-align: left; border-radius: 12px; padding: 8px 10px; background: #2e4152; color: #fff; font-size: 14px; }
+  #fenster button.eintrag:disabled { background: #26323c; color: #9aa8b3; }
+  #fenster button.eintrag .kosten { margin: 4px 0 0; gap: 4px; } #fenster button.eintrag .kosten span { font-size: 11px; padding: 2px 7px; }
+  #fenster button.eintrag small { opacity: .7; font-weight: 600; }
+  #setz { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); display: none; align-items: center; gap: 8px;
+    padding: 6px 8px 6px 14px; border-radius: 999px; background: rgba(14,22,30,.88); box-shadow: 0 6px 18px rgba(0,0,0,.5); white-space: nowrap; }
+  #setz span { font-size: 13px; font-weight: 800; color: #b8f0a8; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; } #setz span.rot { color: #ffab9e; }
+  #setz button { border: 0; border-radius: 999px; padding: 9px 15px; font-size: 15px; font-weight: 900; background: #ffd27a; color: #2a1806; }
+  #setz button.zwei { background: #3a4b5a; color: #fff; } #setz button:disabled { background: #5d6b76; color: #aeb9c2; }
+  body.setzt #setz { display: flex; } body.setzt #raubzug, body.setzt #bauen, body.setzt #hinweis, body.setzt #umschalter { display: none !important; }
   #drehen { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     background: #16242e; text-align: center; font-size: 18px; font-weight: 800; padding: 30px; }
   #drehen .pfeil { font-size: 64px; animation: drehen 1.6s ease-in-out infinite; }
@@ -64,6 +79,8 @@
 <div id="roh"></div>
 <div id="baut"></div>
 <a id="raubzug" href="index.html">⚔️ Raubzug</a>
+<button id="bauen">🔨 Bauen</button>
+<div id="setz"><span id="setzText"></span><button class="zwei" id="setzDreh">↻ Drehen</button><button id="setzOk">Hier bauen</button><button class="zwei" id="setzWeg">Abbrechen</button></div>
 <div id="hinweis">Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen</div>
 <div id="fenster"><div class="karte" id="fensterInhalt"></div></div>
 <div id="drehen"><div class="pfeil">📱</div>Bitte dreh dein Handy quer.</div>

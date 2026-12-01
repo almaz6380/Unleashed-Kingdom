@@ -9,6 +9,7 @@ export const ROH_NAME = { holz: 'Holz', lehm: 'Lehm', eisen: 'Eisen', gold: 'Gol
 export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '🪙' };
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
+import { startOrte, alteOrte } from './dorfplan.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -16,36 +17,53 @@ export const DORF_GEBAEUDE = {
   langhaus:      { name: 'Langhaus', was: 'Dein Hauptgebäude. Andere Gebäude können höchstens eine Stufe höher sein als das Langhaus.',
     kosten: { 2: { holz: 600, lehm: 400, eisen: 150 }, 3: { holz: 1500, lehm: 1200, eisen: 500 } }, zeit: { 2: 10, 3: 40 } },
   holzfaeller:   { name: 'Holzfällerlager', was: 'Schlägt Holz, auch wenn du nicht spielst.', prod: 'holz', proStunde: [0, 60, 120, 200],
-    kosten: { 2: { holz: 200, lehm: 150 }, 3: { holz: 600, lehm: 450, eisen: 100 } }, zeit: { 2: 3, 3: 15 } },
+    kosten: { 1: { holz: 100, lehm: 50 }, 2: { holz: 200, lehm: 150 }, 3: { holz: 600, lehm: 450, eisen: 100 } }, zeit: { 1: 1, 2: 3, 3: 15 } },
   lehmgrube:     { name: 'Lehmgrube', was: 'Gräbt Lehm für Wände und Öfen, auch wenn du nicht spielst.', prod: 'lehm', proStunde: [0, 50, 100, 170],
-    kosten: { 2: { holz: 250, lehm: 100 }, 3: { holz: 700, lehm: 350, eisen: 100 } }, zeit: { 2: 3, 3: 15 } },
+    kosten: { 1: { holz: 120 }, 2: { holz: 250, lehm: 100 }, 3: { holz: 700, lehm: 350, eisen: 100 } }, zeit: { 1: 1, 2: 3, 3: 15 } },
   eisenmine:     { name: 'Eisenmine', was: 'Fördert Eisen für Waffen und Beschläge, auch wenn du nicht spielst.', prod: 'eisen', proStunde: [0, 30, 60, 100],
-    kosten: { 2: { holz: 300, lehm: 200 }, 3: { holz: 800, lehm: 600, eisen: 150 } }, zeit: { 2: 4, 3: 20 } },
-  vorratshaus:   { name: 'Vorratshaus', was: 'So viel passt von jedem Rohstoff in dein Lager.', lager: [0, 1000, 2500, 5000], gold: [0, 500, 1500, 4000],
-    kosten: { 2: { holz: 400, lehm: 300, eisen: 50 }, 3: { holz: 1200, lehm: 900, eisen: 250 } }, zeit: { 2: 5, 3: 25 } },
+    kosten: { 1: { holz: 150, lehm: 80 }, 2: { holz: 300, lehm: 200 }, 3: { holz: 800, lehm: 600, eisen: 150 } }, zeit: { 1: 2, 2: 4, 3: 20 } },
+  vorratshaus:   { name: 'Vorratshaus', was: 'So viel passt von jedem Rohstoff in dein Lager.', lager: [800, 1000, 2500, 5000], gold: [300, 500, 1500, 4000],
+    kosten: { 1: { holz: 150, lehm: 100 }, 2: { holz: 400, lehm: 300, eisen: 50 }, 3: { holz: 1200, lehm: 900, eisen: 250 } }, zeit: { 1: 2, 2: 5, 3: 25 } },
   schmiede:      { name: 'Schmiede', was: 'Macht aus Eisen Stahl: deine Krieger schlagen fester.', schaden: [0, 0, 0.1, 0.2],
-    kosten: { 2: { holz: 300, lehm: 200, eisen: 300 }, 3: { holz: 800, lehm: 600, eisen: 900 } }, zeit: { 2: 6, 3: 30 } },
+    kosten: { 1: { holz: 250, lehm: 150, eisen: 50 }, 2: { holz: 300, lehm: 200, eisen: 300 }, 3: { holz: 800, lehm: 600, eisen: 900 } }, zeit: { 1: 3, 2: 6, 3: 30 } },
   trainingsplatz: { name: 'Trainingsplatz', was: 'Mehr Krieger je Raubzug, und sie halten mehr aus.', leben: [0, 0, 0.05, 0.1],
-    truppe: [null, {}, { axt: 2, bogen: 1 }, { axt: 4, bogen: 2, schild: 1 }],
-    kosten: { 2: { holz: 400, lehm: 250, eisen: 200 }, 3: { holz: 1000, lehm: 700, eisen: 600 } }, zeit: { 2: 6, 3: 30 } },
-  wachturm:      { name: 'Wachtürme', was: 'Zwei Türme an den hinteren Ecken. Ihre Schützen schießen auf Angreifer, sobald andere Wikinger dein Dorf überfallen können (kommt mit dem Online-Spiel).',
+    truppe: [{}, {}, { axt: 2, bogen: 1 }, { axt: 4, bogen: 2, schild: 1 }],
+    kosten: { 1: { holz: 250, lehm: 100, eisen: 50 }, 2: { holz: 400, lehm: 250, eisen: 200 }, 3: { holz: 1000, lehm: 700, eisen: 600 } }, zeit: { 1: 3, 2: 6, 3: 30 } },
+  wachturm:      { name: 'Wachtürme', was: 'Bis zu zwei Türme, frei aufzustellen. Ihre Schützen schießen auf Angreifer, sobald andere Wikinger dein Dorf überfallen können (kommt mit dem Online-Spiel).',
     pfeil: [0, 11, 15, 20],
-    kosten: { 2: { holz: 600, lehm: 200, eisen: 200 }, 3: { holz: 1000, lehm: 1400, eisen: 500 } }, zeit: { 2: 6, 3: 30 } },
+    kosten: { 1: { holz: 200, lehm: 50, eisen: 30 }, 2: { holz: 600, lehm: 200, eisen: 200 }, 3: { holz: 1000, lehm: 1400, eisen: 500 } }, zeit: { 1: 2, 2: 6, 3: 30 } },
   palisade:      { name: 'Palisade', was: 'Die Mauer um dein Dorf. Sie hält Angreifer auf, sobald andere Wikinger dein Dorf überfallen können (kommt mit dem Online-Spiel).',
     mauerLeben: [0, 300, 450, 650],
     kosten: { 2: { holz: 500, lehm: 300, eisen: 100 }, 3: { holz: 900, lehm: 1200, eisen: 300 } }, zeit: { 2: 5, 3: 25 } },
-  werft:         { name: 'Werft', was: 'Größere Langschiffe: der Kriegsschrei des Anführers hält länger.', schrei: [0, 6, 7, 8],
-    kosten: { 2: { holz: 700, lehm: 150, eisen: 200 }, 3: { holz: 1600, lehm: 400, eisen: 600 } }, zeit: { 2: 8, 3: 35 } },
+  werft:         { name: 'Werft', was: 'Größere Langschiffe: der Kriegsschrei des Anführers hält länger.', schrei: [6, 6, 7, 8],
+    kosten: { 1: { holz: 300, lehm: 50, eisen: 50 }, 2: { holz: 700, lehm: 150, eisen: 200 }, 3: { holz: 1600, lehm: 400, eisen: 600 } }, zeit: { 1: 4, 2: 8, 3: 35 } },
 };
 export const LAGER_STUNDEN = 6;                       // so lange sammelt ein Gebäude, bevor sein eigenes Lager voll ist
 export const GOLD_JE_MINUTE = 2;                       // Bau sofort fertig: 2 Gold je verbleibende Minute (mindestens 1)
 
+// Stufe 0 = noch nicht gebaut (seit 1.12.: ein neues Dorf beginnt leer, nur das Langhaus steht; die Palisade hat von
+// Anfang an Stufe 1, ihre Stücke kauft man einzeln). orte: wo was steht (js/dorfplan.js).
 export function neuerSpielstand(jetzt) {
-  return { v: 1, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
-    stufe: Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, 1])),
+  return { v: 2, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
+    stufe: Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, k === 'langhaus' || k === 'palisade' ? 1 : 0])),
     voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 },     // was in den Gebäuden schon bereit liegt
-    bau: null, raubzuege: 0 };
+    bau: null, raubzuege: 0, orte: startOrte() };
 }
+// Spielstand aus dem Speicher: ältere Fassungen ergänzen. Vor dem 1.12. gab es keine Orte, alle Gebäude standen fest
+// und hatten mindestens Stufe 1: die bleiben so stehen, wie der User sie kennt.
+export function ergaenze(stand) {
+  const alt = !Array.isArray(stand.orte);
+  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt ? 1 : 0;
+  if (alt) stand.orte = alteOrte();
+  stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 2;
+  return stand;
+}
+// Reichen die Rohstoffe? '' oder der Grund
+export function fehlt(stand, k) {
+  const f = ROHSTOFFE.filter(r => (k[r] ?? 0) > stand.roh[r]);
+  return f.length ? 'Es fehlt: ' + f.map(r => `${(k[r] - stand.roh[r]).toLocaleString('de')} ${ROH_NAME[r]}`).join(', ') : '';
+}
+export function bezahle(stand, k) { if (fehlt(stand, k)) return false; for (const r of ROHSTOFFE) stand.roh[r] -= k[r] ?? 0; return true; }
 
 // Grenzen des Lagers
 export function lagerGrenze(stand, r) { const v = DORF_GEBAEUDE.vorratshaus, s = stand.stufe.vorratshaus; return r === 'gold' ? v.gold[s] : v.lager[s]; }
@@ -75,9 +93,8 @@ export function kannVerbessern(stand, geb) {
   if (s >= MAX_STUFE) return { ok: false, grund: 'Höchste Stufe erreicht' };
   if (stand.bau) return { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` };
   if (geb !== 'langhaus' && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
-  const k = kosten(geb, ziel), fehlt = ROHSTOFFE.filter(r => (k[r] ?? 0) > stand.roh[r]);
-  if (fehlt.length) return { ok: false, grund: 'Es fehlt: ' + fehlt.map(r => `${(k[r] - stand.roh[r]).toLocaleString('de')} ${ROH_NAME[r]}`).join(', ') };
-  return { ok: true, grund: '' };
+  const grund = fehlt(stand, kosten(geb, ziel));
+  return { ok: !grund, grund };
 }
 export function verbessere(stand, geb, jetzt) {
   if (!kannVerbessern(stand, geb).ok) return false;
