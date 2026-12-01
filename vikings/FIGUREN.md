@@ -321,9 +321,10 @@ A single Viking watchtower that has grown, taller with thick timber legs on ston
 ```
 A single tall Viking defense tower, a square stone base two storeys high with a heavy wooden door, a timber upper floor with a wide fighting platform and a steep shingle roof, round shields hanging along the railing, a large signal horn, a stack of spears and a barrel of arrows on the platform. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
 ```
-**S.18 Palisade Stufe 2**
+**S.18 Palisade Stufe 2** (neu am 1.12.: im ersten Versuch stand der Wehrgang als Steg seitlich heraus, so passen die
+Stücke nicht nebeneinander; jetzt ohne Wehrgang, Enden gerade)
 ```
-A single straight section of a Viking palisade wall, about three times as wide as it is tall, a dense row of thick sharpened logs standing tightly side by side without gaps on a low foundation of rough stones, a wooden walkway along the back side, iron bands holding the logs together. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen from the front in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+A single straight section of a Viking palisade wall, about three times as wide as it is tall, a dense row of thick sharpened logs standing tightly side by side without gaps on a low foundation of rough stones, iron bands with rivets holding the logs together, both ends of the section cut straight and flat so it can be placed next to another identical section, nothing attached at the sides, no walkway, no stairs. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen from the front in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
 ```
 **S.19 Palisade Stufe 3**
 ```

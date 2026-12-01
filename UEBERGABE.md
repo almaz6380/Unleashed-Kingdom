@@ -215,6 +215,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Gebäude **sammeln von selbst mit Lager-Grenze**. Gebaut: `js/wirtschaft.js`, Bauen im Dorf, Beute Holz/Lehm/Eisen/Gold
 > fließt ins Dorf, Bonus (Schmiede/Trainingsplatz/Werft) wirkt im Raubzug. Offen: seine Modelle je Stufe einbauen,
 > gegnerische Dörfer mit Stufen, Gemälde-Vergleich entscheiden, ob die Zahlen Spaß machen.
+> Erstes Bild der Palisade Stufe 2: Wand sehr gut, aber der Wehrgang ragte seitlich als Steg heraus; er erzeugt neu
+> mit „S.18 neu“ (ohne Wehrgang, Enden gerade, in `vikings/FIGUREN.md`).
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
