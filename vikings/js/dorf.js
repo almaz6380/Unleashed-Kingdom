@@ -88,7 +88,9 @@ const wasserY = wasserGeo.attributes.position.array.slice();
 // groesse: längste waagerechte Seite in Metern (oder hoehe: Höhe in Metern), r: Drehung um y in Grad
 const PLAN = [
   // geb: Gebäude des eigenen Dorfs (js/wirtschaft.js), antippbar und verbesserbar
-  { m: 'methalle', x: 0, z: -15, groesse: 18, geb: 'langhaus' },
+  // Langhaus: je Stufe ein eigenes Tripo-Modell (vom User am 1.12. so entschieden: schlichtes Langhaus → S.1 → S.2).
+  // Die Methalle stand bis dahin hier; sie wird später ein eigenes Gebäude. r: Drehung, damit die Tür nach vorn zeigt.
+  { m: 'langhaus', x: 0, z: -15, groesse: 14, geb: 'langhaus', stufen: [{ m: 'langhaus', groesse: 14, r: 0 }, { m: 'langhaus-s2', groesse: 16, r: 90 }, { m: 'langhaus-s3', groesse: 21, r: 90 }] },
   { m: 'schmiede', x: -15, z: -3, groesse: 8.5, r: 60, geb: 'schmiede' },
   { m: 'trainingsplatz', x: 16, z: -3, groesse: 13, r: -20, geb: 'trainingsplatz' },
   { m: 'holzfaellerlager', x: -19, z: -16, groesse: 10, r: 40, geb: 'holzfaeller' },
@@ -121,20 +123,21 @@ function PLAN_FLAECHEN() { return [[LEHMGRUBE.x, LEHMGRUBE.z, 4.5], ...PLAN.filt
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
-  feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, methalle: 0.05 };
+  feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, methalle: 0.05, langhaus: 0.06, 'langhaus-s2': 0.06, 'langhaus-s3': 0.06 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {};
 async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = loader.loadAsync(datei).catch(e => { stand.fehlend.push(datei); return null; }); return vorlagen[datei]; }
 async function baueDorf() {
-  await Promise.all([...new Set(PLAN.map(p => p.m))].map(m => lade(`modelle/dorf/${m}.glb`)));
-  for (const p of PLAN) { const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) continue;
+  await Promise.all([...new Set(PLAN.flatMap(p => [p.m, ...(p.stufen ?? []).map(st => st.m)]))].map(m => lade(`modelle/dorf/${m}.glb`)));
+  for (const p0 of PLAN) for (const [si, st] of (p0.stufen ?? [null]).entries()) { const p = st ? { ...p0, ...st } : p0; const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) continue;
     const o = g.scene.clone(true), box = new THREE.Box3().setFromObject(o), gr = box.getSize(new THREE.Vector3());
     const s = p.hoehe ? p.hoehe / gr.y : p.groesse / Math.max(gr.x, gr.z); o.scale.setScalar(s);
     const tief = Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(p.x + a, p.z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
     o.position.set(p.x, tief - (p.senk ?? SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;   // Erdplatte unter dem Modell in den Boden
     o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; });
     scene.add(o); stand.gebaeude++;
-    if (p.geb) { o.userData.geb = p.geb; bauwerk[p.geb] = { o, s, p, y: o.position.y, hoehe: gr.y * s }; } }
+    if (p.geb && st) { o.userData.geb = p.geb; const w = bauwerk[p.geb] ??= { stufen: [], p: p0 }; w.stufen[si + 1] = { o, hoehe: gr.y * s, y: o.position.y }; Object.assign(w, { o: w.o ?? o, s: 1, y: o.position.y }); }
+    else if (p.geb) { o.userData.geb = p.geb; bauwerk[p.geb] = { o, s, p, y: o.position.y, hoehe: gr.y * s }; } }
   baueLehmgrube(); zeigeStufen();
 }
 const bauwerk = {};   // je Gebäude des Dorfs: Modell, Grund-Maßstab, Lage
@@ -293,8 +296,9 @@ function schild(text, farbe = '#ffd27a') {
 const schilder = {}, geruest = { o: null };
 function zeigeStufen() {
   for (const [geb, w] of Object.entries(bauwerk)) {
-    const st = dorf.stufe[geb], f = [1, 1, 1.12, 1.25][st];   // höhere Stufe: bis die Tripo-Modelle da sind, etwas größer
-    if (geb !== 'lehmgrube') w.o.scale.setScalar(w.s * f); else w.o.scale.setScalar(f);
+    const st = dorf.stufe[geb]; let f = [1, 1, 1.12, 1.25][st];   // höhere Stufe: bis die Tripo-Modelle da sind, etwas größer
+    if (w.stufen) { f = 1; for (const [i, m] of w.stufen.entries()) if (m) m.o.visible = i === st; const m = w.stufen[st] ?? w.stufen[1]; w.o = m.o; w.hoehe = m.hoehe; w.y = m.y; }   // eigenes Modell je Stufe
+    else if (geb !== 'lehmgrube') w.o.scale.setScalar(w.s * f); else w.o.scale.setScalar(f);
     const hoch = w.hoehe * f + 1.6;
     // Stufe und Sammeln als Schild
     const prod = DORF_GEBAEUDE[geb].prod, bereit = prod ? Math.floor(dorf.voll[geb]) : 0;
@@ -341,7 +345,7 @@ const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
 function tippe(cx, cy) {
   if (anzeige.art !== '3d') return;
   _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera);
-  const ziele = [...Object.values(bauwerk).map(w => w.o), ...Object.values(schilder)];
+  const ziele = [...Object.values(bauwerk).map(w => w.o).filter(o => o.visible), ...Object.values(schilder)];
   for (const t of strahl.intersectObjects(ziele, true)) { let o = t.object; while (o && !o.userData.geb) o = o.parent; if (o) { zeigeFenster(o.userData.geb); return o.userData.geb; } }
   return null;
 }

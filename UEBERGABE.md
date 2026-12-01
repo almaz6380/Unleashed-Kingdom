@@ -217,6 +217,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > gegnerische Dörfer mit Stufen, Gemälde-Vergleich entscheiden, ob die Zahlen Spaß machen.
 > Erstes Bild der Palisade Stufe 2: Wand sehr gut, aber der Wehrgang ragte seitlich als Steg heraus; er erzeugt neu
 > mit „S.18 neu“ (ohne Wehrgang, Enden gerade, in `vikings/FIGUREN.md`).
+> S.1 und S.2 (Langhaus Stufe 2 und 3) kamen, beide sehr gut. Stufen des Hauptgebäudes: schlichtes Langhaus → S.1 →
+> S.2 (er hatte S.2 schon erzeugt, bevor ich die Methalle als Stufe 3 vorschlug); die Methalle wird ein eigenes Gebäude.
+> Lehmgrube S.5–S.7 als Bilder gut (noch nicht als 3D da). S.19 als Bild: Brüstung mit Lücke, neuer Prompt „S.19 neu“.
+> S.19 neu (Palisade Stufe 3) kam als 3D: sehr gut, Master in Unleashed2. Einbau, sobald S.18 da ist: dann Palisade als
+> verbesserbares Gebäude im eigenen Dorf und Stufen der Mauer in gegnerischen Dörfern.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
