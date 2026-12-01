@@ -11,7 +11,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const neu = async (query, groesse = { width: 390, height: 780 }, dsf = 1) => { const ctx = await browser.newContext({ viewport: groesse, deviceScaleFactor: dsf });
+  const neu = async (query, groesse = { width: 844, height: 390 }, dsf = 1) => { const ctx = await browser.newContext({ viewport: groesse, deviceScaleFactor: dsf });
     const page = await ctx.newPage(); page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); });
     await page.goto(URL + '?' + query + (/grafik=/.test(query) ? '' : '&grafik=hoch')); await page.waitForFunction('window.VK && VK.bereit', null, { timeout: 90000 }); return page; };
   const info = page => page.evaluate(() => VK.info());
@@ -23,7 +23,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
   console.log('Start');
   let page = await neu('seed=5', undefined, 2);
-  const SZ = 11;      // vor der Palisade auf der Wiese (seit 1.12. darf man überall außerhalb der Palisade absetzen)
+  const SZ = 11, SZ_Q = 11;      // vor der Palisade auf der Wiese (seit 1.12. darf man überall außerhalb der Palisade absetzen)
   ohneFehler(page, 'keine Fehler beim Laden');
   ok((await page.evaluate(() => VK.fehlend.length)) === 0, 'alle Figuren geladen');
   { await page.waitForFunction('VK.info().boden.bodenBilder === 3', null, { timeout: 60000 }).catch(() => {}); const bo = await page.evaluate(() => VK.info().boden);
@@ -115,7 +115,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.context().close();
 
   console.log('Andere Handy-Größen');
-  for (const g of [{ width: 360, height: 640 }, { width: 430, height: 932 }, { width: 390, height: 780 }]) {
+  for (const g of [{ width: 667, height: 375 }, { width: 932, height: 430 }, { width: 844, height: 390 }]) {
     page = await neu('seed=5&start', g);
     const e = await page.evaluate(() => { const karten = document.getElementById('karten').getBoundingClientRect(), oben = document.getElementById('oben').getBoundingClientRect();
       const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus');
@@ -133,9 +133,23 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       const ganz = await page.evaluate(() => { const m = VK.app.r.mauer; return [[m.x0, m.z0], [m.x1, m.z0], [m.x0, m.z1], [m.x1, m.z1]].map(([x, z]) => VK.weltZuBild(x, z)); });
       ok(ganz.every(drin), `${g.width}×${g.height}: herausgezoomt ist das ganze Dorf mit der Palisade im Bild`);
       await page.evaluate(() => VK.zoome(0.01)); }
-    if (g.width !== 390) await bild(page, `7-groesse-${g.width}x${g.height}`);
+    if (g.width !== 844) await bild(page, `7-groesse-${g.width}x${g.height}`);
     await page.context().close();
   }
+
+  console.log('Querformat: Karten unten, rechts oder links; hochkant „Bitte drehen“');
+  for (const ort of ['unten', 'rechts', 'links']) {
+    page = await neu(`seed=5&start&karten=${ort}`);
+    const e = await page.evaluate(() => { const k = document.getElementById('karten').getBoundingClientRect(), o = document.getElementById('oben').getBoundingClientRect();
+      const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'), p = VK.weltZuBild(lh.x, lh.z); return { k, o, p, w: innerWidth, h: innerHeight }; });
+    const imFrei = e.p.y > e.o.bottom && e.p.x > 0 && e.p.x < e.w && !(e.p.x > e.k.left && e.p.x < e.k.right && e.p.y > e.k.top && e.p.y < e.k.bottom);
+    const lage = ort === 'unten' ? e.k.bottom > e.h - 20 && e.k.height < 90 : ort === 'rechts' ? e.k.right > e.w - 20 && e.k.width < 110 : e.k.left < 20 && e.k.width < 110;
+    ok(lage && e.k.top >= e.o.bottom - 2 && imFrei, `Karten ${ort}: am richtigen Rand, nicht über der Anzeige, das Langhaus liegt frei im Bild`);
+    await page.click('[data-karte=axt]'); await tippe(page, 0, SZ_Q);
+    ok((await info(page)).eigene === 1, `Karten ${ort}: Tipp vor die Palisade setzt einen Krieger ab`);
+    await bild(page, `11-quer-${ort}`); ohneFehler(page, `keine Fehler mit Karten ${ort}`); await page.context().close(); }
+  page = await neu('seed=5&start', { width: 390, height: 780 });
+  ok(await page.isVisible('#drehen'), 'hochkant erscheint „Bitte dreh dein Handy quer“'); await page.context().close();
 
   console.log('Grafik-Stufen und fehlende Figuren');
   page = await neu('seed=5&grafik=sparsam&auto&tempo=6&start');
