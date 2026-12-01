@@ -225,6 +225,10 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > S.18 neu kam auch (sehr gut). **Eingebaut:** Palisade ist im eigenen Dorf ein verbesserbares Gebäude (`palisade` in
 > `DORF_GEBAEUDE`, Leben je Stück 300/450/650 – wirkt erst, wenn andere angreifen können), alle Stücke wechseln das
 > Modell (`palisade` → `palisade-s2` → `palisade-s3`, je 6.000 Flächen). Offen: Stufen der Mauer in gegnerischen Dörfern.
+> Mit seinen letzten Credits kamen S.16 (Wachturm 2, gut, aber Stufe 1 ähnlich) und S.17 (Wachturm 3, sehr gut). Eingebaut:
+> zwei Wachtürme an den hinteren Ecken seines Dorfs, verbesserbar (`wachturm` in `DORF_GEBAEUDE`, Pfeil 11/15/20, wirkt erst
+> mit Online). **Sein Tripo-Abo ist damit aufgebraucht.** Ohne eigenes Modell: Lehmgrube (Grundformen), höhere Stufen von
+> Holzfäller, Mine, Vorratshaus, Schmiede, Trainingsplatz, Werft (nur größer).
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

@@ -109,6 +109,9 @@ const PLAN = [
 // Lehmgrube: noch kein Tripo-Modell (Prompts S.5–S.7 in FIGUREN.md), bis dahin eine Grube aus Grundformen
 const LEHMGRUBE = { x: -21.5, z: 6, groesse: 6 };
 // Palisade: hinten und an den Seiten, zur See hin offen
+// Wachtürme an den hinteren Ecken (seit 1.12.), ein verbesserbares Gebäude aus zwei Stücken: Modelle des Users (Wachturm, S.16, S.17)
+const TURM = [{ m: 'wachturm', hoehe: 9 }, { m: 'wachturm-s2', hoehe: 9.5 }, { m: 'wachturm-s3', hoehe: 11 }];
+for (const x of [-23.5, 23.5]) PLAN.push({ m: 'wachturm', x, z: -24.5, hoehe: 9, r: x < 0 ? 30 : -30, geb: 'wachturm', stufen: TURM.map(t => ({ ...t, r: x < 0 ? 30 : -30 })) });
 // seit 1.12. ein verbesserbares Gebäude: je Stufe ein eigenes Modell des Users (S.18, S.19), alle Stücke wechseln zusammen
 const PAL = r => [{ m: 'palisade', groesse: 6.4, r }, { m: 'palisade-s2', groesse: 6.4, r }, { m: 'palisade-s3', groesse: 6.4, r }];
 for (let x = -24; x <= 24; x += 6.2) if (Math.abs(x) > 5) PLAN.push({ m: 'palisade', x, z: -28, groesse: 6.4, geb: 'palisade', stufen: PAL(0) });
@@ -125,7 +128,7 @@ function PLAN_FLAECHEN() { return [[LEHMGRUBE.x, LEHMGRUBE.z, 4.5], ...PLAN.filt
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
-  feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, 'palisade-s2': 0.1, 'palisade-s3': 0.1, methalle: 0.05, langhaus: 0.06, 'langhaus-s2': 0.06, 'langhaus-s3': 0.06 };
+  feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, wachturm: 0.05, 'wachturm-s2': 0.08, 'wachturm-s3': 0.08, 'palisade-s2': 0.1, 'palisade-s3': 0.1, methalle: 0.05, langhaus: 0.06, 'langhaus-s2': 0.06, 'langhaus-s3': 0.06 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {};
 async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = loader.loadAsync(datei).catch(e => { stand.fehlend.push(datei); return null; }); return vorlagen[datei]; }
