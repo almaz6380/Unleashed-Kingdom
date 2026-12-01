@@ -106,8 +106,10 @@ const PLAN = [
   { m: 'langschiff', x: 4, z: 31, groesse: 19, r: 90 },
   { m: 'tor', x: 0, z: -28, groesse: 10, r: 90 },
 ];
-// Lehmgrube: noch kein Tripo-Modell (Prompts S.5–S.7 in FIGUREN.md), bis dahin eine Grube aus Grundformen
-const LEHMGRUBE = { x: -21.5, z: 6, groesse: 6 };
+// Lehmgrube: seit 1.12. die Tripo-Modelle des Users je Stufe (S.5–S.7)
+const LEHMGRUBE = { x: -21.5, z: 7, groesse: 10 };
+PLAN.push({ m: 'lehmgrube-s1', ...LEHMGRUBE, groesse: 7, r: 70, geb: 'lehmgrube',
+  stufen: [{ m: 'lehmgrube-s1', groesse: 7 }, { m: 'lehmgrube-s2', groesse: 9 }, { m: 'lehmgrube-s3', groesse: 10 }] });
 // Palisade: hinten und an den Seiten, zur See hin offen
 // Wachtürme an den hinteren Ecken (seit 1.12.), ein verbesserbares Gebäude aus zwei Stücken: Modelle des Users (Wachturm, S.16, S.17)
 const TURM = [{ m: 'wachturm', hoehe: 9 }, { m: 'wachturm-s2', hoehe: 9.5 }, { m: 'wachturm-s3', hoehe: 11 }];
@@ -119,7 +121,7 @@ for (let z = -21.8; z <= 12; z += 6.2) { PLAN.push({ m: 'palisade', x: -27.5, z,
 // Wald und Felsen außerhalb der Palisade, ein paar Bäume im Dorf
 const BAUM = []; for (let i = 0; i < 26; i++) { const w = zufall() * Math.PI * 2, d = 33 + zufall() * 20, x = Math.cos(w) * d, z = Math.sin(w) * d * 0.9 - 8;
   if (z > KUESTE - 6) continue; BAUM.push({ m: 'kiefer', x, z, hoehe: 10 + zufall() * 5, r: zufall() * 360 }); }
-BAUM.push({ m: 'kiefer', x: -22, z: 4, hoehe: 11, r: 10 }, { m: 'kiefer', x: 23, z: 3, hoehe: 12, r: 80 }, { m: 'kiefer', x: 8, z: -24, hoehe: 10, r: 200 });
+BAUM.push({ m: 'kiefer', x: -24, z: -6, hoehe: 11, r: 10 }, { m: 'kiefer', x: 23, z: 3, hoehe: 12, r: 80 }, { m: 'kiefer', x: 8, z: -24, hoehe: 10, r: 200 });
 PLAN.push(...BAUM, { m: 'felsen', x: 24, z: -25, groesse: 5, r: 30 }, { m: 'felsen', x: 31, z: -12, groesse: 4, r: 120 }, { m: 'felsen', x: -33, z: -22, groesse: 4.5, r: 210 },
   { m: 'felsen', x: -6, z: 19, groesse: 2.6, r: 80 });
 
@@ -128,7 +130,7 @@ function PLAN_FLAECHEN() { return [[LEHMGRUBE.x, LEHMGRUBE.z, 4.5], ...PLAN.filt
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
-  feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, wachturm: 0.05, 'wachturm-s2': 0.08, 'wachturm-s3': 0.08, 'palisade-s2': 0.1, 'palisade-s3': 0.1, methalle: 0.05, langhaus: 0.06, 'langhaus-s2': 0.06, 'langhaus-s3': 0.06 };
+  feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, wachturm: 0.05, 'wachturm-s2': 0.08, 'wachturm-s3': 0.08, 'palisade-s2': 0.1, 'lehmgrube-s1': 0.05, 'lehmgrube-s2': 0.05, 'lehmgrube-s3': 0.05, 'palisade-s3': 0.1, methalle: 0.05, langhaus: 0.06, 'langhaus-s2': 0.06, 'langhaus-s3': 0.06 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {};
 async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = loader.loadAsync(datei).catch(e => { stand.fehlend.push(datei); return null; }); return vorlagen[datei]; }
@@ -145,19 +147,9 @@ async function baueDorf() {
     if (p.geb && st) { o.userData.geb = p.geb; const w = bauwerk[p.geb] ??= { stufen: [], teile: [], p: p0 }; w.teile.push({ o, stufe: si + 1 });
       w.stufen[si + 1] ??= { o, hoehe: gr.y * s, y: o.position.y }; Object.assign(w, { o: w.o ?? o, s: 1, y: w.y ?? o.position.y }); }
     else if (p.geb) { o.userData.geb = p.geb; bauwerk[p.geb] = { o, s, p, y: o.position.y, hoehe: gr.y * s }; } }
-  baueLehmgrube(); zeigeStufen();
+  zeigeStufen();
 }
 const bauwerk = {};   // je Gebäude des Dorfs: Modell, Grund-Maßstab, Lage
-function baueLehmgrube() {
-  const g = new THREE.Group(), { x, z, groesse } = LEHMGRUBE, lehm = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 1 }), holz = new THREE.MeshStandardMaterial({ color: 0x6a4a2e, roughness: 0.95 });
-  const grube = new THREE.Mesh(new THREE.CylinderGeometry(groesse * 0.42, groesse * 0.32, 0.5, 18), new THREE.MeshStandardMaterial({ color: 0x5c3b26, roughness: 1 })); grube.position.y = -0.18;
-  const haufen = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10).scale(1.3, 0.55, 1), lehm); haufen.position.set(groesse * 0.45, 0.2, -groesse * 0.2);
-  g.add(grube, haufen);
-  for (const [a, b, w] of [[1, 0, 0], [-1, 0, 0], [0, 1, Math.PI / 2], [0, -1, Math.PI / 2]]) { const balken = new THREE.Mesh(new THREE.BoxGeometry(groesse * 0.8, 0.18, 0.22), holz); balken.position.set(a * groesse * 0.4, 0.1, b * groesse * 0.4); balken.rotation.y = w; g.add(balken); }
-  for (let i = 0; i < 3; i++) { const eimer = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.35, 10), holz); eimer.position.set(-groesse * 0.5 - i * 0.5, 0.17, groesse * 0.3); g.add(eimer); }
-  g.traverse(k => { if (k.isMesh) { k.castShadow = true; k.receiveShadow = true; } });
-  g.position.set(x, hoehe(x, z), z); g.userData.geb = 'lehmgrube'; scene.add(g); bauwerk.lehmgrube = { o: g, s: 1, p: LEHMGRUBE, y: g.position.y, hoehe: 1.5 };
-}
 
 // ---------- Lagerfeuer: Flammen, Funken, Rauch, zuckendes Licht ----------
 const FEUER = new THREE.Vector3(0, 0.35, 2);
