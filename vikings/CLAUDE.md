@@ -39,20 +39,20 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 - Deutsch für Texte, Kommentare, Commits. Handy zuerst, **seit 1.12. nur Querformat** (Wunsch des User: „Map in den
   Querformat“, „Nur quer“; hochkant erscheint `#drehen` „Bitte dreh dein Handy quer“, Tippen gesperrt; eigenes
   `manifest.webmanifest` mit `orientation: landscape`). `localStorage` mit Präfix `vk_` in try/catch.
-- Karten im Querformat: drei Varianten zum Vergleichen, `?karten=unten|rechts|links` (`KARTEN_ORT`,
-  `body[data-karten]`, freier Bereich `RAND`), Vorgabe `unten`, **bis der User wählt**.
+- Karten im Querformat **unten** (vom User am 1.12. gewählt; rechts/links waren Varianten und sind entfernt).
 
 ## Dateien
 | Datei | Inhalt |
 | --- | --- |
-| `index.html` | Seite, Aussehen der Anzeige, Karten, Fenster |
+| `index.html` | Seite, Aussehen der Anzeige, Karten, Fenster. Gibt es einen Dorf-Spielstand (`vk_dorf`), bringt der Raubzug den Bonus des Dorfs mit (`dorfBonus`, `truppeMit`) und verbucht die Beute dort (Knopf „Zurück ins Dorf“); ohne Spielstand, mit `?auto` (außer `?auto&dorf`) oder `?neu` bleibt es der Probekampf |
 | `js/sim.js` | Regeln: Werte, Beispiel-Dorf, Klasse `Raubzug`, Computer-Spieler `botEingaben` |
 | `js/spiel.js` | Bild, Ton, Bedienung, Ablauf. Test-Zugriff `window.VK` |
 | `package.json` | nur `"type": "module"`, damit Node `js/sim.js` lesen kann (die Browser-Prüfung heißt deshalb `.cjs`) |
 | `figur.html` | Ansichts-Seite: der Anführer in drei Feinheiten zum Vergleichen (siehe unten) |
 | `FIGUREN.md` | alle Bild-Prompts für Tripo: Krieger, Waffen, Gebäude, Gegner, Endgegner |
 | `js/licht.js` | Umgebungslicht für die eigenen Figuren (Probekampf und Ansichts-Seite) |
-| `dorf.html`, `js/dorf.js` | Das eigene Dorf **zum Vergleich** (Wunsch des Users 29.11.: „Ich will beides als Vergleich“): Knopf „3D“ zeigt das Dorf aus seinen Tripo-Modellen mit Lagerfeuer (Flammen, Funken, Rauch, zuckendes Licht aus dem Code), laufenden Figuren und einer Baustelle; Knopf „Gemälde“ zeigt das gemalte Bild (`GEMAELDE.datei`, noch leer) mit flackerndem Feuer darüber. Noch ohne Bauen und Spielstand. Schalter `?ansicht=3d\|bild`, `?still`, `?ohneui`, `?dreh=`, `?neigung=`, `?abstand=`. Test-Zugriff `window.VD` |
+| `js/wirtschaft.js` | **Wirtschaft des eigenen Dorfs** (seit 1.12., reine Rechnung wie sim.js, Zeit wird übergeben): Rohstoffe Holz, Lehm, Eisen, Gold (`ROHSTOFFE`), `DORF_GEBAEUDE` (Langhaus, Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus, Schmiede, Trainingsplatz, Werft; je 3 Stufen mit Kosten, Bauzeit in Minuten, Wirkung), `neuerSpielstand`, `aktualisiere` (Sammeln bis `LAGER_STUNDEN` = 6 h, Bau fertig), `sammle`, `kannVerbessern` (ein Bau zur Zeit; andere Gebäude höchstens eine Stufe über dem Langhaus), `verbessere`, `sofort` (2 Gold je Minute), `bonus` (Schaden, Leben, Truppe, Schrei für den Raubzug), `verbucheBeute` (bis zur Lager-Grenze des Vorratshauses), `wirkung` (Text). Prüfung `tests/wirtschaft.test.mjs`. Zahlen sind ein erster Vorschlag (Schmiede Stufe 2 nach 2 klugen Raubzügen) |
+| `dorf.html`, `js/dorf.js` | **Dein Dorf** (seit 1.12. mit Bauen): Rohstoff-Leiste oben (`#roh`), Gebäude antippen (`tippe`, Raycast auf `bauwerk`) öffnet ein Fenster (`zeigeFenster`: Wirkung jetzt/nächste Stufe, Kosten, Verbessern, Einsammeln, Sofort mit Gold), Schilder über Gebäuden (Stufe, bereit zum Sammeln), Gerüst neben dem Gebäude im Bau, Bauzeit unten links (`#baut`), Knopf „Raubzug“ → `index.html`. Spielstand `localStorage` `vk_dorf`, `?neu` beginnt leer, `VD.spule(ms)` spult für Tests vor. Höhere Stufen bis zu den Tripo-Modellen (Prompts S.1–S.19 in `FIGUREN.md`) nur größer (1,12/1,25). Lehmgrube aus Grundformen (`baueLehmgrube`). Querformat, hochkant `#drehen`. Früher nur zum Vergleich (Wunsch des Users 29.11.: „Ich will beides als Vergleich“): Knopf „3D“ zeigt das Dorf aus seinen Tripo-Modellen mit Lagerfeuer (Flammen, Funken, Rauch, zuckendes Licht aus dem Code), laufenden Figuren und einer Baustelle; Knopf „Gemälde“ zeigt das gemalte Bild (`GEMAELDE.datei`, noch leer) mit flackerndem Feuer darüber. Noch ohne Bauen und Spielstand. Schalter `?ansicht=3d\|bild`, `?still`, `?ohneui`, `?dreh=`, `?neigung=`, `?abstand=`. Test-Zugriff `window.VD` |
 | `bilder/boden/` | Boden-Bilder des Users aus Gemini (Gras, Erde, Sand), nahtlos gemacht mit `werkzeug/boden-kachel.py <bild> <ziel.webp> [--ausschnitt=x,y,breite] [--weich=30] [--flach=0.9]` (gleicht große Flecken je Farbe aus, überblendet die Ränder, legt eine 3×3-Probe daneben). Seit 30.11. aus seinen Originalen (Unleashed2 `vorlagen/boden/`); der Weg-Entwurf ist unbenutzt, Wege nehmen das Erde-Bild. Gemeinsam für Dorf und Raubzug in **`js/boden.js`**: `maskeAus(canvas, breite, tiefe)` (Maske als Textur plus `grund(x, z)` = gras/erde/sand/wasser), `bodenMaterial({ maske, blau: 'weg'|'wasser', nass, wasser, gras, erde, sand })` (Mischung im Shader, zwei Lagen je Bild, große Flecken), `streue(scene, {...})` für Grasbüschel, Blumen (Wind im Vertex-Shader, `wind.value` = Zeit) und Steine. Jede Seite malt ihre Maske selbst (rot Erde, grün Sand, blau Weg bzw. Meer): Dorf `maleMaske()` mit Hügeln `hoehe(x, z)`; Raubzug `maleBoden(bauten)` (Wege aus der Lage der Gebäude, Meer mit Schaum, 1.500 Büschel, sparsam 500; `VK.info().boden`). Weniger Büschel bei `?grafik=sparsam` |
 | `modelle/dorf/*-leicht.glb` | leichte Fassungen für den Raubzug (1.12., weil es auf dem Handy des Users ruckelte: vorher 1,55 Mio. Flächen je Bild, jetzt etwa 0,6 Mio.): Kiefer 1.350, Palisade 3.200, Felsen 2.900, Hütte/Vorratshaus/Langschiff 15.000, Kleinkram 3.000–11.000; Bilder 512. Gebaut mit `werkzeug/grob.mjs <ein> <aus> <flächen>` (vereinfacht auch über Ränder, sonst grob). Der Wachturm bleibt voll (leicht hatte er Löcher im Dach). `?fps` zeigt Bilder pro Sekunde und Flächen im Bild |
 | `modelle/dorf/` | leichte Fassungen der Dorf-Modelle (30.000 Flächen, Kiefer 8.000, Palisade 7.000; zusammen 15 MB), aus den Vorlagen in Unleashed2. Seit 30.11. Bilder klein (`werkzeug/texturen-klein.mjs`: Farbe 1024, Normal/Rauheit 512), weil Safari am iPhone bei fast 900 MB Grafikspeicher abstürzte. **Grenze für eine Seite: unter 300 MB Bilder** (`VD.info().texturMB`, geprüft) |
@@ -84,8 +84,8 @@ Palisade auf Höhe des linken Turms (`ANGRIFF`), Kriegsschrei nach 10 s (`SCHREI
 
 | Gebäude | Anzahl | Leben | Besonderes |
 | --- | --- | --- | --- |
-| Langhaus | 1 | 2640 | Hauptgebäude, 40 Silber |
-| Vorratshaus | 2 | 1100 | je 60 Holz, 30 Eisen |
+| Langhaus | 1 | 2640 | Hauptgebäude, 40 Gold (seit 1.12. statt Silber) |
+| Vorratshaus | 2 | 1100 | je 150 Holz, 120 Lehm, 60 Eisen |
 | Hütte | 3 | 715 | – |
 | Wachturm | 2 | 935 | schießt alle 0,8 s mit 11 Schaden, 8 m weit, auf den nächsten Krieger |
 

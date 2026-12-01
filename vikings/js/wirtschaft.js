@@ -1,0 +1,114 @@
+// Vikings – Wirtschaft des eigenen Dorfs: Rohstoffe, Gebäude-Stufen, Bauen, Sammeln, Beute.
+// Vom User am 1.12. so gewünscht: Holz, Lehm, Eisen, Gold; das 3D-Dorf ist sein Dorf; Holzfäller, Lehmgrube und Mine
+// sammeln von selbst bis zu einer Lager-Grenze; jede Stufe bekommt später ein eigenes Tripo-Modell.
+// Reine Rechnung wie sim.js: kein Date, kein Zufall, kein document. Die Zeit (Millisekunden) wird immer übergeben.
+// Die Zahlen sind ein erster Vorschlag: nach 2 bis 3 Raubzügen soll das erste Gebäude verbessert werden können.
+
+export const ROHSTOFFE = ['holz', 'lehm', 'eisen', 'gold'];
+export const ROH_NAME = { holz: 'Holz', lehm: 'Lehm', eisen: 'Eisen', gold: 'Gold' };
+export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '🪙' };
+export const MAX_STUFE = 3;
+const MIN = 60 * 1000;
+
+// Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
+// prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
+export const DORF_GEBAEUDE = {
+  langhaus:      { name: 'Langhaus', was: 'Dein Hauptgebäude. Andere Gebäude können höchstens eine Stufe höher sein als das Langhaus.',
+    kosten: { 2: { holz: 600, lehm: 400, eisen: 150 }, 3: { holz: 1500, lehm: 1200, eisen: 500 } }, zeit: { 2: 10, 3: 40 } },
+  holzfaeller:   { name: 'Holzfällerlager', was: 'Schlägt Holz, auch wenn du nicht spielst.', prod: 'holz', proStunde: [0, 60, 120, 200],
+    kosten: { 2: { holz: 200, lehm: 150 }, 3: { holz: 600, lehm: 450, eisen: 100 } }, zeit: { 2: 3, 3: 15 } },
+  lehmgrube:     { name: 'Lehmgrube', was: 'Gräbt Lehm für Wände und Öfen, auch wenn du nicht spielst.', prod: 'lehm', proStunde: [0, 50, 100, 170],
+    kosten: { 2: { holz: 250, lehm: 100 }, 3: { holz: 700, lehm: 350, eisen: 100 } }, zeit: { 2: 3, 3: 15 } },
+  eisenmine:     { name: 'Eisenmine', was: 'Fördert Eisen für Waffen und Beschläge, auch wenn du nicht spielst.', prod: 'eisen', proStunde: [0, 30, 60, 100],
+    kosten: { 2: { holz: 300, lehm: 200 }, 3: { holz: 800, lehm: 600, eisen: 150 } }, zeit: { 2: 4, 3: 20 } },
+  vorratshaus:   { name: 'Vorratshaus', was: 'So viel passt von jedem Rohstoff in dein Lager.', lager: [0, 1000, 2500, 5000], gold: [0, 500, 1500, 4000],
+    kosten: { 2: { holz: 400, lehm: 300, eisen: 50 }, 3: { holz: 1200, lehm: 900, eisen: 250 } }, zeit: { 2: 5, 3: 25 } },
+  schmiede:      { name: 'Schmiede', was: 'Macht aus Eisen Stahl: deine Krieger schlagen fester.', schaden: [0, 0, 0.1, 0.2],
+    kosten: { 2: { holz: 300, lehm: 200, eisen: 300 }, 3: { holz: 800, lehm: 600, eisen: 900 } }, zeit: { 2: 6, 3: 30 } },
+  trainingsplatz: { name: 'Trainingsplatz', was: 'Mehr Krieger je Raubzug, und sie halten mehr aus.', leben: [0, 0, 0.05, 0.1],
+    truppe: [null, {}, { axt: 2, bogen: 1 }, { axt: 4, bogen: 2, schild: 1 }],
+    kosten: { 2: { holz: 400, lehm: 250, eisen: 200 }, 3: { holz: 1000, lehm: 700, eisen: 600 } }, zeit: { 2: 6, 3: 30 } },
+  werft:         { name: 'Werft', was: 'Größere Langschiffe: der Kriegsschrei des Anführers hält länger.', schrei: [0, 6, 7, 8],
+    kosten: { 2: { holz: 700, lehm: 150, eisen: 200 }, 3: { holz: 1600, lehm: 400, eisen: 600 } }, zeit: { 2: 8, 3: 35 } },
+};
+export const LAGER_STUNDEN = 6;                       // so lange sammelt ein Gebäude, bevor sein eigenes Lager voll ist
+export const GOLD_JE_MINUTE = 2;                       // Bau sofort fertig: 2 Gold je verbleibende Minute (mindestens 1)
+
+export function neuerSpielstand(jetzt) {
+  return { v: 1, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
+    stufe: Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, 1])),
+    voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 },     // was in den Gebäuden schon bereit liegt
+    bau: null, raubzuege: 0 };
+}
+
+// Grenzen des Lagers
+export function lagerGrenze(stand, r) { const v = DORF_GEBAEUDE.vorratshaus, s = stand.stufe.vorratshaus; return r === 'gold' ? v.gold[s] : v.lager[s]; }
+export function eigenesLager(stand, geb) { const g = DORF_GEBAEUDE[geb]; return Math.round(g.proStunde[stand.stufe[geb]] * LAGER_STUNDEN); }
+
+// Zeit vorrücken: Gebäude sammeln, ein fertiger Bau wird abgeschlossen (bis dahin mit der alten Stufe)
+export function aktualisiere(stand, jetzt) {
+  const schritt = bis => { const h = Math.max(0, bis - stand.zeit) / 3600000;
+    for (const geb of Object.keys(stand.voll)) { const g = DORF_GEBAEUDE[geb];
+      stand.voll[geb] = Math.min(eigenesLager(stand, geb), stand.voll[geb] + g.proStunde[stand.stufe[geb]] * h); }
+    stand.zeit = Math.max(stand.zeit, bis); };
+  if (stand.bau && stand.bau.bis <= jetzt) { schritt(stand.bau.bis); stand.stufe[stand.bau.geb] = stand.bau.stufe; stand.bau = null; }
+  schritt(jetzt);
+  return stand;
+}
+
+// Einsammeln: aus dem Gebäude ins Lager, soweit es passt; der Rest bleibt im Gebäude
+export function sammle(stand, geb) {
+  const r = DORF_GEBAEUDE[geb].prod, frei = lagerGrenze(stand, r) - stand.roh[r], n = Math.max(0, Math.min(Math.floor(stand.voll[geb]), frei));
+  stand.roh[r] += n; stand.voll[geb] -= n; return n;
+}
+
+export function kosten(geb, stufe) { return DORF_GEBAEUDE[geb].kosten[stufe] ?? null; }
+// Kann man verbessern? { ok, grund }
+export function kannVerbessern(stand, geb) {
+  const s = stand.stufe[geb], ziel = s + 1;
+  if (s >= MAX_STUFE) return { ok: false, grund: 'Höchste Stufe erreicht' };
+  if (stand.bau) return { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` };
+  if (geb !== 'langhaus' && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
+  const k = kosten(geb, ziel), fehlt = ROHSTOFFE.filter(r => (k[r] ?? 0) > stand.roh[r]);
+  if (fehlt.length) return { ok: false, grund: 'Es fehlt: ' + fehlt.map(r => `${(k[r] - stand.roh[r]).toLocaleString('de')} ${ROH_NAME[r]}`).join(', ') };
+  return { ok: true, grund: '' };
+}
+export function verbessere(stand, geb, jetzt) {
+  if (!kannVerbessern(stand, geb).ok) return false;
+  aktualisiere(stand, jetzt);
+  const ziel = stand.stufe[geb] + 1, k = kosten(geb, ziel);
+  for (const r of ROHSTOFFE) stand.roh[r] -= k[r] ?? 0;
+  stand.bau = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
+  return true;
+}
+export function goldFuerSofort(stand, jetzt) { if (!stand.bau) return 0; return Math.max(1, Math.ceil(Math.max(0, stand.bau.bis - jetzt) / MIN * GOLD_JE_MINUTE)); }
+export function sofort(stand, jetzt) {
+  const g = goldFuerSofort(stand, jetzt); if (!stand.bau || stand.roh.gold < g) return false;
+  stand.roh.gold -= g; stand.bau.bis = jetzt; aktualisiere(stand, jetzt); return true;
+}
+
+// Was das Dorf dem Raubzug mitgibt
+export function bonus(stand) {
+  const s = stand.stufe, D = DORF_GEBAEUDE;
+  return { schaden: 1 + D.schmiede.schaden[s.schmiede], leben: 1 + D.trainingsplatz.leben[s.trainingsplatz],
+    truppe: D.trainingsplatz.truppe[s.trainingsplatz], schrei: D.werft.schrei[s.werft] };
+}
+export function truppeMit(truppe, b) { const t = { ...truppe }; for (const [k, n] of Object.entries(b.truppe ?? {})) t[k] = (t[k] ?? 0) + n; return t; }
+
+// Beute nach einem Raubzug ins Lager, soweit es passt; gibt zurück, was wirklich angekommen ist
+export function verbucheBeute(stand, beute) {
+  const da = {}; for (const r of ROHSTOFFE) { const n = Math.max(0, Math.min(beute[r] ?? 0, lagerGrenze(stand, r) - stand.roh[r])); stand.roh[r] += n; da[r] = n; }
+  stand.raubzuege++; return da;
+}
+
+// Was ein Gebäude auf einer Stufe bewirkt, als kurzer Text fürs Fenster im Dorf
+export function wirkung(geb, s, grundTruppe = 13) {
+  const g = DORF_GEBAEUDE[geb];
+  if (geb === 'langhaus') return `Andere Gebäude bis Stufe ${Math.min(MAX_STUFE, s + 1)}`;
+  if (g.prod) return `${g.proStunde[s]} ${ROH_NAME[g.prod]} je Stunde, Platz für ${Math.round(g.proStunde[s] * LAGER_STUNDEN)}`;
+  if (geb === 'vorratshaus') return `${g.lager[s].toLocaleString('de')} je Rohstoff, ${g.gold[s].toLocaleString('de')} Gold`;
+  if (geb === 'schmiede') return s > 1 ? `+${Math.round(g.schaden[s] * 100)} % Schaden` : 'noch kein Stahl (Stufe 2: +10 % Schaden)';
+  if (geb === 'trainingsplatz') { const n = grundTruppe + Object.values(g.truppe[s]).reduce((a, b) => a + b, 0); return `${n} Krieger je Raubzug` + (s > 1 ? `, +${Math.round(g.leben[s] * 100)} % Leben` : ''); }
+  if (geb === 'werft') return `Kriegsschrei ${g.schrei[s]} Sekunden`;
+  return '';
+}

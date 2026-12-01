@@ -35,19 +35,20 @@ export const TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
 
 // Gebäude. Türme schießen auf den nächsten Angreifer.
 export const BAUTEN = {
-  langhaus: { name: 'Langhaus',    leben: 2640, radius: 2.0, haupt: true, beute: { silber: 40 } },
-  vorrat:   { name: 'Vorratshaus', leben: 1100, radius: 1.3, beute: { holz: 60, eisen: 30 } },
+  langhaus: { name: 'Langhaus',    leben: 2640, radius: 2.0, haupt: true, beute: { gold: 40 } },
+  vorrat:   { name: 'Vorratshaus', leben: 1100, radius: 1.3, beute: { holz: 150, lehm: 120, eisen: 60 } },
   huette:   { name: 'Hütte',       leben: 715,  radius: 1.1 },
   turm:     { name: 'Wachturm',    leben: 935,  radius: 0.9, schaden: 11, takt: 0.8, reichweite: 8 },
   // Palisade: ein Stück von STUECK Metern, hält Krieger auf, zählt nicht zu „Zerstört %“
   palisade: { name: 'Palisade',    leben: 300,  radius: 0.85, mauer: true },
 };
 export const STUECK = 1.6;   // Abstand der Palisaden-Stücke; die Kreise überlappen, niemand schlüpft durch
-export const BEUTE = ['holz', 'eisen', 'silber'];
+export const BEUTE = ['holz', 'lehm', 'eisen', 'gold'];   // seit 1.12. wie die Rohstoffe des eigenen Dorfs (js/wirtschaft.js)
 
 // Palisade als Rechteck aus einzelnen Stücken (x0…x1, z0…z1)
 export function palisade(x0, x1, z0, z1) {
-  const teile = [], seite = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.round(l / STUECK);
+  // je Seite gleich lange Stücke genau bis zur nächsten Ecke (bündig); die Ecke selbst gehört zur Seite, die dort beginnt
+  const teile = [], seite = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / STUECK - 1e-9);
     for (let i = 0; i < n; i++) teile.push({ typ: 'palisade', x: ax + (bx - ax) * i / n, z: az + (bz - az) * i / n, r: Math.atan2(bz - az, bx - ax) }); };
   seite(x0, z0, x1, z0); seite(x1, z0, x1, z1); seite(x1, z1, x0, z1); seite(x0, z1, x0, z0);
   return teile;
@@ -81,8 +82,9 @@ export function darfAbsetzen(x, z, mauer = beispielDorf().mauer) {
 }
 
 export class Raubzug {
-  constructor(seed = 1, dorf = beispielDorf(), truppe = TRUPPE) {
-    this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null;
+  // bonus: was das eigene Dorf mitgibt (js/wirtschaft.js bonus()): schaden- und leben-Faktor, Dauer des Kriegsschreis
+  constructor(seed = 1, dorf = beispielDorf(), truppe = TRUPPE, bonus = null) {
+    this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, ...(bonus ?? {}) }; this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null;
     this.tick = 0; this.zeit = 0; this.fertig = false; this.grund = '';
     this.vorrat = { ...truppe };                      // noch nicht abgesetzte Krieger
     this.figuren = []; this.naechsteId = 0;
@@ -97,8 +99,8 @@ export class Raubzug {
   }
 
   neueFigur(typ, team, x, z, mehr = {}) {
-    const t = EINHEITEN[typ];
-    const f = { id: this.naechsteId++, typ, team, x, z, r: team === 0 ? Math.PI : 0, radius: t.radius, leben: t.leben, maxLeben: t.leben,
+    const t = EINHEITEN[typ], leben = team === 0 ? Math.round(t.leben * this.bonus.leben) : t.leben;
+    const f = { id: this.naechsteId++, typ, team, x, z, r: team === 0 ? Math.PI : 0, radius: t.radius, leben, maxLeben: leben,
       zustand: 'steh', takt: 0.2, ziel: null, schreiBis: 0, schlagNr: 0, ...mehr };
     this.figuren.push(f); return f;
   }
@@ -113,7 +115,7 @@ export class Raubzug {
   schreiMoeglich() { return !this.fertig && this.schrei.frei && !!this.anfuehrer(); }
   schreie() {
     if (!this.schreiMoeglich()) return false;
-    const a = this.anfuehrer(); this.schrei.frei = false; this.schrei.bis = this.zeit + K.SCHREI_DAUER;
+    const a = this.anfuehrer(); this.schrei.frei = false; this.schrei.bis = this.zeit + this.bonus.schrei;
     this.eingaben.push({ tick: this.tick, art: 'schrei' });
     for (const f of this.figuren) if (f.team === 0 && f.zustand !== 'tot' && Math.hypot(f.x - a.x, f.z - a.z) <= K.SCHREI_RADIUS) f.schreiBis = this.schrei.bis;
     this.ereignisse.push({ art: 'schrei', x: a.x, z: a.z }); return true;
@@ -196,7 +198,7 @@ export class Raubzug {
     if (this.abstand(f, z) <= t.reichweite) {
       f.zustand = 'kampf'; f.r = Math.atan2(z.x - f.x, z.z - f.z);
       if (f.takt <= 0) { f.takt = t.takt; f.schlagNr++;
-        const schaden = Math.round(t.schaden * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
+        const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden : 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden });
           this.ereignisse.push({ art: 'pfeil', vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
@@ -259,8 +261,8 @@ export class Raubzug {
   }
 
   // Einen Kampf aus seinen Eingaben nachrechnen
-  static wiederhole(seed, dorf, truppe, eingaben) {
-    const r = new Raubzug(seed, dorf, truppe), plan = [...eingaben].sort((a, b) => a.tick - b.tick); let i = 0;
+  static wiederhole(seed, dorf, truppe, eingaben, bonus = null) {
+    const r = new Raubzug(seed, dorf, truppe, bonus), plan = [...eingaben].sort((a, b) => a.tick - b.tick); let i = 0;
     const grenze = Math.ceil(K.ZEIT / DT) + 5;
     while (!r.fertig && r.tick < grenze) {
       while (i < plan.length && plan[i].tick <= r.tick) { const e = plan[i++];

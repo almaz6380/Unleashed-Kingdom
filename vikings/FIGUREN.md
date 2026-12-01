@@ -247,3 +247,85 @@ A single sea serpent from Norse legend, a very long thick snake-like body covere
 ```
 A single dragon from Norse legend, a powerful four-legged body covered in dark charcoal and rust-brown scales, a long neck, a horned head with a mouth slightly open, two large leathery wings, a long tail with spikes. Gritty semi-realistic style, muted earthy colors, cold overcast light. The whole dragon is visible, standing on all four legs in a calm neutral pose with both wings spread wide to the sides and the tail stretched out straight behind, three-quarter front view from slightly above, plain light grey background, even lighting, no fire, no ground shadow, no text.
 ```
+
+## Stufen 2 und 3 für das eigene Dorf (1.12.2026)
+Vom User gewünscht: Gebäude verbessern mit Holz, Lehm, Eisen, Gold; jede Stufe ein eigenes Tripo-Modell. Gleicher
+Stil wie die bisherigen Gebäude. Kein Rauch, kein Feuer, kein Wasser verlangen. Wenn die Credits nicht für alle
+reichen: zuerst Langhaus, Palisade, Wachturm, Lehmgrube.
+
+**S.1 Langhaus Stufe 2**
+```
+A single Viking longhouse of a growing village, larger than a simple hall, long timber walls standing on a low base of rough fieldstones, a steep shingle roof with moss, carved dragon heads on the crossed gable beams, a heavy double door with iron bands and two round painted shields beside it, a small side annex with its own door, firewood stacked along one wall. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.2 Langhaus Stufe 3**
+```
+A single grand Viking chieftain's great hall, very long and tall, a solid ground floor of fitted grey stone with timber walls above, a high steep shingle roof with two carved dragon-head ridge ends, richly carved knotwork door frame, massive double door with heavy iron fittings, a row of round painted shields along the side wall, two tall carved wooden posts at the entrance, plain red and blue cloth banners without symbols hanging from the gables. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.3 Holzfällerlager Stufe 2**
+```
+A single Viking woodcutter camp that has grown, a sturdy log cabin on a stone base with a shingle roof, a long open shed with a roof full of neatly stacked split firewood, a large pile of logs, a sawhorse with a two-man saw, axes stuck in chopping blocks, a wooden cart loaded with timber. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.4 Holzfällerlager Stufe 3**
+```
+A single large Viking lumber yard, a two-storey timber workshop on a stone base with a shingle roof, a wooden crane with ropes lifting a big log, long sheds full of stacked planks and firewood, a big saw pit with a trunk across it, several carts with logs, iron-banded barrels and tools. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.5 Lehmgrube Stufe 1**
+```
+A single small Viking clay pit, a shallow dug-out pit of wet brown clay with a simple wooden frame around the edge, a wooden ladder leaning into it, a few wooden buckets and a shovel, a small heap of raw clay lumps beside it. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.6 Lehmgrube Stufe 2**
+```
+A single Viking clay works, a larger clay pit with timber-lined walls and a wooden ramp, beside it a long low drying rack with a thatched roof full of rows of square clay bricks, a wooden wheelbarrow full of clay, buckets and shovels. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.7 Lehmgrube Stufe 3**
+```
+A single large Viking brickworks, a deep clay pit with timber walls and a wooden hoist, a dome-shaped kiln built from clay bricks with a closed iron door and no fire, long roofed drying racks full of bricks, neat stacks of finished reddish clay bricks on wooden pallets, a cart with clay. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.8 Eisenmine Stufe 2**
+```
+A single Viking iron mine that has grown, a tunnel entrance in a rocky mound with a strong timber frame and an iron-banded door, wooden rails leading out with two carts full of dark ore, a small timber shed with a shingle roof for tools, a heap of ore and pickaxes. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.9 Eisenmine Stufe 3**
+```
+A single large Viking iron mine, two tunnel entrances in a rocky hill with heavy timber frames, a wooden headframe with a winch and rope over a shaft, rails with several ore carts, a stone storehouse with a shingle roof, piles of dark ore and iron bars stacked on a rack. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.10 Vorratshaus Stufe 2**
+```
+A single Viking storehouse that has grown, a larger timber store raised on thick stone pillars, a shingle roof, a strong door with iron fittings and a wooden stair, sacks, barrels and crates stacked under a lean-to roof beside it. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.11 Vorratshaus Stufe 3**
+```
+A single large Viking warehouse, a long two-storey timber building on a stone ground floor, a steep shingle roof with a wooden hoist beam and rope at the gable, wide double doors with iron bands, many barrels, sacks, crates and stacked furs in front. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.12 Schmiede Stufe 2**
+```
+A single Viking smithy that has grown, a timber workshop on a stone base with an open front under a shingle roof, a stone forge with a large leather bellows and no fire, two anvils, a rack of swords, axes and spear heads, a quenching trough, iron bars stacked by the wall. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.13 Schmiede Stufe 3**
+```
+A single large Viking weapon forge, a solid stone building with a tall stone chimney and a shingle roof, a wide open workshop front with two forges without fire, big bellows, several anvils, racks full of shields, helmets, swords and axes, a cart of iron ore and a chest of tools. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.14 Trainingsplatz Stufe 2**
+```
+A single Viking training ground that has grown, a fenced square of packed earth with several wooden training posts and straw targets, a rack of wooden practice swords and shields, a small roofed bench shelter, an archery target on a stand. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.15 Trainingsplatz Stufe 3**
+```
+A single large Viking warrior training yard, a wide arena of packed earth surrounded by a sturdy timber fence on stone footings, a small timber barracks with a shingle roof, many training posts and straw dummies, racks full of weapons and round shields, two archery targets, a raised wooden platform for the trainer. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.16 Wachturm Stufe 2**
+```
+A single Viking watchtower that has grown, taller with thick timber legs on stone footings, a closed wooden platform with a shingle roof and narrow openings, a sturdy ladder with a small mid landing, a signal horn hanging at the top, iron bands on the corner posts. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.17 Wachturm Stufe 3**
+```
+A single tall Viking defense tower, a square stone base two storeys high with a heavy wooden door, a timber upper floor with a wide fighting platform and a steep shingle roof, round shields hanging along the railing, a large signal horn, a stack of spears and a barrel of arrows on the platform. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.18 Palisade Stufe 2**
+```
+A single straight section of a Viking palisade wall, about three times as wide as it is tall, a dense row of thick sharpened logs standing tightly side by side without gaps on a low foundation of rough stones, a wooden walkway along the back side, iron bands holding the logs together. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen from the front in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```
+**S.19 Palisade Stufe 3**
+```
+A single straight section of a Viking fortress wall, about three times as wide as it is tall, a solid wall of fitted grey fieldstones with a wooden parapet of sharpened logs on top, a timber walkway behind it, the two ends cut straight and flat so the section can be placed next to another one. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen from the front in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
+```

@@ -137,9 +137,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.context().close();
   }
 
-  console.log('Querformat: Karten unten, rechts oder links; hochkant „Bitte drehen“');
-  for (const ort of ['unten', 'rechts', 'links']) {
-    page = await neu(`seed=5&start&karten=${ort}`);
+  console.log('Querformat: Karten unten; hochkant „Bitte drehen“');
+  for (const ort of ['unten']) {
+    page = await neu('seed=5&start');
     const e = await page.evaluate(() => { const k = document.getElementById('karten').getBoundingClientRect(), o = document.getElementById('oben').getBoundingClientRect();
       const lh = VK.app.r.bauten.find(b => b.typ === 'langhaus'), p = VK.weltZuBild(lh.x, lh.z); return { k, o, p, w: innerWidth, h: innerHeight }; });
     const imFrei = e.p.y > e.o.bottom && e.p.x > 0 && e.p.x < e.w && !(e.p.x > e.k.left && e.p.x < e.k.right && e.p.y > e.k.top && e.p.y < e.k.bottom);
@@ -191,22 +191,40 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.click('[data-a=ganz]'); ok((await vf()).figuren === 1, 'zurück zur einzelnen Figur');
     ohneFehler(page, 'keine Fehler auf der Ansichts-Seite'); await ctx.close(); }
 
-  console.log('Dorf zum Vergleich (dorf.html): 3D und Gemälde');
-  { const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 }); page = await ctx.newPage();
+  console.log('Dein Dorf (dorf.html): Rohstoffe, Bauen, Sammeln, Raubzug mit Beute');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 }); page = await ctx.newPage();
     page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); });
-    await page.goto(URL.replace(/index\.html.*$/, 'dorf.html')); await page.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    await page.goto(URL.replace(/index\.html.*$/, 'dorf.html?neu')); await page.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
     let d = await page.evaluate(() => VD.info());
     ok(d.gebaeude >= 50 && d.fehlend.length === 0, `alle Modelle des Dorfs geladen (${d.gebaeude} Stück, keines fehlt)`);
-    ok(d.figuren >= 4, 'Figuren laufen im Dorf, einer arbeitet an der Baustelle');
+    ok(d.figuren >= 4, 'Figuren laufen im Dorf, einer arbeitet am Baumaterial');
     ok(d.texturMB < 300, `Bilder auf den Oberflächen brauchen ${d.texturMB} MB Grafikspeicher (unter 300, sonst stürzt Safari auf dem iPhone ab)`);
-    ok(d.bodenBilder === 3 && d.buesche > 3000 && d.blumen > 100 && d.steine > 100, `Boden aus Bildern (Gras, Erde, Sand), ${d.buesche} Grasbüschel, ${d.blumen} mit Blumen, ${d.steine} Steine`);
-    ok(await warte(page, () => VD.info().feuerTeile > 5, null, 20000), 'das Lagerfeuer brennt (Flammen, Funken, Rauch)');
-    await page.waitForTimeout(1500); await bild(page, '10-dorf-3d');
-    await page.click('[data-art=bild]'); d = await page.evaluate(() => VD.info());
-    ok(d.art === 'bild' && await page.isVisible('#gemaelde'), 'der Knopf „Gemälde“ schaltet um');
-    await bild(page, '10-dorf-gemaelde'); await page.click('[data-art="3d"]');
-    ok((await page.evaluate(() => VD.info())).art === '3d', 'und wieder zurück zu 3D');
-    ohneFehler(page, 'keine Fehler im Dorf'); await ctx.close(); }
+    ok(d.bodenBilder === 3 && d.buesche > 3000, `Boden aus Bildern, ${d.buesche} Grasbüschel`);
+    ok(await warte(page, () => VD.info().feuerTeile > 5, null, 20000), 'das Lagerfeuer brennt');
+    ok(await page.evaluate(() => document.querySelectorAll('#roh span').length === 4 && /500/.test(document.getElementById('roh').textContent)), 'oben stehen die vier Rohstoffe (Start: 500 Holz)');
+    // Holzfällerlager antippen: Fenster mit Einsammeln und Verbessern
+    await page.evaluate(() => VD.spule(2 * 3600000));
+    const w = await page.evaluate(() => { const w = VD.bauwerk.holzfaeller; return VD.weltZuBild(w.p.x, w.y + 2, w.p.z); }); await page.mouse.click(w.x, w.y);
+    ok(await page.isVisible('#fenster') && /Holzfällerlager/.test(await page.textContent('#fenster')), 'Tipp auf das Holzfällerlager öffnet sein Fenster');
+    await bild(page, '10-dorf-fenster');
+    const h0 = await page.evaluate(() => VD.dorf.roh.holz); await page.evaluate(() => document.getElementById('fSammeln').click());
+    ok((await page.evaluate(() => VD.dorf.roh.holz)) > h0 + 100, 'Einsammeln bringt das Holz der letzten 2 Stunden ins Lager');
+    const h1 = await page.evaluate(() => VD.dorf.roh.holz); await page.evaluate(() => document.getElementById('fBauen').click());
+    d = await page.evaluate(() => ({ holz: VD.dorf.roh.holz, bau: VD.dorf.bau, baut: getComputedStyle(document.getElementById('baut')).display }));
+    ok(d.holz === h1 - 200 && d.bau?.geb === 'holzfaeller' && d.baut !== 'none', 'Verbessern zieht die Kosten ab, unten links läuft die Bauzeit');
+    await page.evaluate(() => VD.spule(3 * 60000 + 1000));
+    ok((await page.evaluate(() => VD.dorf.stufe.holzfaeller)) === 2 && /Stufe 2 von 3/.test(await page.textContent('#fenster')), 'nach der Bauzeit hat das Holzfällerlager Stufe 2');
+    await page.evaluate(() => document.getElementById('fZu').click()); await page.waitForTimeout(1500); await bild(page, '10-dorf-3d');
+    await page.click('[data-art=bild]'); ok((await page.evaluate(() => VD.info())).art === 'bild', 'der Knopf „Gemälde“ schaltet um'); await page.click('[data-art="3d"]');
+    // Raubzug aus dem Dorf: der kluge Computer-Spieler spielt, die Beute landet im Dorf
+    const vor = await page.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')));
+    ohneFehler(page, 'keine Fehler im Dorf'); await page.close();   // wie am Handy: das Dorf ist zu, solange der Raubzug läuft
+    const rz = await ctx.newPage(); rz.fehler = []; rz.on('pageerror', e => rz.fehler.push(e.message));
+    await rz.goto(URL.replace(/index\.html.*$/, 'index.html?auto&dorf&tempo=8&start&grafik=sparsam&seed=101')); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    ok(await warte(rz, () => document.getElementById('ergebnis').classList.contains('an') && getComputedStyle(document.getElementById('insDorf')).display !== 'none', null, 300000), 'nach dem Raubzug: Knopf „Zurück ins Dorf“');
+    const nach = await rz.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf'))), beute = await rz.evaluate(() => VK.info().beute);
+    ok(nach.raubzuege === vor.raubzuege + 1 && nach.roh.gold > vor.roh.gold && nach.roh.lehm > vor.roh.lehm, `die Beute ist im Dorf angekommen (+${beute.holz} Holz, +${beute.lehm} Lehm, +${beute.eisen} Eisen, +${beute.gold} Gold)`);
+    ohneFehler(rz, 'keine Fehler im Raubzug aus dem Dorf'); await ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

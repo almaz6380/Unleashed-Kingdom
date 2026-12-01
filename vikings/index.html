@@ -76,16 +76,6 @@
   body[data-karten=unten] .kk { max-width: 92px; }
   body[data-karten=unten] #schrei { right: calc(14px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); }
   body[data-karten=unten] #hinweis { bottom: calc(78px + env(safe-area-inset-bottom)); padding: 0 120px; }
-  /* Varianten rechts und links: Spalte am Rand */
-  body[data-karten=rechts] #karten, body[data-karten=links] #karten { flex-direction: column; top: 44px; bottom: calc(8px + env(safe-area-inset-bottom)); width: 84px; gap: 6px; justify-content: center; }
-  body[data-karten=rechts] #karten { left: auto; right: calc(8px + env(safe-area-inset-right)); }
-  body[data-karten=links] #karten { right: auto; left: calc(8px + env(safe-area-inset-left)); }
-  body[data-karten=rechts] .kk, body[data-karten=links] .kk { flex: 0 1 auto; max-width: none; }
-  body[data-karten=rechts] .kk.an { transform: translateX(-6px); } body[data-karten=links] .kk.an { transform: translateX(6px); }
-  body[data-karten=rechts] #schrei { right: calc(104px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); }
-  body[data-karten=links] #schrei { right: calc(14px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); }
-  body[data-karten=rechts] #hinweis { bottom: calc(14px + env(safe-area-inset-bottom)); padding: 0 200px 0 20px; }
-  body[data-karten=links] #hinweis { bottom: calc(14px + env(safe-area-inset-bottom)); padding: 0 110px 0 110px; }
   #schrei { width: 76px; height: 76px; font-size: 28px; } #schrei small { font-size: 8.5px; letter-spacing: -.2px; }
   /* Fenster flacher und breiter */
   .karte { max-width: 560px; max-height: calc(100vh - 24px); overflow: auto; padding: 14px 18px 12px; }
@@ -118,7 +108,7 @@
   <p><b>Probekampf.</b> Dein Langschiff liegt am Strand. Wähle eine Karte und tippe irgendwo außerhalb der Palisade, um einen Krieger abzusetzen. Greif von jeder Seite an: Die Palisade müssen deine Krieger erst einreißen. Sie kämpfen von selbst. Wischen schiebt die Karte, zwei Finger zoomen und drehen. Steht der Anführer auf dem Feld, kannst du einmal den Kriegsschrei auslösen.</p>
   <p>Die Krieger sind noch Platzhalter, außer dem Anführer.</p>
   <button class="gross" id="los" disabled>Raubzug starten</button><br>
-  <button class="klein" id="sTon"></button>
+  <button class="klein" id="sTon"></button> <a class="klein" href="dorf.html" style="text-decoration:none">Dein Dorf</a>
   <div id="meldung">Lädt …</div>
 </div></div>
 
@@ -127,7 +117,7 @@
   <div id="ergRunen"></div>
   <p id="ergText"></p>
   <div class="beute" id="ergBeute"></div>
-  <button class="gross" id="nochmal">Nochmal</button>
+  <button class="gross" id="nochmal">Nochmal</button> <a class="gross" id="insDorf" href="dorf.html" style="display:none;text-decoration:none;display:inline-block">Zurück ins Dorf</a>
 </div></div>
 
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>

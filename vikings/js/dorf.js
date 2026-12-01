@@ -1,6 +1,7 @@
-// Vikings – das eigene Dorf zum Vergleich: in 3D aus den Tripo-Modellen des Users oder als Gemälde.
-// Vom User am 29.11. gewünscht („Ich will beides als Vergleich“). Noch ohne Bauen, Rohstoffe und Spielstand:
-// Es geht nur darum, wie das Dorf aussieht und lebt (Lagerfeuer, laufende Figuren, eine Baustelle).
+// Vikings – das eigene Dorf des Users: in 3D aus seinen Tripo-Modellen (oder zum Vergleich als Gemälde).
+// Seit 1.12. mit Bauen und Verbessern (Rohstoffe Holz, Lehm, Eisen, Gold; Rechnung in js/wirtschaft.js), Spielstand in
+// localStorage `vk_dorf`, Sammeln aus Holzfällerlager, Lehmgrube und Mine, Knopf „Raubzug“ (Beute kommt zurück).
+// Schalter zusätzlich: ?neu (leerer Spielstand).
 // Schalter: ?ansicht=3d|bild, ?still (keine Bewegung, für Bilder), ?zeit=<s> (Feuer an einer Stelle), ?dreh=<Grad>,
 // ?abstand=<m>, ?neigung=<Grad>. Zugriff für Tests: window.VD
 import * as THREE from 'three';
@@ -11,6 +12,9 @@ import { umgebung } from './licht.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
+import { DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
+  kosten, lagerGrenze, eigenesLager, wirkung } from './wirtschaft.js';
+import { TRUPPE } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'umschalter']) document.getElementById(id).style.display = 'none'; });
@@ -83,23 +87,25 @@ const wasserY = wasserGeo.attributes.position.array.slice();
 // ---------- Gebäude und Kulisse aus den Modellen des Users ----------
 // groesse: längste waagerechte Seite in Metern (oder hoehe: Höhe in Metern), r: Drehung um y in Grad
 const PLAN = [
-  { m: 'methalle', x: 0, z: -15, groesse: 18 },
-  { m: 'schmiede', x: -15, z: -3, groesse: 8.5, r: 60 },
-  { m: 'trainingsplatz', x: 16, z: -3, groesse: 13, r: -20 },
-  { m: 'holzfaellerlager', x: -19, z: -16, groesse: 10, r: 40 },
-  { m: 'eisenmine', x: 19, z: -18, groesse: 10, r: -40 },
+  // geb: Gebäude des eigenen Dorfs (js/wirtschaft.js), antippbar und verbesserbar
+  { m: 'methalle', x: 0, z: -15, groesse: 18, geb: 'langhaus' },
+  { m: 'schmiede', x: -15, z: -3, groesse: 8.5, r: 60, geb: 'schmiede' },
+  { m: 'trainingsplatz', x: 16, z: -3, groesse: 13, r: -20, geb: 'trainingsplatz' },
+  { m: 'holzfaellerlager', x: -19, z: -16, groesse: 10, r: 40, geb: 'holzfaeller' },
+  { m: 'eisenmine', x: 19, z: -18, groesse: 10, r: -40, geb: 'eisenmine' },
   { m: 'runenstein', x: -5, z: 0, hoehe: 2.8, r: 30 },
   { m: 'feuerstelle', x: 0, z: 2, groesse: 3.2 },
   { m: 'huette', x: -13, z: 10, groesse: 7, r: 70 },
-  { m: 'vorratshaus', x: 12, z: 10, groesse: 6, r: -70 },
+  { m: 'vorratshaus', x: 12, z: 10, groesse: 6, r: -70, geb: 'vorratshaus' },
   { m: 'baumaterial', x: -9.5, z: -1, groesse: 3.4, r: 20 },
-  { m: 'geruest', x: -11.5, z: 1.5, groesse: 5, r: 60 },   // Baustelle: die Schmiede wird gerade ausgebaut
   { m: 'truhe', x: 4.5, z: -6.5, groesse: 1.3, r: -20 },
-  { m: 'werft', x: -14, z: 23, groesse: 16 },
+  { m: 'werft', x: -14, z: 23, groesse: 16, geb: 'werft' },
   { m: 'fischerhuette', x: 13, z: 21, groesse: 9, r: 180 },
   { m: 'langschiff', x: 4, z: 31, groesse: 19, r: 90 },
   { m: 'tor', x: 0, z: -28, groesse: 10, r: 90 },
 ];
+// Lehmgrube: noch kein Tripo-Modell (Prompts S.5–S.7 in FIGUREN.md), bis dahin eine Grube aus Grundformen
+const LEHMGRUBE = { x: -21.5, z: 6, groesse: 6 };
 // Palisade: hinten und an den Seiten, zur See hin offen
 for (let x = -24; x <= 24; x += 6.2) if (Math.abs(x) > 5) PLAN.push({ m: 'palisade', x, z: -28, groesse: 6.4 });
 for (let z = -21.8; z <= 12; z += 6.2) { PLAN.push({ m: 'palisade', x: -27.5, z, groesse: 6.4, r: 90 }); PLAN.push({ m: 'palisade', x: 27.5, z, groesse: 6.4, r: 90 }); }
@@ -111,7 +117,7 @@ PLAN.push(...BAUM, { m: 'felsen', x: 24, z: -25, groesse: 5, r: 30 }, { m: 'fels
   { m: 'felsen', x: -6, z: 19, groesse: 2.6, r: 80 });
 
 // Grundflächen für das Gras (Mitte und Halbmesser): keine Büschel in Häusern und Bäumen
-function PLAN_FLAECHEN() { return PLAN.filter(p => p.m !== 'palisade').map(p => [p.x, p.z, p.m === 'kiefer' ? 1.2 : p.m === 'felsen' ? p.groesse * 0.5 : (p.groesse ?? 2) * 0.55]); }
+function PLAN_FLAECHEN() { return [[LEHMGRUBE.x, LEHMGRUBE.z, 4.5], ...PLAN.filter(p => p.m !== 'palisade').map(p => [p.x, p.z, p.m === 'kiefer' ? 1.2 : p.m === 'felsen' ? p.groesse * 0.5 : (p.groesse ?? 2) * 0.55])]; }
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, eisenmine: 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
@@ -127,7 +133,20 @@ async function baueDorf() {
     const tief = Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(p.x + a, p.z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
     o.position.set(p.x, tief - (p.senk ?? SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;   // Erdplatte unter dem Modell in den Boden
     o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; });
-    scene.add(o); stand.gebaeude++; }
+    scene.add(o); stand.gebaeude++;
+    if (p.geb) { o.userData.geb = p.geb; bauwerk[p.geb] = { o, s, p, y: o.position.y, hoehe: gr.y * s }; } }
+  baueLehmgrube(); zeigeStufen();
+}
+const bauwerk = {};   // je Gebäude des Dorfs: Modell, Grund-Maßstab, Lage
+function baueLehmgrube() {
+  const g = new THREE.Group(), { x, z, groesse } = LEHMGRUBE, lehm = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 1 }), holz = new THREE.MeshStandardMaterial({ color: 0x6a4a2e, roughness: 0.95 });
+  const grube = new THREE.Mesh(new THREE.CylinderGeometry(groesse * 0.42, groesse * 0.32, 0.5, 18), new THREE.MeshStandardMaterial({ color: 0x5c3b26, roughness: 1 })); grube.position.y = -0.18;
+  const haufen = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10).scale(1.3, 0.55, 1), lehm); haufen.position.set(groesse * 0.45, 0.2, -groesse * 0.2);
+  g.add(grube, haufen);
+  for (const [a, b, w] of [[1, 0, 0], [-1, 0, 0], [0, 1, Math.PI / 2], [0, -1, Math.PI / 2]]) { const balken = new THREE.Mesh(new THREE.BoxGeometry(groesse * 0.8, 0.18, 0.22), holz); balken.position.set(a * groesse * 0.4, 0.1, b * groesse * 0.4); balken.rotation.y = w; g.add(balken); }
+  for (let i = 0; i < 3; i++) { const eimer = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.35, 10), holz); eimer.position.set(-groesse * 0.5 - i * 0.5, 0.17, groesse * 0.3); g.add(eimer); }
+  g.traverse(k => { if (k.isMesh) { k.castShadow = true; k.receiveShadow = true; } });
+  g.position.set(x, hoehe(x, z), z); g.userData.geb = 'lehmgrube'; scene.add(g); bauwerk.lehmgrube = { o: g, s: 1, p: LEHMGRUBE, y: g.position.y, hoehe: 1.5 };
 }
 
 // ---------- Lagerfeuer: Flammen, Funken, Rauch, zuckendes Licht ----------
@@ -211,13 +230,15 @@ function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixe
   camera.lookAt(kam.ziel); }
 addEventListener('resize', setzeKamera);
 const finger = new Map(); let pinch = 0;
-canvas.addEventListener('pointerdown', e => { finger.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+canvas.addEventListener('pointerdown', e => { finger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
 canvas.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if (!f) return;
   if (finger.size === 1) { kam.dreh -= (e.clientX - f.x) * 0.006; kam.neigung = Math.min(1.35, Math.max(0.3, kam.neigung + (e.clientY - f.y) * 0.004)); }
   f.x = e.clientX; f.y = e.clientY;
   if (finger.size === 2) { const [a, b] = [...finger.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) kam.abstand = Math.min(120, Math.max(18, kam.abstand * pinch / d)); pinch = d; }
   setzeKamera(); });
-for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { finger.delete(e.pointerId); pinch = 0; });
+for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { const f = finger.get(e.pointerId);
+  if (t === 'pointerup' && f && finger.size === 1 && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 10) tippe(e.clientX, e.clientY);
+  finger.delete(e.pointerId); pinch = 0; });
 canvas.addEventListener('wheel', e => { kam.abstand = Math.min(120, Math.max(18, kam.abstand * (1 + e.deltaY * 0.001))); setzeKamera(); }, { passive: true });
 
 // ---------- Gemälde: Bild des Users, darauf das Feuer als flackernde Funken ----------
@@ -243,6 +264,96 @@ function zeigeGemaeldeFeuer(dt) {
 }
 
 // ---------- Ablauf ----------
+// ===================== Eigenes Dorf: Spielstand, Bauen, Sammeln =====================
+let versatz = 0;                                   // Tests spulen die Zeit vor (VD.spule)
+const jetzt = () => Date.now() + versatz;
+const speicher = { lies() { if (Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? JSON.parse(t) : null; } catch (e) { return null; } },
+  schreib() { try { // war inzwischen ein Raubzug (anderer Tab), erst dessen Beute übernehmen, nicht überschreiben
+      const t = localStorage.getItem('vk_dorf'), da = t ? JSON.parse(t) : null; if (da && da.raubzuege > dorf.raubzuege) Object.assign(dorf, da);
+      localStorage.setItem('vk_dorf', JSON.stringify(dorf)); } catch (e) {} } };
+const dorf = speicher.lies() ?? neuerSpielstand(jetzt());
+for (const k of Object.keys(DORF_GEBAEUDE)) dorf.stufe[k] ??= 1;   // ältere Spielstände: neue Gebäude ergänzen
+aktualisiere(dorf, jetzt()); speicher.schreib();
+addEventListener('pageshow', () => { speicher.schreib(); zeigeRoh(); });   // zurück aus dem Raubzug: Beute anzeigen
+const zahl = n => Math.floor(n).toLocaleString('de');
+function zeigeRoh() {
+  $('roh').innerHTML = ROHSTOFFE.map(r => { const g = lagerGrenze(dorf, r), v = dorf.roh[r] >= g;
+    return `<span class="${v ? 'voll' : ''}" data-roh="${r}">${ROH_BILD[r]} ${zahl(dorf.roh[r])}<small> / ${zahl(g)}</small></span>`; }).join('');
+  const b = dorf.bau; $('baut').style.display = b ? 'block' : 'none';
+  if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 1000)); $('baut').textContent = `🔨 ${DORF_GEBAEUDE[b.geb].name} → Stufe ${b.stufe}: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`; }
+}
+// Schild über einem Gebäude (Stufe, Sammeln); als Canvas-Bild, das immer zur Kamera schaut
+function schild(text, farbe = '#ffd27a') {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(14,22,30,.85)'; g.beginPath(); g.roundRect(4, 4, 248, 64, 32); g.fill(); g.strokeStyle = farbe; g.lineWidth = 4; g.stroke();
+  g.fillStyle = '#fff'; g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 38);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.scale.set(8, 2.25, 1); sp.renderOrder = 10; return sp;
+}
+const schilder = {}, geruest = { o: null };
+function zeigeStufen() {
+  for (const [geb, w] of Object.entries(bauwerk)) {
+    const st = dorf.stufe[geb], f = [1, 1, 1.12, 1.25][st];   // höhere Stufe: bis die Tripo-Modelle da sind, etwas größer
+    if (geb !== 'lehmgrube') w.o.scale.setScalar(w.s * f); else w.o.scale.setScalar(f);
+    const hoch = w.hoehe * f + 1.6;
+    // Stufe und Sammeln als Schild
+    const prod = DORF_GEBAEUDE[geb].prod, bereit = prod ? Math.floor(dorf.voll[geb]) : 0;
+    const text = prod && bereit >= 10 ? `${ROH_BILD[prod]} ${zahl(bereit)}` : st > 1 ? `Stufe ${st}` : '';
+    const alt = schilder[geb]; if (alt && alt.userData.text === text) continue;
+    if (alt) { scene.remove(alt); alt.material.map.dispose(); alt.material.dispose(); delete schilder[geb]; }
+    if (!text) continue;
+    const sp = schild(text, prod && bereit >= 10 ? '#9be37a' : '#ffd27a'); sp.userData = { text, geb }; sp.position.set(w.p.x, w.y + hoch, w.p.z); scene.add(sp); schilder[geb] = sp; }
+  // Baustelle: das Gerüst steht neben dem Gebäude, das gerade verbessert wird
+  const b = dorf.bau, gv = vorlagen['modelle/dorf/geruest.glb'];
+  if (b && !geruest.o && gv) { gv.then(g => { if (!g || geruest.o || !dorf.bau) return; const w = bauwerk[dorf.bau.geb], o = g.scene.clone(true), box = new THREE.Box3().setFromObject(o), gr = box.getSize(new THREE.Vector3());
+      o.scale.setScalar(5 / Math.max(gr.x, gr.z)); const r = (w.p.groesse ?? 6) * 0.55; o.position.set(w.p.x + r, w.y, w.p.z + r * 0.6); o.traverse(k => { if (k.isMesh) k.castShadow = true; }); scene.add(o); geruest.o = o; }); }
+  if (!b && geruest.o) { scene.remove(geruest.o); geruest.o = null; }
+}
+lade('modelle/dorf/geruest.glb');
+// Fenster eines Gebäudes
+let offen = null;
+function zeigeFenster(geb) {
+  offen = geb; const g = DORF_GEBAEUDE[geb], st = dorf.stufe[geb], ziel = st + 1, k = kosten(geb, ziel), kann = kannVerbessern(dorf, geb), b = dorf.bau;
+  const grundTruppe = Object.values(TRUPPE).reduce((a, c) => a + c, 0);
+  let h = `<h2>${g.name}</h2><div class="stufe">Stufe ${st} von ${MAX_STUFE}</div><p>${g.was}</p><p><b>Jetzt:</b> ${wirkung(geb, st, grundTruppe)}</p>`;
+  if (g.prod) h += `<p><b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${ROH_NAME[g.prod]} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})</p>`;
+  if (b && b.geb === geb) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)); h += `<p><b>Wird verbessert auf Stufe ${b.stufe}</b>, noch etwa ${rest} Minute${rest === 1 ? '' : 'n'}.</p>`; }
+  else if (k) { h += `<p><b>Stufe ${ziel}:</b> ${wirkung(geb, ziel, grundTruppe)} · Bauzeit ${g.zeit[ziel]} Minuten</p><div class="kosten">` +
+      ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${ROH_BILD[r]} ${zahl(k[r])}</span>`).join('') + '</div>';
+    if (!kann.ok) h += `<div class="grund">${kann.grund}</div>`; }
+  h += '<div class="knoepfe">';
+  if (g.prod) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>Einsammeln</button>`;
+  if (b && b.geb === geb) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt()) ? 'disabled' : ''}>Sofort fertig (${goldFuerSofort(dorf, jetzt())} 🪙)</button>`;
+  else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>Verbessern</button>`;
+  h += '<button class="zwei" id="fZu">Schließen</button></div>';
+  // nur neu aufbauen, wenn sich etwas geändert hat (sonst geht ein Tipp auf einen Knopf ins Leere)
+  if ($('fensterInhalt').dataset.html === h && $('fenster').classList.contains('an')) return;
+  $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
+  $('fZu').onclick = schliesse;
+  if ($('fSammeln')) $('fSammeln').onclick = () => { aktualisiere(dorf, jetzt()); sammle(dorf, geb); speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(geb); };
+  if ($('fBauen')) $('fBauen').onclick = () => { if (verbessere(dorf, geb, jetzt())) { speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(geb); } };
+  if ($('fSofort')) $('fSofort').onclick = () => { if (sofort(dorf, jetzt())) { speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(geb); } };
+}
+function schliesse() { offen = null; $('fenster').classList.remove('an'); }
+$('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
+// Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
+const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
+function tippe(cx, cy) {
+  if (anzeige.art !== '3d') return;
+  _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera);
+  const ziele = [...Object.values(bauwerk).map(w => w.o), ...Object.values(schilder)];
+  for (const t of strahl.intersectObjects(ziele, true)) { let o = t.object; while (o && !o.userData.geb) o = o.parent; if (o) { zeigeFenster(o.userData.geb); return o.userData.geb; } }
+  return null;
+}
+let gespeichert = 0;
+function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
+  aktualisiere(dorf, jetzt());
+  zeigeStufen();
+  zeigeRoh(); if (offen) zeigeFenster(offen);
+  if (++gespeichert % 5 === 0) speicher.schreib();
+}
+setInterval(wirtschaftTakt, 1000); zeigeRoh();
+
 const uhr = new THREE.Clock(); let zeit = +(Q.get('zeit') || 0), mt = 0, mn = 0;
 function bild() {
   requestAnimationFrame(bild); const dt = STILL ? 1 / 60 : Math.min(0.05, uhr.getDelta());
@@ -254,6 +365,7 @@ function bild() {
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
     $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
 }
-const VD = window.VD = { bereit: false, stand, kam, zeigeArt, info: () => ({ ...stand, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+const VD = window.VD = { bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, bauwerk, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
+  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

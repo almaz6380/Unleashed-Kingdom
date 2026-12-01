@@ -208,6 +208,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > **Querformat (1.12.):** Er: „Map in den Querformat“, wählte „Nur quer“ und wollte für die Karten „verschiedene
 > Varianten“ sehen: `?karten=unten|rechts|links`, Bilder geschickt, **seine Wahl steht aus** (danach die anderen
 > Varianten entfernen). Seine Bilder-pro-Sekunde-Zahl (`?fps`) steht auch noch aus.
+> **Danach (1.12.):** Er wählte **Karten unten**, „der Zaun ist nicht bündig“ (Stücke jetzt genau bis zur Ecke, 18 %
+> überlappend, dicke Eckpfosten), und fragte nach Verbessern mit Holz/Stahl/Lehm und Goldmünzen. Seine Wahl: Rohstoffe
+> **Holz, Lehm, Eisen, Gold**; **neue Tripo-Modelle je Stufe** (19 Prompts S.1–S.19 in `vikings/FIGUREN.md`, an ihn
+> geschickt; bei knappen Credits zuerst Langhaus, Palisade, Wachturm, Lehmgrube); **das 3D-Dorf wird sein Dorf**;
+> Gebäude **sammeln von selbst mit Lager-Grenze**. Gebaut: `js/wirtschaft.js`, Bauen im Dorf, Beute Holz/Lehm/Eisen/Gold
+> fließt ins Dorf, Bonus (Schmiede/Trainingsplatz/Werft) wirkt im Raubzug. Offen: seine Modelle je Stufe einbauen,
+> gegnerische Dörfer mit Stufen, Gemälde-Vergleich entscheiden, ob die Zahlen Spaß machen.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
