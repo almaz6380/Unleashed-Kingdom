@@ -36,7 +36,11 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
   geheime (`service_role`) nie im Repo oder im Chat.
 - Nichts aus bestehenden Spielen, Filmen oder Serien (auch nicht aus der Serie „Vikings“). Herkunft fremder
   Bausteine in `../LIZENZEN.md`.
-- Deutsch für Texte, Kommentare, Commits. Handy zuerst, Hochformat. `localStorage` mit Präfix `vk_` in try/catch.
+- Deutsch für Texte, Kommentare, Commits. Handy zuerst, **seit 1.12. nur Querformat** (Wunsch des User: „Map in den
+  Querformat“, „Nur quer“; hochkant erscheint `#drehen` „Bitte dreh dein Handy quer“, Tippen gesperrt; eigenes
+  `manifest.webmanifest` mit `orientation: landscape`). `localStorage` mit Präfix `vk_` in try/catch.
+- Karten im Querformat: drei Varianten zum Vergleichen, `?karten=unten|rechts|links` (`KARTEN_ORT`,
+  `body[data-karten]`, freier Bereich `RAND`), Vorgabe `unten`, **bis der User wählt**.
 
 ## Dateien
 | Datei | Inhalt |

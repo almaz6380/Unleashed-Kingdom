@@ -205,6 +205,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Drehen mit zwei Fingern (im Test nur über `VK.drehe`, die Geste selbst lässt sich im simulierten Handy nicht prüfen).
 > Danach: „Die Bewegung vom Axtkämpfer sieht nicht flüssig aus“ (am Handy, im Raubzug). Gemessen: 1,55 Mio. Flächen je Bild
 > (Kiefern, Palisade, Felsen voll). Leichte Fassungen für den Raubzug, jetzt etwa 0,6 Mio.; `?fps` zur Messung beim User.
+> **Querformat (1.12.):** Er: „Map in den Querformat“, wählte „Nur quer“ und wollte für die Karten „verschiedene
+> Varianten“ sehen: `?karten=unten|rechts|links`, Bilder geschickt, **seine Wahl steht aus** (danach die anderen
+> Varianten entfernen). Seine Bilder-pro-Sekunde-Zahl (`?fps`) steht auch noch aus.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

@@ -14,7 +14,11 @@ import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
 const PROBE = true;
-const MAUER = beispielDorf().mauer;   // Palisade um das Dorf (seit 1.12. echte Mauer, Angriff von allen Seiten)
+const MAUER = beispielDorf().mauer;
+// Querformat (seit 1.12.): wo die Karten mit den Kriegern stehen. Der User vergleicht ?karten=unten|rechts|links.
+const KARTEN_ORT = ['unten', 'rechts', 'links'].includes(Q.get('karten')) ? Q.get('karten') : 'unten';
+document.body.dataset.karten = KARTEN_ORT;
+const hochkant = () => innerHeight > innerWidth;   // dann deckt „Bitte drehen“ das Spiel ab   // Palisade um das Dorf (seit 1.12. echte Mauer, Angriff von allen Seiten)
 const lerp = (a, b, t) => a + (b - a) * t, klemme = (v, a, b) => Math.min(b, Math.max(a, v));
 const HX = K.BREITE / 2, HZ = K.TIEFE / 2, STRAND_Z = HZ - K.STRAND;
 const speicher = {
@@ -357,18 +361,19 @@ const kam = { d: 60, s: 0, x: 0, dreh: 32 * Math.PI / 180, dStart: 40, dMax: 60,
 function setzeKamera(wx = 0, wz = 0) { const x = kam.x + wx, z = kam.s + wz, w = kam.d * Math.cos(NEIGUNG);
   if (scene.fog) { scene.fog.near = kam.d * 1.1; scene.fog.far = kam.d * 3.2; }   // leichter Dunst nur in der Ferne, gleich bei jedem Zoom
   camera.position.set(x + Math.sin(kam.dreh) * w, kam.d * Math.sin(NEIGUNG), z + Math.cos(kam.dreh) * w); camera.lookAt(x, 0, z); camera.updateMatrixWorld(); }
-const RAND = { oben: 62, unten: 128 };
+// freier Bereich für die Karte (Pixel): oben die Anzeige, dazu die Leiste der Karten je nach Variante
+const RAND = KARTEN_ORT === 'unten' ? { oben: 40, unten: 74, links: 0, rechts: 0 } : KARTEN_ORT === 'rechts' ? { oben: 40, unten: 0, links: 0, rechts: 100 } : { oben: 40, unten: 0, links: 100, rechts: 0 };
 const ndc = y => 1 - 2 * y / innerHeight;   // Bildschirm-Höhe in Pixeln → -1..1
 function passeAn() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, grafik.stufe === 'sparsam' ? 1.25 : 2)); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   // dMax: aus der jetzigen Richtung passt die ganze Karte ins Bild
-  const oben = ndc(RAND.oben), unten = ndc(h - RAND.unten), merk = { x: kam.x, s: kam.s, d: kam.d }; kam.x = 0; kam.s = 0; kam.dMax = 0;
+  const oben = ndc(RAND.oben), unten = ndc(h - RAND.unten), xl = -1 + 2 * RAND.links / w + 0.015, xr = 1 - 2 * RAND.rechts / w - 0.015, merk = { x: kam.x, s: kam.s, d: kam.d }; kam.x = 0; kam.s = 0; kam.dMax = 0;
   for (let d = 10; d <= 220; d += 1) { kam.d = d; setzeKamera(); let passt = true;
-    for (const [x, z] of [[-HX, -HZ], [HX, -HZ], [-HX, HZ], [HX, HZ]]) { _p.set(x, 0, z).project(camera); if (Math.abs(_p.x) > 0.985 || _p.y > oben || _p.y < unten) passt = false; }
+    for (const [x, z] of [[-HX, -HZ], [HX, -HZ], [-HX, HZ], [HX, HZ]]) { _p.set(x, 0, z).project(camera); if (_p.x < xl || _p.x > xr || _p.y > oben || _p.y < unten) passt = false; }
     if (passt) { kam.dMax = d; break; } }
-  kam.dMax ||= 120; kam.dStart = kam.dMax * 0.36;
-  if (!kam.fertig) { const ganz = Q.has('auto'); kam.d = ganz ? kam.dMax * 0.8 : kam.dStart; kam.x = ganz ? 0 : 1; kam.s = ganz ? 0 : 2; kam.fertig = true; }
+  kam.dMax ||= 120; kam.dStart = kam.dMax * 0.42;
+  if (!kam.fertig) { const ganz = Q.has('auto'); kam.d = ganz ? kam.dMax * 0.8 : kam.dStart; kam.x = ganz ? 0 : 1; kam.s = ganz ? 0 : -1; kam.fertig = true; }
   else Object.assign(kam, merk);
   kam.d = klemme(kam.d, kam.dMax * 0.3, kam.dMax); setzeKamera();
 }
@@ -403,7 +408,7 @@ function absetzen(cx, cy) {
 // wischen schiebt die Karte. Zwei Finger zoomen. Mausrad zoomt am Rechner.
 const finger = new Map(); let pinch = 0, winkel = null;
 const nahStrand = (cx, cy) => { const p = bodenPunkt(cx, cy); return !!(p && app.r && app.r.darfAbsetzen(klemme(p.x, -HX + 0.45, HX - 0.45), klemme(p.z, -HZ + 0.45, HZ - 0.35))); };   // darf man hier absetzen?
-canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+canvas.addEventListener('pointerdown', e => { if (hochkant()) return; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   finger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, zug: false });
   if (finger.size === 2) { loslassen(); const [a, b] = [...finger.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); winkel = Math.atan2(b.y - a.y, b.x - a.x); for (const f of finger.values()) f.zug = true; return; }
   if (app.läuft && !app.r.fertig && nahStrand(e.clientX, e.clientY)) eingabe.halten = { id: e.pointerId, x: e.clientX, y: e.clientY, t: 0, n: 0 }; });
