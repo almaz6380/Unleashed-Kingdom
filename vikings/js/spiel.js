@@ -10,7 +10,7 @@ import { umgebung } from './licht.js';
 import { STIL, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, ergaenze } from './wirtschaft.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, ergaenze, raubzugFrei } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -468,6 +468,7 @@ const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf')) || Q.has('
 function starte(opt = {}) {
   raeumeAuf();
   const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
+  app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
   const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = b ? truppeMit(TRUPPE, b) : TRUPPE;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
   app.r = new Raubzug(app.seed, beispielDorf(), truppe, b); app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
@@ -487,7 +488,8 @@ function zeigeErgebnis() {
   // Beute ins eigene Dorf (einmal je Raubzug)
   if (app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()), da = verbucheBeute(st, r.beute); dorfSpeicher.schreib(st); app.verbucht = true;
     const voll = BEUTE.filter(k => (r.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
-  $('insDorf').style.display = app.dorf ? '' : 'none';
+  if (app.ohneVorrat) $('ergText').textContent += ' · Probekampf: Beute zählt erst, wenn in deinem Dorf ein Vorratshaus steht.';
+  $('insDorf').style.display = app.dorf || app.ohneVorrat ? '' : 'none';
   $('ergebnis').classList.add('an');
 }
 $('los').addEventListener('click', () => starte()); $('nochmal').addEventListener('click', () => starte());

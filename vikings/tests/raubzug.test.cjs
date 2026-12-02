@@ -275,6 +275,15 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     d = await page.evaluate(() => ({ holz: VD.dorf.roh.holz, bau: VD.dorf.bau, orte: VD.dorf.orte.length, baut: getComputedStyle(document.getElementById('baut')).display, setz: !!VD.setz() }));
     ok(d.holz === 400 && d.bau?.geb === 'holzfaeller' && d.bau.stufe === 1 && d.orte === 2 && d.baut !== 'none' && !d.setz, '„Hier bauen“: 100 Holz weg, Bauzeit läuft unten links, das Lager steht am gewählten Platz');
     await page.evaluate(() => VD.spule(61000)); ok((await page.evaluate(() => VD.dorf.stufe.holzfaeller)) === 1, 'nach einer Minute ist das Holzfällerlager fertig (Stufe 1)');
+    // Erste Schritte: Liste, Belohnung, gesperrter Raubzug
+    ok(await page.isVisible('#schritte') && (await page.$$('#schritte > div')).length === 4 && /Vorratshaus/.test(await page.textContent('#schritte')), 'oben links: „Erste Schritte“ mit vier Gebäuden');
+    { const g0 = await page.evaluate(() => VD.dorf.roh.gold); await page.click('[data-lohn=holzfaeller]');
+      ok((await page.evaluate(() => VD.dorf.roh.gold)) === g0 + 20 && !(await page.$('[data-lohn=holzfaeller]')), 'Holzfällerlager fertig: „🪙 20 abholen“ gibt 20 Gold, danach ist der Knopf weg'); }
+    await bild(page, '10-dorf-erste-schritte');
+    { const vorher = page.url(); await page.click('#raubzug'); await page.waitForTimeout(400);
+      ok(page.url() === vorher && await page.isVisible('#raubzugHinweis') && await page.evaluate(() => document.getElementById('raubzug').classList.contains('gesperrt')), '„Raubzug“ gesperrt, bis das Vorratshaus steht (Tipp zeigt den Grund)'); }
+    { const rz = await ctx.newPage(); await rz.goto(URL + '?start&grafik=sparsam'); await rz.waitForFunction('window.VK && VK.bereit && VK.app.r', null, { timeout: 240000 });
+      ok(await rz.evaluate(() => VK.app.ohneVorrat === true && !VK.app.dorf), 'Raubzug direkt geöffnet ohne Vorratshaus: nur Probekampf, nichts wird verbucht'); await rz.close(); }
     // Lagerfeuer (Schmuck, kostenlos)
     await waehle('feuerstelle'); await klick(0, 2); await page.click('#setzOk');
     ok(await warte(page, () => VD.info().feuerTeile > 5, null, 20000) && (await page.evaluate(() => VD.dorf.roh.holz)) === 400, 'Lagerfeuer gesetzt: es brennt, kostet nichts');
@@ -314,12 +323,17 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       await page.waitForFunction(z => VD.objekte.get('langhaus1').si === z - 1, ziel, { timeout: 120000 });
       const m = await page.evaluate(() => VD.masse('langhaus1')); laenge.push(Math.max(m.x, m.z)); }
     ok(laenge.every(l => Math.abs(l - 16) < 16 * 0.03), `Langhaus Stufe 1, 2, 3: ${laenge.map(l => l.toFixed(1)).join(' / ')} m lang, der Platz bleibt gleich`);
+    // Vorratshaus setzen (letzter Erste Schritt): danach ist der Raubzug frei
+    await page.evaluate(() => { Object.assign(VD.dorf.roh, { holz: 450, lehm: 300, eisen: 100, gold: 20 }); VD.spule(0); });
+    await waehle('vorratshaus'); await klick(20, 8); ok((await setz()).ok, 'Vorratshaus: freier Platz gefunden'); await page.click('#setzOk');
+    await page.evaluate(() => VD.spule(2 * 60000 + 1000));
+    ok(await page.evaluate(() => VD.dorf.stufe.vorratshaus === 1 && !document.getElementById('raubzug').classList.contains('gesperrt')), 'Vorratshaus fertig: „Raubzug“ ist frei');
     await page.evaluate(() => { Object.assign(VD.dorf.roh, { holz: 300, lehm: 200, eisen: 100, gold: 20 }); VD.spule(0); });   // wieder wenig im Lager, damit die Beute unten Platz hat
     await page.waitForTimeout(1500); await bild(page, '10-dorf-3d');
     // neu laden: alles bleibt, wo es gesetzt wurde
     await page.goto(DORF); await page.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
     d = await page.evaluate(() => ({ lh: VD.dorf.orte.find(o => o.art === 'langhaus'), n: VD.dorf.orte.length, hf: VD.dorf.stufe.holzfaeller, g: VD.info().gebaeude }));
-    ok(d.lh.x === 7 && d.lh.z === -14 && d.n === 8 && d.g === 8 && d.hf === 2, 'nach neuem Laden steht alles, wo es gesetzt wurde');
+    ok(d.lh.x === 7 && d.lh.z === -14 && d.n === 9 && d.g === 9 && d.hf === 2, 'nach neuem Laden steht alles, wo es gesetzt wurde');
     await page.click('[data-art=bild]'); ok((await page.evaluate(() => VD.info())).art === 'bild', 'der Knopf „Gemälde“ schaltet um'); await page.click('[data-art="3d"]');
     // Raubzug aus dem Dorf: der kluge Computer-Spieler spielt, die Beute landet im Dorf
     const vor = await page.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')));
