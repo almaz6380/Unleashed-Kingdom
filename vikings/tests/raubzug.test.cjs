@@ -237,7 +237,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       stufe: { langhaus: 3, holzfaeller: 3, lehmgrube: 3, eisenmine: 3, vorratshaus: 3, schmiede: 3, trainingsplatz: 3, wachturm: 3, palisade: 3, werft: 3 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 4 })); } });
     page = await dorfSeite(ctx, '?grafik=hoch'); await page.waitForTimeout(1500);
     const d = await page.evaluate(() => ({ ...VD.info(), hf: VD.dorf.orte.find(o => o.art === 'holzfaeller'), stufe: VD.dorf.stufe.langhaus }));
-    ok(d.orte === 41 && d.gebaeude === 41 && d.fehlend.length === 0 && d.hf.x === -19 && d.hf.z === -16 && d.stufe === 3, `alter Spielstand: alle ${d.orte} Gebäude, Mauerstücke und Schmuck auf den bisherigen Plätzen, Stufen bleiben`);
+    ok(d.orte === 42 && d.gebaeude === 42 && d.fehlend.length === 0 && d.hf.x === -19 && d.hf.z === -16 && d.stufe === 3, `alter Spielstand: alle ${d.orte} Gebäude, Mauerstücke und Schmuck auf den bisherigen Plätzen, Stufen bleiben`);
     ok(d.texturMB < 300, `alles auf Stufe 3: Bilder auf den Oberflächen brauchen ${d.texturMB} MB Grafikspeicher (unter 300, sonst stürzt Safari auf dem iPhone ab)`);
     await bild(page, '10-dorf-alt'); ohneFehler(page, 'keine Fehler mit altem Spielstand'); await ctx.close(); }
   { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
@@ -258,6 +258,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await bild(page, '10-dorf-bauliste'); await page.click('#fZu');
     await waehle('holzfaeller');
     ok(await page.isVisible('#setz') && !(await page.isVisible('#raubzug')) && (await setz()).ok, 'Setzen: das Holzfällerlager erscheint auf einem freien Platz, unten „Drehen / Hier bauen / Abbrechen“');
+    ok(await page.evaluate(() => VD.gitter()), 'beim Setzen sind die Felder sichtbar');
+    { const r0 = (await setz()).r; await page.click('#setzDreh'); const r1 = (await setz()).r; await page.click('#setzDreh'); await page.click('#setzDreh'); await page.click('#setzDreh');
+      ok((r1 - r0 + 360) % 360 === 90 && (await setz()).r === r0, '„Drehen“ dreht in Vierteln (90°), viermal ist wieder wie vorher'); }
     await klick(0, -12); let st = await setz();
     ok(!st.ok && /Langhaus/.test(st.grund) && await page.isDisabled('#setzOk'), `Tipp auf das Langhaus: rot, „Hier bauen“ gesperrt (${st.grund})`);
     await bild(page, '10-dorf-setzen-rot');
@@ -268,6 +271,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     st = await setz(); ok(Math.abs(st.x + 15) < 0.5 && Math.abs(st.z + 16) < 0.5, `mit dem Finger gezogen: jetzt bei (${st.x}, ${st.z})`);
     await klick(-19, -16); await bild(page, '10-dorf-setzen');
     await page.click('#setzOk');
+    ok(!(await page.evaluate(() => VD.gitter())), 'nach dem Setzen sind die Felder wieder unsichtbar');
     d = await page.evaluate(() => ({ holz: VD.dorf.roh.holz, bau: VD.dorf.bau, orte: VD.dorf.orte.length, baut: getComputedStyle(document.getElementById('baut')).display, setz: !!VD.setz() }));
     ok(d.holz === 400 && d.bau?.geb === 'holzfaeller' && d.bau.stufe === 1 && d.orte === 2 && d.baut !== 'none' && !d.setz, '„Hier bauen“: 100 Holz weg, Bauzeit läuft unten links, das Lager steht am gewählten Platz');
     await page.evaluate(() => VD.spule(61000)); ok((await page.evaluate(() => VD.dorf.stufe.holzfaeller)) === 1, 'nach einer Minute ist das Holzfällerlager fertig (Stufe 1)');
@@ -291,10 +295,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.evaluate(() => document.getElementById('fZu').click());
     // Mauer: fünf Stücke grob nebeneinander getippt, sie rasten bündig an
     await page.evaluate(() => { VD.dorf.roh.holz = 790; });
-    for (let k = 0, x = -20; k < 5; k++) { await waehle('palisade'); await klick(x, -27 + (k % 2 ? 0.6 : -0.4)); await page.click('#setzOk');   // je Stück grob 0,5 m daneben getippt
-      x = (await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').pop().x)) + 6.7; }
+    for (let k = 0, x = -20; k < 5; k++) { await waehle('palisade'); await klick(x, -27 + (k % 2 ? 0.3 : -0.3)); await page.click('#setzOk');   // je Stück grob getippt
+      x = (await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').pop().x)) + 6.3; }
     const mauer = await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').map(o => [o.x, o.z]));
-    ok(mauer.length === 5 && mauer.every((m, k) => k === 0 || (Math.abs(m[0] - mauer[k - 1][0] - 6.2) < 0.02 && Math.abs(m[1] - mauer[k - 1][1]) < 0.02)), `fünf Mauerstücke grob gesetzt, sie stehen bündig ohne Lücke (${mauer.map(m => m[0]).join(', ')})`);
+    ok(mauer.length === 5 && mauer.every((m, k) => k === 0 || (m[0] - mauer[k - 1][0] === 6 && m[1] === mauer[k - 1][1])), `fünf Mauerstücke grob gesetzt, sie liegen auf den Feldern bündig ohne Lücke (${mauer.map(m => m[0]).join(', ')})`);
     ok((await page.evaluate(() => VD.dorf.roh.holz)) === 790 - 5 * 25, 'jedes Mauerstück kostet 25 Holz');
     // Langhaus verschieben
     { const o = await page.evaluate(() => { const o = VD.dorf.orte.find(o => o.art === 'langhaus'); return VD.weltZuBild(o.x, 3, o.z); }); await page.mouse.click(o.x, o.y); }

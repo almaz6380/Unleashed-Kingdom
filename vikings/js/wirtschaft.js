@@ -9,7 +9,7 @@ export const ROH_NAME = { holz: 'Holz', lehm: 'Lehm', eisen: 'Eisen', gold: 'Gol
 export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '🪙' };
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
-import { startOrte, alteOrte } from './dorfplan.js';
+import { startOrte, alteOrte, rasterOrt } from './dorfplan.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -44,7 +44,7 @@ export const GOLD_JE_MINUTE = 2;                       // Bau sofort fertig: 2 G
 // Stufe 0 = noch nicht gebaut (seit 1.12.: ein neues Dorf beginnt leer, nur das Langhaus steht; die Palisade hat von
 // Anfang an Stufe 1, ihre Stücke kauft man einzeln). orte: wo was steht (js/dorfplan.js).
 export function neuerSpielstand(jetzt) {
-  return { v: 2, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
+  return { v: 3, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
     stufe: Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, k === 'langhaus' || k === 'palisade' ? 1 : 0])),
     voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 },     // was in den Gebäuden schon bereit liegt
     bau: null, raubzuege: 0, orte: startOrte() };
@@ -55,7 +55,8 @@ export function ergaenze(stand) {
   const alt = !Array.isArray(stand.orte);
   for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt ? 1 : 0;
   if (alt) stand.orte = alteOrte();
-  stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 2;
+  if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);   // seit 2.12. auf Feldern (Drehung 90°)
+  stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 3;
   return stand;
 }
 // Reichen die Rohstoffe? '' oder der Grund
