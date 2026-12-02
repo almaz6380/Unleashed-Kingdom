@@ -15,7 +15,7 @@ import { mulberry32 } from './sim.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle } from './wirtschaft.js';
-import { BAUARTEN, ARTEN_GEBAEUDE, LAND, grundflaeche, laengsteSeite, modellStufe, ecken, passt, schnappe, freierPlatz, anzahl, neueId } from './dorfplan.js';
+import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
@@ -414,7 +414,7 @@ function bauListe() {
 function zeigeBauListe() {
   const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${ROH_BILD[r]} ${zahl(e.preis[r])}</span>`).join('') : '<span>kostenlos</span>';
   const gr = { haus: 'Gebäude', mauer: 'Mauer und Türme', schmuck: 'Schmuck' };
-  let h = '<h2>Bauen</h2><p>Wähle aus, dann setzt du es selbst: auf den Boden tippen oder mit dem Finger ziehen.</p>';
+  let h = '<h2>Bauen</h2><p>Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.</p>';
   for (const g of Object.keys(gr)) { h += `<h3>${gr[g]}</h3><div class="liste">`;
     for (const e of bauListe().filter(e => e.gruppe === g)) h += `<button class="eintrag" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}><b>${e.name}</b>` +
       `${e.max > 1 ? ` <small>${e.n}/${e.max}</small>` : ''}<div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${e.zeit} Min.</span>` : ''}</div>` +
@@ -431,6 +431,13 @@ $('bauen').onclick = () => { if (!setz) zeigeBauListe(); };
 let setz = null;   // { art, neu, ort, alt, ok, grund }
 const rahmen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6fe06f, transparent: true, opacity: 0.38, depthWrite: false }));
 rahmen.renderOrder = 5; rahmen.visible = false; scene.add(rahmen);
+// Felder (seit 2.12.): feines Gitter über dem Bauland, nur beim Setzen sichtbar; jede 5. Linie etwas kräftiger
+const gitter = (() => { const p = [], p5 = [], { x0, z0, n, feld } = RASTER;
+  for (let i = 0; i <= n; i++) { const a = x0 + i * feld, b = z0 + i * feld, ziel = i % 5 === 0 ? p5 : p;
+    ziel.push(a, 0, z0, a, 0, z0 + n * feld, x0, 0, b, x0 + n * feld, 0, b); }
+  const g = new THREE.Group(), linie = (pkt, opa) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pkt, 3));
+    const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xfff4d8, transparent: true, opacity: opa, depthWrite: false })); l.renderOrder = 4; return l; };
+  g.add(linie(p, 0.22), linie(p5, 0.45)); g.position.y = 0.08; g.visible = false; scene.add(g); return g; })();
 const unterFinger = (o, p) => { const [b, t] = grundflaeche(o.art), w = o.r * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), dx = p.x - o.x, dz = p.z - o.z;
   return Math.abs(dx * c - dz * s) < b / 2 + 1.5 && Math.abs(dx * s + dz * c) < t / 2 + 1.5; };
 async function starteSetzen(art, id) {
@@ -440,13 +447,13 @@ async function starteSetzen(art, id) {
   else { const m = bodenPunkt(innerWidth / 2, innerHeight / 2) ?? { x: 0, z: 0 }, f = freierPlatz(dorf.orte, art, Math.max(LAND.x0 + 6, Math.min(LAND.x1 - 6, m.x)), Math.max(LAND.z0 + 6, Math.min(LAND.z1 - 6, m.z)));
     ort = { ...(f ?? { x: m.x, z: m.z, r: 0 }), id: neueId(dorf.orte, art), art }; }
   setz = { art, neu: !id, ort, alt: { ...ort } };
-  document.body.classList.add('setzt'); $('setzOk').textContent = id ? 'Hier hin' : 'Hier bauen';
+  document.body.classList.add('setzt'); gitter.visible = true; $('setzOk').textContent = id ? 'Hier hin' : 'Hier bauen';
   pruefeSetz(); const ob = await zeigeOrtGeist(ort); if (setz) pruefeSetz(); return ob;
 }
 async function zeigeOrtGeist(ort) { const vorher = objekte.get(ort.id); if (vorher) { vorher.geist = true; geisterhaft(vorher.g, true); }
   const ob = await zeigeOrt(ort); ob.geist = true; geisterhaft(ob.g, true); return ob; }
-function bewegeSetz(x, z) { if (!setz) return; setz.ort.x = Math.round(x * 10) / 10; setz.ort.z = Math.round(z * 10) / 10; setz.ort = schnappe(dorf.orte.filter(o => o.id !== setz.ort.id), setz.ort); pruefeSetz(); }
-function dreheSetz() { if (!setz) return; setz.ort.r = (setz.ort.r + (BAUARTEN[setz.art].dreh ?? 45)) % 360; setz.ort = schnappe(dorf.orte.filter(o => o.id !== setz.ort.id), setz.ort); pruefeSetz(); }
+function bewegeSetz(x, z) { if (!setz) return; setz.ort = rasterOrt({ ...setz.ort, x, z }); pruefeSetz(); }
+function dreheSetz() { if (!setz) return; setz.ort = rasterOrt({ ...setz.ort, r: (setz.ort.r + 90) % 360 }); pruefeSetz(); }
 function pruefeSetz() {
   const o = setz.ort, p = passt(dorf.orte.filter(q => q.id !== o.id), o), [b, t] = grundflaeche(o.art), ob = objekte.get(o.id);
   setz.ok = p.ok; setz.grund = p.grund;
@@ -454,7 +461,7 @@ function pruefeSetz() {
   rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
   $('setzText').textContent = p.ok ? BAUARTEN[o.art].name + ': hier ist Platz' : p.grund; $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
 }
-function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; document.body.classList.remove('setzt'); }
+function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; gitter.visible = false; document.body.classList.remove('setzt'); }
 function setzFertig() {
   if (!setz?.ok) return false;
   const { art, ort } = setz, b = BAUARTEN[art];
@@ -493,7 +500,7 @@ function bild() {
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
-const VD = window.VD = { bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);

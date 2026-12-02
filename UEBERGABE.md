@@ -254,6 +254,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Stil besser wäre als der echte; meine Einschätzung im Chat: beim echten bleiben (alle Modelle sind so), er entscheidet.
 > Er: „gemischt ausprobieren. wie würde gezeichnet aussehen?“ Gebaut: `vikings/js/stil.js`, Umschalter im Dorf
 > (Echt / Gemischt / Gezeichnet), Vergleichsbilder geschickt, dazu ein Gemini-Prompt für sein Dorf als Zeichentrick. Offen: seine Wahl.
+> **Felder (2.12.):** Er will „Platzierungsvierecke“ und das Holzfällerlager Stufe 2 „etwas größer ohne mehr Platz“.
+> Gewählt: 56 × 56 Felder zu 1 m (128 × 128 wären 44 cm, für den Daumen zu klein), Drehen nur in 90°-Schritten,
+> beim Holzfällerlager die Erdplatte wegnehmen. Gebaut: Raster in `dorfplan.js`, Gitter beim Setzen, alte Dörfer einmal
+> aufs Raster gelegt (schräge Häuser werden gerade gerückt), `werkzeug/platte-weg.mjs`, Holzfällerlager S.2 neu (etwa
+> 12 % größer bei gleichem Platz), `sw.js` FASSUNG 2.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

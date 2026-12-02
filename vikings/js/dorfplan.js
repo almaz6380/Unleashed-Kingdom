@@ -11,7 +11,7 @@
 const S = (m, x, z, r = 0, g) => ({ m, xz: [x, z], r, g });   // g: längste Seite dieser Stufe, falls kleiner als der Platz
 export const BAUARTEN = {
   langhaus:       { name: 'Langhaus', geb: 'langhaus', groesse: 16, max: 1, stufen: [S('langhaus', 0.72, 0.98), S('langhaus-s2', 0.98, 0.61, 90), S('langhaus-s3', 0.43, 0.98, 90)] },
-  holzfaeller:    { name: 'Holzfällerlager', geb: 'holzfaeller', groesse: 10, max: 1, stufen: [S('holzfaellerlager', 0.87, 0.98), S('holzfaellerlager-s2', 0.98, 0.94, 270)] },
+  holzfaeller:    { name: 'Holzfällerlager', geb: 'holzfaeller', groesse: 10, max: 1, stufen: [S('holzfaellerlager', 0.87, 0.98), S('holzfaellerlager-s2', 0.87, 0.85, 270)] },
   lehmgrube:      { name: 'Lehmgrube', geb: 'lehmgrube', groesse: 9, max: 1, stufen: [S('lehmgrube-s1', 0.98, 0.92), S('lehmgrube-s2', 0.98, 0.82), S('lehmgrube-s3', 0.98, 0.82)] },
   eisenmine:      { name: 'Eisenmine', geb: 'eisenmine', groesse: 10, max: 1, stufen: [S('eisenmine', 0.84, 0.98)] },
   vorratshaus:    { name: 'Vorratshaus', geb: 'vorratshaus', groesse: 6, max: 1, stufen: [S('vorratshaus', 0.94, 0.99)] },
@@ -23,7 +23,7 @@ export const BAUARTEN = {
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
   wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30 },
     stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5)] },
-  palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 40, mauer: true, stueck: { holz: 25 }, flaeche: [6.2, 1.6], dreh: 15,
+  palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 40, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
     stufen: [S('palisade', 0.98, 0.35), S('palisade-s2', 0.98, 0.53), S('palisade-s3', 0.98, 0.51)] },
   tor:            { name: 'Tor', groesse: 10, max: 1, mauer: true, stueck: { holz: 120, eisen: 20 }, stufen: [S('tor', 0.59, 0.98)] },
   // Schmuck: kostenlos, beliebig zu setzen, verschieben und wegzuräumen
@@ -38,78 +38,64 @@ export const BAUARTEN = {
 };
 export const ARTEN_GEBAEUDE = Object.keys(BAUARTEN).filter(a => BAUARTEN[a].geb && !BAUARTEN[a].stueck);
 
-// Bauland: der flache Boden des Dorfs. Dahinter steigen Hügel an, vorn beginnt bei z = 24 der Strand.
-export const LAND = { x0: -29, x1: 29, z0: -30, z1: 25, kueste: 24 };
+// Raster (seit 2.12., Wunsch des Users: „Platzierungsvierecke“, gewählt: 56 × 56 Felder zu je 1 m, Drehen nur in
+// 90°-Schritten). Bauland = die Felder x −28…28, z −31…25; dahinter steigen Hügel an, vorn beginnt bei z = 24 der Strand.
+export const RASTER = { feld: 1, x0: -28, z0: -31, n: 56 };
+export const LAND = { x0: RASTER.x0, x1: RASTER.x0 + RASTER.n, z0: RASTER.z0, z1: RASTER.z0 + RASTER.n, kueste: 24 };
 // Fest stehende Hindernisse (Langschiff im Wasser)
-export const FEST = [{ id: 'langschiff', art: 'fest', x: 4, z: 31, r: 90, flaeche: [9.4, 19] }];
+export const FEST = [{ id: 'langschiff', art: 'fest', x: 4, z: 31, r: 90, flaeche: [10, 19] }];
 
-// Grundfläche [Breite in x, Tiefe in z] eines Orts vor seiner Drehung: Vereinigung aller Stufen, so bleibt der Platz
-// beim Verbessern gleich. Mauerstücke: schmaler Streifen, damit Häuser nah an die Mauer dürfen.
+// Grundfläche [Breite in x, Tiefe in z] vor der Drehung, in ganzen Feldern: Vereinigung aller Stufen, so bleibt der
+// Platz beim Verbessern gleich. Mauerstücke: schmaler Streifen 6 × 2, damit Häuser nah an die Mauer dürfen.
 export function grundflaeche(art) {
-  const b = BAUARTEN[art]; if (!b) return [1, 1]; if (b.flaeche) return b.flaeche; if (b.fuss) return [b.fuss, b.fuss];
+  const b = BAUARTEN[art]; if (!b) return [1, 1]; const ganz = v => Math.max(1, Math.ceil(v - 1e-6));
+  if (b.flaeche) return b.flaeche.map(ganz); if (b.fuss) return [ganz(b.fuss), ganz(b.fuss)];
   let x = 0, z = 0;
   for (const st of b.stufen) { const quer = Math.abs(st.r % 180) === 90, [sx, sz] = quer ? [st.xz[1], st.xz[0]] : st.xz, f = b.groesse / Math.max(sx, sz);   // Platz: volle Größe
     x = Math.max(x, sx * f); z = Math.max(z, sz * f); }
-  return [x, z];
+  return [ganz(x), ganz(z)];
 }
 // Stufe eines Modells: welche der hinterlegten Stufen gezeigt wird (fehlt ein eigenes Modell, bleibt das letzte)
 export const laengsteSeite = (art, si) => BAUARTEN[art].stufen[si].g ?? BAUARTEN[art].groesse;
 export function modellStufe(art, stufe) { const n = BAUARTEN[art].stufen.length; return Math.max(0, Math.min(n, stufe) - 1); }
 
-// Ecken des gedrehten Rechtecks eines Orts (plus Rand)
-export function ecken(o, rand = 0) {
-  const [b, t] = o.flaeche ?? grundflaeche(o.art), w = o.r * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), hx = b / 2 + rand, hz = t / 2 + rand;
-  // rotation.y in three.js: lokales x → (cos, -sin) in (x, z), lokales z → (sin, cos)
-  return [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([a, d]) => [o.x + a * c + d * s, o.z - a * s + d * c]);
+// Ausmaß eines Orts auf dem Boden: [x von, x bis, z von, z bis] (Drehung nur in 90°-Schritten)
+export function ausmass(o) { const [b, t] = o.flaeche ?? grundflaeche(o.art), q = Math.abs(o.r % 180) === 90, w = q ? t : b, d = q ? b : t;
+  return [o.x - w / 2, o.x + w / 2, o.z - d / 2, o.z + d / 2]; }
+export function ecken(o, rand = 0) { const [x0, x1, z0, z1] = ausmass(o); return [[x0 - rand, z0 - rand], [x1 + rand, z0 - rand], [x1 + rand, z1 + rand], [x0 - rand, z1 + rand]]; }
+// Ort aufs Raster legen: Drehung auf 0/90/180/270, die Fläche genau auf Feldgrenzen
+export function rasterOrt(o) {
+  const r = ((Math.round((o.r ?? 0) / 90) * 90) % 360 + 360) % 360, [b, t] = o.flaeche ?? grundflaeche(o.art), q = r % 180 === 90, w = q ? t : b, d = q ? b : t, F = RASTER.feld;
+  const x = RASTER.x0 + Math.round((o.x - w / 2 - RASTER.x0) / F) * F + w / 2, z = RASTER.z0 + Math.round((o.z - d / 2 - RASTER.z0) / F) * F + d / 2;
+  return { ...o, r, x, z };
 }
-// Überlappen zwei gedrehte Rechtecke? (Trennachsen-Probe)
-function ueberlappen(p, q) {
-  for (const poly of [p, q]) for (let i = 0; i < 4; i++) {
-    const [x1, z1] = poly[i], [x2, z2] = poly[(i + 1) % 4], nx = z2 - z1, nz = x1 - x2;
-    const proj = pp => pp.map(([x, z]) => x * nx + z * nz), a = proj(p), b = proj(q);
-    if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false; }
-  return true;
-}
-export const ABSTAND = 0.5;   // so viel Platz bleibt mindestens zwischen zwei Gebäuden
+const ueberlappen = (a, b) => a[0] < b[1] - 1e-6 && b[0] < a[1] - 1e-6 && a[2] < b[3] - 1e-6 && b[2] < a[3] - 1e-6;
 
-// Liegt der Ort auf dem Bauland? Die Werft muss ans Ufer.
+// Liegt der Ort auf dem Bauland? Die Werft muss ans Ufer und darf ins Wasser ragen.
 export function aufBauland(o) {
-  const e = ecken(o), b = BAUARTEN[o.art];
-  if (e.some(([x, z]) => x < LAND.x0 || x > LAND.x1 || z < LAND.z0)) return false;
-  if (b?.ufer) return o.z >= LAND.kueste - 5 && e.every(([, z]) => z <= LAND.kueste + 6);
-  return e.every(([, z]) => z <= LAND.z1);
+  const [x0, x1, z0, z1] = ausmass(o), b = BAUARTEN[o.art];
+  if (x0 < LAND.x0 - 1e-6 || x1 > LAND.x1 + 1e-6 || z0 < LAND.z0 - 1e-6) return false;
+  if (b?.ufer) return o.z >= LAND.kueste - 5 && z1 <= LAND.kueste + 6;
+  return z1 <= LAND.z1 + 1e-6;
 }
 // Darf der Ort hier stehen? orte: alle anderen Orte (der eigene wird über die id übersprungen). { ok, grund }
+// Felder teilen sich nicht; direkt nebeneinander ist erlaubt.
 export function passt(orte, o) {
   if (!aufBauland(o)) return { ok: false, grund: BAUARTEN[o.art]?.ufer ? 'Die Werft muss ans Ufer' : 'Hier ist kein Bauland' };
-  const meins = ecken(o, ABSTAND / 2), mauer = BAUARTEN[o.art]?.mauer;
+  const meins = ausmass(o), mauer = BAUARTEN[o.art]?.mauer;
   for (const a of [...orte, ...FEST]) { if (a.id === o.id) continue;
-    if (mauer && BAUARTEN[a.art]?.mauer) {   // Mauer, Türme und Tor dürfen aneinander stoßen; zwei Mauerstücke nicht übereinander
+    if (mauer && BAUARTEN[a.art]?.mauer) {   // Mauer, Türme und Tor dürfen sich an Ecken überlappen; zwei Mauerstücke nicht übereinander
       if (a.art === o.art && Math.hypot(a.x - o.x, a.z - o.z) < 2) return { ok: false, grund: 'Hier steht schon ein ' + BAUARTEN[a.art].name };
       continue; }
-    if (ueberlappen(meins, ecken(a, ABSTAND / 2))) return { ok: false, grund: a.art === 'fest' ? 'Hier liegt das Langschiff' : 'Hier steht schon: ' + BAUARTEN[a.art].name }; }
+    if (ueberlappen(meins, ausmass(a))) return { ok: false, grund: a.art === 'fest' ? 'Hier liegt das Langschiff' : 'Hier steht schon: ' + BAUARTEN[a.art].name }; }
   return { ok: true, grund: '' };
 }
 
-// Mauerstücke rasten bündig an: kommt ein Ende näher als FANG (2 m, gut für den Daumen) an das Ende eines anderen Stücks, wird es dorthin
-// geschoben (Drehung bleibt, so lassen sich auch Ecken bauen). Gibt den (vielleicht verschobenen) Ort zurück.
-export const FANG = 2;
-export function enden(o) { const h = BAUARTEN.palisade.flaeche[0] / 2, w = o.r * Math.PI / 180; return [[o.x - h * Math.cos(w), o.z + h * Math.sin(w)], [o.x + h * Math.cos(w), o.z - h * Math.sin(w)]]; }
-export function schnappe(orte, o) {
-  if (o.art !== 'palisade') return o;
-  let best = null;
-  for (const a of orte) { if (a.art !== 'palisade' || a.id === o.id) continue;
-    for (const ea of enden(a)) for (const [i, eo] of enden(o).entries()) { const d = Math.hypot(ea[0] - eo[0], ea[1] - eo[1]);
-      if (d < FANG && (!best || d < best.d)) best = { d, dx: ea[0] - eo[0], dz: ea[1] - eo[1], i }; } }
-  const rund = v => Math.round(v * 100) / 100;
-  return best ? { ...o, x: rund(o.x + best.dx), z: rund(o.z + best.dz) } : o;
-}
-
-// Freien Platz nahe (x, z) suchen (in Ringen nach außen), z. B. für ein neues Gebäude in der Bildmitte
+// Freien Platz nahe (x, z) suchen, Feld für Feld in Ringen nach außen (z. B. für ein neues Gebäude in der Bildmitte)
 export function freierPlatz(orte, art, x, z, r = 0) {
-  for (let ring = 0; ring <= 40; ring++) { const n = Math.max(1, ring * 6);
-    for (let i = 0; i < n; i++) { const w = i / n * Math.PI * 2, o = { id: '_neu', art, x: Math.round((x + Math.cos(w) * ring * 1.5) * 10) / 10, z: Math.round((z + Math.sin(w) * ring * 1.5) * 10) / 10, r };
-      if (passt(orte, o).ok) return o; } }
+  for (let ring = 0; ring <= RASTER.n; ring++)
+    for (let dx = -ring; dx <= ring; dx++) for (let dz = -ring; dz <= ring; dz++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
+      const o = rasterOrt({ id: '_neu', art, x: x + dx, z: z + dz, r }); if (passt(orte, o).ok) return o; }
   return null;
 }
 export function anzahl(orte, art) { return orte.filter(o => o.art === art).length; }
@@ -117,16 +103,16 @@ export function neueId(orte, art) { let n = 1; while (orte.some(o => o.id === ar
 
 // Ein neues Dorf: nur das Langhaus (Wunsch des Users: „Leer, ich setze alles“)
 export function startOrte() { return [{ id: 'langhaus1', art: 'langhaus', x: 0, z: -12, r: 0 }]; }
-// Die Plätze bis 1.12.: alte Spielstände stehen so weiter, wie der User sie kennt
+// Die Plätze bis 1.12. (seit 2.12. auf dem Raster): alte Spielstände stehen ungefähr so, wie der User sie kennt
 export function alteOrte() {
   const o = [];
-  const setze = (art, x, z, r = 0) => o.push({ id: neueId(o, art), art, x, z, r });
-  setze('langhaus', 0, -15); setze('schmiede', -15, -3, 60); setze('trainingsplatz', 16, -3, -20); setze('holzfaeller', -19, -16, 40); setze('eisenmine', 19, -18, -40);
-  setze('runenstein', -5, 0, 30); setze('feuerstelle', 0, 2); setze('huette', -13, 10, 70); setze('vorratshaus', 12, 10, -70); setze('baumaterial', -9.5, -1, 20);
-  setze('truhe', 4.5, -6.5, -20); setze('werft', -14, 23); setze('fischerhuette', 13, 21, 180); setze('tor', 0, -28, 90); setze('lehmgrube', -21.5, 7, 70);
-  setze('wachturm', -23.5, -24.5, 30); setze('wachturm', 23.5, -24.5, -30);
-  for (let x = -24; x <= 24; x += 6.2) if (Math.abs(x) > 5) setze('palisade', Math.round(x * 10) / 10, -28, 0);
-  for (let z = -21.8; z <= 12; z += 6.2) { setze('palisade', -27.5, Math.round(z * 10) / 10, 90); setze('palisade', 27.5, Math.round(z * 10) / 10, 90); }
-  setze('kiefer', -24, -6, 10); setze('kiefer', 23, 3, 80); setze('kiefer', 8, -24, 200); setze('felsen', 24, -25, 30); setze('felsen', -6, 19, 80);
+  const setze = (art, x, z, r = 0) => o.push(rasterOrt({ id: neueId(o, art), art, x, z, r }));
+  setze('langhaus', 0, -15); setze('schmiede', -15, -3, 90); setze('trainingsplatz', 16, -3); setze('holzfaeller', -19, -16); setze('eisenmine', 19, -18);
+  setze('runenstein', -5, 0); setze('feuerstelle', 0, 2); setze('huette', -13, 10, 90); setze('vorratshaus', 12, 10, 270); setze('baumaterial', -9.5, -1);
+  setze('truhe', 4.5, -5); setze('werft', -14, 23); setze('fischerhuette', 13, 21, 180); setze('tor', 0, -28, 90); setze('lehmgrube', -21.5, 7, 90);
+  setze('wachturm', -23.5, -24.5); setze('wachturm', 23.5, -24.5);
+  for (const x of [-24, -18, -12, -6, 6, 12, 18, 24]) setze('palisade', x, -28, 0);
+  for (const z of [-22, -16, -10, -4, 2, 8]) { setze('palisade', -27, z, 90); setze('palisade', 27, z, 90); }
+  setze('kiefer', -24, -6); setze('kiefer', 23, 3, 90); setze('kiefer', 8, -24, 180); setze('felsen', 24, -26); setze('felsen', -6, 19, 90);
   return o;
 }
