@@ -1,0 +1,20 @@
+// Vikings – Offline-Speicher der Web-App (seit 2.12., Wunsch des Users: „als richtige Webapp auf meinem Homescreen“).
+// Seiten und Code: zuerst aus dem Netz (Neuerungen kommen sofort an), ohne Netz aus dem Speicher.
+// Modelle, Bilder, three.js: beim ersten Laden gespeichert, danach aus dem Speicher (schneller, spart Daten).
+// Neue FASSUNG löscht die alten Speicher.
+const FASSUNG = 'vikings-1';
+const SCHWER = /\.(glb|webp|png|jpg|jpeg)$|\/lib\//;
+
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(FASSUNG).then(c => c.addAll(['dorf.html', 'index.html', 'manifest.webmanifest']).catch(() => {}))); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== FASSUNG).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (SCHWER.test(u.pathname)) {
+    e.respondWith(caches.open(FASSUNG).then(async c => { const da = await c.match(r); if (da) return da;
+      const neu = await fetch(r); if (neu.ok) c.put(r, neu.clone()); return neu; }));
+    return;
+  }
+  e.respondWith(fetch(r).then(neu => { if (neu.ok) { const k = neu.clone(); caches.open(FASSUNG).then(c => c.put(r, k)); } return neu; })
+    .catch(() => caches.match(r, { ignoreSearch: true })));
+});

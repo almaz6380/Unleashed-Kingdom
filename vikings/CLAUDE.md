@@ -45,6 +45,7 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | Datei | Inhalt |
 | --- | --- |
 | `index.html` | Seite, Aussehen der Anzeige, Karten, Fenster. Gibt es einen Dorf-Spielstand (`vk_dorf`), bringt der Raubzug den Bonus des Dorfs mit (`dorfBonus`, `truppeMit`) und verbucht die Beute dort (Knopf „Zurück ins Dorf“); ohne Spielstand, mit `?auto` (außer `?auto&dorf`) oder `?neu` bleibt es der Probekampf |
+| `manifest.webmanifest`, `sw.js`, `icons/` | **Web-App für den Startbildschirm** (seit 2.12., Wunsch des Users): startet im Dorf (`dorf.html`), quer, Symbol = Kopf des Anführers (gemacht auf `figur.html?ansicht=nah&still&fassung=600k&waffe=ohne&dreh=-0.5&ohneboden`, 180/192/512 + maskable). Alle drei Seiten: `apple-touch-icon`, Apple-Titel, Anmeldung von `sw.js`. `sw.js`: Seiten und Code zuerst aus dem Netz, Modelle/Bilder/three.js beim ersten Laden gespeichert und danach aus dem Speicher. **Wer ein Modell oder Bild unter gleichem Namen ersetzt, muss `FASSUNG` in `sw.js` hochzählen**, sonst sieht der User in der App das alte. `dorf.html`: einmaliger Hinweis `#alsApp` (nur Finger-Geräte im Browser, `vk_hinweisApp`). Achtung iPhone: Die App vom Startbildschirm hat einen eigenen Speicher, der Spielstand aus Safari ist dort nicht |
 | `js/sim.js` | Regeln: Werte, Beispiel-Dorf, Klasse `Raubzug`, Computer-Spieler `botEingaben` |
 | `js/spiel.js` | Bild, Ton, Bedienung, Ablauf. Test-Zugriff `window.VK` |
 | `package.json` | nur `"type": "module"`, damit Node `js/sim.js` lesen kann (die Browser-Prüfung heißt deshalb `.cjs`) |

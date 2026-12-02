@@ -247,6 +247,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > gedreht (Tür und Karren nach vorn). Gleicher Platz (10 m), aber niedriger als Stufe 1 (3,4 statt 4,7 m) und wirkt
 > dadurch etwas kleiner. Ihm angeboten: so lassen oder dem Holzfällerlager einen größeren festen Platz geben.
 > Master in Unleashed2 `vorlagen/holzfaellerlager-stufe2-master.glb`.
+> **Web-App (2.12.):** „erstelle es als richtige webapp damit ich es auf meinem homescreen speichern kann!“ Er wählte:
+> Symbol = Kopf seines Anführers, Start im Dorf. Gebaut: Manifest, Symbole, Offline-Speicher `vikings/sw.js`, Hinweis
+> „Als App speichern“ im Dorf. Ihm gesagt: Die App auf dem iPhone hat einen eigenen Speicher, sein Dorf aus Safari
+> ist dort nicht (angeboten: später ein Knopf zum Übertragen). Er fragte außerdem, ob ein „animierter“ (gezeichneter)
+> Stil besser wäre als der echte; meine Einschätzung im Chat: beim echten bleiben (alle Modelle sind so), er entscheidet.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

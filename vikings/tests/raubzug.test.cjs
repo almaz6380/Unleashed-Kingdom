@@ -191,6 +191,32 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.click('[data-a=ganz]'); ok((await vf()).figuren === 1, 'zurück zur einzelnen Figur');
     ohneFehler(page, 'keine Fehler auf der Ansichts-Seite'); await ctx.close(); }
 
+  console.log('Web-App für den Startbildschirm (seit 2.12.)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); const p = await ctx.newPage(); p.fehler = []; p.on('pageerror', e => p.fehler.push(e.message));
+    const BASIS = URL.replace(/index\.html.*$/, '');
+    const m = await (await p.request.get(BASIS + 'manifest.webmanifest')).json();
+    ok(m.start_url === './dorf.html' && m.name === 'Vikings' && m.orientation === 'landscape' && m.icons.some(i => i.purpose === 'maskable'), 'Manifest: „Vikings“, startet im Dorf, quer, Symbol auch für Android (maskable)');
+    const masse = async f => { const b = await (await p.request.get(BASIS + f)).body(); return b.length > 24 && b.toString('ascii', 1, 4) === 'PNG' ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null; };
+    const g = { 'icons/icon-180.png': 180, 'icons/icon-192.png': 192, 'icons/icon-512.png': 512, 'icons/icon-maskable-512.png': 512 }, gm = {};
+    for (const f of Object.keys(g)) gm[f] = await masse(f);
+    ok(Object.entries(g).every(([f, n]) => gm[f]?.[0] === n && gm[f]?.[1] === n), 'App-Symbole (Kopf des Anführers) in 180, 192 und 512 Punkten');
+    for (const f of ['index.html', 'dorf.html', 'figur.html']) { const t = await (await p.request.get(BASIS + f)).text();
+      ok(/rel="apple-touch-icon" href="icons\/icon-180\.png"/.test(t) && /rel="manifest"/.test(t) && /serviceWorker\.register\('sw\.js'\)/.test(t), `${f}: Symbol fürs iPhone, Manifest, Offline-Speicher`); }
+    await p.goto(BASIS + 'dorf.html?neu'); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    ok(await p.evaluate(() => navigator.serviceWorker.ready.then(r => !!r.active)), 'Offline-Speicher läuft');
+    await p.reload(); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });   // jetzt gesteuert: Modelle landen im Speicher
+    const imSpeicher = await p.evaluate(async () => { const ks = await caches.keys(), c = await caches.open(ks[0]), r = await c.keys(); return r.map(q => q.url); });
+    ok(imSpeicher.some(u => u.endsWith('dorf.html') || u.includes('dorf.html?')) && imSpeicher.some(u => u.endsWith('.glb')), `im Speicher: Dorf-Seite, Code und Modelle (${imSpeicher.length} Dateien)`);
+    await ctx.setOffline(true); await p.reload();
+    ok(await warte(p, () => window.VD && VD.bereit, null, 240000) && (await p.evaluate(() => VD.info().fehlend.length)) === 0, 'ohne Netz: das Dorf lädt trotzdem, nichts fehlt');
+    ok(!(await p.isVisible('#alsApp')), 'am Rechner (ohne Finger) kein Hinweis „Als App speichern“');
+    await ctx.setOffline(false); ohneFehler(p, 'keine Fehler in der Web-App'); await ctx.close(); }
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); const p = await ctx.newPage();
+    await p.goto(URL.replace(/index\.html.*$/, 'dorf.html?neu')); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    ok(await p.isVisible('#alsApp'), 'am Handy im Browser: Hinweis „Als App speichern: Teilen → Zum Home-Bildschirm“');
+    await bild(p, '12-als-app'); await p.tap('#alsAppZu'); await p.reload(); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    ok(!(await p.isVisible('#alsApp')), 'nach „OK“ kommt der Hinweis nicht wieder'); await ctx.close(); }
+
   console.log('Dein Dorf (dorf.html): leer beginnen, selbst setzen, verschieben, Sammeln, Raubzug mit Beute');
   const DORF = URL.replace(/index\.html.*$/, 'dorf.html');
   const dorfSeite = async (ctx, query) => { const p = await ctx.newPage(); p.fehler = []; p.on('pageerror', e => p.fehler.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.fehler.push(m.text()); });
