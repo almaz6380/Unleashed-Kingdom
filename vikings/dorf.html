@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#16242e">
 <title>Vikings – Dein Dorf</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Vikings">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #16242e; color: #fff;
@@ -68,6 +73,11 @@
     background: #16242e; text-align: center; font-size: 18px; font-weight: 800; padding: 30px; }
   #drehen .pfeil { font-size: 64px; animation: drehen 1.6s ease-in-out infinite; }
   @keyframes drehen { 0%, 30% { transform: rotate(0); } 70%, 100% { transform: rotate(-90deg); } }
+  /* Hinweis zum Ablegen als App (seit 2.12.), nur am Handy im Browser, einmal */
+  #alsApp { position: fixed; top: calc(40px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 15; display: none; align-items: center; gap: 10px;
+    padding: 7px 8px 7px 14px; border-radius: 999px; background: rgba(14,22,30,.92); box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.45);
+    font-size: 13px; font-weight: 700; white-space: nowrap; }
+  #alsApp button { border: 0; border-radius: 999px; padding: 5px 11px; font-weight: 900; background: #3a4b5a; color: #fff; }
   @media (orientation: portrait) { #drehen { display: flex; } }
 </style>
 </head>
@@ -83,10 +93,19 @@
 <div id="setz"><span id="setzText"></span><button class="zwei" id="setzDreh">↻ Drehen</button><button id="setzOk">Hier bauen</button><button class="zwei" id="setzWeg">Abbrechen</button></div>
 <div id="hinweis">Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen</div>
 <div id="fenster"><div class="karte" id="fensterInhalt"></div></div>
+<div id="alsApp">📲 Als App speichern: unten <b>Teilen ⬆️</b> → „Zum Home-Bildschirm“<button id="alsAppZu">OK</button></div>
 <div id="drehen"><div class="pfeil">📱</div>Bitte dreh dein Handy quer.</div>
 <div id="umschalter"><button data-art="3d" class="an">3D</button><button data-art="bild">Gemälde</button></div>
 <div id="lade">Dorf wird geladen …</div>
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>
 <script type="module" src="js/dorf.js"></script>
+<script>
+// Hinweis zum Ablegen: nur am Handy (Finger), nicht schon als App geöffnet, nur bis er ihn wegtippt
+try { const app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  if (!app && matchMedia('(pointer: coarse)').matches && !localStorage.getItem('vk_hinweisApp')) document.getElementById('alsApp').style.display = 'flex';
+  document.getElementById('alsAppZu').onclick = () => { document.getElementById('alsApp').style.display = 'none'; try { localStorage.setItem('vk_hinweisApp', '1'); } catch (_) {} };
+} catch (_) {}
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#16242e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Vikings">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Vikings – Anführer ansehen</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #16242e; color: #fff;
@@ -71,6 +78,7 @@ scene.environment = umgebung(renderer); scene.environmentIntensity = 0.9;   // G
 const sonne = new THREE.DirectionalLight(0xffe2b8, 2.2); sonne.position.set(-3.5, 6, 5); sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048);
 Object.assign(sonne.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 0.5, far: 30 }); sonne.shadow.bias = -0.0004; sonne.shadow.normalBias = 0.02; scene.add(sonne);
 const boden = new THREE.Mesh(new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4d6a3c, roughness: 1, metalness: 0 })); boden.receiveShadow = true; scene.add(boden);
+if (Q.has('ohneboden')) boden.visible = false;   // ?ohneboden: nur die Figur vor dunklem Grund (App-Symbol, 2.12.)
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const geladen = {}, gruppe = new THREE.Group(), mixer = []; scene.add(gruppe);
@@ -140,5 +148,6 @@ function zeigeMessung() { const n = gruppe.children.length;
 const VF = window.VF = { bereit: false, zustand, zeige, info: () => ({ ...zustand, figuren: gruppe.children.length, mixer: mixer.length, imBild: renderer.info.render.triangles }) };
 setzeKamera(); requestAnimationFrame(bild); zeige(zustand.fassung);
 </script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
