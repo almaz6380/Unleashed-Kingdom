@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { umgebung } from './licht.js';
+import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
@@ -18,7 +19,7 @@ import { BAUARTEN, ARTEN_GEBAEUDE, LAND, grundflaeche, laengsteSeite, modellStuf
 import { TRUPPE } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
-if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'umschalter']) document.getElementById(id).style.display = 'none'; });
+if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'umschalter', 'stilWahl', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
 const zufall = mulberry32(7);
 
 // ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
@@ -38,10 +39,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fa6b8); scene.fog = new THREE.Fog(0x8fa6b8, 90, 200);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 400);
 scene.environment = umgebung(renderer); scene.environmentIntensity = 0.55;
-scene.add(new THREE.HemisphereLight(0xdfe6f0, 0x4a4436, 0.9));
+const himmel = new THREE.HemisphereLight(0xdfe6f0, 0x4a4436, 0.9); scene.add(himmel);
 const sonne = new THREE.DirectionalLight(0xffe0b8, 2.0); sonne.position.set(-35, 45, 25); sonne.castShadow = true;
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 5, far: 140 });
 sonne.shadow.bias = -0.0005; sonne.shadow.normalBias = 0.05; scene.add(sonne);
+wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/stil.js, ?stil=)
 
 // ---------- Boden: Bilder des Users (Gemini) für Gras, Erde und Sand, gemischt über eine Maske ----------
 // Die Maske ist im Code gemalt (rot = Erde von Dorfplatz und Wegen, grün = Sand, blau = Weg etwas dunkler). Jedes
@@ -126,7 +128,7 @@ async function baueKulisse() {
   await Promise.all(KULISSE.map(async p => { const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) return;
     const o = g.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
     o.scale.setScalar(p.hoehe ? p.hoehe / gr.y : p.groesse / Math.max(gr.x, gr.z)); o.position.set(p.x, bodenY(p.x, p.z) - (SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;
-    schatten(o); scene.add(o); }));
+    schatten(o); stilFuer(o, { umriss: p.m !== 'kiefer' }); scene.add(o); }));
 }
 
 // Ein Ort im Dorf: eine Gruppe an seiner Stelle, darin je Stufe ein Modell (geladen erst, wenn es gebraucht wird; das
@@ -136,7 +138,7 @@ const stufeVon = art => { const g = BAUARTEN[art].geb; return g ? Math.max(1, do
 async function modellFuer(art, si) {
   const b = BAUARTEN[art], st = b.stufen[si], v = await lade(`modelle/dorf/${st.m}.glb`); if (!v) return null;
   const o = v.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), s = b.hoehe ? b.hoehe / gr.y : laengsteSeite(art, si) / Math.max(gr.x, gr.z);
-  o.scale.setScalar(s); o.rotation.y = st.r * Math.PI / 180; o.position.y = -(SENK[st.m] ?? 0); o.userData.hoehe = gr.y * s; schatten(o); return o;
+  o.scale.setScalar(s); o.rotation.y = st.r * Math.PI / 180; o.position.y = -(SENK[st.m] ?? 0); o.userData.hoehe = gr.y * s; schatten(o); stilFuer(o, { umriss: art !== 'kiefer' }); return o;
 }
 async function zeigeOrt(ort) {
   let ob = objekte.get(ort.id);
@@ -153,7 +155,7 @@ async function zeigeOrt(ort) {
 function entferneOrt(id) { const ob = objekte.get(id); if (!ob) return; scene.remove(ob.g); objekte.delete(id); stand.gebaeude = objekte.size; }
 // halb durchsichtig, solange ein Ort gesetzt oder verschoben wird (eigene Kopie der Materialien: andere Häuser teilen sie)
 function geisterhaft(wurzel, an) {
-  wurzel.traverse(k => { if (!k.isMesh) return;
+  wurzel.traverse(k => { if (!k.isMesh) return; if (k.userData.umriss) { k.visible = !an; return; }   // Umriss beim Setzen aus
     if (an && !k.userData.echt) { k.userData.echt = k.material; k.material = k.material.clone(); k.material.transparent = true; k.material.opacity = 0.62; k.material.depthWrite = false; }
     else if (!an && k.userData.echt) { k.material.dispose(); k.material = k.userData.echt; delete k.userData.echt; } });
 }
@@ -215,7 +217,7 @@ async function baueFiguren() {
   const neu = (g, hoehe, ton) => { if (!g) return null; const m = kloneSkelett(g.scene), box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, grp = new THREE.Group();
     m.position.y = -box.min.y; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(hoehe / h); grp.add(halter);
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; if (ton) { o.material = o.material.clone(); o.material.color?.multiply(new THREE.Color(ton)); } });
-    const mixer = new THREE.AnimationMixer(m), akt = {}; for (const c of g.animations) akt[c.name] = mixer.clipAction(c); scene.add(grp);
+    stilFuer(m); const mixer = new THREE.AnimationMixer(m), akt = {}; for (const c of g.animations) akt[c.name] = mixer.clipAction(c); scene.add(grp);
     return { grp, m, mixer, akt, jetzt: null }; };
   const spiele = (f, n) => { const a = f.akt[n]; if (!a || f.jetzt === a) return; a.reset().play(); if (f.jetzt) a.crossFadeFrom(f.jetzt, 0.25, false); f.jetzt = a; };
   // Im Dorf sind die Figuren klein: ihre Bilder auf höchstens 1024 Punkte verkleinern (spart über 100 MB Grafikspeicher)
@@ -285,6 +287,7 @@ const anzeige = { art: Q.get('ansicht') === 'bild' ? 'bild' : '3d' };
 function zeigeArt(art) { anzeige.art = art; for (const b of document.querySelectorAll('[data-art]')) b.classList.toggle('an', b.dataset.art === art);
   $('gemaelde').style.display = art === 'bild' ? 'block' : 'none'; $('hinweis').style.display = art === '3d' ? 'block' : 'none'; }
 for (const b of document.querySelectorAll('[data-art]')) b.addEventListener('click', () => zeigeArt(b.dataset.art));
+for (const b of document.querySelectorAll('[data-stil]')) { b.classList.toggle('an', b.dataset.stil === STIL); b.addEventListener('click', () => { if (b.dataset.stil !== STIL) waehleStil(b.dataset.stil); }); }
 const bildEl = $('gemaeldeBild'); bildEl.onerror = () => { bildEl.style.display = 'none'; $('fehlt').style.display = 'block'; stand.gemaelde = false; };
 bildEl.onload = () => { stand.gemaelde = true; }; if (GEMAELDE.datei) bildEl.src = GEMAELDE.datei; else bildEl.onerror();
 const fc = $('gemaeldeFeuer'), fg = fc.getContext('2d'), funken = [];
@@ -492,6 +495,6 @@ function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m)
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
 const VD = window.VD = { bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

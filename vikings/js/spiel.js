@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
+import { STIL, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, ergaenze } from './wirtschaft.js';
@@ -37,12 +38,13 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bcc4);   // Himmel/Dunst: das Land verschwimmt am Rand
 const camera = new THREE.PerspectiveCamera(38, 1, 1, 400);
-scene.add(new THREE.HemisphereLight(0xfff0d8, 0x4a5a44, PROBE ? 0.85 : 1.25));
+const himmel = new THREE.HemisphereLight(0xfff0d8, 0x4a5a44, PROBE ? 0.85 : 1.25); scene.add(himmel);
 if (PROBE) { renderer.toneMappingExposure = 1.12; scene.fog = new THREE.Fog(0xa9bcc4, 60, 140); }
 scene.environment = umgebung(renderer); scene.environmentIntensity = 0.45;   // nur für die eigenen Figuren, siehe licht.js
 const sonne = new THREE.DirectionalLight(PROBE ? 0xffcf94 : 0xffdca8, PROBE ? 2.9 : 2.3); sonne.position.set(-12, PROBE ? 15 : 24, PROBE ? 6 : 12); sonne.castShadow = true;
 sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -20, right: 20, top: 24, bottom: -24, near: 1, far: 80 });
 sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.05; scene.add(sonne);
+wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/stil.js, ?stil=)
 const lambert = (farbe, mehr = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...mehr });
 
 // Grafik-Stufe wie im alten Spiel: 'hoch' oder 'sparsam'; 'auto' misst im ersten Kampf und merkt sich das Ergebnis
@@ -141,7 +143,7 @@ function modell(g, mass = {}) {
   const k = mass.hoehe ? mass.hoehe / gr.y : (mass.breite ?? g.breite) / Math.max(gr.x, gr.z); o.scale.setScalar(k);
   if (g.hoch) o.scale.y = g.hoch / gr.y;   // z. B. Palisaden-Stück: schmal, aber mannshoch
   o.rotation.y = (g.r ?? 0) * Math.PI / 180; o.position.y = -(g.senk ?? 0);
-  const grp = new THREE.Group(); grp.add(o); return { grp, hoehe: (g.hoch ?? gr.y * k) - (g.senk ?? 0) };
+  stilFuer(o, { umriss: !/kiefer/.test(g.datei) }); const grp = new THREE.Group(); grp.add(o); return { grp, hoehe: (g.hoch ?? gr.y * k) - (g.senk ?? 0) };
 }
 
 const feuer = { licht: null };
@@ -225,7 +227,7 @@ function baueBau(b) {
 }
 function zeigeBau(s, b, dt) {
   setzeBalken(s.balken, b.leben / b.maxLeben);
-  if (b.zerstoert && !s.weg) { s.weg = true; s.t = 0; s.haus.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.45); } }); }
+  if (b.zerstoert && !s.weg) { s.weg = true; s.t = 0; s.haus.traverse(o => { if (o.isMesh && !o.userData.umriss) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.45); } }); }
   if (s.weg) { s.t = Math.min(1, s.t + dt / 0.6); s.haus.scale.set(1 + 0.15 * s.t, lerp(1, 0.14, s.t), 1 + 0.15 * s.t); }
   else if (s.wackel > 0) { s.wackel = Math.max(0, s.wackel - dt); const w = 1 + Math.sin(s.wackel * 60) * 0.03 * (s.wackel / 0.18); s.haus.scale.set(w, 1 / w, w); }
 }
@@ -267,6 +269,7 @@ function baueFigur(f) {
     const wv = a.waffe && vorlagen[waffeDatei(a.waffe)];   // Waffe in die rechte Hand, leuchtet beim Kriegsschrei mit
     if (wv && v.clips.length) { s.waffe = haengeAn(m, wv.szene, WAFFEN[a.waffe], a.hoehe);
       s.waffe?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
+    { const z = stilFuer(m); s.mats = s.mats.map(x => z.get(x) ?? x); }   // Stil: Umrisse, bei „gezeichnet“ Toon (Leuchten bleibt)
   } else { const mat = lambert(new THREE.Color(a.ton).multiplyScalar(0.8)); s.mats.push(mat);
     const k = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, a.hoehe - 1.0, 6, 12), mat); k.position.y = a.hoehe / 2 - 0.1; k.castShadow = true;
     const kopf = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), mat); kopf.position.y = a.hoehe - 0.24; kopf.castShadow = true; koerper.add(k, kopf); }
@@ -528,7 +531,7 @@ async function init() {
   VK.bereit = true; if (Q.has('start')) starte();
 }
 const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+  info: () => { const r = app.r; return { stil: STIL, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 init().catch(e => { console.error(e); $('meldung').textContent = 'Fehler beim Start: ' + e.message; });

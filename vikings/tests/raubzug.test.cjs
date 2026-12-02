@@ -217,6 +217,16 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await bild(p, '12-als-app'); await p.tap('#alsAppZu'); await p.reload(); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
     ok(!(await p.isVisible('#alsApp')), 'nach „OK“ kommt der Hinweis nicht wieder'); await ctx.close(); }
 
+  console.log('Stil zum Vergleichen (seit 2.12.): echt / gemischt / gezeichnet');
+  for (const stil of ['gemischt', 'gezeichnet']) { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); const p = await ctx.newPage(); p.fehler = [];
+    p.on('pageerror', e => p.fehler.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.fehler.push(m.text()); });
+    await p.goto(URL.replace(/index\.html.*$/, `dorf.html?neu&grafik=hoch&stil=${stil}`)); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await p.waitForTimeout(1500);
+    const d = await p.evaluate(() => ({ ...VD.info(), an: document.querySelector('#stilWahl .an')?.dataset.stil, umriss: (() => { let n = 0; for (const ob of VD.objekte.values()) ob.g.traverse(k => { if (k.userData.umriss) n++; }); return n; })() }));
+    ok(d.stil === stil && d.an === stil && d.umriss > 0 && d.texturMB < 300, `Dorf „${stil}“: Umrisse um die Gebäude, Umschalter zeigt den Stil, ${d.texturMB} MB Grafikspeicher`);
+    await p.goto(URL + `?stil=${stil}&grafik=hoch&seed=5`); await p.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    ok((await p.evaluate(() => VK.info().stil)) === stil, `Raubzug „${stil}“ lädt`);
+    ohneFehler(p, `keine Fehler im Stil „${stil}“`); await ctx.close(); }
+
   console.log('Dein Dorf (dorf.html): leer beginnen, selbst setzen, verschieben, Sammeln, Raubzug mit Beute');
   const DORF = URL.replace(/index\.html.*$/, 'dorf.html');
   const dorfSeite = async (ctx, query) => { const p = await ctx.newPage(); p.fehler = []; p.on('pageerror', e => p.fehler.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.fehler.push(m.text()); });

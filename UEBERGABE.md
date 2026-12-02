@@ -252,6 +252,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > „Als App speichern“ im Dorf. Ihm gesagt: Die App auf dem iPhone hat einen eigenen Speicher, sein Dorf aus Safari
 > ist dort nicht (angeboten: später ein Knopf zum Übertragen). Er fragte außerdem, ob ein „animierter“ (gezeichneter)
 > Stil besser wäre als der echte; meine Einschätzung im Chat: beim echten bleiben (alle Modelle sind so), er entscheidet.
+> Er: „gemischt ausprobieren. wie würde gezeichnet aussehen?“ Gebaut: `vikings/js/stil.js`, Umschalter im Dorf
+> (Echt / Gemischt / Gezeichnet), Vergleichsbilder geschickt, dazu ein Gemini-Prompt für sein Dorf als Zeichentrick. Offen: seine Wahl.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
