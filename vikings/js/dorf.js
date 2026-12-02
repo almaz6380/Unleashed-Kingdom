@@ -19,7 +19,7 @@ import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, mo
 import { TRUPPE } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
-if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'umschalter', 'stilWahl', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
+if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
 const zufall = mulberry32(7);
 
 // ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
@@ -286,8 +286,24 @@ const GEMAELDE = { datei: null, feuer: [0.5, 0.56] };   // datei: 'bilder/dorf-g
 const anzeige = { art: Q.get('ansicht') === 'bild' ? 'bild' : '3d' };
 function zeigeArt(art) { anzeige.art = art; for (const b of document.querySelectorAll('[data-art]')) b.classList.toggle('an', b.dataset.art === art);
   $('gemaelde').style.display = art === 'bild' ? 'block' : 'none'; $('hinweis').style.display = art === '3d' ? 'block' : 'none'; }
-for (const b of document.querySelectorAll('[data-art]')) b.addEventListener('click', () => zeigeArt(b.dataset.art));
-for (const b of document.querySelectorAll('[data-stil]')) { b.classList.toggle('an', b.dataset.stil === STIL); b.addEventListener('click', () => { if (b.dataset.stil !== STIL) waehleStil(b.dataset.stil); }); }
+// Menü „Einstellungen“ (seit 2.12., Wunsch des Users: „auswählbar im Menü, ob jemand lieber echt, gemischt oder gezeichnet will“)
+const STIL_TEXT = { echt: ['Echt', 'deine Modelle wie sie sind'], gemischt: ['Gemischt', 'kräftigere Farben, feine Umrisse'], gezeichnet: ['Gezeichnet', 'flach wie gemalt, dicke Umrisse'] };
+const GRAFIK_TEXT = { auto: ['Automatisch', 'misst dein Handy'], hoch: ['Schön', 'beste Grafik'], sparsam: ['Sparsam', 'für ältere Handys'] };
+function grafikWahl() { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q; try { const w = localStorage.getItem('vk_grafik'); return w === 'hoch' || w === 'sparsam' ? w : 'auto'; } catch (_) { return 'auto'; } }
+function zeigeEinstellungen() {
+  const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
+  const h = '<h2>Einstellungen</h2><h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
+    '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
+    '<h3>Ansicht</h3><div class="wahl">' + knopf('art', '3d', ['3D', 'dein Dorf zum Bauen'], anzeige.art === '3d') + knopf('art', 'bild', ['Gemälde', 'das gemalte Dorf'], anzeige.art === 'bild') + '</div>' +
+    '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>';
+  offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); $('fZu').onclick = schliesse;
+  for (const b of $('fensterInhalt').querySelectorAll('[data-stil]')) b.onclick = () => { if (b.dataset.stil !== STIL) waehleStil(b.dataset.stil); };
+  for (const b of $('fensterInhalt').querySelectorAll('[data-grafik]')) b.onclick = () => { if (b.dataset.grafik === grafikWahl()) return;
+    try { if (b.dataset.grafik === 'auto') localStorage.removeItem('vk_grafik'); else localStorage.setItem('vk_grafik', b.dataset.grafik); } catch (_) {}
+    const u = new URL(location.href); u.searchParams.delete('grafik'); location.href = u.href; };
+  for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
+}
+$('einst').onclick = () => { if (!setz) zeigeEinstellungen(); };
 const bildEl = $('gemaeldeBild'); bildEl.onerror = () => { bildEl.style.display = 'none'; $('fehlt').style.display = 'block'; stand.gemaelde = false; };
 bildEl.onload = () => { stand.gemaelde = true; }; if (GEMAELDE.datei) bildEl.src = GEMAELDE.datei; else bildEl.onerror();
 const fc = $('gemaeldeFeuer'), fg = fc.getContext('2d'), funken = [];

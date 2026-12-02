@@ -221,11 +221,31 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   for (const stil of ['gemischt', 'gezeichnet']) { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); const p = await ctx.newPage(); p.fehler = [];
     p.on('pageerror', e => p.fehler.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.fehler.push(m.text()); });
     await p.goto(URL.replace(/index\.html.*$/, `dorf.html?neu&grafik=hoch&stil=${stil}`)); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await p.waitForTimeout(1500);
-    const d = await p.evaluate(() => ({ ...VD.info(), an: document.querySelector('#stilWahl .an')?.dataset.stil, umriss: (() => { let n = 0; for (const ob of VD.objekte.values()) ob.g.traverse(k => { if (k.userData.umriss) n++; }); return n; })() }));
-    ok(d.stil === stil && d.an === stil && d.umriss > 0 && d.texturMB < 300, `Dorf „${stil}“: Umrisse um die Gebäude, Umschalter zeigt den Stil, ${d.texturMB} MB Grafikspeicher`);
+    await p.click('#einst'); const d = await p.evaluate(() => ({ ...VD.info(), an: document.querySelector('#fensterInhalt [data-stil].an')?.dataset.stil, umriss: (() => { let n = 0; for (const ob of VD.objekte.values()) ob.g.traverse(k => { if (k.userData.umriss) n++; }); return n; })() }));
+    ok(d.stil === stil && d.an === stil && d.umriss > 0 && d.texturMB < 300, `Dorf „${stil}“: Umrisse um die Gebäude, das Menü zeigt den Stil, ${d.texturMB} MB Grafikspeicher`);
     await p.goto(URL + `?stil=${stil}&grafik=hoch&seed=5`); await p.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     ok((await p.evaluate(() => VK.info().stil)) === stil, `Raubzug „${stil}“ lädt`);
     ohneFehler(p, `keine Fehler im Stil „${stil}“`); await ctx.close(); }
+
+  console.log('Menü „Einstellungen“: Stil selbst wählen (seit 2.12.)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); const p = await ctx.newPage(); p.fehler = [];
+    p.on('pageerror', e => p.fehler.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.fehler.push(m.text()); });
+    await p.goto(URL.replace(/index\.html.*$/, 'dorf.html?neu&grafik=hoch')); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    ok((await p.evaluate(() => VD.info().stil)) === 'echt' && await p.isVisible('#einst'), 'neuer Spieler: Stil „Echt“, oben rechts der Knopf ⚙️');
+    await p.click('#einst');
+    ok((await p.$$('#fensterInhalt [data-stil]')).length === 3 && (await p.$$('#fensterInhalt [data-grafik]')).length === 3 && /Gezeichnet/.test(await p.textContent('#fenster')), '⚙️ öffnet „Einstellungen“: Stil (3), Grafik (3), Ansicht');
+    await bild(p, '13-einstellungen');
+    await Promise.all([p.waitForNavigation({ timeout: 240000 }), p.click('[data-stil=gemischt]')]); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    ok((await p.evaluate(() => VD.info().stil)) === 'gemischt', 'Tipp auf „Gemischt“: das Dorf lädt neu im Stil „Gemischt“');
+    const rz = await ctx.newPage(); await rz.goto(URL + '?grafik=sparsam&seed=5'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    ok((await rz.evaluate(() => VK.info().stil)) === 'gemischt' && /Gemischt/.test(await rz.textContent('#sStil')), 'der Raubzug übernimmt den Stil, im Startfenster steht „Stil: Gemischt“');
+    await Promise.all([rz.waitForNavigation({ timeout: 240000 }), rz.click('#sStil')]); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    ok((await rz.evaluate(() => VK.info().stil)) === 'gezeichnet', 'im Raubzug schaltet „Stil“ weiter auf „Gezeichnet“'); await rz.close();
+    await p.reload(); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await p.click('#einst');
+    ok((await p.evaluate(() => VD.info().stil)) === 'gezeichnet' && (await p.evaluate(() => document.querySelector('#fensterInhalt [data-stil].an')?.dataset.stil)) === 'gezeichnet', 'zurück im Dorf gilt der Stil aus dem Raubzug');
+    await Promise.all([p.waitForNavigation({ timeout: 240000 }), p.click('[data-grafik=sparsam]')]); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+    ok((await p.evaluate(() => VD.info().grafik)) === 'sparsam', 'Grafik „Sparsam“ im Menü gewählt und gespeichert');
+    ohneFehler(p, 'keine Fehler im Menü'); await ctx.close(); }
 
   console.log('Dein Dorf (dorf.html): leer beginnen, selbst setzen, verschieben, Sammeln, Raubzug mit Beute');
   const DORF = URL.replace(/index\.html.*$/, 'dorf.html');
@@ -334,7 +354,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.goto(DORF); await page.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
     d = await page.evaluate(() => ({ lh: VD.dorf.orte.find(o => o.art === 'langhaus'), n: VD.dorf.orte.length, hf: VD.dorf.stufe.holzfaeller, g: VD.info().gebaeude }));
     ok(d.lh.x === 7 && d.lh.z === -14 && d.n === 9 && d.g === 9 && d.hf === 2, 'nach neuem Laden steht alles, wo es gesetzt wurde');
-    await page.click('[data-art=bild]'); ok((await page.evaluate(() => VD.info())).art === 'bild', 'der Knopf „Gemälde“ schaltet um'); await page.click('[data-art="3d"]');
+    await page.click('#einst'); await page.click('[data-art=bild]'); ok((await page.evaluate(() => VD.info())).art === 'bild', 'Menü: „Gemälde“ schaltet um'); await page.click('#einst'); await page.click('[data-art="3d"]');
     // Raubzug aus dem Dorf: der kluge Computer-Spieler spielt, die Beute landet im Dorf
     const vor = await page.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')));
     ohneFehler(page, 'keine Fehler im Dorf'); await page.close();   // wie am Handy: das Dorf ist zu, solange der Raubzug läuft

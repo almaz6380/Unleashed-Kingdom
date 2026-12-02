@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
-import { STIL, wendeStilAn, stilFuer } from './stil.js';
+import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, ergaenze, raubzugFrei } from './wirtschaft.js';
@@ -495,6 +495,9 @@ function zeigeErgebnis() {
 $('los').addEventListener('click', () => starte()); $('nochmal').addEventListener('click', () => starte());
 const zeichneTon = () => { $('sTon').textContent = 'Ton: ' + (stand.ton ? 'an' : 'aus'); };
 $('sTon').addEventListener('click', () => { stand.ton = !stand.ton; speicher.schreib('ton', stand.ton ? '1' : '0'); zeichneTon(); });
+// Stil wie im Dorf-Menü (seit 2.12.): ein Tipp schaltet weiter Echt → Gemischt → Gezeichnet, gilt auch im Dorf
+$('sStil').textContent = '⚙️ Stil: ' + { echt: 'Echt', gemischt: 'Gemischt', gezeichnet: 'Gezeichnet' }[STIL];
+$('sStil').addEventListener('click', () => waehleStil(STILE[(STILE.indexOf(STIL) + 1) % STILE.length]));
 
 const uhr = new THREE.Clock();
 function schritt(r) { // ein Rechenschritt samt allem, was davor an Eingaben fällig ist
