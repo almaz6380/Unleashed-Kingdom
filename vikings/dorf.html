@@ -73,6 +73,12 @@
     background: #16242e; text-align: center; font-size: 18px; font-weight: 800; padding: 30px; }
   #drehen .pfeil { font-size: 64px; animation: drehen 1.6s ease-in-out infinite; }
   @keyframes drehen { 0%, 30% { transform: rotate(0); } 70%, 100% { transform: rotate(-90deg); } }
+  /* Stil zum Vergleichen (seit 2.12.): echt / gemischt / gezeichnet */
+  #stilWahl { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(82px + env(safe-area-inset-top)); display: flex; border-radius: 999px; overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.2); }
+  #stilWahl button { border: 0; padding: 6px 11px; font-size: 12px; font-weight: 800; background: rgba(22,32,42,.9); }
+  #stilWahl button.an { background: #ffd27a; color: #2a1806; }
+  body.setzt #stilWahl { display: none; }
   /* Hinweis zum Ablegen als App (seit 2.12.), nur am Handy im Browser, einmal */
   #alsApp { position: fixed; top: calc(40px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 15; display: none; align-items: center; gap: 10px;
     padding: 7px 8px 7px 14px; border-radius: 999px; background: rgba(14,22,30,.92); box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.45);
@@ -95,6 +101,7 @@
 <div id="fenster"><div class="karte" id="fensterInhalt"></div></div>
 <div id="alsApp">📲 Als App speichern: unten <b>Teilen ⬆️</b> → „Zum Home-Bildschirm“<button id="alsAppZu">OK</button></div>
 <div id="drehen"><div class="pfeil">📱</div>Bitte dreh dein Handy quer.</div>
+<div id="stilWahl"><button data-stil="echt">Echt</button><button data-stil="gemischt">Gemischt</button><button data-stil="gezeichnet">Gezeichnet</button></div>
 <div id="umschalter"><button data-art="3d" class="an">3D</button><button data-art="bild">Gemälde</button></div>
 <div id="lade">Dorf wird geladen …</div>
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>
