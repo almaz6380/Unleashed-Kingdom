@@ -242,6 +242,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Wachtürme haben einen festen Platz von 9 × 9 m, jede Stufe nutzt ihn anders, weil Stufe 2 sonst kleiner wirkte
 > als Stufe 1. Modelle werden erst geladen, wenn sie gebraucht werden: Grafikspeicher alles auf Stufe 3 unter 300 MB.
 > Nur im nachgebauten Handy geprüft; wie sich das Ziehen anfühlt, weiß nur er.
+> **S.3 Holzfällerlager Stufe 2 (2.12.):** Bild in Gemini gut, 3D-Modell gut (Blockhütte, Holzschuppen, Karren,
+> Sägebock). Eingebaut als `holzfaellerlager-s2` (Stufe 2 und, bis ein eigenes Modell kommt, auch Stufe 3), um 270°
+> gedreht (Tür und Karren nach vorn). Gleicher Platz (10 m), aber niedriger als Stufe 1 (3,4 statt 4,7 m) und wirkt
+> dadurch etwas kleiner. Ihm angeboten: so lassen oder dem Holzfällerlager einen größeren festen Platz geben.
+> Master in Unleashed2 `vorlagen/holzfaellerlager-stufe2-master.glb`.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
