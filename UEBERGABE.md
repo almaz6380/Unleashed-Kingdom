@@ -261,6 +261,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > 12 % größer bei gleichem Platz), `sw.js` FASSUNG 2.
 > **Erste Schritte (2.12.):** Er fragte, ob man zuerst Minen bauen muss, damit die Beute gesichert ist. Gewählt:
 > geführter Start (Liste mit Belohnung, Raubzug gesperrt bis zum Vorratshaus). Belohnungen 20/20/20/40 Gold sind ein Vorschlag.
+> **Stil im Menü (2.12.):** „wir können es ja auswählbar im menü machen“: Menü ⚙️ im Dorf (Stil, Grafik, Ansicht),
+> Stil-Knopf im Startfenster des Raubzugs. Vorgabe für neue Spieler: „Echt“.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
