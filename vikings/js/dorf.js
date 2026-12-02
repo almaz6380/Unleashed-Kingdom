@@ -14,7 +14,7 @@ import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
-  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle } from './wirtschaft.js';
+  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE } from './sim.js';
 
@@ -402,7 +402,7 @@ function tippe(cx, cy) {
 function bauListe() {
   const L = [];
   for (const art of Object.keys(BAUARTEN)) { const b = BAUARTEN[art], n = anzahl(dorf.orte, art); if (art === 'langhaus') continue;
-    const e = { art, name: b.name, n, max: b.max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus' };
+    const e = { art, name: b.name, n, max: b.max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus', erst: ERSTE_SCHRITTE.some(s => s.geb === art) && dorf.stufe[art] === 0 };
     if (n >= b.max) { e.grund = b.max === 1 ? 'Steht schon' : `Alle ${b.max} gesetzt`; L.push(e); continue; }
     if (b.geb && dorf.stufe[b.geb] === 0) {   // erster Bau mit Bauzeit
       e.preis = kosten(b.geb, 1); e.zeit = DORF_GEBAEUDE[b.geb].zeit[1];
@@ -416,7 +416,7 @@ function zeigeBauListe() {
   const gr = { haus: 'Gebäude', mauer: 'Mauer und Türme', schmuck: 'Schmuck' };
   let h = '<h2>Bauen</h2><p>Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.</p>';
   for (const g of Object.keys(gr)) { h += `<h3>${gr[g]}</h3><div class="liste">`;
-    for (const e of bauListe().filter(e => e.gruppe === g)) h += `<button class="eintrag" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}><b>${e.name}</b>` +
+    for (const e of bauListe().filter(e => e.gruppe === g)) h += `<button class="eintrag" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}><b>${e.name}</b>${e.erst ? ' <span class="erst">★ Erste Schritte</span>' : ''}` +
       `${e.max > 1 ? ` <small>${e.n}/${e.max}</small>` : ''}<div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${e.zeit} Min.</span>` : ''}</div>` +
       `${e.grund ? `<div class="grund">${e.grund}</div>` : ''}</button>`;
     h += '</div>'; }
@@ -481,10 +481,21 @@ let gespeichert = 0;
 function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
   aktualisiere(dorf, jetzt());
   zeigeStufen();
-  zeigeRoh(); if (offen) zeigeFenster(offen.id);
+  zeigeRoh(); zeigeSchritte(); if (offen) zeigeFenster(offen.id);
   if (++gespeichert % 5 === 0) speicher.schreib();
 }
-setInterval(wirtschaftTakt, 1000); zeigeRoh();
+// Erste Schritte (seit 2.12.): Liste oben links, Belohnung abholen; „Raubzug“ gesperrt, bis das Vorratshaus steht
+function zeigeSchritte() {
+  const L = ersteSchritte(dorf), alles = L.every(s => s.fertig && s.abgeholt);
+  const h = alles ? '' : '<b>Erste Schritte</b>' + L.map(s => `<div class="${s.fertig ? 'fertig' : ''}">${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
+    (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">🪙 ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') + '</div>').join('');
+  const el = $('schritte'); if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; el.style.display = h && !Q.has('ohneui') ? 'block' : 'none';
+    for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
+  $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
+}
+$('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) return; e.preventDefault();
+  const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });
+setInterval(wirtschaftTakt, 1000); zeigeRoh(); zeigeSchritte();
 
 const uhr = new THREE.Clock(); let zeit = +(Q.get('zeit') || 0), mt = 0, mn = 0;
 function bild() {

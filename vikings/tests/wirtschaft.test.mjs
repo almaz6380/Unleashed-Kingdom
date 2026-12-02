@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort, bonus, truppeMit, verbucheBeute,
-  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle } from '../js/wirtschaft.js';
+  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei } from '../js/wirtschaft.js';
 import { alteOrte } from '../js/dorfplan.js';
 import { Raubzug, TRUPPE, botEingaben, beispielDorf, BEUTE, BAUTEN } from '../js/sim.js';
 
@@ -31,6 +31,17 @@ const alt = ergaenze({ v: 1, zeit: 0, roh: { holz: 1, lehm: 2, eisen: 3, gold: 4
   voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 7 });
 ok(alt.orte.length === alteOrte().length && alt.stufe.holzfaeller === 3 && alt.stufe.wachturm === 1 && alt.stufe.palisade === 1 && alt.raubzuege === 7,
   `alter Spielstand läuft weiter: Stufen bleiben, fehlende Gebäude Stufe 1, alles auf den bisherigen ${alt.orte.length} Plätzen`);
+
+console.log('Erste Schritte (geführter Start)');
+s = neuerSpielstand(0);
+ok(ersteSchritte(s).map(e => e.geb).join() === 'holzfaeller,lehmgrube,eisenmine,vorratshaus' && ersteSchritte(s).every(e => !e.fertig && !e.abgeholt) && !raubzugFrei(s),
+  'neues Dorf: vier Schritte offen (Holzfäller, Lehmgrube, Mine, Vorratshaus), Raubzug gesperrt');
+ok(!holeLohn(s, 'holzfaeller'), 'Belohnung gibt es erst, wenn das Gebäude steht');
+verbessere(s, 'holzfaeller', 0); aktualisiere(s, 2 * M); const g0 = s.roh.gold;
+ok(holeLohn(s, 'holzfaeller') && s.roh.gold === g0 + 20 && !holeLohn(s, 'holzfaeller') && s.roh.gold === g0 + 20, 'Holzfällerlager fertig: 20 Gold, nur einmal');
+s.roh.holz = 900; s.roh.lehm = 700; verbessere(s, 'vorratshaus', 3 * M); ok(!raubzugFrei(s), 'Vorratshaus im Bau: Raubzug noch gesperrt');
+aktualisiere(s, 6 * M); ok(raubzugFrei(s) && holeLohn(s, 'vorratshaus'), 'Vorratshaus fertig: Raubzug frei, 40 Gold abholbar');
+ok(ersteSchritte(alt).every(e => e.fertig && e.abgeholt) && raubzugFrei(alt), 'alter Spielstand: alles erledigt, kein Gold geschenkt, Raubzug frei');
 
 console.log('Sammeln');
 s = stufe1();

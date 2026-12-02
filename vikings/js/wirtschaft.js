@@ -47,7 +47,7 @@ export function neuerSpielstand(jetzt) {
   return { v: 3, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
     stufe: Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, k === 'langhaus' || k === 'palisade' ? 1 : 0])),
     voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 },     // was in den Gebäuden schon bereit liegt
-    bau: null, raubzuege: 0, orte: startOrte() };
+    bau: null, raubzuege: 0, orte: startOrte(), schritte: Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, false])) };
 }
 // Spielstand aus dem Speicher: ältere Fassungen ergänzen. Vor dem 1.12. gab es keine Orte, alle Gebäude standen fest
 // und hatten mindestens Stufe 1: die bleiben so stehen, wie der User sie kennt.
@@ -57,8 +57,22 @@ export function ergaenze(stand) {
   if (alt) stand.orte = alteOrte();
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);   // seit 2.12. auf Feldern (Drehung 90°)
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 3;
+  // Erste Schritte (seit 2.12.): alte Dörfer haben alles schon gebaut, dort gibt es kein Gold geschenkt
+  stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, alt]));
   return stand;
 }
+// Geführter Start (seit 2.12., vom User gewählt): erst Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus bauen; jeder
+// Schritt gibt einmal Gold. Ohne Vorratshaus kein Raubzug, sonst geht Beute über die kleine Lagergrenze verloren.
+export const ERSTE_SCHRITTE = [{ geb: 'holzfaeller', lohn: { gold: 20 } }, { geb: 'lehmgrube', lohn: { gold: 20 } }, { geb: 'eisenmine', lohn: { gold: 20 } }, { geb: 'vorratshaus', lohn: { gold: 40 } }];
+export function ersteSchritte(stand) {
+  return ERSTE_SCHRITTE.map(s => ({ ...s, name: DORF_GEBAEUDE[s.geb].name, fertig: stand.stufe[s.geb] >= 1, abgeholt: !!stand.schritte?.[s.geb] }));
+}
+export function holeLohn(stand, geb) {
+  const s = ersteSchritte(stand).find(e => e.geb === geb); if (!s || !s.fertig || s.abgeholt) return false;
+  for (const r of ROHSTOFFE) stand.roh[r] = Math.min(Math.max(stand.roh[r], lagerGrenze(stand, r)), stand.roh[r] + (s.lohn[r] ?? 0));
+  stand.schritte[geb] = true; return true;
+}
+export const raubzugFrei = stand => stand.stufe.vorratshaus >= 1;
 // Reichen die Rohstoffe? '' oder der Grund
 export function fehlt(stand, k) {
   const f = ROHSTOFFE.filter(r => (k[r] ?? 0) > stand.roh[r]);
