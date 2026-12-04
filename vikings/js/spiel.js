@@ -235,9 +235,12 @@ function zeigeBau(s, b, dt) {
 // ---------- Krieger (Platzhalter-Figuren aus dem alten Spiel, Anführer aus Tripo und Mixamo) ----------
 // Feinheit des Anführers: vorläufig die mittlere, bis der User gewählt hat. Umschalten zum Vergleichen: ?figur=80k|250k|600k
 const FEINHEIT = ['80k', '250k', '600k'].includes(Q.get('figur')) ? Q.get('figur') : '250k';
+// Axtkämpfer (seit 4.12. eigene Figur): bis zu 6 gleichzeitig auf dem Feld, deshalb vorläufig 80k; ?figur= schaltet alle um
+const FEINHEIT_AXT = Q.get('figur') === '80k' ? '80k' : ['250k', '600k'].includes(Q.get('figur')) ? '250k' : '80k';
 const AUSSEHEN = {
-  schild:    { datei: '../modelle/krieger.glb',  hoehe: 2.1, ton: 0x9fc4ff },
-  axt:       { datei: '../modelle/krieger.glb',  hoehe: 1.9, ton: 0xffffff },
+  // seit 4.12. eigene Figur: einfache Axt rechts, Rundschild links
+  schild:    { datei: `modelle/schildtraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.3, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.6, tod: 1.3, waffe: 'axtEinfach', schild: 'rundschild' },
+  axt:       { datei: `modelle/axtkaempfer-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'axtEinfach' },
   // eigen: die Figur behält ihr eigenes Material. lauf: Tempo, bei dem die Lauf-Bewegung in echter Geschwindigkeit passt. tod: Dauer des Fallens.
   // waffe: Eintrag aus WAFFEN (js/waffen.js), hängt an der rechten Hand.
   anfuehrer: { datei: `modelle/anfuehrer-${FEINHEIT}.glb`, hoehe: 2.5, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 4.0, tod: 1.3, waffe: 'axtAnfuehrer' },
@@ -250,7 +253,7 @@ const WAFFE_FEIN = Q.get('waffe') === 'ohne' ? null : WAFFEN_FEINHEIT.includes(Q
 const waffeDatei = name => WAFFE_FEIN && WAFFEN[name] ? WAFFEN[name].datei(WAFFE_FEIN) : null;
 const loader = new GLTFLoader(), vorlagen = {}, fehlend = []; loader.setMeshoptDecoder(MeshoptDecoder);
 async function ladeVorlagen() {
-  const dateien = [...new Set(Object.values(AUSSEHEN).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe)]).filter(Boolean))];
+  const dateien = [...new Set(Object.values(AUSSEHEN).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.schild && waffeDatei(a.schild)]).filter(Boolean))];
   await Promise.all(dateien.map(async d => { if (Q.get('ohne') === 'modelle') { fehlend.push(d); return; }
     try { const g = await loader.loadAsync(d), box = new THREE.Box3().setFromObject(g.scene); vorlagen[d] = { szene: g.scene, clips: g.animations, h: box.max.y - box.min.y, y0: box.min.y }; }
     catch (e) { fehlend.push(d); } }));
@@ -269,6 +272,9 @@ function baueFigur(f) {
     const wv = a.waffe && vorlagen[waffeDatei(a.waffe)];   // Waffe in die rechte Hand, leuchtet beim Kriegsschrei mit
     if (wv && v.clips.length) { s.waffe = haengeAn(m, wv.szene, WAFFEN[a.waffe], a.hoehe);
       s.waffe?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
+    const sv = a.schild && vorlagen[waffeDatei(a.schild)];   // Schild an die linke Hand (Schildträger)
+    if (sv && v.clips.length) { s.schild = haengeAn(m, sv.szene, WAFFEN[a.schild], a.hoehe, 'Left');
+      s.schild?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
     { const z = stilFuer(m); s.mats = s.mats.map(x => z.get(x) ?? x); }   // Stil: Umrisse, bei „gezeichnet“ Toon (Leuchten bleibt)
   } else { const mat = lambert(new THREE.Color(a.ton).multiplyScalar(0.8)); s.mats.push(mat);
     const k = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, a.hoehe - 1.0, 6, 12), mat); k.position.y = a.hoehe / 2 - 0.1; k.castShadow = true;

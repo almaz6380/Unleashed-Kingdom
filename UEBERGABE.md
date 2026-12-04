@@ -264,6 +264,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > **Stil im Menü (2.12.):** „wir können es ja auswählbar im menü machen“: Menü ⚙️ im Dorf (Stil, Grafik, Ansicht),
 > Stil-Knopf im Startfenster des Raubzugs. Vorgabe für neue Spieler: „Echt“.
 > **Entschieden (2.12.):** „belasse es standardmäßig in echt! die anderen beiden sind nur auswählbar.“
+> **Axtkämpfer (4.12.):** Mixamo-Bewegungen kamen (ohne Namen, an der Textur erkannt). Er ist jetzt im Raubzug und im Dorf
+> seine eigene Figur mit der einfachen Axt. Danach kamen Schildträger (im Raubzug mit Axt und Rundschild), Draugr und
+> Frostriese (mit Keule) und Hauptmann (Schwert als Vorschlag), alle drei für später, nur auf der Ansichts-Seite.
+> Offen (ZIPs am 4.12. noch einmal geschickt): Dorfwache, Bogenschützin, Berserker, Speerträger, Schildmaid, Seherin,
+> feindlicher Bogenschütze, Fürst.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

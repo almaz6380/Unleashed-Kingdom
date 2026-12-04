@@ -12,6 +12,15 @@ import * as THREE from 'three';
 
 export const WAFFEN = {
   axtAnfuehrer: { datei: f => `modelle/axt-anfuehrer-${f}.glb`, anteil: 0.38, griff: 0.16, tief: 0, vor: 0, neige: 0.45, kehre: false },
+  // einfache Axt (1.6) des Axtkämpfers, seit 4.12.: etwas kürzer als die des Anführers
+  axtEinfach:   { datei: f => `modelle/axt-einfach-${f}.glb`, anteil: 0.34, griff: 0.16, tief: 0, vor: 0, neige: 0.45, kehre: false },
+  // Schwert (1.9) für Hauptmann und später die Dorfwache, seit 4.12.: Knauf unten, die Faust sitzt am Griff kurz über dem Knauf
+  schwert:      { datei: f => `modelle/schwert-${f}.glb`, anteil: 0.44, griff: 0.07, tief: 0, vor: 0, neige: 0.3, kehre: false },
+  // Keule des Frostriesen (seit 4.12.)
+  keule:        { datei: f => `modelle/keule-${f}.glb`, anteil: 0.42, griff: 0.12, tief: 0, vor: 0, neige: 0.45, kehre: false },
+  // Rundschild (1.7) an der linken Hand des Schildträgers, seit 4.12.: Griff in der Mitte (Buckelgriff), die Scheibe
+  // liegt parallel zu Fäusten und Fingern, der Buckel zeigt von der Hand weg. anteil = Durchmesser × Körpergröße.
+  rundschild:   { datei: f => `modelle/rundschild-${f}.glb`, art: 'schild', anteil: 0.42, griff: 0.5, tief: 0, vor: 0, kehre: true },
 };
 export const WAFFEN_FEINHEIT = ['10k', '30k', '100k'];
 export const STANDARD_FEINHEIT = '30k';   // vorläufig, bis der User wählt (?waffe=10k|30k|100k)
@@ -22,15 +31,24 @@ const knochen = o => o.name.replace(/^mixamorig:?/i, '');
 // Figur in der Welt. Gibt die Gruppe am Hand-Knochen zurück oder null, wenn die Hand-Knochen fehlen.
 export function haengeAn(figur, vorlage, w, hoehe, seite = 'Right') {
   const k = {}; figur.traverse(o => { const n = knochen(o); if (n.startsWith(seite + 'Hand')) k[n.slice(seite.length + 4) || 'hand'] = o; });
-  if (!k.hand || !k.Index1 || !k.Pinky1 || !k.Middle1) return null;
+  if (!k.hand || !k.Index1) return null;
   figur.updateWorldMatrix(true, true);
   const inv = k.hand.matrixWorld.clone().invert(), lage = o => o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
-  const zeige = lage(k.Index1), klein = lage(k.Pinky1), mitte = lage(k.Middle1);
+  let zeige = lage(k.Index1), klein, mitte;
+  if (k.Pinky1 && k.Middle1) { klein = lage(k.Pinky1); mitte = lage(k.Middle1); }
+  else {   // Hand mit nur einem Finger-Knochen (Mixamo „Fäustling“, z. B. Schildträger, 4.12.): Lage der Finger wie bei
+    // allen vollen Mixamo-Händen gemessen (Hand-Raum: Finger entlang +y, Zeigefinger rechts bei +x, links bei −x)
+    const L = zeige.length(), sx = seite === 'Right' ? 1 : -1;
+    zeige = new THREE.Vector3(sx * 0.31 * L, 0.95 * L, 0); klein = new THREE.Vector3(-sx * 0.31 * L, 0.95 * L, 0); mitte = new THREE.Vector3(0, L, 0); }
   const y = zeige.clone().sub(klein).normalize();                                        // Schaft
   const z = mitte.clone().sub(y.clone().multiplyScalar(mitte.dot(y))).normalize();      // Klinge: Richtung der Finger
-  if (w.kehre) z.negate();
+  if (w.kehre && w.art !== 'schild') z.negate();
   const x = new THREE.Vector3().crossVectors(y, z);
-  const g = new THREE.Group(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  const g = new THREE.Group();
+  // Schild: Scheibe (Modell x/y) in der Ebene aus Fingerrichtung und Faust-Querachse, Buckel (Modell +z) entlang der
+  // Handflächen-Achse; kehre dreht den Buckel auf die andere Seite
+  if (w.art === 'schild') g.quaternion.setFromRotationMatrix(w.kehre ? new THREE.Matrix4().makeBasis(z.clone().negate(), y, x) : new THREE.Matrix4().makeBasis(z, y, x.clone().negate()));
+  else g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   // neige (Bogenmaß): der Kopf der Waffe kippt zu den Fingerspitzen hin. Ohne Neigung steht der Schaft genau quer zum
   // Unterarm; bei hängendem Arm hält die Figur die Axt dann steif waagerecht nach vorn.
   if (w.neige) g.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), w.neige));

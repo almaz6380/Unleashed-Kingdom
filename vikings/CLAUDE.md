@@ -216,7 +216,19 @@ einer Minute neu gebaut), ZIP für Mixamo (`eingang/axtkaempfer-fuer-mixamo.zip`
 Er lädt fünf Bewegungen (Breathing Idle „With Skin“, Running In Place, Standing Melee Attack Downward, Standing
 Melee Attack Horizontal, Walking To Dying) und schickt sie im Chat; sie kommen nach `eingang/mixamo/axtkaempfer/`.
 
-**Wenn die Bewegungen da sind (vom User freigegebener Plan):**
+**Eingebaut am 4.12.:** Der User schickte die fünf Bewegungen (erkannt an `axtkaempfer.jpg` in der FBX). Gleiche Zeiten
+wie beim Anführer, deshalb baut `werkzeug/baue-anfuehrer.mjs` auch ihn (fehlende Bewegungen wie `schrei` lässt es aus).
+`modelle/axtkaempfer-80k.glb` (1,5 MB) und `-250k.glb` (3,2 MB), FBX in Unleashed2 `vorlagen/mixamo/axtkaempfer/`.
+Einfache Axt `modelle/axt-einfach-10k/30k/100k.glb` (aus `axt-einfach-master.glb`, `--art=waffe`), `WAFFEN.axtEinfach`
+(anteil 0,34). Im Raubzug `AUSSEHEN.axt`: eigene Figur, Höhe 2,2, `lauf` 3,5, Vorgabe 80k (`FEINHEIT_AXT`, `?figur=`
+schaltet um), im Dorf läuft er statt eines Platzhalters herum, `figur.html?wer=axtkaempfer`.
+**Ebenfalls am 4.12.:** Schildträger (`AUSSEHEN.schild`: eigene Figur, Höhe 2,3, Axt rechts, `rundschild` links über
+`haengeAn(…, 'Left')` mit `art: 'schild'`, `kehre: true` = bemalte Seite außen), Draugr (ohne Waffe, wie im Prompt) und
+Frostriese (`keule`) als `modelle/<name>-80k/250k.glb`; Draugr und Frostriese sind noch nicht im Spiel, nur auf
+`figur.html?wer=draugr|frostriese`. Schildträger und Frostriese haben bei Mixamo nur einen Finger-Knochen je Hand
+(„Fäustling“): `haengeAn` nimmt dann die Fingerlage, die bei allen vollen Mixamo-Händen gleich ist. Erkennen, welche
+Figur der User schickt: Textur-Name in der Breathing-Idle-FBX (`grep -a .jpg`). Danach Hauptmann (`figur.html?wer=hauptmann`, mit dem Schwert 1.9 als Vorschlag, `WAFFEN.schwert`; an den Beinschienen stehen kleine Zacken ab, beim Stehen hält er das Schwert senkrecht vor sich – nachbessern, wenn er ins Spiel kommt).
+Vorher geplant: 
 1. `werkzeug/baue-anfuehrer.mjs` wird `baue-figur.mjs`: Aufruf `<figur> <ordner mit Mixamo-GLB> <feine Fassung.glb>
    <ziel.glb>`, Schnitt-Tabelle je Figur. Schnitte für den Axtkämpfer mit `ana-anim.mjs` neu messen (Treffer 0,33 s
    nach Beginn), ohne `schrei`.

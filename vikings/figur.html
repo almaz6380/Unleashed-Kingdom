@@ -57,7 +57,14 @@ import { umgebung } from './js/licht.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './js/waffen.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const FASSUNGEN = { '80k': 'modelle/anfuehrer-80k.glb', '250k': 'modelle/anfuehrer-250k.glb', '600k': 'modelle/anfuehrer-600k.glb' };
+// Welche Figur? ?wer=anfuehrer (Vorgabe) oder ?wer=axtkaempfer (seit 4.12.)
+const FIGUREN = { anfuehrer: { name: 'Anführer', waffe: 'axtAnfuehrer', fassungen: ['80k', '250k', '600k'] }, axtkaempfer: { name: 'Axtkämpfer', waffe: 'axtEinfach', fassungen: ['80k', '250k'] },
+  schildtraeger: { name: 'Schildträger', waffe: 'axtEinfach', schild: 'rundschild', fassungen: ['80k', '250k'] }, draugr: { name: 'Draugr', fassungen: ['80k', '250k'] },
+  frostriese: { name: 'Frostriese', waffe: 'keule', fassungen: ['80k', '250k'] }, hauptmann: { name: 'Hauptmann', waffe: 'schwert', fassungen: ['80k', '250k'] } };
+const WER = FIGUREN[Q.get('wer')] ? Q.get('wer') : 'anfuehrer', FIGUR = FIGUREN[WER];
+const FASSUNGEN = Object.fromEntries(FIGUR.fassungen.map(f => [f, `modelle/${WER}-${f}.glb`]));
+addEventListener('DOMContentLoaded', () => { for (const b of document.querySelectorAll('[data-f]')) if (!FASSUNGEN[b.dataset.f]) b.style.display = 'none';
+  const t = document.querySelector('#oben b'); if (t) t.textContent = FIGUR.name + ' – welche Fassung?'; });
 const HOEHE = +(Q.get('hoehe') || 1.85), DREH = +(Q.get('dreh') ?? 0);   // DREH: Vorderseite zur Kamera; ?hoehe= für breite Dinge (Gebäude)
 // Zum Prüfen lässt sich jede GLB-Datei dieses Ordners ansehen: ?datei=modelle/irgendwas.glb
 if (/^[\w\-./]+\.glb$/.test(Q.get('datei') ?? '') && !Q.get('datei').includes('..')) FASSUNGEN.datei = Q.get('datei');
@@ -65,7 +72,7 @@ const zustand = { fassung: FASSUNGEN.datei ? 'datei' : FASSUNGEN[Q.get('fassung'
   winkel: 0, ruhe: 0, bilder: 0, dreiecke: 0, mb: 0, ladezeit: 0, bewegung: Q.get('bewegung') || 'steh', bewegungen: [], waffe: false };
 // Axt in der rechten Hand des Anführers (js/waffen.js). ?waffe=10k|30k|100k wählt die Feinheit, ?waffe=ohne lässt sie weg.
 const WAFFE = Q.get('waffe') === 'ohne' || FASSUNGEN.datei ? null : WAFFEN_FEINHEIT.includes(Q.get('waffe')) ? Q.get('waffe') : STANDARD_FEINHEIT;
-let axt = null;
+let axt = null, schild = null;
 const BEWEGUNG = { steh: 'Stehen', lauf: 'Laufen', schlag1: 'Hieb oben', schlag2: 'Hieb seitlich', schrei: 'Schrei', tod: 'Fallen' };
 
 const canvas = $('bild'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -91,7 +98,8 @@ async function lade(f) {
   g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; dreiecke += o.geometry.index.count / 3;
     for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (o.material[k]) o.material[k].anisotropy = 8; });
   if (WAFFE && g.animations.length) {   // nur Figuren mit Skelett halten eine Waffe
-    try { axt ??= (await loader.loadAsync(WAFFEN.axtAnfuehrer.datei(WAFFE))).scene; zustand.waffe = !!haengeAn(g.scene, axt, WAFFEN.axtAnfuehrer, HOEHE); }
+    try { if (FIGUR.waffe) { axt ??= (await loader.loadAsync(WAFFEN[FIGUR.waffe].datei(WAFFE))).scene; zustand.waffe = !!haengeAn(g.scene, axt, WAFFEN[FIGUR.waffe], HOEHE); }
+      if (FIGUR.schild) { schild ??= (await loader.loadAsync(WAFFEN[FIGUR.schild].datei(WAFFE))).scene; zustand.schild = !!haengeAn(g.scene, schild, WAFFEN[FIGUR.schild], HOEHE, 'Left'); } }
     catch (e) { console.warn('Axt fehlt', e); } }
   return geladen[f] = { halter, dreiecke, clips: g.animations, mb: daten.byteLength / 1048576, ladezeit: (performance.now() - t0) / 1000 };
 }
