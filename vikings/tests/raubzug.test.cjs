@@ -55,6 +55,17 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await page.click('[data-karte=bogen]'); await tippe(page, 0, SZ + 1);
   ok((await info(page)).vorrat.bogen === 3, 'andere Karte, anderer Krieger: ein Bogenschütze');
   await bild(page, '2-abgesetzt');
+  // Axtkämpfer (seit 4.12.): eigene Figur des Users mit fünf Mixamo-Bewegungen und seiner einfachen Axt
+  await page.click('[data-karte=axt]'); await tippe(page, 2.5, SZ);
+  ok(await warte(page, () => { const f = VK.app.r.figuren.find(f => f.typ === 'axt' && f.team === 0), s = f && VK.app.figBild.get(f.id);
+    return !!s && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => s.akt[n]) && s.eigenMat; }, null, 20000), 'der Axtkämpfer ist die eigene Figur des Users mit fünf Bewegungen');
+  ok(await page.evaluate(() => { const f = VK.app.r.figuren.find(f => f.typ === 'axt' && f.team === 0), s = VK.app.figBild.get(f.id), w = s.waffe; let n = 0; w?.traverse(o => { if (o.isMesh) n += o.geometry.index.count / 3; });
+    return !!w && /RightHand$/.test(w.parent.name) && n > 20000 && n < 40000; }), 'der Axtkämpfer hält seine einfache Axt in der rechten Hand');
+  // Schildträger (seit 4.12.): eigene Figur, Axt rechts, Rundschild links (seine Mixamo-Hand hat nur einen Finger-Knochen)
+  await page.click('[data-karte=schild]'); await tippe(page, -2.5, SZ);
+  ok(await warte(page, () => { const f = VK.app.r.figuren.find(f => f.typ === 'schild' && f.team === 0), s = f && VK.app.figBild.get(f.id);
+    return !!s && s.eigenMat && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => s.akt[n]) && /LeftHand$/.test(s.schild?.parent.name) && /RightHand$/.test(s.waffe?.parent.name); }, null, 20000),
+    'der Schildträger ist die eigene Figur: fünf Bewegungen, Axt rechts, Rundschild links');
 
   console.log('Anführer und Kriegsschrei');
   await page.click('[data-karte=anfuehrer]'); await tippe(page, 0, SZ);
@@ -189,6 +200,12 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     v = await vf(); ok(v.ansicht === 'raubzug' && v.figuren === 18 && v.mixer === 18, '„Wie im Raubzug“ zeigt 18 Figuren von oben, jede bewegt sich');
     await page.waitForTimeout(1500); await bild(page, '9-anfuehrer-raubzug');
     await page.click('[data-a=ganz]'); ok((await vf()).figuren === 1, 'zurück zur einzelnen Figur');
+    // Ansichts-Seite für den Axtkämpfer
+    await page.goto(URL.replace(/index\.html.*$/, 'figur.html') + '?still&wer=axtkaempfer'); await page.waitForFunction('window.VF && VF.bereit', null, { timeout: 180000 });
+    v = await vf();
+    ok(v.dreiecke > 249000 && v.dreiecke <= 250000 && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => v.bewegungen.includes(n)) && v.waffe && !(await page.isVisible('[data-f="600k"]')) && /Axtkämpfer/.test(await page.textContent('#oben')),
+      '?wer=axtkaempfer: Axtkämpfer mit fünf Bewegungen und Axt, Fassungen 80k und 250k');
+    await page.click('[data-b=schlag1]'); await page.waitForTimeout(900); await bild(page, '9-axtkaempfer-hieb');
     ohneFehler(page, 'keine Fehler auf der Ansichts-Seite'); await ctx.close(); }
 
   console.log('Web-App für den Startbildschirm (seit 2.12.)');

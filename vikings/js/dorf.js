@@ -212,7 +212,8 @@ function wegeAus() {
 function neueWege() { const w = wegeAus(); figuren.filter(f => !f.baut).forEach((f, i) => { f.weg = w[i % 3]; f.ziel %= f.weg.length; }); }
 const figuren = [];
 async function baueFiguren() {
-  const anf = await lade('modelle/anfuehrer-250k.glb'), kr = await lade('../modelle/krieger.glb'), sch = await lade('../modelle/schurkin.glb');
+  const anf = await lade('modelle/anfuehrer-250k.glb'), kr = await lade('../modelle/krieger.glb'), sch = await lade('../modelle/schurkin.glb'), axk = await lade('modelle/axtkaempfer-80k.glb');
+  const axtE = await lade(WAFFEN.axtEinfach.datei(STANDARD_FEINHEIT));
   const axt = await lade(WAFFEN.axtAnfuehrer.datei(STANDARD_FEINHEIT));
   const neu = (g, hoehe, ton) => { if (!g) return null; const m = kloneSkelett(g.scene), box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, grp = new THREE.Group();
     m.position.y = -box.min.y; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(hoehe / h); grp.add(halter);
@@ -222,8 +223,10 @@ async function baueFiguren() {
   const spiele = (f, n) => { const a = f.akt[n]; if (!a || f.jetzt === a) return; a.reset().play(); if (f.jetzt) a.crossFadeFrom(f.jetzt, 0.25, false); f.jetzt = a; };
   // Im Dorf sind die Figuren klein: ihre Bilder auf höchstens 1024 Punkte verkleinern (spart über 100 MB Grafikspeicher)
   for (const g of [anf, axt]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
+  for (const g of [axk, axtE]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
   const a = neu(anf, 1.9); if (a && axt) haengeAn(a.m, axt.scene, WAFFEN.axtAnfuehrer, 1.9);
-  const leute = [a, neu(kr, 1.8), neu(sch, 1.7, 0xdde8cc)];
+  const ax = neu(axk, 1.8); if (ax && axtE) haengeAn(ax.m, axtE.scene, WAFFEN.axtEinfach, 1.8);   // seit 4.12.: der Axtkämpfer statt eines Platzhalters
+  const leute = [a, ax ?? neu(kr, 1.8), neu(sch, 1.7, 0xdde8cc)];
   const wege = wegeAus();
   leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: wege[i], ziel: 1 % wege[i].length, pause: 0, tempo: i === 0 ? 1.5 : 1.3, spiele });
     f.grp.position.set(wege[i][0][0], 0, wege[i][0][1]); figuren.push(f); });
