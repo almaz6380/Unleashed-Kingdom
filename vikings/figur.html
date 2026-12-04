@@ -98,7 +98,9 @@ async function lade(f) {
   g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; dreiecke += o.geometry.index.count / 3;
     for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (o.material[k]) o.material[k].anisotropy = 8; });
   if (WAFFE && g.animations.length) {   // nur Figuren mit Skelett halten eine Waffe
-    try { if (FIGUR.waffe) { axt ??= (await loader.loadAsync(WAFFEN[FIGUR.waffe].datei(WAFFE))).scene; zustand.waffe = !!haengeAn(g.scene, axt, WAFFEN[FIGUR.waffe], HOEHE); }
+    // Zum Einstellen am Bild: ?wneige=<Bogenmaß> und ?wkehre=1 überschreiben die Lage der Waffe (4.12.)
+    const W = { ...WAFFEN[FIGUR.waffe] ?? {}, ...(Q.has('wneige') ? { neige: +Q.get('wneige') } : {}), ...(Q.has('wkehre') ? { kehre: Q.get('wkehre') === '1' } : {}), ...(Q.has('wgriff') ? { griff: +Q.get('wgriff') } : {}) };
+    try { if (FIGUR.waffe) { axt ??= (await loader.loadAsync(WAFFEN[FIGUR.waffe].datei(WAFFE))).scene; zustand.waffe = !!haengeAn(g.scene, axt, W, HOEHE); }
       if (FIGUR.schild) { schild ??= (await loader.loadAsync(WAFFEN[FIGUR.schild].datei(WAFFE))).scene; zustand.schild = !!haengeAn(g.scene, schild, WAFFEN[FIGUR.schild], HOEHE, 'Left'); } }
     catch (e) { console.warn('Axt fehlt', e); } }
   return geladen[f] = { halter, dreiecke, clips: g.animations, mb: daten.byteLength / 1048576, ladezeit: (performance.now() - t0) / 1000 };

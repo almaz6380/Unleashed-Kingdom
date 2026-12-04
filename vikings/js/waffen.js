@@ -15,7 +15,7 @@ export const WAFFEN = {
   // einfache Axt (1.6) des Axtkämpfers, seit 4.12.: etwas kürzer als die des Anführers
   axtEinfach:   { datei: f => `modelle/axt-einfach-${f}.glb`, anteil: 0.34, griff: 0.16, tief: 0, vor: 0, neige: 0.45, kehre: false },
   // Schwert (1.9) für Hauptmann und später die Dorfwache, seit 4.12.: Knauf unten, die Faust sitzt am Griff kurz über dem Knauf
-  schwert:      { datei: f => `modelle/schwert-${f}.glb`, anteil: 0.44, griff: 0.07, tief: 0, vor: 0, neige: 0.3, kehre: false },
+  schwert:      { datei: f => `modelle/schwert-${f}.glb`, anteil: 0.44, griff: 0.07, tief: 0, vor: 0, neige: 1.1, kehre: false },   // neige am Bild gewählt (4.12.); richtig gut erst mit Schwert-Bewegungen aus Mixamo (Sword And Shield …)
   // Keule des Frostriesen (seit 4.12.)
   keule:        { datei: f => `modelle/keule-${f}.glb`, anteil: 0.42, griff: 0.12, tief: 0, vor: 0, neige: 0.45, kehre: false },
   // Rundschild (1.7) an der linken Hand des Schildträgers, seit 4.12.: Griff in der Mitte (Buckelgriff), die Scheibe
