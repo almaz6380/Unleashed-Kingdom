@@ -269,6 +269,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Frostriese (mit Keule) und Hauptmann (Schwert als Vorschlag), alle drei für später, nur auf der Ansichts-Seite.
 > Offen (ZIPs am 4.12. noch einmal geschickt): Dorfwache, Bogenschützin, Berserker, Speerträger, Schildmaid, Seherin,
 > feindlicher Bogenschütze, Fürst.
+> **Schwerthiebe (4.12.):** Er: „Die schwerthiebe sehen komisch aus“. Grund: Die allgemeinen Mixamo-Hiebe halten das
+> Handgelenk gerade, die Klinge zeigt beim Treffer nach oben. Vorläufig `neige` 1,1; ihm geraten, für Schwert-Figuren
+> (Hauptmann, Dorfwache) die Schwert-Bewegungen aus Mixamo zu laden (Sword And Shield Slash / Attack).
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,
