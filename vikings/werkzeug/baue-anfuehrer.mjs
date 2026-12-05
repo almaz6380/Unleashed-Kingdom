@@ -21,7 +21,7 @@ const BASIS = 'breathing-idle';
 // nur: 'oben' = nur Oberkörper, Arme und Kopf; so lässt sich die Bewegung über Laufen oder Kämpfen legen
 // Gemessen mit ana-anim (Lage der Hände je Bild): Hieb von oben trifft bei 0,83 s, Hieb seitlich bei 0,88 s der
 // Mixamo-Datei. Beide sind so geschnitten, dass der Treffer 0,33 s nach Beginn sitzt.
-const TEILE = [
+let TEILE = [
   { datei: 'breathing-idle', name: 'steh', von: 0, bis: 99, ort: true },
   { datei: 'running', name: 'lauf', von: 0, bis: 99, ort: true },
   { datei: 'attack-downward', name: 'schlag1', von: 0.5, bis: 1.2, ort: true },
@@ -30,6 +30,9 @@ const TEILE = [
   { datei: 'walking-to-dying', name: 'tod', von: 1.0, bis: 2.6, ort: 'start' },
 ];
 const OBEN = /Spine|Neck|Head|Shoulder|Arm|Hand/;
+// Eigene Schnitte je Figur (seit 4.12.): liegt im Bewegungs-Ordner eine schnitte.json (Liste wie TEILE), gilt sie statt
+// der Tabelle oben. Beispiel Dorfwache: Schwert-Hiebe aus Mixamo („Sword And Shield Slash/Attack“) mit eigenen Zeiten.
+if (fs.existsSync(`${MX}/schnitte.json`)) { TEILE = JSON.parse(fs.readFileSync(`${MX}/schnitte.json`, 'utf8')); console.log('  Schnitte aus schnitte.json'); }
 
 // ---------- 1. Skelett und Bewegungen ----------
 const basis = await io.read(`${MX}/${BASIS}.glb`), root = basis.getRoot();

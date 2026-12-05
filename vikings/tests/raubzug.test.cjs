@@ -66,6 +66,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await warte(page, () => { const f = VK.app.r.figuren.find(f => f.typ === 'schild' && f.team === 0), s = f && VK.app.figBild.get(f.id);
     return !!s && s.eigenMat && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => s.akt[n]) && /LeftHand$/.test(s.schild?.parent.name) && /RightHand$/.test(s.waffe?.parent.name); }, null, 20000),
     'der Schildträger ist die eigene Figur: fünf Bewegungen, Axt rechts, Rundschild links');
+  ok(await warte(page, () => { const f = VK.app.r.figuren.find(f => f.typ === 'wache'), s = f && VK.app.figBild.get(f.id);
+    return !!s && s.eigenMat && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => s.akt[n]) && /RightHand$/.test(s.waffe?.parent.name); }, null, 20000),
+    'die Dorfwachen sind die eigene Figur des Users mit Schwert-Bewegungen und Schwert');
 
   console.log('Anführer und Kriegsschrei');
   await page.click('[data-karte=anfuehrer]'); await tippe(page, 0, SZ);
@@ -206,6 +209,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(v.dreiecke > 249000 && v.dreiecke <= 250000 && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => v.bewegungen.includes(n)) && v.waffe && !(await page.isVisible('[data-f="600k"]')) && /Axtkämpfer/.test(await page.textContent('#oben')),
       '?wer=axtkaempfer: Axtkämpfer mit fünf Bewegungen und Axt, Fassungen 80k und 250k');
     await page.click('[data-b=schlag1]'); await page.waitForTimeout(900); await bild(page, '9-axtkaempfer-hieb');
+    await page.goto(URL.replace(/index\.html.*$/, 'figur.html') + '?still&wer=dorfwache'); await page.waitForFunction('window.VF && VF.bereit', null, { timeout: 180000 });
+    v = await vf(); ok(v.dreiecke > 249000 && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => v.bewegungen.includes(n)) && v.waffe, '?wer=dorfwache: Dorfwache mit Schwert und fünf Bewegungen');
     ohneFehler(page, 'keine Fehler auf der Ansichts-Seite'); await ctx.close(); }
 
   console.log('Web-App für den Startbildschirm (seit 2.12.)');

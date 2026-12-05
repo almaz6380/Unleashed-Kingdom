@@ -245,7 +245,8 @@ const AUSSEHEN = {
   // waffe: Eintrag aus WAFFEN (js/waffen.js), hängt an der rechten Hand.
   anfuehrer: { datei: `modelle/anfuehrer-${FEINHEIT}.glb`, hoehe: 2.5, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 4.0, tod: 1.3, waffe: 'axtAnfuehrer' },
   bogen:     { datei: '../modelle/schurkin.glb', hoehe: 1.8, ton: 0xd8ffc8, glut: 0.75 },   // dunkle Vorlage, deshalb heller
-  wache:     { datei: '../modelle/krieger.glb',  hoehe: 1.9, ton: 0xff7a6a },
+  // seit 5.12. eigene Figur mit Schwert; ihre Hiebe sind Schwert-Bewegungen aus Mixamo (Sword And Shield Slash/Attack)
+  wache:     { datei: `modelle/dorfwache-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.5, tod: 1.3, waffe: 'schwert' },
 };
 const GLUT = 0.38;   // Eigenleuchten: die kleinen Figuren sollen sich von der Wiese abheben
 // Feinheit der Waffen: vorläufig 30k, bis der User gewählt hat (?waffe=10k|30k|100k, ?waffe=ohne lässt sie weg)

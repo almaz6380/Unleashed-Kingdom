@@ -228,6 +228,9 @@ Frostriese (`keule`) als `modelle/<name>-80k/250k.glb`; Draugr und Frostriese si
 `figur.html?wer=draugr|frostriese`. Schildträger und Frostriese haben bei Mixamo nur einen Finger-Knochen je Hand
 („Fäustling“): `haengeAn` nimmt dann die Fingerlage, die bei allen vollen Mixamo-Händen gleich ist. Erkennen, welche
 Figur der User schickt: Textur-Name in der Breathing-Idle-FBX (`grep -a .jpg`). Danach Hauptmann (`figur.html?wer=hauptmann`, mit dem Schwert 1.9 als Vorschlag, `WAFFEN.schwert`; an den Beinschienen stehen kleine Zacken ab, beim Stehen hält er das Schwert senkrecht vor sich – nachbessern, wenn er ins Spiel kommt).
+**Dorfwache (5.12.):** mit den Schwert-Bewegungen „Sword And Shield Slash/Attack“ aus Mixamo; eigene Schnitte in
+`schnitte.json` im Bewegungs-Ordner (liest `baue-anfuehrer.mjs` statt der Tabelle `TEILE`). Im Raubzug `AUSSEHEN.wache`,
+80k, Schwert 1.9 (`neige` 1,1 passt hier: hängt beim Stehen nach unten, Hieb von oben, Stoß nach vorn).
 Vorher geplant: 
 1. `werkzeug/baue-anfuehrer.mjs` wird `baue-figur.mjs`: Aufruf `<figur> <ordner mit Mixamo-GLB> <feine Fassung.glb>
    <ziel.glb>`, Schnitt-Tabelle je Figur. Schnitte für den Axtkämpfer mit `ana-anim.mjs` neu messen (Treffer 0,33 s
