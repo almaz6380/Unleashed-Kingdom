@@ -72,7 +72,9 @@ const s = (bMaxY - bMinY) / (fMaxY - fMinY);      // gleiche Größe wie die Mix
 const Z = 0.03, raster = new Map();
 for (let i = 0; i < nb; i++) { const k = `${Math.floor(BP[i * 3] / Z)},${Math.floor(BP[i * 3 + 1] / Z)},${Math.floor(BP[i * 3 + 2] / Z)}`; (raster.get(k) ?? raster.set(k, []).get(k)).push(i); }
 function nahe(x, y, z, n) { const cx = Math.floor(x / Z), cy = Math.floor(y / Z), cz = Math.floor(z / Z); let best = [];
-  for (let r = 1; r <= 6 && best.length < n; r++) { best = [];
+  // bis 45 cm suchen (seit 5.12.): Umhang und Kleid der Seherin liegen weit vom Körper der Schildmaid, deren Skelett sie
+  // trägt; vorher bekamen Punkte über 18 cm nur die Hüfte und zogen sich beim Bewegen zu Spitzen
+  for (let r = 1; r <= 15 && best.length < n; r++) { best = [];
     for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) { const l = raster.get(`${cx + a},${cy + b},${cz + c}`); if (!l) continue;
       for (const i of l) best.push([(BP[i * 3] - x) ** 2 + (BP[i * 3 + 1] - y) ** 2 + (BP[i * 3 + 2] - z) ** 2, i]); } }
   return best.sort((p, q) => p[0] - q[0]).slice(0, n); }

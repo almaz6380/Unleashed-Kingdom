@@ -64,7 +64,8 @@ const FIGUREN = { anfuehrer: { name: 'Anführer', waffe: 'axtAnfuehrer', fassung
   dorfwache: { name: 'Dorfwache', waffe: 'schwert', fassungen: ['80k', '250k'] },
   bogenschuetzin: { name: 'Bogenschützin', links: 'bogen', fassungen: ['80k', '250k'] }, berserker: { name: 'Berserker', waffe: 'axtEinfach', fassungen: ['80k', '250k'] },
   speertraeger: { name: 'Speerträger', waffe: 'speer', fassungen: ['80k', '250k'] }, schildmaid: { name: 'Schildmaid', waffe: 'schwert', links: 'rundschild', fassungen: ['80k', '250k'] },
-  'bogenschuetze-feind': { name: 'Bogenschütze (Feind)', links: 'bogen', fassungen: ['80k', '250k'] } };
+  'bogenschuetze-feind': { name: 'Bogenschütze (Feind)', links: 'bogen', fassungen: ['80k', '250k'] },
+  seherin: { name: 'Seherin', waffe: 'stab', fassungen: ['80k', '250k'] }, fuerst: { name: 'Fürst', waffe: 'schwert', fassungen: ['80k', '250k'] } };   // Skelett und Bewegungen von der Schildmaid (Mixamo scheiterte an ihr)
 const WER = FIGUREN[Q.get('wer')] ? Q.get('wer') : 'anfuehrer', FIGUR = FIGUREN[WER];
 const FASSUNGEN = Object.fromEntries(FIGUR.fassungen.map(f => [f, `modelle/${WER}-${f}.glb`]));
 addEventListener('DOMContentLoaded', () => { for (const b of document.querySelectorAll('[data-f]')) if (!FASSUNGEN[b.dataset.f]) b.style.display = 'none';
