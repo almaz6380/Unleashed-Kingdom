@@ -54,6 +54,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok((await info(page)).eigene === n1, 'nach dem Loslassen kommt niemand mehr dazu');
   await page.click('[data-karte=bogen]'); await tippe(page, 0, SZ + 1);
   ok((await info(page)).vorrat.bogen === 3, 'andere Karte, anderer Krieger: ein Bogenschütze');
+  // Bogenschützin (seit 5.12.): eigene Figur, Bogen links, Bogenschuss aus Mixamo (Standing Draw Arrow)
+  ok(await warte(page, () => { const f = VK.app.r.figuren.find(f => f.typ === 'bogen' && f.team === 0), s = f && VK.app.figBild.get(f.id);
+    return !!s && s.eigenMat && ['steh', 'lauf', 'schlag1', 'tod'].every(n => s.akt[n]) && /LeftHand$/.test(s.links?.parent.name); }, null, 20000),
+    'die Bogenschützin ist die eigene Figur: vier Bewegungen, Bogen in der linken Hand');
   await bild(page, '2-abgesetzt');
   // Axtkämpfer (seit 4.12.): eigene Figur des Users mit fünf Mixamo-Bewegungen und seiner einfachen Axt
   await page.click('[data-karte=axt]'); await tippe(page, 2.5, SZ);
@@ -64,7 +68,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   // Schildträger (seit 4.12.): eigene Figur, Axt rechts, Rundschild links (seine Mixamo-Hand hat nur einen Finger-Knochen)
   await page.click('[data-karte=schild]'); await tippe(page, -2.5, SZ);
   ok(await warte(page, () => { const f = VK.app.r.figuren.find(f => f.typ === 'schild' && f.team === 0), s = f && VK.app.figBild.get(f.id);
-    return !!s && s.eigenMat && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => s.akt[n]) && /LeftHand$/.test(s.schild?.parent.name) && /RightHand$/.test(s.waffe?.parent.name); }, null, 20000),
+    return !!s && s.eigenMat && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => s.akt[n]) && /LeftHand$/.test(s.links?.parent.name) && /RightHand$/.test(s.waffe?.parent.name); }, null, 20000),
     'der Schildträger ist die eigene Figur: fünf Bewegungen, Axt rechts, Rundschild links');
   ok(await warte(page, () => { const f = VK.app.r.figuren.find(f => f.typ === 'wache'), s = f && VK.app.figBild.get(f.id);
     return !!s && s.eigenMat && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => s.akt[n]) && /RightHand$/.test(s.waffe?.parent.name); }, null, 20000),
@@ -211,6 +215,13 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.click('[data-b=schlag1]'); await page.waitForTimeout(900); await bild(page, '9-axtkaempfer-hieb');
     await page.goto(URL.replace(/index\.html.*$/, 'figur.html') + '?still&wer=dorfwache'); await page.waitForFunction('window.VF && VF.bereit', null, { timeout: 180000 });
     v = await vf(); ok(v.dreiecke > 249000 && ['steh', 'lauf', 'schlag1', 'schlag2', 'tod'].every(n => v.bewegungen.includes(n)) && v.waffe, '?wer=dorfwache: Dorfwache mit Schwert und fünf Bewegungen');
+    await page.goto(URL.replace(/index\.html.*$/, 'figur.html') + '?still&wer=bogenschuetzin'); await page.waitForFunction('window.VF && VF.bereit', null, { timeout: 180000 });
+    v = await vf(); ok(v.dreiecke > 249000 && ['steh', 'lauf', 'schlag1', 'tod'].every(n => v.bewegungen.includes(n)) && v.schild, '?wer=bogenschuetzin: Bogenschützin mit Bogen und vier Bewegungen');
+    // weitere Figuren vom 5.12., noch nicht im Spiel, nur auf der Ansichts-Seite
+    for (const [wer, name, waffe, links, n] of [['berserker', 'Berserker', true, false, 5], ['speertraeger', 'Speerträger', true, false, 5], ['schildmaid', 'Schildmaid', true, true, 5], ['bogenschuetze-feind', 'Bogenschütze', false, true, 4]]) {
+      await page.goto(URL.replace(/index\.html.*$/, 'figur.html') + '?still&wer=' + wer); await page.waitForFunction('window.VF && VF.bereit', null, { timeout: 180000 });
+      v = await vf(); ok(v.dreiecke > 249000 && v.bewegungen.length >= n && ['steh', 'lauf', 'schlag1', 'tod'].every(b => v.bewegungen.includes(b)) && !!v.waffe === waffe && !!v.schild === links && (await page.textContent('#oben')).includes(name),
+        `?wer=${wer}: ${name} mit ${n} Bewegungen` + (waffe ? ', Waffe rechts' : '') + (links ? ', links Schild oder Bogen' : '')); }
     ohneFehler(page, 'keine Fehler auf der Ansichts-Seite'); await ctx.close(); }
 
   console.log('Web-App für den Startbildschirm (seit 2.12.)');

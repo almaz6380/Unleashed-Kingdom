@@ -239,12 +239,13 @@ const FEINHEIT = ['80k', '250k', '600k'].includes(Q.get('figur')) ? Q.get('figur
 const FEINHEIT_AXT = Q.get('figur') === '80k' ? '80k' : ['250k', '600k'].includes(Q.get('figur')) ? '250k' : '80k';
 const AUSSEHEN = {
   // seit 4.12. eigene Figur: einfache Axt rechts, Rundschild links
-  schild:    { datei: `modelle/schildtraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.3, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.6, tod: 1.3, waffe: 'axtEinfach', schild: 'rundschild' },
+  schild:    { datei: `modelle/schildtraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.3, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.6, tod: 1.3, waffe: 'axtEinfach', links: 'rundschild' },
   axt:       { datei: `modelle/axtkaempfer-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'axtEinfach' },
   // eigen: die Figur behält ihr eigenes Material. lauf: Tempo, bei dem die Lauf-Bewegung in echter Geschwindigkeit passt. tod: Dauer des Fallens.
   // waffe: Eintrag aus WAFFEN (js/waffen.js), hängt an der rechten Hand.
   anfuehrer: { datei: `modelle/anfuehrer-${FEINHEIT}.glb`, hoehe: 2.5, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 4.0, tod: 1.3, waffe: 'axtAnfuehrer' },
-  bogen:     { datei: '../modelle/schurkin.glb', hoehe: 1.8, ton: 0xd8ffc8, glut: 0.75 },   // dunkle Vorlage, deshalb heller
+  // seit 5.12. eigene Figur: Bogen links; schuss: Pfeil nehmen, auflegen, spannen läuft zwischen zwei Schüssen
+  bogen:     { datei: `modelle/bogenschuetzin-${FEINHEIT_AXT}.glb`, hoehe: 2.0, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.4, tod: 1.3, links: 'bogen', schuss: true },
   // seit 5.12. eigene Figur mit Schwert; ihre Hiebe sind Schwert-Bewegungen aus Mixamo (Sword And Shield Slash/Attack)
   wache:     { datei: `modelle/dorfwache-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.5, tod: 1.3, waffe: 'schwert' },
 };
@@ -254,7 +255,7 @@ const WAFFE_FEIN = Q.get('waffe') === 'ohne' ? null : WAFFEN_FEINHEIT.includes(Q
 const waffeDatei = name => WAFFE_FEIN && WAFFEN[name] ? WAFFEN[name].datei(WAFFE_FEIN) : null;
 const loader = new GLTFLoader(), vorlagen = {}, fehlend = []; loader.setMeshoptDecoder(MeshoptDecoder);
 async function ladeVorlagen() {
-  const dateien = [...new Set(Object.values(AUSSEHEN).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.schild && waffeDatei(a.schild)]).filter(Boolean))];
+  const dateien = [...new Set(Object.values(AUSSEHEN).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.links && waffeDatei(a.links)]).filter(Boolean))];
   await Promise.all(dateien.map(async d => { if (Q.get('ohne') === 'modelle') { fehlend.push(d); return; }
     try { const g = await loader.loadAsync(d), box = new THREE.Box3().setFromObject(g.scene); vorlagen[d] = { szene: g.scene, clips: g.animations, h: box.max.y - box.min.y, y0: box.min.y }; }
     catch (e) { fehlend.push(d); } }));
@@ -273,9 +274,9 @@ function baueFigur(f) {
     const wv = a.waffe && vorlagen[waffeDatei(a.waffe)];   // Waffe in die rechte Hand, leuchtet beim Kriegsschrei mit
     if (wv && v.clips.length) { s.waffe = haengeAn(m, wv.szene, WAFFEN[a.waffe], a.hoehe);
       s.waffe?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
-    const sv = a.schild && vorlagen[waffeDatei(a.schild)];   // Schild an die linke Hand (Schildträger)
-    if (sv && v.clips.length) { s.schild = haengeAn(m, sv.szene, WAFFEN[a.schild], a.hoehe, 'Left');
-      s.schild?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
+    const sv = a.links && vorlagen[waffeDatei(a.links)];   // linke Hand: Schild (Schildträger) oder Bogen (Bogenschützin)
+    if (sv && v.clips.length) { s.links = haengeAn(m, sv.szene, WAFFEN[a.links], a.hoehe, 'Left');
+      s.links?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
     { const z = stilFuer(m); s.mats = s.mats.map(x => z.get(x) ?? x); }   // Stil: Umrisse, bei „gezeichnet“ Toon (Leuchten bleibt)
   } else { const mat = lambert(new THREE.Color(a.ton).multiplyScalar(0.8)); s.mats.push(mat);
     const k = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, a.hoehe - 1.0, 6, 12), mat); k.position.y = a.hoehe / 2 - 0.1; k.castShadow = true;
@@ -306,7 +307,7 @@ function zeigeFigur(s, f, dt, anteil, r) {
   if (s.schreiEnde && (zeit > s.schreiEnde || f.zustand === 'tot')) { s.akt.schrei.fadeOut(0.3); s.schreiEnde = 0; }
   if (f.zustand === 'tot') { if (s.zustand !== 'tot') { spiele(s, 'tod', true, a.tod ?? 0.9); s.ring.visible = false; s.balken.visible = false; if (!s.mixer) s.koerper.rotation.z = 1.4; }
     s.totSeit += dt; if (s.totSeit > 2.2) s.grp.position.y = -Math.min(1.6, (s.totSeit - 2.2) * 0.9); if (s.totSeit > 4.2) s.grp.visible = false; }
-  else if (f.zustand === 'kampf') { if (s.schlagNr !== f.schlagNr) { s.schlagNr = f.schlagNr; spiele(s, s.akt.schlag2 && f.schlagNr % 2 === 0 ? 'schlag2' : 'schlag1', true, Math.min(0.7, t.takt * 0.8) / (eilig ? K.SCHREI_FAKTOR : 1)); } else if (s.zustand !== 'kampf') spiele(s, 'steh', false); }
+  else if (f.zustand === 'kampf') { if (s.schlagNr !== f.schlagNr) { s.schlagNr = f.schlagNr; spiele(s, s.akt.schlag2 && f.schlagNr % 2 === 0 ? 'schlag2' : 'schlag1', true, (a.schuss ? t.takt * 0.85 : Math.min(0.7, t.takt * 0.8)) / (eilig ? K.SCHREI_FAKTOR : 1)); } else if (s.zustand !== 'kampf') spiele(s, 'steh', false); }
   else if (f.zustand === 'lauf') { spiele(s, 'lauf', false); if (s.jetzt === s.akt.lauf) s.jetzt.timeScale = t.tempo / (a.lauf ?? 3.4) * (eilig ? K.SCHREI_FAKTOR : 1); }
   else spiele(s, 'steh', false);
   s.zustand = f.zustand; s.mixer?.update(dt);
@@ -353,10 +354,13 @@ function banner(text, ms = 1100) { const el = $('banner'); el.textContent = text
 function hinweis(text, falsch = false, ms = 0) { const el = $('hinweis'); el.textContent = text; el.classList.toggle('falsch', falsch); el.classList.toggle('an', !!text); clearTimeout(hinweisUhr); if (ms) hinweisUhr = setTimeout(() => el.classList.remove('an'), ms); }
 const BEUTE_BILD = ROH_BILD, BEUTE_NAME = ROH_NAME;   // Holz, Lehm, Eisen, Gold wie im eigenen Dorf
 
+const _bogen = new THREE.Vector3();
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
   if (e.art === 'gesetzt') { funken(e.x, 0.2, e.z, 0xe8d8a8, 5, 1.6, true); ton(520, 0.08, 'sine', 0.05, 320); }
-  else if (e.art === 'pfeil') { pfeil(e); if (e.turm !== undefined) ton(900, 0.05, 'triangle', 0.02, 500); }
+  else if (e.art === 'pfeil') { const s = e.id !== undefined && app.figBild.get(e.id);   // Pfeil der Bogenschützin fliegt vom Bogen los
+    if (s?.links) { s.links.getWorldPosition(_bogen); e = { ...e, vx: _bogen.x, vy: _bogen.y, vz: _bogen.z }; }
+    pfeil(e); if (e.turm !== undefined) ton(900, 0.05, 'triangle', 0.02, 500); }
   else if (e.art === 'treffer') { if (e.bau !== undefined) { app.bauBild[e.bau].wackel = 0.18; funken(e.x + (Math.random() - 0.5), 0.9, e.z + 0.8, 0xd8b070, 2, 2); } else funken(e.x, 1.2, e.z, 0xffe8c0, 3, 2.4);
     if (zeit - letzterSchlag > 0.07) { letzterSchlag = zeit; ton(e.bau !== undefined ? 130 : 180, 0.09, 'sawtooth', 0.035, 60); } }
   else if (e.art === 'tod') { funken(e.x, 1, e.z, e.team === 0 ? 0xffb090 : 0xffe0a0, 8, 3); ton(e.team === 0 ? 150 : 240, 0.25, 'sawtooth', 0.06, 50); }
