@@ -2,7 +2,8 @@
 // Aufruf im Repo-Ordner:  node vikings/tests/sim.test.mjs
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { Raubzug, botEingaben, beispielDorf, darfAbsetzen, TRUPPE, KARTEN, EINHEITEN, BAUTEN, K, DT } from '../js/sim.js';
+import { Raubzug, botEingaben, beispielDorf, darfAbsetzen, TRUPPE, KARTEN, EINHEITEN, BAUTEN, K, DT, DOERFER, dorfNr } from '../js/sim.js';
+import { neuerSpielstand, bonus, truppeMit } from '../js/wirtschaft.js';
 
 let fehler = 0;
 const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
@@ -63,6 +64,18 @@ ok(gut.leb < 10, 'auch ein kluger Plan kostet Krieger');
 ok(gut.proz > ohneSchrei.proz + 5 || gut.zeit < ohneSchrei.zeit - 5, 'der Kriegsschrei hilft messbar');
 ok(plump.runen < gut.runen - 0.7 && plump.proz < gut.proz - 10, 'planloses Absetzen ist deutlich schlechter');
 
+console.log('Karte mit 6 Dörfern (je 20 Raubzüge des klugen Plans, ohne und mit voll ausgebautem eigenem Dorf)');
+ok(Raubzug.wiederhole(7, dorfNr(1), TRUPPE, klug).abdruck() === a.abdruck(), 'Dorf 1 ist genau das Beispiel-Dorf');
+{ const d6 = dorfNr(6), r6 = new Raubzug(3, d6);
+  ok(r6.figuren.some(f => f.typ === 'fuerst') && r6.figuren.filter(f => f.typ === 'feindbogen').length === 3 && r6.bauten.filter(b => b.typ === 'turm').length === 3
+    && r6.bauten.find(b => b.typ === 'palisade').maxLeben === 650 && r6.bauten.find(b => b.typ === 'turm').schaden === 20, 'Dorf 6: Fürst, 3 feindliche Schützen, 3 Türme, Steinmauer (650 Leben), Pfeile 20 Schaden'); }
+{ const voll = neuerSpielstand(0); for (const k of Object.keys(voll.stufe)) voll.stufe[k] = 3; const B = bonus(voll), T = truppeMit(TRUPPE, B), kT = botEingaben('klug', T);
+  const miss = (n, t, e, b) => { let runen = 0, eins = 0; for (let s = 1; s <= 20; s++) { const x = Raubzug.wiederhole(100 + s, dorfNr(n), t, e, b); runen += x.runen(); if (x.runen() >= 1) eins++; } return { runen: runen / 20, eins: eins / 20 }; };
+  const ohne = [], mit = [];
+  for (let n = 1; n <= DOERFER.length; n++) { ohne.push(miss(n, TRUPPE, klug, null)); mit.push(miss(n, T, kT, B));
+    console.log(`    ${n} ${DOERFER[n - 1].name.padEnd(13)} ohne Ausbau ${ohne[n - 1].runen.toFixed(1)} Runen (${pz(ohne[n - 1].eins)} mit Rune) · voll ausgebaut ${mit[n - 1].runen.toFixed(1)} Runen (${pz(mit[n - 1].eins)} mit Rune)`); }
+  ok(ohne.every((x, i) => i === 0 || x.runen <= ohne[i - 1].runen) && ohne[5].runen < 0.5, 'ohne Ausbau wird es Dorf für Dorf schwerer, Dorf 6 ist dann kaum zu schaffen');
+  ok(mit.every((x, i) => x.runen >= ohne[i].runen) && mit[5].eins >= 0.5, 'mit voll ausgebautem Dorf schafft der kluge Plan auch Dorf 6 knapp (mindestens 1 Rune)'); }
 console.log('Angaben stimmen');
 ok(KARTEN.every(k => EINHEITEN[k] && TRUPPE[k] > 0) && Object.values(BAUTEN).every(t => t.leben > 0 && t.radius > 0), 'jede Karte hat Werte, jedes Gebäude hat Leben');
 ok(Math.abs(1 / DT - 30) < 1e-9, '30 Rechenschritte je Sekunde');

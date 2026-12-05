@@ -276,6 +276,20 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Später am 5.12.:** Alle 14 Figuren haben Bewegungen. Er wählte dann per Auswahl: alle vier kleinen Punkte und als
+> großen Schritt die **Karte mit mehreren Dörfern** (mit Tagesaufgaben). Gebaut:
+> - Pfeil auf der Sehne der Bogenschützen (auch der feindlichen) beim Spannen.
+> - **Hauptmann-Zacken:** Es sind die Riemen-Enden der Beinschienen im Modell selbst. Zweimal glätten versucht
+>   (`werk/zacken-weg.mjs` im Scratchpad); die stärkere Fassung verbeulte die Knie und ließ die Zacken stehen. Daher
+>   zurückgenommen, der Hauptmann bleibt so. Ehrlich so gesagt; Abhilfe nur über ein neues Tripo-Modell.
+> - **Methalle** im eigenen Dorf: Vorschlag +10/20/30 % Beute je Raubzug (`mehrBeute`); er kann umentscheiden.
+> - **Karte mit 6 Dörfern** (Moosbucht … Fürstenhof), stärkere Mauern und Türme, neue Gegner (feindliche Schützen,
+>   Hauptmann, Fürst), Beute-Faktor ×1 bis ×3. Schwierigkeit mit dem Computer-Spieler gemessen (`vikings/CLAUDE.md`,
+>   Abschnitt „Karte mit 6 Dörfern“), für Menschen ungeprüft. Knopf „Raubzug“ im Dorf öffnet die Karte; ein Dorf wird
+>   frei mit mindestens 1 Rune im vorigen. Karte vorerst in CSS gemalt, ein Kartenbild von ihm kann sie ersetzen.
+> - **Tagesaufgaben:** 3 je Tag (nach den Ersten Schritten oben links), Lohn 20–40 Gold, Tag nach Weltzeit (UTC,
+>   in Deutschland Wechsel um 1 bzw. 2 Uhr nachts).
+> - Bilder der Figuren und Waffen im Raubzug verkleinert, sonst 876 MB Grafikspeicher in Dorf 6.
 > **Offene Entscheidung Platz (29.11. gefragt, inzwischen entschieden, siehe oben):** `vikings/eingang` 636 MB, `.git` 660 MB. GitHub Pages liefert alles
 > auf `main` aus (Grenze 1 GB), und GitHub empfiehlt Repos unter 1 GB (Warnungen ab 5 GB). Mit den Spiel-Fassungen
 > aller Figuren reicht es nicht. Vorgeschlagen: (a) ein zweites, privates Repo nur für die Vorlagen (er legt es an,

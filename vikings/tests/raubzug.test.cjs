@@ -396,7 +396,35 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(await warte(rz, () => document.getElementById('ergebnis').classList.contains('an') && getComputedStyle(document.getElementById('insDorf')).display !== 'none', null, 300000), 'nach dem Raubzug: Knopf „Zurück ins Dorf“');
     const nach = await rz.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf'))), beute = await rz.evaluate(() => VK.info().beute);
     ok(nach.raubzuege === vor.raubzuege + 1 && nach.roh.gold > vor.roh.gold && nach.roh.lehm > vor.roh.lehm, `die Beute ist im Dorf angekommen (+${beute.holz} Holz, +${beute.lehm} Lehm, +${beute.eisen} Eisen, +${beute.gold} Gold)`);
+    ok(nach.karte?.runen?.[1] === await rz.evaluate(() => VK.info().runen) && nach.aufgaben?.liste?.length === 3, `der Raubzug zählt auf der Karte (${nach.karte?.runen?.[1]} Runen in Dorf 1) und für die Tagesaufgaben`);
     ohneFehler(rz, 'keine Fehler im Raubzug aus dem Dorf'); await ctx.close(); }
+
+  console.log('Karte mit 6 Dörfern, Tagesaufgaben, Methalle (seit 5.12.)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ v: 1, zeit: Date.now(), roh: { holz: 900, lehm: 700, eisen: 300, gold: 80 },
+      stufe: { langhaus: 2, holzfaeller: 1, lehmgrube: 1, eisenmine: 1, vorratshaus: 1, schmiede: 1, trainingsplatz: 1, wachturm: 1, palisade: 1, werft: 1 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 2, karte: { runen: { 1: 2 } } })); } });
+    page = await dorfSeite(ctx, '?grafik=sparsam'); await page.waitForTimeout(1200);
+    const auf = await page.$$eval('#schritte div', d => d.map(x => x.textContent));
+    ok(auf.length === 3 && (await page.textContent('#schritte')).includes('Aufgaben heute'), `nach den Ersten Schritten: 3 Tagesaufgaben oben links (${auf.join(' | ')})`);
+    const met = await page.evaluate(() => VD.bauListe().find(e => e.art === 'methalle'));
+    ok(met && met.ok && met.n === 0, 'die Methalle lässt sich bauen (alter Spielstand bekommt sie nicht geschenkt)');
+    await page.click('#raubzug'); await page.waitForTimeout(300);
+    const orte = await page.$$eval('#landkarte .ort', b => b.map(x => ({ frei: !x.disabled, text: x.textContent })));
+    ok(orte.length === 6 && orte[0].frei && orte[1].frei && !orte[2].frei && orte[0].text.includes('◆◆◇'), 'Karte: 6 Dörfer, Dorf 1 mit 2 Runen, Dorf 2 frei, Dorf 3 gesperrt');
+    await bild(page, '15-karte');
+    await Promise.all([page.waitForURL(/index\.html\?dorf=2/), page.click('[data-dorf="2"]')]);
+    await page.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const i2 = await page.evaluate(() => VK.info());
+    ok(i2.dorfNr === 2 && i2.dorfName === 'Birkenstrand' && i2.typen.includes('feindbogen') && (await page.textContent('#start h1')) === 'Birkenstrand', 'Tipp auf Dorf 2 öffnet den Raubzug dorthin, mit feindlichen Bogenschützen');
+    ohneFehler(page, 'keine Fehler auf Karte und in Dorf 2'); await ctx.close(); }
+  { page = await neu('dorf=6&auto&start&tempo=2&seed=3', undefined, 2); let sehnen = 0, i;
+    for (let k = 0; k < 25; k++) { await page.waitForTimeout(1000); i = await page.evaluate(() => VK.info()); sehnen = Math.max(sehnen, i.sehnen); }
+    const b6 = i.bauten.filter(b => b.typ === 'turm').length, m6 = i.bauten.find(b => b.typ === 'palisade').max;
+    ok(i.dorfName === 'Fürstenhof' && ['fuerst', 'hauptmann', 'feindbogen'].every(t => i.typen.includes(t)) && b6 === 3 && m6 === 650, 'Dorf 6: Fürst, Hauptmann, feindliche Schützen, 3 Türme, Steinmauer');
+    ok(sehnen > 0, `Bogenschützen spannen mit Pfeil auf der Sehne (bis zu ${sehnen} gleichzeitig gesehen)`);
+    ok(i.texturMB < 300, `Dorf 6 mit allen Figuren im Kampf: ${i.texturMB} MB Grafikspeicher (unter 300)`);
+    await page.evaluate(() => { VK.zoome(0.1); VK.schiebe(-VK.kam.x - 9, -VK.kam.s - 5); }); await page.waitForTimeout(400);
+    await bild(page, '16-dorf6'); ohneFehler(page, 'keine Fehler in Dorf 6'); await page.context().close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

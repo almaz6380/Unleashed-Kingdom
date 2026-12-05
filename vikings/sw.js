@@ -2,7 +2,7 @@
 // Seiten und Code: zuerst aus dem Netz (Neuerungen kommen sofort an), ohne Netz aus dem Speicher.
 // Modelle, Bilder, three.js: beim ersten Laden gespeichert, danach aus dem Speicher (schneller, spart Daten).
 // Neue FASSUNG löscht die alten Speicher.
-const FASSUNG = 'vikings-2';   // 2: Holzfällerlager Stufe 2 ohne Erdplatte (2.12.)
+const FASSUNG = 'vikings-3';   // 2: Holzfällerlager Stufe 2 ohne Erdplatte (2.12.); 3: Hauptmann mit Schwert-Hieben neu gebaut (5.12.)
 const SCHWER = /\.(glb|webp|png|jpg|jpeg)$|\/lib\//;
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(FASSUNG).then(c => c.addAll(['dorf.html', 'index.html', 'manifest.webmanifest']).catch(() => {}))); });

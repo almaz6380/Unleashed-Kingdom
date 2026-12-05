@@ -114,6 +114,26 @@ Das Gleichgewicht steht auf Messers Schneide: Entscheidend ist, ob die Türme fa
 ist. Kleine Änderungen an Turm-Schaden oder Gebäude-Leben kippen das Ergebnis stark. **Wer an den Werten dreht:
 Zahlen vorher und nachher vergleichen. Ob die Schwierigkeit für Menschen passt, ist ungeprüft.**
 
+### Karte mit 6 Dörfern (seit 5.12., vom User gewählt)
+`DOERFER` und `dorfNr(n)` in `js/sim.js`: Dorf 1 ist genau `beispielDorf()`. Spätere Dörfer haben Mauer-Stufe
+(`MAUER_LEBEN` 300/450/650 je Stück) und Turm-Stufe (`TURM_SCHADEN` 11/15/20 je Pfeil), wie im eigenen Dorf. Ab Dorf 3
+kommt ein dritter Turm hinten rechts dazu (7,8 / −12,6). Neue Gegner (`EINHEITEN`, Wachen mit `typ`):
+feindlicher Bogenschütze (40 Leben, 9 Schaden, 5,5 m), Hauptmann (240 / 18), Fürst (480 / 26). Beute ×`faktor`.
+| Dorf | Mauer | Türme | dazu | Beute | klug ohne Ausbau | klug voll ausgebaut |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 Moosbucht | 1 | 2 × St. 1 | – | ×1 | 3,0 Runen | 3,0 |
+| 2 Birkenstrand | 2 | 2 × St. 1 | 2 Schützen | ×1,3 | 2,5 | 3,0 |
+| 3 Graufels | 2 | 3 × St. 1 | 3 Schützen | ×1,6 | 2,0 | 3,0 |
+| 4 Rabenhain | 2 | 3 × St. 2 | 3 Schützen, Hauptmann | ×2 | 1,2 (60 % mit Rune) | 3,0 |
+| 5 Eisenwacht | 3 | 3 × St. 2 | wie 4 | ×2,5 | 0,4 (20 %) | 2,5 |
+| 6 Fürstenhof | 3 | 3 × St. 3 | 3 Schützen, Hauptmann, Fürst | ×3 | 0,0 | 2,0 (100 % mit Rune) |
+Erster Versuch (dritter Turm hinten links, Dorf 3 schon Turm-Stufe 2) war viel zu steil: ab Dorf 3 ohne Ausbau 0 Runen,
+Dorf 5 und 6 auch voll ausgebaut 0. Gemessen nur mit dem klugen Computer-Spieler (greift immer links an).
+Im Spiel: `?dorf=<n>` (`DORF_NR`, `FEIND`), Palisade und Türme mit dem Modell der Stufe (`palisade-s2/-s3`,
+`wachturm-s2/-s3`), geladen werden nur die Figuren, die im Dorf vorkommen (`BRAUCHT`). **Grafikspeicher:** mit allen
+8 Figuren wären es 876 MB gewesen; deshalb verkleinert `ladeVorlagen` die Bilder (Farbe 1024, sonst 512, Anführer
+2048/1024, Waffen 512): Dorf 6 im Kampf 251 MB, Dorf 1 220 MB.
+
 ## Aufbau
 `Raubzug(seed, dorf, truppe)`: `setze(typ, x, z)` (nur am Strand, sonst `null`), `schreie()`, `gibAuf()`, `step()`,
 `runen()`, `prozent()`, `eigene()`, `rest()`, `abdruck()`, `static wiederhole(seed, dorf, truppe, eingaben)`.
@@ -227,7 +247,7 @@ schaltet um), im Dorf läuft er statt eines Platzhalters herum, `figur.html?wer=
 Frostriese (`keule`) als `modelle/<name>-80k/250k.glb`; Draugr und Frostriese sind noch nicht im Spiel, nur auf
 `figur.html?wer=draugr|frostriese`. Schildträger und Frostriese haben bei Mixamo nur einen Finger-Knochen je Hand
 („Fäustling“): `haengeAn` nimmt dann die Fingerlage, die bei allen vollen Mixamo-Händen gleich ist. Erkennen, welche
-Figur der User schickt: Textur-Name in der Breathing-Idle-FBX (`grep -a .jpg`). Danach Hauptmann (`figur.html?wer=hauptmann`, mit dem Schwert 1.9 als Vorschlag, `WAFFEN.schwert`; an den Beinschienen stehen kleine Zacken ab, beim Stehen hält er das Schwert senkrecht vor sich – nachbessern, wenn er ins Spiel kommt).
+Figur der User schickt: Textur-Name in der Breathing-Idle-FBX (`grep -a .jpg`). Danach Hauptmann (`figur.html?wer=hauptmann`, mit dem Schwert 1.9 als Vorschlag, `WAFFEN.schwert`; an den Beinschienen stehen kleine Zacken ab: das sind die Riemen-Enden im Modell selbst, Glätten am 5.12. verbeulte die Knie und ist zurückgenommen; seit 5.12. Gegner ab Dorf 4).
 **Dorfwache (5.12.):** mit den Schwert-Bewegungen „Sword And Shield Slash/Attack“ aus Mixamo; eigene Schnitte in
 `schnitte.json` im Bewegungs-Ordner (liest `baue-anfuehrer.mjs` statt der Tabelle `TEILE`). Im Raubzug `AUSSEHEN.wache`,
 80k, Schwert 1.9 (`neige` 1,1 passt hier: hängt beim Stehen nach unten, Hieb von oben, Stoß nach vorn).

@@ -96,6 +96,19 @@
     border-radius: 12px; background: rgba(14,22,30,.92); font-size: 13px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
   #fenster .erst { font-size: 11px; color: #ffd27a; font-weight: 800; }
   body.setzt #schritte, body.setzt #raubzugHinweis { display: none !important; }
+  /* Karte der Raubzüge (seit 5.12.): Küste in CSS gemalt, 6 Dörfer */
+  #landkarte { position: relative; height: 190px; margin: 6px 0 10px; border-radius: 14px; overflow: hidden;
+    background: radial-gradient(ellipse 30% 45% at 15% 70%, #7f9a5a 60%, transparent 62%), radial-gradient(ellipse 22% 40% at 30% 35%, #86a062 60%, transparent 62%),
+      radial-gradient(ellipse 22% 42% at 45% 72%, #7c955a 60%, transparent 62%), radial-gradient(ellipse 22% 38% at 60% 30%, #8a9a66 60%, transparent 62%),
+      radial-gradient(ellipse 22% 40% at 76% 66%, #7a8e5c 60%, transparent 62%), radial-gradient(ellipse 20% 42% at 90% 30%, #9aa184 60%, transparent 62%),
+      linear-gradient(170deg, #2f5f78, #1d3f55); box-shadow: inset 0 0 0 2px rgba(255,210,122,.35), inset 0 0 40px rgba(0,0,0,.45); }
+  #landkarte .see { position: absolute; inset: 0; background: repeating-linear-gradient(170deg, transparent 0 18px, rgba(255,255,255,.05) 18px 20px); pointer-events: none; }
+  #landkarte .ort { position: absolute; transform: translate(-50%, -24px); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0;
+    border: 0; background: none; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; font-size: 12px; min-width: 70px; }
+  #landkarte .punkt { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 15px; text-shadow: none;
+    background: #ffd27a; color: #2a1806; box-shadow: 0 2px 6px rgba(0,0,0,.6), 0 0 0 3px rgba(42,24,6,.5); }
+  #landkarte .ort.zu .punkt { background: #5d6b76; font-size: 13px; } #landkarte .ort.zu { opacity: .8; }
+  #landkarte small { font-size: 11px; color: #ffe3a6; letter-spacing: .5px; }
   /* Hinweis zum Ablegen als App (seit 2.12.), nur am Handy im Browser, einmal */
   #alsApp { position: fixed; top: calc(40px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 15; display: none; align-items: center; gap: 10px;
     padding: 7px 8px 7px 14px; border-radius: 999px; background: rgba(14,22,30,.92); box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.45);
