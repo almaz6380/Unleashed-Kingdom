@@ -244,6 +244,8 @@ die Gewichte der nächsten groben Punkte; die Maße passen (Hüfte 0,51, Kopf 0,
 werden jetzt bis 45 cm weit gesucht (vorher 18 cm: Umhang-Punkte bekamen nur die Hüfte und zogen sich zu Spitzen).
 Seherin: Standing 1H Magic Attack 01 (`schlag1`, 0,62–1,32 s), Stab `WAFFEN.stab` (`neige` −1,1: Schädel immer oben).
 Fürst: Schwert-Bewegungen wie die Dorfwache. Beide nur auf der Ansichts-Seite.
+Auf demselben Weg neu gebaut (5.12.): **Hauptmann** (Schwert-Hiebe statt Axt-Hiebe) und **Speerträger** (nur der Stoß
+nach vorn aus „Sword And Shield Attack“ als `schlag1`, Speer `neige` −1,0: Spitze immer nach vorn oben).
 Vorher geplant: 
 1. `werkzeug/baue-anfuehrer.mjs` wird `baue-figur.mjs`: Aufruf `<figur> <ordner mit Mixamo-GLB> <feine Fassung.glb>
    <ziel.glb>`, Schnitt-Tabelle je Figur. Schnitte für den Axtkämpfer mit `ana-anim.mjs` neu messen (Treffer 0,33 s
