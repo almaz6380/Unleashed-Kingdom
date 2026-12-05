@@ -277,6 +277,8 @@ function baueFigur(f) {
     const sv = a.links && vorlagen[waffeDatei(a.links)];   // linke Hand: Schild (Schildträger) oder Bogen (Bogenschützin)
     if (sv && v.clips.length) { s.links = haengeAn(m, sv.szene, WAFFEN[a.links], a.hoehe, 'Left');
       s.links?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
+    // Pfeil auf der Sehne (seit 5.12.): liegt beim Spannen von der rechten Hand zum Bogen, fliegt beim Schuss los
+    if (a.schuss && s.links) { m.traverse(o => { if (/RightHand$/.test(o.name)) s.rHand = o; }); if (s.rHand) { s.sehne = new THREE.Mesh(pfeilGeo, pfeilMat); s.sehne.visible = false; grp.add(s.sehne); } }
     { const z = stilFuer(m); s.mats = s.mats.map(x => z.get(x) ?? x); }   // Stil: Umrisse, bei „gezeichnet“ Toon (Leuchten bleibt)
   } else { const mat = lambert(new THREE.Color(a.ton).multiplyScalar(0.8)); s.mats.push(mat);
     const k = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, a.hoehe - 1.0, 6, 12), mat); k.position.y = a.hoehe / 2 - 0.1; k.castShadow = true;
@@ -311,6 +313,10 @@ function zeigeFigur(s, f, dt, anteil, r) {
   else if (f.zustand === 'lauf') { spiele(s, 'lauf', false); if (s.jetzt === s.akt.lauf) s.jetzt.timeScale = t.tempo / (a.lauf ?? 3.4) * (eilig ? K.SCHREI_FAKTOR : 1); }
   else spiele(s, 'steh', false);
   s.zustand = f.zustand; s.mixer?.update(dt);
+  if (s.sehne) { const j = s.jetzt, an = f.zustand === 'kampf' && j === s.akt.schlag1 && j.time / j.getClip().duration > 0.45;
+    s.sehne.visible = an;
+    if (an) { s.grp.updateMatrixWorld(true); s.rHand.getWorldPosition(_hand); s.links.getWorldPosition(_bogen).sub(_hand).normalize();
+      s.sehne.position.copy(_hand).addScaledVector(_bogen, 0.3).sub(s.grp.position); _bogen.add(s.sehne.position); s.sehne.lookAt(_bogen.add(s.grp.position)); } }
   if (f.zustand !== 'tot') { setzeBalken(s.balken, f.leben / f.maxLeben);
     for (const m of s.mats) if (m.emissiveMap) m.emissiveIntensity = eilig ? s.glut + (s.eigenMat ? 0.22 : 0.4) * (1 + 0.5 * Math.sin(zeit * 14)) : s.glut;
     s.ring.material.color.setHex(eilig ? 0xffffff : s.eigen ? 0xffd27a : 0xff5a4a); }
@@ -354,7 +360,7 @@ function banner(text, ms = 1100) { const el = $('banner'); el.textContent = text
 function hinweis(text, falsch = false, ms = 0) { const el = $('hinweis'); el.textContent = text; el.classList.toggle('falsch', falsch); el.classList.toggle('an', !!text); clearTimeout(hinweisUhr); if (ms) hinweisUhr = setTimeout(() => el.classList.remove('an'), ms); }
 const BEUTE_BILD = ROH_BILD, BEUTE_NAME = ROH_NAME;   // Holz, Lehm, Eisen, Gold wie im eigenen Dorf
 
-const _bogen = new THREE.Vector3();
+const _bogen = new THREE.Vector3(), _hand = new THREE.Vector3();
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
   if (e.art === 'gesetzt') { funken(e.x, 0.2, e.z, 0xe8d8a8, 5, 1.6, true); ton(520, 0.08, 'sine', 0.05, 320); }
