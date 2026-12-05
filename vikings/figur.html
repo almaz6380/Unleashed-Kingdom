@@ -59,9 +59,12 @@ import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './js/waffe
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Welche Figur? ?wer=anfuehrer (Vorgabe) oder ?wer=axtkaempfer (seit 4.12.)
 const FIGUREN = { anfuehrer: { name: 'Anführer', waffe: 'axtAnfuehrer', fassungen: ['80k', '250k', '600k'] }, axtkaempfer: { name: 'Axtkämpfer', waffe: 'axtEinfach', fassungen: ['80k', '250k'] },
-  schildtraeger: { name: 'Schildträger', waffe: 'axtEinfach', schild: 'rundschild', fassungen: ['80k', '250k'] }, draugr: { name: 'Draugr', fassungen: ['80k', '250k'] },
+  schildtraeger: { name: 'Schildträger', waffe: 'axtEinfach', links: 'rundschild', fassungen: ['80k', '250k'] }, draugr: { name: 'Draugr', fassungen: ['80k', '250k'] },
   frostriese: { name: 'Frostriese', waffe: 'keule', fassungen: ['80k', '250k'] }, hauptmann: { name: 'Hauptmann', waffe: 'schwert', fassungen: ['80k', '250k'] },
-  dorfwache: { name: 'Dorfwache', waffe: 'schwert', fassungen: ['80k', '250k'] } };
+  dorfwache: { name: 'Dorfwache', waffe: 'schwert', fassungen: ['80k', '250k'] },
+  bogenschuetzin: { name: 'Bogenschützin', links: 'bogen', fassungen: ['80k', '250k'] }, berserker: { name: 'Berserker', waffe: 'axtEinfach', fassungen: ['80k', '250k'] },
+  speertraeger: { name: 'Speerträger', waffe: 'speer', fassungen: ['80k', '250k'] }, schildmaid: { name: 'Schildmaid', waffe: 'schwert', links: 'rundschild', fassungen: ['80k', '250k'] },
+  'bogenschuetze-feind': { name: 'Bogenschütze (Feind)', links: 'bogen', fassungen: ['80k', '250k'] } };
 const WER = FIGUREN[Q.get('wer')] ? Q.get('wer') : 'anfuehrer', FIGUR = FIGUREN[WER];
 const FASSUNGEN = Object.fromEntries(FIGUR.fassungen.map(f => [f, `modelle/${WER}-${f}.glb`]));
 addEventListener('DOMContentLoaded', () => { for (const b of document.querySelectorAll('[data-f]')) if (!FASSUNGEN[b.dataset.f]) b.style.display = 'none';
@@ -102,7 +105,7 @@ async function lade(f) {
     // Zum Einstellen am Bild: ?wneige=<Bogenmaß> und ?wkehre=1 überschreiben die Lage der Waffe (4.12.)
     const W = { ...WAFFEN[FIGUR.waffe] ?? {}, ...(Q.has('wneige') ? { neige: +Q.get('wneige') } : {}), ...(Q.has('wkehre') ? { kehre: Q.get('wkehre') === '1' } : {}), ...(Q.has('wgriff') ? { griff: +Q.get('wgriff') } : {}) };
     try { if (FIGUR.waffe) { axt ??= (await loader.loadAsync(WAFFEN[FIGUR.waffe].datei(WAFFE))).scene; zustand.waffe = !!haengeAn(g.scene, axt, W, HOEHE); }
-      if (FIGUR.schild) { schild ??= (await loader.loadAsync(WAFFEN[FIGUR.schild].datei(WAFFE))).scene; zustand.schild = !!haengeAn(g.scene, schild, WAFFEN[FIGUR.schild], HOEHE, 'Left'); } }
+      if (FIGUR.links) { schild ??= (await loader.loadAsync(WAFFEN[FIGUR.links].datei(WAFFE))).scene; zustand.schild = !!haengeAn(g.scene, schild, WAFFEN[FIGUR.links], HOEHE, 'Left'); } }
     catch (e) { console.warn('Axt fehlt', e); } }
   return geladen[f] = { halter, dreiecke, clips: g.animations, mb: daten.byteLength / 1048576, ladezeit: (performance.now() - t0) / 1000 };
 }

@@ -21,6 +21,12 @@ export const WAFFEN = {
   // Rundschild (1.7) an der linken Hand des Schildträgers, seit 4.12.: Griff in der Mitte (Buckelgriff), die Scheibe
   // liegt parallel zu Fäusten und Fingern, der Buckel zeigt von der Hand weg. anteil = Durchmesser × Körpergröße.
   rundschild:   { datei: f => `modelle/rundschild-${f}.glb`, art: 'schild', anteil: 0.42, griff: 0.5, tief: 0, vor: 0, kehre: true },
+  // Bogen (1.8) in der linken Hand der Bogenschützin, seit 5.12.: Griff in der Mitte quer durch die Faust, der Rücken
+  // des Bogens zeigt in Richtung der Finger, die Sehne zur Schützin hin
+  // Speer (2.x) des Speerträgers, seit 5.12.: Schaft mit werkzeug/speer-strecken.mjs auf das Fünffache gestreckt (war viel
+  // zu kurz); die Faust sitzt im oberen Teil des Schafts
+  speer:        { datei: f => `modelle/speer-${f}.glb`, anteil: 1.0, griff: 0.42, tief: 0, vor: 0, neige: 0.45, kehre: false },
+  bogen:        { datei: f => `modelle/bogen-${f}.glb`, anteil: 0.62, griff: 0.5, tief: 0, vor: 0, neige: 0, kehre: false },
 };
 export const WAFFEN_FEINHEIT = ['10k', '30k', '100k'];
 export const STANDARD_FEINHEIT = '30k';   // vorläufig, bis der User wählt (?waffe=10k|30k|100k)
