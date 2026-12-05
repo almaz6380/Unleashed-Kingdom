@@ -60,7 +60,8 @@ const Q = new URLSearchParams(location.search), $ = id => document.getElementByI
 // Welche Figur? ?wer=anfuehrer (Vorgabe) oder ?wer=axtkaempfer (seit 4.12.)
 const FIGUREN = { anfuehrer: { name: 'Anführer', waffe: 'axtAnfuehrer', fassungen: ['80k', '250k', '600k'] }, axtkaempfer: { name: 'Axtkämpfer', waffe: 'axtEinfach', fassungen: ['80k', '250k'] },
   schildtraeger: { name: 'Schildträger', waffe: 'axtEinfach', schild: 'rundschild', fassungen: ['80k', '250k'] }, draugr: { name: 'Draugr', fassungen: ['80k', '250k'] },
-  frostriese: { name: 'Frostriese', waffe: 'keule', fassungen: ['80k', '250k'] }, hauptmann: { name: 'Hauptmann', waffe: 'schwert', fassungen: ['80k', '250k'] } };
+  frostriese: { name: 'Frostriese', waffe: 'keule', fassungen: ['80k', '250k'] }, hauptmann: { name: 'Hauptmann', waffe: 'schwert', fassungen: ['80k', '250k'] },
+  dorfwache: { name: 'Dorfwache', waffe: 'schwert', fassungen: ['80k', '250k'] } };
 const WER = FIGUREN[Q.get('wer')] ? Q.get('wer') : 'anfuehrer', FIGUR = FIGUREN[WER];
 const FASSUNGEN = Object.fromEntries(FIGUR.fassungen.map(f => [f, `modelle/${WER}-${f}.glb`]));
 addEventListener('DOMContentLoaded', () => { for (const b of document.querySelectorAll('[data-f]')) if (!FASSUNGEN[b.dataset.f]) b.style.display = 'none';
