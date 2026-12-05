@@ -10,13 +10,15 @@ import { umgebung } from './licht.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, mehrBeute, ergaenze, raubzugFrei } from './wirtschaft.js';
-import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32 } from './sim.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei } from './wirtschaft.js';
+import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
 const PROBE = true;
 const MAUER = beispielDorf().mauer;
+// Welches Dorf der Karte (seit 5.12.): ?dorf=<1…6>, ohne Zahl Dorf 1 (bis dahin hieß ?dorf nur „mit dem eigenen Dorf“)
+const DORF_NR = Math.max(1, Math.min(DOERFER.length, Math.round(+Q.get('dorf')) || 1)), FEIND = dorfNr(DORF_NR);
 // Querformat (seit 1.12.), die Karten mit den Kriegern unten (vom User so gewählt)
 document.body.dataset.karten = 'unten';
 const hochkant = () => innerHeight > innerWidth;   // dann deckt „Bitte drehen“ das Spiel ab   // Palisade um das Dorf (seit 1.12. echte Mauer, Angriff von allen Seiten)
@@ -107,12 +109,13 @@ zoneRand.position.y = 0.06; scene.add(zoneRand);
 // breite: längste waagerechte Seite in Metern (oder hoehe), r: Drehung um y in Grad (Tür zum Strand), senk: Erdplatte in den Boden.
 // Fehlt eine Datei oder mit ?ohne=modelle, bleiben die alten Platzhalter aus Klötzen.
 const GEBAEUDE = {
-  palisade: { datei: 'modelle/dorf/palisade-leicht.glb', breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
+  palisade: { datei: ['modelle/dorf/palisade-leicht.glb', 'modelle/dorf/palisade-s2.glb', 'modelle/dorf/palisade-s3.glb'][FEIND.mauerStufe - 1], breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
   // gross: so viel größer als die Grundfläche im Kampf wird das Modell gezeigt (nur Bild)
   langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06, gross: 1.25 },
   vorrat:   { datei: 'modelle/dorf/vorratshaus-leicht.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },
   huette:   { datei: 'modelle/dorf/huette-leicht.glb', breite: 2.9, r: 0, senk: 0.1, gross: 1.45 },
-  turm:     { datei: 'modelle/dorf/wachturm.glb', breite: 2.6, r: 0, senk: 0.02, gross: 1.45 },
+  // Wachturm je Stufe des Dorfs; Stufe 2 hat breite Beine, deshalb breiter, damit er gleich hoch wirkt (wie js/dorfplan.js)
+  turm:     { datei: ['modelle/dorf/wachturm.glb', 'modelle/dorf/wachturm-s2.glb', 'modelle/dorf/wachturm-s3.glb'][FEIND.turmStufe - 1], breite: [2.6, 3.6, 3.0][FEIND.turmStufe - 1], r: 0, senk: 0.02, gross: 1.45 },
 };
 const KULISSE = { schiff: { datei: 'modelle/dorf/langschiff-leicht.glb', breite: 7.2, r: 90, senk: -0.3 }, kiefer: { datei: 'modelle/dorf/kiefer-leicht.glb' } };
 // Kleinkram für ?probe: Palisade hinten und an den Seiten, Lagerfeuer, Baumaterial, Truhe, Felsen, Runenstein (nur Bild,
@@ -248,16 +251,30 @@ const AUSSEHEN = {
   bogen:     { datei: `modelle/bogenschuetzin-${FEINHEIT_AXT}.glb`, hoehe: 2.0, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.4, tod: 1.3, links: 'bogen', schuss: true },
   // seit 5.12. eigene Figur mit Schwert; ihre Hiebe sind Schwert-Bewegungen aus Mixamo (Sword And Shield Slash/Attack)
   wache:     { datei: `modelle/dorfwache-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.5, tod: 1.3, waffe: 'schwert' },
+  // Gegner der späteren Dörfer (seit 5.12.); geladen wird nur, wer im gewählten Dorf vorkommt
+  feindbogen: { datei: `modelle/bogenschuetze-feind-${FEINHEIT_AXT}.glb`, hoehe: 2.1, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.3, tod: 1.3, links: 'bogen', schuss: true },
+  hauptmann: { datei: `modelle/hauptmann-${FEINHEIT_AXT}.glb`, hoehe: 2.4, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.3, tod: 1.3, waffe: 'schwert' },
+  fuerst:    { datei: `modelle/fuerst-${FEINHEIT_AXT}.glb`, hoehe: 2.6, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.4, tod: 1.3, waffe: 'schwert' },
 };
+const BRAUCHT = new Set([...KARTEN, 'wache', ...FEIND.wachen.map(w => w.typ ?? 'wache')]);
 const GLUT = 0.38;   // Eigenleuchten: die kleinen Figuren sollen sich von der Wiese abheben
 // Feinheit der Waffen: vorläufig 30k, bis der User gewählt hat (?waffe=10k|30k|100k, ?waffe=ohne lässt sie weg)
 const WAFFE_FEIN = Q.get('waffe') === 'ohne' ? null : WAFFEN_FEINHEIT.includes(Q.get('waffe')) ? Q.get('waffe') : STANDARD_FEINHEIT;
 const waffeDatei = name => WAFFE_FEIN && WAFFEN[name] ? WAFFEN[name].datei(WAFFE_FEIN) : null;
 const loader = new GLTFLoader(), vorlagen = {}, fehlend = []; loader.setMeshoptDecoder(MeshoptDecoder);
+// Bilder auf Figuren und Waffen im Raubzug verkleinert (seit 5.12.): die Krieger sind im Bild klein, und mit den neuen
+// Gegnern kämen sonst bis zu 8 Figuren mit je 2048er-Bildern zusammen (fast 900 MB Grafikspeicher, Safari stürzt ab).
+// Farbe 1024 (Anführer 2048), Unebenheit und Glanz halb so groß, Waffen 512.
+function verkleinere(t, max) { const i = t.image; if (!i?.width || i.width <= max || t.userData.klein) return;
+  const c = document.createElement('canvas'), f = max / Math.max(i.width, i.height); c.width = Math.round(i.width * f); c.height = Math.round(i.height * f);
+  c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close?.(); t.image = c; t.userData.klein = true; t.needsUpdate = true; }
 async function ladeVorlagen() {
-  const dateien = [...new Set(Object.values(AUSSEHEN).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.links && waffeDatei(a.links)]).filter(Boolean))];
+  const dateien = [...new Set(Object.entries(AUSSEHEN).filter(([k]) => BRAUCHT.has(k)).map(([, a]) => a).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.links && waffeDatei(a.links)]).filter(Boolean))];
   await Promise.all(dateien.map(async d => { if (Q.get('ohne') === 'modelle') { fehlend.push(d); return; }
-    try { const g = await loader.loadAsync(d), box = new THREE.Box3().setFromObject(g.scene); vorlagen[d] = { szene: g.scene, clips: g.animations, h: box.max.y - box.min.y, y0: box.min.y }; }
+    try { const g = await loader.loadAsync(d), box = new THREE.Box3().setFromObject(g.scene);
+      const held = d === AUSSEHEN.anfuehrer.datei, figur = /modelle\/[a-z-]+-(80k|250k|600k)\.glb$/.test(d);   // sonst eine Waffe
+      g.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) verkleinere(m[k], !figur ? 512 : (held ? 2048 : 1024) / (k === 'map' ? 1 : 2)); });
+      vorlagen[d] = { szene: g.scene, clips: g.animations, h: box.max.y - box.min.y, y0: box.min.y }; }
     catch (e) { fehlend.push(d); } }));
 }
 function baueFigur(f) {
@@ -488,7 +505,7 @@ function starte(opt = {}) {
   app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
   const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = b ? truppeMit(TRUPPE, b) : TRUPPE;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
-  app.r = new Raubzug(app.seed, beispielDorf(), truppe, b); app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
+  app.r = new Raubzug(app.seed, dorfNr(DORF_NR), truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
   app.verbucht = false; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug').sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex';
@@ -499,11 +516,13 @@ function zeigeErgebnis() {
   const n = r.runen(), sek = Math.round(r.zeit), gefallen = r.figuren.filter(f => f.team === 0 && f.zustand === 'tot').length, alle = r.figuren.filter(f => f.team === 0).length;
   $('ergTitel').textContent = n === 3 ? 'Großer Sieg!' : n > 0 ? 'Sieg!' : 'Raubzug gescheitert';
   $('ergRunen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n);
-  $('ergText').textContent = `${r.prozent()} % zerstört in ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${gefallen} von ${alle} Kriegern gefallen`
+  $('ergText').textContent = `${FEIND.name}: ${r.prozent()} % zerstört in ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${gefallen} von ${alle} Kriegern gefallen`
     + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
   // Beute mit Zuschlag der Methalle ins eigene Dorf (einmal je Raubzug)
   if (app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()); app.beute = mehrBeute(st, r.beute, app.beuteFaktor ?? 1);
-    const da = verbucheBeute(st, app.beute); dorfSpeicher.schreib(st); app.verbucht = true;
+    const da = verbucheBeute(st, app.beute); app.verbucht = true;
+    meldeRaubzug(st, Date.now(), { dorf: DORF_NR, runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
+    dorfSpeicher.schreib(st);
     const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
   const zeig = app.dorf && app.beute ? app.beute : r.beute;
   $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
@@ -548,14 +567,16 @@ function bild() {
 }
 
 async function init() {
-  app.r = new Raubzug(1); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
+  app.r = new Raubzug(1, dorfNr(DORF_NR)); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
   VK.bereit = true; if (Q.has('start')) starte();
 }
 const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { stil: STIL, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+  info: () => { const r = app.r; return { stil: STIL, dorfNr: DORF_NR, dorfName: FEIND.name, typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
+if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
+  const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Dorf ${DORF_NR} von ${DOERFER.length}.</b> ` + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, ''); }
 init().catch(e => { console.error(e); $('meldung').textContent = 'Fehler beim Start: ' + e.message; });

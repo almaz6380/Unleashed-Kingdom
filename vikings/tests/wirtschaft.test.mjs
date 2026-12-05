@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort, bonus, truppeMit, verbucheBeute,
-  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung } from '../js/wirtschaft.js';
+  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung, dorfFrei, freieDoerfer, tagesAufgaben, meldeAufgabe, holeAufgabe, meldeRaubzug, TAG } from '../js/wirtschaft.js';
 import { alteOrte } from '../js/dorfplan.js';
 import { Raubzug, TRUPPE, botEingaben, beispielDorf, BEUTE, BAUTEN } from '../js/sim.js';
 
@@ -87,4 +87,25 @@ ok(s.stufe.methalle === 0 && mehrBeute(s, roh).holz === 100, 'ohne Methalle kein
 s.stufe.methalle = 3; const m3 = mehrBeute(s, roh);
 ok(m3.holz === 130 && m3.gold === 13 && wirkung('methalle', 3) === '+30 % Beute je Raubzug', `Methalle Stufe 3: +30 % Beute (${m3.holz} statt 100 Holz)`);
 ok(mehrBeute(s, roh, 2).holz === 260, 'der Faktor des überfallenen Dorfs kommt dazu');
+console.log('Karte und Tagesaufgaben');
+s = neuerSpielstand(0);
+ok(dorfFrei(s, 1) && !dorfFrei(s, 2) && freieDoerfer(s) === 1, 'neu: nur Dorf 1 ist frei');
+meldeRaubzug(s, 0, { dorf: 1, runen: 0 }); ok(!dorfFrei(s, 2), 'ohne Rune bleibt Dorf 2 gesperrt');
+meldeRaubzug(s, 0, { dorf: 1, runen: 2 }); meldeRaubzug(s, 0, { dorf: 1, runen: 1 });
+ok(dorfFrei(s, 2) && !dorfFrei(s, 3) && s.karte.runen[1] === 2, 'eine Rune in Dorf 1 macht Dorf 2 frei, die beste Runenzahl bleibt');
+ok(ergaenze({ ...neuerSpielstand(0), karte: undefined, aufgaben: undefined }).karte.runen && true, 'alte Spielstände bekommen eine leere Karte');
+const T1 = 20000 * TAG + 5000, A = tagesAufgaben(s, T1);
+ok(A.length === 3 && new Set(A.map(a => a.id)).size === 3 && A.every(a => a.lohn >= 20 && a.lohn <= 40 && a.stand === 0), `3 verschiedene Aufgaben am Tag (${A.map(a => a.text + ' · ' + a.lohn + ' Gold').join(' | ')})`);
+ok(JSON.stringify(tagesAufgaben(neuerSpielstand(0), T1 + 3600000).map(a => a.id)) === JSON.stringify(A.map(a => a.id)), 'am selben Tag dieselben Aufgaben');
+let anders = false; for (let t = 1; t < 10 && !anders; t++) anders = JSON.stringify(tagesAufgaben(neuerSpielstand(0), T1 + t * TAG).map(a => a.id + a.ziel)) !== JSON.stringify(A.map(a => a.id + a.ziel));
+ok(anders, 'an anderen Tagen andere Aufgaben');
+{ const a0 = A[0]; meldeAufgabe(s, T1, a0.id, a0.ziel - 1 || 0); const vorher = tagesAufgaben(s, T1)[0];
+  ok(a0.ziel === 1 || !vorher.fertig && !holeAufgabe(s, T1, 0), 'unfertige Aufgabe gibt keinen Lohn');
+  meldeAufgabe(s, T1, a0.id, 999); const g = s.roh.gold;
+  ok(tagesAufgaben(s, T1)[0].fertig && holeAufgabe(s, T1, 0) && s.roh.gold === g + a0.lohn && !holeAufgabe(s, T1, 0), `fertige Aufgabe: ${a0.lohn} Gold, nur einmal`);
+  tagesAufgaben(s, T1 + TAG); ok(s.aufgaben.liste.every(a => a.stand === 0 && !a.abgeholt), 'am nächsten Tag beginnt alles neu'); }
+{ const t = neuerSpielstand(0); for (const k of Object.keys(t.stufe)) t.stufe[k] = 1; t.roh = { holz: 5000, lehm: 5000, eisen: 5000, gold: 0 }; t.stufe.vorratshaus = 3;
+  const tag = 777 * TAG; tagesAufgaben(t, tag); t.aufgaben.liste = [{ id: 'bauen', ziel: 1, lohn: 30, stand: 0 }, { id: 'turm', ziel: 3, lohn: 20, stand: 0 }, { id: 'runen3', ziel: 1, lohn: 25, stand: 0 }];
+  verbessere(t, 'schmiede', tag); meldeRaubzug(t, tag, { dorf: 1, runen: 3, tuerme: 2 }); const L = tagesAufgaben(t, tag);
+  ok(L[0].fertig && L[1].stand === 2 && !L[1].fertig && L[2].fertig, 'Bauen, zerstörte Türme und 3 Runen zählen für die Aufgaben'); }
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün'); process.exit(fehler ? 1 : 0);

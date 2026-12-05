@@ -10,6 +10,7 @@ export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '�
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
 import { startOrte, alteOrte, rasterOrt } from './dorfplan.js';
+import { mulberry32, DOERFER } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -50,18 +51,19 @@ export function neuerSpielstand(jetzt) {
   return { v: 3, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
     stufe: Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, k === 'langhaus' || k === 'palisade' ? 1 : 0])),
     voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 },     // was in den Gebäuden schon bereit liegt
-    bau: null, raubzuege: 0, orte: startOrte(), schritte: Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, false])) };
+    bau: null, raubzuege: 0, orte: startOrte(), schritte: Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, false])), karte: { runen: {} }, aufgaben: null };
 }
 // Spielstand aus dem Speicher: ältere Fassungen ergänzen. Vor dem 1.12. gab es keine Orte, alle Gebäude standen fest
 // und hatten mindestens Stufe 1: die bleiben so stehen, wie der User sie kennt.
 export function ergaenze(stand) {
   const alt = !Array.isArray(stand.orte);
-  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt ? 1 : 0;
+  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt && k !== 'methalle' ? 1 : 0;   // die Methalle (5.12.) stand nie fest
   if (alt) stand.orte = alteOrte();
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);   // seit 2.12. auf Feldern (Drehung 90°)
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 3;
   // Erste Schritte (seit 2.12.): alte Dörfer haben alles schon gebaut, dort gibt es kein Gold geschenkt
   stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, alt]));
+  stand.karte ??= { runen: {} }; stand.aufgaben ??= null;   // seit 5.12.
   return stand;
 }
 // Geführter Start (seit 2.12., vom User gewählt): erst Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus bauen; jeder
@@ -120,6 +122,7 @@ export function verbessere(stand, geb, jetzt) {
   const ziel = stand.stufe[geb] + 1, k = kosten(geb, ziel);
   for (const r of ROHSTOFFE) stand.roh[r] -= k[r] ?? 0;
   stand.bau = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
+  meldeAufgabe(stand, jetzt, 'bauen', 1);
   return true;
 }
 export function goldFuerSofort(stand, jetzt) { if (!stand.bau) return 0; return Math.max(1, Math.ceil(Math.max(0, stand.bau.bis - jetzt) / MIN * GOLD_JE_MINUTE)); }
@@ -158,4 +161,45 @@ export function wirkung(geb, s, grundTruppe = 13) {
   if (geb === 'wachturm') return `${g.pfeil[s]} Schaden je Pfeil`;
   if (geb === 'palisade') return `${g.mauerLeben[s]} Leben je Mauerstück` + (s === 1 ? ' (Holzpfähle)' : s === 2 ? ' (Pfähle auf Steinfundament)' : ' (Steinmauer mit Pfählen)');
   return '';
+}
+
+// ---------- Karte mit 6 Dörfern (seit 5.12.) ----------
+// karte.runen[n] = beste Runen in Dorf n. Ein Dorf ist frei, wenn im vorigen mindestens 1 Rune geholt wurde.
+export const dorfFrei = (stand, n) => n === 1 || (stand.karte?.runen?.[n - 1] ?? 0) >= 1;
+export const freieDoerfer = stand => DOERFER.filter((_, i) => dorfFrei(stand, i + 1)).length;
+
+// ---------- Tagesaufgaben (seit 5.12.) ----------
+// Jeden Tag 3 Aufgaben, aus der Tagesnummer gewählt (alle Spieler haben am selben Tag dieselben), Lohn 20–40 Gold.
+export const AUFGABEN = {
+  raubzug: { text: n => `${n} Raubzüge machen`, ziel: [2, 3] },
+  turm:    { text: n => `${n} Wachtürme zerstören`, ziel: [2, 3, 4] },
+  runen3:  { text: () => 'Ein Dorf mit 3 Runen überfallen', ziel: [1] },
+  holz:    { text: n => `${n} Holz erbeuten`, ziel: [300, 500] },
+  bauen:   { text: () => 'Ein Gebäude bauen oder verbessern', ziel: [1] },
+  schrei:  { text: n => `${n}-mal den Kriegsschrei rufen`, ziel: [2] },
+};
+export const TAG = 24 * 60 * MIN;
+export const tagNr = jetzt => Math.floor(jetzt / TAG);
+export function tagesAufgaben(stand, jetzt) {
+  const tag = tagNr(jetzt);
+  if (stand.aufgaben?.tag !== tag) { const rnd = mulberry32(tag * 7919 + 13), ids = Object.keys(AUFGABEN), liste = [];
+    while (liste.length < 3) { const id = ids.splice(Math.floor(rnd() * ids.length), 1)[0], z = AUFGABEN[id].ziel;
+      liste.push({ id, ziel: z[Math.floor(rnd() * z.length)], lohn: 20 + Math.floor(rnd() * 21), stand: 0, abgeholt: false }); }
+    stand.aufgaben = { tag, liste }; }
+  return stand.aufgaben.liste.map(a => ({ ...a, text: AUFGABEN[a.id].text(a.ziel), fertig: a.stand >= a.ziel }));
+}
+export function meldeAufgabe(stand, jetzt, id, menge) {
+  tagesAufgaben(stand, jetzt); for (const a of stand.aufgaben.liste) if (a.id === id) a.stand = Math.min(a.ziel, a.stand + menge);
+}
+export function holeAufgabe(stand, jetzt, i) {
+  const a = tagesAufgaben(stand, jetzt)[i]; if (!a || !a.fertig || a.abgeholt) return false;
+  stand.roh.gold = Math.min(Math.max(stand.roh.gold, lagerGrenze(stand, 'gold')), stand.roh.gold + a.lohn);
+  stand.aufgaben.liste[i].abgeholt = true; return true;
+}
+
+// Nach dem Raubzug: Runen auf der Karte und Fortschritt der Aufgaben (Beute selbst: verbucheBeute)
+export function meldeRaubzug(stand, jetzt, { dorf = 1, runen = 0, tuerme = 0, schreie = 0, holz = 0 }) {
+  stand.karte ??= { runen: {} }; stand.karte.runen[dorf] = Math.max(stand.karte.runen[dorf] ?? 0, runen);
+  meldeAufgabe(stand, jetzt, 'raubzug', 1); meldeAufgabe(stand, jetzt, 'turm', tuerme); meldeAufgabe(stand, jetzt, 'schrei', schreie);
+  meldeAufgabe(stand, jetzt, 'holz', holz); if (runen === 3) meldeAufgabe(stand, jetzt, 'runen3', 1);
 }

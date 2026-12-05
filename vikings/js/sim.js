@@ -28,6 +28,10 @@ export const EINHEITEN = {
   anfuehrer: { name: 'Anführer',     bild: '👑', leben: 260, tempo: 3.2, schaden: 30, takt: 0.8, reichweite: 1.1, radius: 0.5, schrei: true },
   bogen:     { name: 'Bogenschütze', bild: '🏹', leben: 36,  tempo: 3.0, schaden: 10, takt: 1.1, reichweite: 6.0, radius: 0.35, fern: true },
   wache:     { name: 'Dorfwache',    bild: '⚔️', leben: 90,  tempo: 2.8, schaden: 12, takt: 1.0, reichweite: 0.9, radius: 0.4 },
+  // Gegner der späteren Dörfer (seit 5.12., Karte mit 6 Dörfern)
+  feindbogen: { name: 'Feindlicher Bogenschütze', bild: '🏹', leben: 40, tempo: 2.8, schaden: 9, takt: 1.2, reichweite: 5.5, radius: 0.35, fern: true },
+  hauptmann: { name: 'Hauptmann',    bild: '🗡️', leben: 240, tempo: 2.8, schaden: 18, takt: 1.0, reichweite: 1.0, radius: 0.45 },
+  fuerst:    { name: 'Fürst',        bild: '👑', leben: 480, tempo: 2.9, schaden: 26, takt: 0.9, reichweite: 1.1, radius: 0.5 },
 };
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen'];
@@ -69,6 +73,27 @@ export function beispielDorf() {
   };
 }
 
+// Karte mit 6 Dörfern (seit 5.12., vom User gewählt): von Dorf zu Dorf stärkere Mauern, Türme und Wachen.
+// Mauer-Leben und Turm-Schaden je Stufe wie im eigenen Dorf (js/wirtschaft.js: palisade.mauerLeben, wachturm.pfeil).
+// Dorf 1 ist genau das Beispiel-Dorf. faktor: so viel mehr Beute bringt das Dorf.
+export const MAUER_LEBEN = [0, 300, 450, 650], TURM_SCHADEN = [0, 11, 15, 20];
+const W = (x, z, typ) => typ ? { x, z, typ } : { x, z };
+export const DOERFER = [
+  { name: 'Moosbucht',    mauer: 1, turm: 1, faktor: 1,   extra: [] },
+  { name: 'Birkenstrand', mauer: 2, turm: 1, faktor: 1.3, extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen')] },
+  { name: 'Graufels',     mauer: 2, turm: 1, faktor: 1.6, extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen')], turm3: true },
+  { name: 'Rabenhain',    mauer: 2, turm: 2, faktor: 2,   extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
+  { name: 'Eisenwacht',   mauer: 3, turm: 2, faktor: 2.5, extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
+  { name: 'Fürstenhof',   mauer: 3, turm: 3, faktor: 3,   extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(-3, -9, 'hauptmann'), W(0, -8.5, 'fuerst')], turm3: true },
+];
+// Das Dorf Nummer n (1…6) für den Raubzug
+export function dorfNr(n) {
+  const d = DOERFER[Math.max(1, Math.min(DOERFER.length, n)) - 1], b = beispielDorf();
+  if (d.turm3) b.bauten.splice(b.bauten.findIndex(x => x.typ === 'palisade'), 0, { typ: 'turm', x: 7.8, z: -12.6 });
+  for (const x of b.bauten) { if (x.typ === 'palisade') x.leben = MAUER_LEBEN[d.mauer]; if (x.typ === 'turm') x.schaden = TURM_SCHADEN[d.turm]; }
+  return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, wachen: [...b.wachen, ...d.extra] };
+}
+
 export function mulberry32(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -94,8 +119,8 @@ export class Raubzug {
     this.schrei = { frei: true, bis: 0 };
     this.beute = Object.fromEntries(BEUTE.map(b => [b, 0]));
     this.bauten = dorf.bauten.map((b, i) => { const t = BAUTEN[b.typ];
-      return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: t.radius, leben: t.leben, maxLeben: t.leben, zerstoert: false, takt: 0.5 + i * 0.13 }; });
-    for (const w of dorf.wachen) this.neueFigur('wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
+      const leben = b.leben ?? t.leben; return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: t.radius, leben, maxLeben: leben, schaden: b.schaden ?? t.schaden, zerstoert: false, takt: 0.5 + i * 0.13 }; });
+    for (const w of dorf.wachen) this.neueFigur(w.typ ?? 'wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
   }
 
   neueFigur(typ, team, x, z, mehr = {}) {
@@ -225,7 +250,7 @@ export class Raubzug {
     let best = null, bd = t.reichweite;
     for (const g of this.figuren) { if (g.team !== 0 || g.zustand === 'tot') continue; const d = Math.hypot(g.x - b.x, g.z - b.z); if (d < bd) { bd = d; best = g; } }
     if (!best) return;
-    b.takt = t.takt; const dauer = bd / K.PFEIL_TEMPO, schaden = Math.round(t.schaden * (1 + (this.rnd() * 2 - 1) * K.STREUUNG));
+    b.takt = t.takt; const dauer = bd / K.PFEIL_TEMPO, schaden = Math.round(b.schaden * (1 + (this.rnd() * 2 - 1) * K.STREUUNG));
     this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel: { fig: best.id }, schaden });
     this.ereignisse.push({ art: 'pfeil', vx: b.x, vz: b.z, vy: 3.4, nx: best.x, nz: best.z, ny: 0.9, dauer, turm: b.i });
   }

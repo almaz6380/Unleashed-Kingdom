@@ -14,9 +14,9 @@ import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
-  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE } from './wirtschaft.js';
+  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
-import { TRUPPE } from './sim.js';
+import { TRUPPE, DOERFER } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
@@ -506,13 +506,31 @@ function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
 // Erste Schritte (seit 2.12.): Liste oben links, Belohnung abholen; „Raubzug“ gesperrt, bis das Vorratshaus steht
 function zeigeSchritte() {
   const L = ersteSchritte(dorf), alles = L.every(s => s.fertig && s.abgeholt);
-  const h = alles ? '' : '<b>Erste Schritte</b>' + L.map(s => `<div class="${s.fertig ? 'fertig' : ''}">${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
+  // danach (seit 5.12.): Tagesaufgaben, jeden Tag drei neue
+  const h = alles ? '<b>Aufgaben heute</b>' + tagesAufgaben(dorf, jetzt()).map((a, i) => `<div class="${a.fertig ? 'fertig' : ''}">${a.fertig ? '✅' : '⬜'} ${a.text}` +
+    (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">🪙 ${a.lohn} abholen</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}🪙 ${a.lohn}</small>`) + '</div>').join('')
+    : '<b>Erste Schritte</b>' + L.map(s => `<div class="${s.fertig ? 'fertig' : ''}">${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
     (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">🪙 ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') + '</div>').join('');
   const el = $('schritte'); if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; el.style.display = h && !Q.has('ohneui') ? 'block' : 'none';
-    for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
+    for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
+    for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
   $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
 }
-$('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) return; e.preventDefault();
+// Karte (seit 5.12., vom User gewählt): 6 Dörfer an der Küste, jedes wird frei, wenn im vorigen mindestens 1 Rune
+// geholt wurde. Gemalt in CSS (dorf.html, #landkarte); ein Kartenbild des Users kann später den Hintergrund ersetzen.
+const KARTE_ORTE = [[11, 72], [27, 38], [43, 70], [58, 33], [74, 64], [89, 30]];
+function zeigeKarte() {
+  const runen = dorf.karte?.runen ?? {};
+  let h = '<h2>Raubzug</h2><p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune macht das nächste Dorf frei.</p><div id="landkarte"><div class="see"></div>';
+  DOERFER.forEach((d, i) => { const n = i + 1, frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = KARTE_ORTE[i];
+    h += `<button class="ort${frei ? '' : ' zu'}" data-dorf="${n}" style="left:${x}%;top:${y}%" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>` +
+      `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil(n / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
+  h += '</div><div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>';
+  offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
+  $('fZu').onclick = schliesse;
+  for (const k of document.querySelectorAll('[data-dorf]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?dorf=${k.dataset.dorf}`; };
+}
+$('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });
 setInterval(wirtschaftTakt, 1000); zeigeRoh(); zeigeSchritte();
 
@@ -530,7 +548,7 @@ function bild() {
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
-const VD = window.VD = { gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
