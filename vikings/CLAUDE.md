@@ -238,6 +238,12 @@ Pfeil-Ereignis trägt die `id` der Schützin, der Pfeil startet am Bogen. Noch k
 **Ansichts-Seite (5.12.):** Berserker (einfache Axt), Speerträger (Speer, Schaft mit `werkzeug/speer-strecken.mjs`
 ×5 gestreckt; Hiebe sind noch die Axt-Hiebe), Schildmaid (Schwert, Rundschild), feindlicher Bogenschütze (Bogen).
 Seherin, Fürst, Hauptmann (neu): Mixamo-Auto-Rigger scheitert („Unknown error“).
+**Fremdes Skelett (5.12.), Seherin und Fürst:** Der User lädt ihre Bewegungen **auf der Schildmaid** (Textur in der FBX
+heißt dann `schildmaid.jpg`!). `baue-anfuehrer.mjs` bringt die feine Figur ohnehin auf die Größe der groben und nimmt
+die Gewichte der nächsten groben Punkte; die Maße passen (Hüfte 0,51, Kopf 0,87, Hände ±0,22–0,24 der Höhe). Punkte
+werden jetzt bis 45 cm weit gesucht (vorher 18 cm: Umhang-Punkte bekamen nur die Hüfte und zogen sich zu Spitzen).
+Seherin: Standing 1H Magic Attack 01 (`schlag1`, 0,62–1,32 s), Stab `WAFFEN.stab` (`neige` −1,1: Schädel immer oben).
+Fürst: Schwert-Bewegungen wie die Dorfwache. Beide nur auf der Ansichts-Seite.
 Vorher geplant: 
 1. `werkzeug/baue-anfuehrer.mjs` wird `baue-figur.mjs`: Aufruf `<figur> <ordner mit Mixamo-GLB> <feine Fassung.glb>
    <ziel.glb>`, Schnitt-Tabelle je Figur. Schnitte für den Axtkämpfer mit `ana-anim.mjs` neu messen (Treffer 0,33 s
