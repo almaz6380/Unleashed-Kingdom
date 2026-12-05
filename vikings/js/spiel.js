@@ -10,7 +10,7 @@ import { umgebung } from './licht.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, ergaenze, raubzugFrei } from './wirtschaft.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, mehrBeute, ergaenze, raubzugFrei } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32 } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -489,7 +489,7 @@ function starte(opt = {}) {
   const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = b ? truppeMit(TRUPPE, b) : TRUPPE;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
   app.r = new Raubzug(app.seed, beispielDorf(), truppe, b); app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
-  app.verbucht = false; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
+  app.verbucht = false; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug').sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex';
   zeichneKarten(); hinweis(app.bot ? '' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
@@ -501,10 +501,12 @@ function zeigeErgebnis() {
   $('ergRunen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n);
   $('ergText').textContent = `${r.prozent()} % zerstört in ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${gefallen} von ${alle} Kriegern gefallen`
     + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
-  $('ergBeute').innerHTML = BEUTE.filter(k => r.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${r.beute[k]} ${BEUTE_NAME[k]}</span>`).join('');
-  // Beute ins eigene Dorf (einmal je Raubzug)
-  if (app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()), da = verbucheBeute(st, r.beute); dorfSpeicher.schreib(st); app.verbucht = true;
-    const voll = BEUTE.filter(k => (r.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
+  // Beute mit Zuschlag der Methalle ins eigene Dorf (einmal je Raubzug)
+  if (app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()); app.beute = mehrBeute(st, r.beute, app.beuteFaktor ?? 1);
+    const da = verbucheBeute(st, app.beute); dorfSpeicher.schreib(st); app.verbucht = true;
+    const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
+  const zeig = app.dorf && app.beute ? app.beute : r.beute;
+  $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
   if (app.ohneVorrat) $('ergText').textContent += ' · Probekampf: Beute zählt erst, wenn in deinem Dorf ein Vorratshaus steht.';
   $('insDorf').style.display = app.dorf || app.ohneVorrat ? '' : 'none';
   $('ergebnis').classList.add('an');

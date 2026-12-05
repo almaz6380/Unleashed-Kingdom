@@ -37,6 +37,9 @@ export const DORF_GEBAEUDE = {
     kosten: { 2: { holz: 500, lehm: 300, eisen: 100 }, 3: { holz: 900, lehm: 1200, eisen: 300 } }, zeit: { 2: 5, 3: 25 } },
   werft:         { name: 'Werft', was: 'Größere Langschiffe: der Kriegsschrei des Anführers hält länger.', schrei: [6, 6, 7, 8],
     kosten: { 1: { holz: 300, lehm: 50, eisen: 50 }, 2: { holz: 700, lehm: 150, eisen: 200 }, 3: { holz: 1600, lehm: 400, eisen: 600 } }, zeit: { 1: 4, 2: 8, 3: 35 } },
+  // Methalle (seit 5.12., Wirkung ein Vorschlag, der User kann umentscheiden): Feste nach dem Raubzug, mehr Beute
+  methalle:      { name: 'Methalle', was: 'Hier wird nach dem Raubzug gefeiert: deine Krieger bringen mehr Beute heim.', beute: [0, 0.1, 0.2, 0.3],
+    kosten: { 1: { holz: 300, lehm: 100, eisen: 50 }, 2: { holz: 700, lehm: 300, eisen: 150 }, 3: { holz: 1600, lehm: 800, eisen: 500 } }, zeit: { 1: 4, 2: 8, 3: 35 } },
 };
 export const LAGER_STUNDEN = 6;                       // so lange sammelt ein Gebäude, bevor sein eigenes Lager voll ist
 export const GOLD_JE_MINUTE = 2;                       // Bau sofort fertig: 2 Gold je verbleibende Minute (mindestens 1)
@@ -133,7 +136,10 @@ export function bonus(stand) {
 }
 export function truppeMit(truppe, b) { const t = { ...truppe }; for (const [k, n] of Object.entries(b.truppe ?? {})) t[k] = (t[k] ?? 0) + n; return t; }
 
-// Beute nach einem Raubzug ins Lager, soweit es passt; gibt zurück, was wirklich angekommen ist
+// Beute mit dem Zuschlag der Methalle (und dem Faktor des überfallenen Dorfs)
+export function mehrBeute(stand, beute, faktor = 1) { const f = (1 + DORF_GEBAEUDE.methalle.beute[stand.stufe.methalle ?? 0]) * faktor;
+  return Object.fromEntries(ROHSTOFFE.map(r => [r, Math.round((beute[r] ?? 0) * f)])); }
+// Beute nach einem Raubzug ins Lager, soweit es passt; gibt zurück, was wirklich angekommen ist (Beute schon mit mehrBeute)
 export function verbucheBeute(stand, beute) {
   const da = {}; for (const r of ROHSTOFFE) { const n = Math.max(0, Math.min(beute[r] ?? 0, lagerGrenze(stand, r) - stand.roh[r])); stand.roh[r] += n; da[r] = n; }
   stand.raubzuege++; return da;
@@ -148,6 +154,7 @@ export function wirkung(geb, s, grundTruppe = 13) {
   if (geb === 'schmiede') return s > 1 ? `+${Math.round(g.schaden[s] * 100)} % Schaden` : 'noch kein Stahl (Stufe 2: +10 % Schaden)';
   if (geb === 'trainingsplatz') { const n = grundTruppe + Object.values(g.truppe[s]).reduce((a, b) => a + b, 0); return `${n} Krieger je Raubzug` + (s > 1 ? `, +${Math.round(g.leben[s] * 100)} % Leben` : ''); }
   if (geb === 'werft') return `Kriegsschrei ${g.schrei[s]} Sekunden`;
+  if (geb === 'methalle') return s ? `+${Math.round(g.beute[s] * 100)} % Beute je Raubzug` : 'noch keine Feste';
   if (geb === 'wachturm') return `${g.pfeil[s]} Schaden je Pfeil`;
   if (geb === 'palisade') return `${g.mauerLeben[s]} Leben je Mauerstück` + (s === 1 ? ' (Holzpfähle)' : s === 2 ? ' (Pfähle auf Steinfundament)' : ' (Steinmauer mit Pfählen)');
   return '';

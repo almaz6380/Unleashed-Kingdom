@@ -18,6 +18,7 @@ export const BAUARTEN = {
   schmiede:       { name: 'Schmiede', geb: 'schmiede', groesse: 8.5, max: 1, stufen: [S('schmiede', 0.98, 0.79)] },
   trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98)] },
   werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54)] },
+  methalle:       { name: 'Methalle', geb: 'methalle', groesse: 14, max: 1, stufen: [S('methalle', 0.73, 0.98)] },
   // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.

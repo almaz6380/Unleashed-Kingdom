@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort, bonus, truppeMit, verbucheBeute,
-  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei } from '../js/wirtschaft.js';
+  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung } from '../js/wirtschaft.js';
 import { alteOrte } from '../js/dorfplan.js';
 import { Raubzug, TRUPPE, botEingaben, beispielDorf, BEUTE, BAUTEN } from '../js/sim.js';
 
@@ -81,4 +81,10 @@ ok(ROHSTOFFE.every(r => da[r] === (ohne.beute[r] ?? 0)) && s.raubzuege === 1, `B
 s = stufe1(); let z = 0; while (!kannVerbessern(s, 'schmiede').ok && z < 10) { verbucheBeute(s, ohne.beute); z++; }
 console.log(`    Schmiede auf Stufe 2: nach ${z} Raubzügen (ohne Sammeln)`);
 ok(z >= 1 && z <= 4, 'nach 1 bis 4 Raubzügen lässt sich das erste teure Gebäude verbessern');
+// Methalle (seit 5.12.): +10/20/30 % Beute
+s = stufe1(); s.stufe.methalle = 0; const roh = { holz: 100, lehm: 50, eisen: 20, gold: 10 };
+ok(s.stufe.methalle === 0 && mehrBeute(s, roh).holz === 100, 'ohne Methalle keine Extra-Beute');
+s.stufe.methalle = 3; const m3 = mehrBeute(s, roh);
+ok(m3.holz === 130 && m3.gold === 13 && wirkung('methalle', 3) === '+30 % Beute je Raubzug', `Methalle Stufe 3: +30 % Beute (${m3.holz} statt 100 Holz)`);
+ok(mehrBeute(s, roh, 2).holz === 260, 'der Faktor des überfallenen Dorfs kommt dazu');
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün'); process.exit(fehler ? 1 : 0);
