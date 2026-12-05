@@ -231,6 +231,13 @@ Figur der User schickt: Textur-Name in der Breathing-Idle-FBX (`grep -a .jpg`). 
 **Dorfwache (5.12.):** mit den Schwert-Bewegungen „Sword And Shield Slash/Attack“ aus Mixamo; eigene Schnitte in
 `schnitte.json` im Bewegungs-Ordner (liest `baue-anfuehrer.mjs` statt der Tabelle `TEILE`). Im Raubzug `AUSSEHEN.wache`,
 80k, Schwert 1.9 (`neige` 1,1 passt hier: hängt beim Stehen nach unten, Hieb von oben, Stoß nach vorn).
+**Bogenschützin (5.12.):** im Raubzug `AUSSEHEN.bogen` (80k), Bogen 1.8 links (`links: 'bogen'`, `WAFFEN.bogen`, früher hieß
+das Feld `schild`). Bewegung „Standing Draw Arrow“ (1 s: Pfeil aus dem Köcher, auflegen, spannen, endet gespannt) ist
+`schlag1`; mit `schuss: true` läuft sie nach jedem Schuss über 0,85 × Takt und bleibt gespannt bis zum nächsten. Das
+Pfeil-Ereignis trägt die `id` der Schützin, der Pfeil startet am Bogen. Noch kein Pfeil auf der Sehne sichtbar.
+**Ansichts-Seite (5.12.):** Berserker (einfache Axt), Speerträger (Speer, Schaft mit `werkzeug/speer-strecken.mjs`
+×5 gestreckt; Hiebe sind noch die Axt-Hiebe), Schildmaid (Schwert, Rundschild), feindlicher Bogenschütze (Bogen).
+Seherin, Fürst, Hauptmann (neu): Mixamo-Auto-Rigger scheitert („Unknown error“).
 Vorher geplant: 
 1. `werkzeug/baue-anfuehrer.mjs` wird `baue-figur.mjs`: Aufruf `<figur> <ordner mit Mixamo-GLB> <feine Fassung.glb>
    <ziel.glb>`, Schnitt-Tabelle je Figur. Schnitte für den Axtkämpfer mit `ana-anim.mjs` neu messen (Treffer 0,33 s
