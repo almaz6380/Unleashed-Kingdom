@@ -25,7 +25,7 @@ export const WAFFEN = {
   // des Bogens zeigt in Richtung der Finger, die Sehne zur Schützin hin
   // Speer (2.x) des Speerträgers, seit 5.12.: Schaft mit werkzeug/speer-strecken.mjs auf das Fünffache gestreckt (war viel
   // zu kurz); die Faust sitzt im oberen Teil des Schafts
-  speer:        { datei: f => `modelle/speer-${f}.glb`, anteil: 1.0, griff: 0.42, tief: 0, vor: 0, neige: 0.45, kehre: false },
+  speer:        { datei: f => `modelle/speer-${f}.glb`, anteil: 1.0, griff: 0.42, tief: 0, vor: 0, neige: -1.0, kehre: false },
   // Stab der Seherin (seit 5.12.): etwa so groß wie sie, die Faust etwa in der Mitte
   stab:         { datei: f => `modelle/stab-seherin-${f}.glb`, anteil: 0.95, griff: 0.45, tief: 0, vor: 0, neige: -1.1, kehre: false },
   bogen:        { datei: f => `modelle/bogen-${f}.glb`, anteil: 0.62, griff: 0.5, tief: 0, vor: 0, neige: 0, kehre: false },
