@@ -71,7 +71,7 @@ const B = 240, KUESTE = 24;   // Bodengröße (seit 6.12. 240 statt 140 m), Stra
 // Insel (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“): abgerundetes Rechteck um
 // das Dorf, vorn die Küste wie bisher (Wasser ab etwa z = 31), links, rechts und hinten reicht das Land bis etwa 80 m,
 // der Rand dort leicht gewellt. inselRand: Meter bis zum Ufer (positiv an Land).
-const INSEL = { hx: 82, z0: -92, z1: KUESTE + 8, ecke: 30 }, WASSER_Y = -0.1;
+const INSEL = { hx: 82, z0: -92, z1: KUESTE + 8, ecke: 30 }, WASSER_Y = -0.4;   // Wellen heben das Meer um bis zu 0,14 m: muss unter dem flachen Land (0) bleiben
 function inselRand(x, z) {
   const cz = (INSEL.z0 + INSEL.z1) / 2, hz = (INSEL.z1 - INSEL.z0) / 2, r = INSEL.ecke;
   const qx = Math.abs(x) - INSEL.hx + r, qz = Math.abs(z - cz) - hz + r;
