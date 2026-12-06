@@ -421,6 +421,8 @@ const uhrzeit = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', 
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { speicher.schreib(); kontoHoch(true); } });
 // Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), danach abgleichen
 (async () => { if (!konto.eingerichtet()) return; const l = await konto.ausLink();
+  // Direkter Link zum Anmelden (seit 6.12.): dorf.html?konto=neu öffnet gleich „Konto anlegen“
+  if (!l && Q.get('konto') === 'neu' && !konto.angemeldet()) { zeigeKonto('neu'); return; }
   if (l?.fehler) zeigeHinweis('Link abgelaufen', schutz(l.fehler));
   else if (l?.art === 'recovery') { zeigeKonto('passwort'); return; }   // Abgleich nach dem Speichern
   else if (l?.art) zeigeHinweis('Willkommen', 'Deine E-Mail ist bestätigt, du bist angemeldet.');

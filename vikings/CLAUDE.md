@@ -162,7 +162,7 @@ Speichern (`kontoTakt.weg`), sonst schreibt das Verlassen der Seite den alten St
 **Eingerichtet am 6.12.:** Projekt `vikings` (Frankfurt, kostenloser Tarif) mit der Adresse und dem öffentlichen Schlüssel in `js/konto-einstellung.js`; E-Mail-Bestätigung ist an, ohne Anmeldung ist die Tabelle gesperrt (geprüft). Damals: Website-Adresse eintragen, SQL ausführen (Tabelle
 `spielstand`: `nutzer` uuid Schlüssel = `auth.uid()`, `daten` jsonb, `geaendert`; Zeilen-Schutz: nur die eigene Zeile
 lesen/anlegen/ändern), dann Adresse und öffentlichen Schlüssel schicken. Anlegen, Mail und Abgleich mit echtem Supabase noch nicht durchgespielt (braucht eine echte E-Mail; das testet der User).
-Prüfung `tests/konto.test.cjs` spielt Supabase nach (`?konto=test`, Adresse `https://konto.test`).
+Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs` spielt Supabase nach (`?konto=test`, Adresse `https://konto.test`).
 
 ## Überfälle auf andere Spieler (seit 6.12., Wunsch des User: „richtige App zum Zusammenspielen“, gewählt: zuerst Überfälle)
 - **Kampfplatz aus dem eigenen Dorf:** `js/ziel.js` `alsZiel(stand, name)` (reine Rechnung). Alles auf halbe Größe
