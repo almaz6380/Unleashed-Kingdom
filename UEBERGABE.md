@@ -280,8 +280,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > überfallen** (Gruppen danach; Namensvorschläge Sippe, Gefolgschaft, Félag, seine Wahl steht aus). Gebaut: eigenes Dorf
 > als Kampfplatz (`vikings/js/ziel.js`), „Eigenes Dorf testen“, „Gegner suchen“ mit Wikinger-Name, Berichte beim
 > Überfallenen, Ruhm und 8 h Schutz. Vorschläge, die er ändern kann: Beute 20 %, Schutz 8 h, Ruhm +10/−5 je Rune.
-> **Er muss `vikings/supabase/ueberfall.sql` in seinem Supabase-Projekt ausführen**, vorher sagt „Gegner suchen“
-> „Überfälle sind im Netz noch nicht eingerichtet“ bzw. zeigt einen Fehler. Nur gegen nachgespielten Dienst und lokales
+> `vikings/supabase/ueberfall.sql` hat er am 6.12. in Supabase ausgeführt („Success“); von außen geprüft: Tabellen
+> `spieler`, `ueberfall` und `gegner_suchen` gibt es, ohne Anmeldung gesperrt. Nur gegen nachgespielten Dienst und lokales
 > Postgres geprüft; mit zwei echten Konten noch nicht.
 >
 > **Später am 6.12.:** Er wollte „Account anlegen“, „Dörfer von Bots“ und keine Bilder/s-Anzeige, aber so flüssig wie
