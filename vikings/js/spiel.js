@@ -526,7 +526,7 @@ let zeit = 0;
 function raeumeAuf() { for (const s of app.figBild?.values() ?? []) scene.remove(s.grp); for (const s of app.bauBild ?? []) scene.remove(s.grp); for (const t of teile.splice(0)) scene.remove(t); }
 // Eigenes Dorf (dorf.html, js/wirtschaft.js): gibt es einen Spielstand, bringt er Bonus und mehr Krieger mit, und die
 // Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
-const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf')) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
+const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
   schreib(st) { try { st.gespeichert = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(st)); } catch (e) {} } };
 function starte(opt = {}) {
   raeumeAuf();
@@ -548,7 +548,7 @@ async function meldeGegner(r, n) {
   const a = await konto.meldeUeberfall(GEGNER.id, kampf.seed, kampf.eingaben, n, kampf.beute);
   const t = $('ergText').textContent.replace(' · Wird gemeldet …', '');
   if (!a.ok) { $('ergText').textContent = t + ' · Konnte nicht gemeldet werden (' + a.fehler + '). Keine Beute.'; $('ergBeute').innerHTML = ''; return; }
-  const st = dorfSpeicher.lies(); if (!st) return;
+  const st = dorfSpeicher.lies(); if (!st) { $('ergText').textContent = t; return; }
   aktualisiere(st, Date.now()); app.beute = mehrBeute(st, a.beute, 1); const da = verbucheBeute(st, app.beute);
   meldeRaubzug(st, Date.now(), { dorf: 'spieler', runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
   dorfSpeicher.schreib(st);

@@ -164,6 +164,30 @@ Speichern (`kontoTakt.weg`), sonst schreibt das Verlassen der Seite den alten St
 lesen/anlegen/ändern), dann Adresse und öffentlichen Schlüssel schicken. Anlegen, Mail und Abgleich mit echtem Supabase noch nicht durchgespielt (braucht eine echte E-Mail; das testet der User).
 Prüfung `tests/konto.test.cjs` spielt Supabase nach (`?konto=test`, Adresse `https://konto.test`).
 
+## Überfälle auf andere Spieler (seit 6.12., Wunsch des User: „richtige App zum Zusammenspielen“, gewählt: zuerst Überfälle)
+- **Kampfplatz aus dem eigenen Dorf:** `js/ziel.js` `alsZiel(stand, name)` (reine Rechnung). Alles auf halbe Größe
+  (`MASS` 0,5); Langhaus → `langhaus`, Vorratshaus → `vorrat`, Wachturm → `turm` (`TURM_SCHADEN`), Mauerstück/Tor →
+  2 Palisaden-Stücke (Tor ×1,5 Leben), übrige Gebäude → neuer Typ `haus` (`BAUTEN.haus`, Leben nach Fläche), Schmuck nur
+  Bild. Leben ×1/1,3/1,7 je Stufe, Wachen 3/4/5 je Langhaus-Stufe. Beute `BEUTE_ANTEIL` 20 % des Lagers (Gold im
+  Langhaus, sonst im Vorratshaus). Feld wächst mit dem Dorf (`dorf.feld`), `mauer` = Rechteck um alle Gebäude
+  (dort kein Absetzen). `angriffsOrt` für den Computer-Spieler. `js/sim.js` nimmt Feld, Radius und Beute je Gebäude.
+  Gemessen (`tests/ziel.test.mjs`, kluger Computer): neues Dorf 3 Runen, halb ausgebaut 3, voll ausgebaut 1,0
+  (Angreifer ohne Ausbau) bzw. 2,0 (voll ausgebaut).
+- **Bild:** `js/spiel.js` mit `?ziel=probe` (eigenes Dorf, nichts wird verbucht; Knopf „Eigenes Dorf testen“ auf der
+  Karte) oder `?ziel=gegner` (aus `localStorage vk_gegner`). Gebäude mit den Modellen des eigenen Dorfs (`dorfModell`),
+  Palisade und Türme wie in den festen Dörfern. Voll ausgebaut etwa 1,6 Mio. Dreiecke (festes Dorf 1,1 Mio.), 211 MB.
+- **Online:** `supabase/ueberfall.sql` (vom User im SQL Editor auszuführen): Tabelle `spieler` (Name eindeutig, Ruhm,
+  `dorf` = Orte und Stufen, `lager`, `schutz_bis`, Sperre während eines Angriffs), Tabelle `ueberfall`, Funktionen
+  `gegner_suchen(ausser)` (ähnlicher Ruhm, ohne Schutz, sperrt 6 Minuten) und `melde_ueberfall` (Beute höchstens 20 %,
+  Ruhm +10/−5 je Rune, Schutz 8 h bei mindestens 1 Rune). Ruhm und Schutz kann kein Spieler selbst setzen
+  (Spalten-Rechte). Mit echtem Postgres 16 geprüft (nachgebaute Anmeldung). `js/konto.js`: `ladeSpieler`,
+  `waehleName`, `zeigeDorf`, `sucheGegner`, `meldeUeberfall`, `neueBerichte`, `gesehen`.
+  Dorf: Karte → „⚔️ Gegner suchen“ (Name wählen, Gegner mit Beute, Angreifen/Nächster), Berichte beim Öffnen
+  (`ladeWikinger`, Beute vom Lager, jede Bericht-ID nur einmal über `dorf.berichte`), Dorf und Lager gehen mit dem
+  Konto-Takt hoch. Prüfung `tests/ueberfall.test.cjs` (nachgespielter Dienst).
+- **Ehrlich offen:** Das Ergebnis meldet das Handy des Angreifers; wer schummelt, bekommt höchstens 20 % (Server rechnet
+  den Kampf noch nicht nach). Mit wenigen Spielern findet die Suche oft niemanden.
+
 ## Tempo (seit 6.12., Wunsch des Users: keine Anzeige „Bilder pro Sekunde“, aber so flüssig wie möglich)
 Dorf zeigt die Messung nur noch mit `?fps` (wie der Raubzug). `js/tempo.js` `tempoRegler`: unter 50 Bilder/s für 2 s →
 Bildschärfe eine Stufe runter (2/1,75/1,5/1,25/1), über 57 für 5 s → hoch, höchstens bis zur Grafik-Stufe (sparsam
@@ -442,7 +466,8 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 ## Arbeitsweise
 - Vor jedem Commit: `node vikings/tests/sim.test.mjs`, dann im Repo-Ordner `python3 -m http.server 8766` im
   Hintergrund und `node vikings/tests/raubzug.test.cjs` (etwa 40 Minuten, im Hintergrund mit langer Zeitgrenze) sowie
-  `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten). Bilder in `tests/screenshots/` ansehen.
+  `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten).
+  `node vikings/tests/ziel.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten). Bilder in `tests/screenshots/` ansehen.
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.
 - Nach jeder größeren Änderung diese Datei und `../UEBERGABE.md` nachführen.

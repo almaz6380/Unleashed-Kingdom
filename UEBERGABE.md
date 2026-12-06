@@ -276,6 +276,14 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Abends am 6.12.:** Er fragte, was zu einer richtigen App zum Zusammenspielen fehlt; gewählt: zuerst **andere Spieler
+> überfallen** (Gruppen danach; Namensvorschläge Sippe, Gefolgschaft, Félag, seine Wahl steht aus). Gebaut: eigenes Dorf
+> als Kampfplatz (`vikings/js/ziel.js`), „Eigenes Dorf testen“, „Gegner suchen“ mit Wikinger-Name, Berichte beim
+> Überfallenen, Ruhm und 8 h Schutz. Vorschläge, die er ändern kann: Beute 20 %, Schutz 8 h, Ruhm +10/−5 je Rune.
+> **Er muss `vikings/supabase/ueberfall.sql` in seinem Supabase-Projekt ausführen**, vorher sagt „Gegner suchen“
+> „Überfälle sind im Netz noch nicht eingerichtet“ bzw. zeigt einen Fehler. Nur gegen nachgespielten Dienst und lokales
+> Postgres geprüft; mit zwei echten Konten noch nicht.
+>
 > **Später am 6.12.:** Er wollte „Account anlegen“, „Dörfer von Bots“ und keine Bilder/s-Anzeige, aber so flüssig wie
 > möglich. Gewählt: Konto online über Supabase mit E-Mail und Passwort; mehr feste Dörfer auf der Karte. Gebaut:
 > 6 Nachbardörfer (7–12, gedreht aufgebaut, je so schwer wie ihr Partner), Konto im Spiel (sein Supabase-Projekt
