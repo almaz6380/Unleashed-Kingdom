@@ -22,7 +22,7 @@
   #gemaelde canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #fehlt { position: absolute; left: 24px; right: 24px; top: 40%; text-align: center; font-size: 16px; line-height: 1.45; opacity: .85; display: none; }
   #oben { position: fixed; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); pointer-events: none; text-shadow: 0 2px 6px #000; }
-  #oben b { font-size: 20px; } #mess { font-size: 12px; opacity: .85; margin-top: 3px; }
+  #oben b { font-size: 20px; } #obenInfo { font-size: 13px; font-weight: 600; opacity: .95; margin-top: 1px; } #mess { font-size: 12px; opacity: .85; margin-top: 3px; }
   #umschalter { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 0;
     border-radius: 999px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.2); }
   #umschalter button { border: 0; padding: 11px 26px; font-size: 15px; font-weight: 800; background: rgba(22,32,42,.9); }
@@ -123,7 +123,7 @@
 <canvas id="bild"></canvas>
 <div id="gemaelde"><img id="gemaeldeBild" alt=""><canvas id="gemaeldeFeuer"></canvas>
   <div id="fehlt">Das gemalte Dorf fehlt noch.<br>Den Prompt dafür findest du im Chat.</div></div>
-<div id="oben"><b>Dein Dorf</b><div id="mess"></div></div>
+<div id="oben"><b id="obenName">Dein Dorf</b><div id="obenInfo"></div><div id="mess"></div></div>
 <div id="roh"></div>
 <div id="baut"></div>
 <a id="raubzug" href="index.html">⚔️ Raubzug</a>

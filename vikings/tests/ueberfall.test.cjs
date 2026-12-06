@@ -84,7 +84,8 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   console.log('Gegner suchen: erst ein Name');
   const A = await handy('id-1', stand('id-1', { holz: 100, lehm: 100, eisen: 50, gold: 20 }, 2)); const a = A.p;
   dienst.staende.set('id-1', { daten: { ...stand('id-1', {}), gespeichert: 0 }, geaendert: new Date().toISOString() });
-  await insDorf(a);
+  await insDorf(a); await titel(a, 'Wikinger-Name');
+  ok(true, 'Konto ohne Namen (von vor dem 6.12.): beim Öffnen gleich die Frage nach dem Namen'); await a.click('#fZu');
   await a.click('#raubzug'); await titel(a, 'Raubzug');
   ok(await a.isVisible('#fGegner') && await a.isVisible('#fProbe'), 'Karte: Knöpfe „Gegner suchen“ und „Eigenes Dorf testen“');
   await a.click('#fGegner'); await titel(a, 'Wikinger-Name');
