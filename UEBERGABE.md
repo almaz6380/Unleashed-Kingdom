@@ -276,6 +276,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Spätabends am 6.12.:** Mails über Resend mit eigenem Absender eingerichtet (er hat es getestet: geht). Gewünscht und
+> gebaut: Wikinger-Name Pflicht beim Registrieren, Anmelden mit Name oder E-Mail, Name + Level + Ruhm oben links.
+> `vikings/supabase/namen.sql` hat er ausgeführt; von außen geprüft (`name_frei`, `email_fuer_name` antworten).
+> Level = Summe der Gebäude-Stufen (Vorschlag). Direkter Link zum Registrieren: `vikings/dorf.html?konto=neu`.
+>
 > **Abends am 6.12.:** Er fragte, was zu einer richtigen App zum Zusammenspielen fehlt; gewählt: zuerst **andere Spieler
 > überfallen** (Gruppen danach; Namensvorschläge Sippe, Gefolgschaft, Félag, seine Wahl steht aus). Gebaut: eigenes Dorf
 > als Kampfplatz (`vikings/js/ziel.js`), „Eigenes Dorf testen“, „Gegner suchen“ mit Wikinger-Name, Berichte beim
