@@ -45,6 +45,8 @@ export const BAUTEN = {
   turm:     { name: 'Wachturm',    leben: 935,  radius: 0.9, schaden: 11, takt: 0.8, reichweite: 8 },
   // Palisade: ein Stück von STUECK Metern, hält Krieger auf, zählt nicht zu „Zerstört %“
   palisade: { name: 'Palisade',    leben: 300,  radius: 0.85, mauer: true },
+  // seit 6.12. für Dörfer anderer Spieler (js/ziel.js): jedes übrige Gebäude; Leben und Größe stehen am Gebäude selbst
+  haus:     { name: 'Gebäude',     leben: 800,  radius: 1.4 },
 };
 export const STUECK = 1.6;   // Abstand der Palisaden-Stücke; die Kreise überlappen, niemand schlüpft durch
 export const BEUTE = ['holz', 'lehm', 'eisen', 'gold'];   // seit 1.12. wie die Rohstoffe des eigenen Dorfs (js/wirtschaft.js)
@@ -115,8 +117,10 @@ export function mulberry32(a) {
 }
 
 // Darf man hier absetzen? Überall im Feld (Strand und Wiese), nur nicht in der Palisade und nicht dicht davor.
-export function darfAbsetzen(x, z, mauer = beispielDorf().mauer) {
-  if (Math.abs(x) > K.BREITE / 2 - 0.4 || z > K.TIEFE / 2 - 0.3 || z < -K.TIEFE / 2 + 0.4) return false;
+// feld: Breite und Tiefe des Kampfplatzes (seit 6.12.; Dörfer anderer Spieler sind größer), Mitte immer bei 0/0
+export const FELD = { b: K.BREITE, t: K.TIEFE };
+export function darfAbsetzen(x, z, mauer = beispielDorf().mauer, feld = FELD) {
+  if (Math.abs(x) > feld.b / 2 - 0.4 || z > feld.t / 2 - 0.3 || z < -feld.t / 2 + 0.4) return false;
   if (!mauer) return true;
   const a = K.ABSTAND; return !(x > mauer.x0 - a && x < mauer.x1 + a && z > mauer.z0 - a && z < mauer.z1 + a);
 }
@@ -124,7 +128,7 @@ export function darfAbsetzen(x, z, mauer = beispielDorf().mauer) {
 export class Raubzug {
   // bonus: was das eigene Dorf mitgibt (js/wirtschaft.js bonus()): schaden- und leben-Faktor, Dauer des Kriegsschreis
   constructor(seed = 1, dorf = beispielDorf(), truppe = TRUPPE, bonus = null) {
-    this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, ...(bonus ?? {}) }; this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null;
+    this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, ...(bonus ?? {}) }; this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null; this.feld = dorf.feld ?? FELD;
     this.tick = 0; this.zeit = 0; this.fertig = false; this.grund = '';
     this.vorrat = { ...truppe };                      // noch nicht abgesetzte Krieger
     this.figuren = []; this.naechsteId = 0;
@@ -134,7 +138,8 @@ export class Raubzug {
     this.schrei = { frei: true, bis: 0 };
     this.beute = Object.fromEntries(BEUTE.map(b => [b, 0]));
     this.bauten = dorf.bauten.map((b, i) => { const t = BAUTEN[b.typ];
-      const leben = b.leben ?? t.leben; return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: t.radius, leben, maxLeben: leben, schaden: b.schaden ?? t.schaden, zerstoert: false, takt: 0.5 + i * 0.13 }; });
+      const leben = b.leben ?? t.leben; return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: b.radius ?? t.radius, leben, maxLeben: leben, schaden: b.schaden ?? t.schaden,
+        beute: b.beute ?? t.beute ?? {}, art: b.art, si: b.si, zerstoert: false, takt: 0.5 + i * 0.13 }; });
     for (const w of dorf.wachen) this.neueFigur(w.typ ?? 'wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
   }
 
@@ -147,7 +152,7 @@ export class Raubzug {
 
   // ---------- Eingaben des Spielers ----------
   setze(typ, x, z) {
-    if (this.fertig || !(this.vorrat[typ] > 0) || !darfAbsetzen(x, z, this.mauer)) return null;
+    if (this.fertig || !(this.vorrat[typ] > 0) || !darfAbsetzen(x, z, this.mauer, this.feld)) return null;
     this.vorrat[typ]--; this.eingaben.push({ tick: this.tick, art: 'setze', typ, x, z });
     const f = this.neueFigur(typ, 0, x, z); this.ereignisse.push({ art: 'gesetzt', id: f.id, typ, x, z }); return f;
   }
@@ -165,7 +170,7 @@ export class Raubzug {
   // ---------- Auskunft ----------
   eigene() { return this.figuren.filter(f => f.team === 0 && f.zustand !== 'tot'); }
   rest() { return KARTEN.reduce((s, k) => s + (this.vorrat[k] ?? 0), 0); }
-  darfAbsetzen(x, z) { return darfAbsetzen(x, z, this.mauer); }
+  darfAbsetzen(x, z) { return darfAbsetzen(x, z, this.mauer, this.feld); }
   haeuser() { return this.bauten.filter(b => !BAUTEN[b.typ].mauer); }   // alles außer der Palisade
   prozent() { let weg = 0, alle = 0; for (const b of this.haeuser()) { alle += b.maxLeben; if (b.zerstoert) weg += b.maxLeben; } return Math.floor(100 * weg / alle); }
   runen() { const p = this.prozent(), haupt = this.haeuser().some(b => BAUTEN[b.typ].haupt && b.zerstoert); return (p >= 50 ? 1 : 0) + (haupt ? 1 : 0) + (p >= 100 ? 1 : 0); }
@@ -273,7 +278,7 @@ export class Raubzug {
   trifft(o) {
     if (o.ziel.bau !== undefined) { const b = this.bauten[o.ziel.bau]; if (b.zerstoert) return;
       b.leben -= o.schaden; this.ereignisse.push({ art: 'treffer', x: b.x, z: b.z, bau: b.i, schaden: o.schaden });
-      if (b.leben <= 0) { b.leben = 0; b.zerstoert = true; const lohn = BAUTEN[b.typ].beute ?? {};
+      if (b.leben <= 0) { b.leben = 0; b.zerstoert = true; const lohn = b.beute;
         for (const k of BEUTE) this.beute[k] += lohn[k] ?? 0;
         this.ereignisse.push({ art: 'einsturz', bau: b.i, typ: b.typ, x: b.x, z: b.z, beute: lohn }); }
       return; }
@@ -283,7 +288,7 @@ export class Raubzug {
   }
 
   schiebe() {
-    const fs = this.figuren, hx = K.BREITE / 2 - 0.3, hz = K.TIEFE / 2 - 0.3;
+    const fs = this.figuren, hx = this.feld.b / 2 - 0.3, hz = this.feld.t / 2 - 0.3;
     for (let a = 0; a < fs.length; a++) { const p = fs[a]; if (p.zustand === 'tot') continue;
       for (let b = a + 1; b < fs.length; b++) { const q = fs[b]; if (q.zustand === 'tot') continue;
         const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), min = p.radius + q.radius;
