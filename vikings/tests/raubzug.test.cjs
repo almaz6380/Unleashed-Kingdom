@@ -329,10 +329,14 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(d.holz === 400 && d.bau?.geb === 'holzfaeller' && d.bau.stufe === 1 && d.orte === 2 && d.baut !== 'none' && !d.setz, '„Hier bauen“: 100 Holz weg, Bauzeit läuft unten links, das Lager steht am gewählten Platz');
     await page.evaluate(() => VD.spule(61000)); ok((await page.evaluate(() => VD.dorf.stufe.holzfaeller)) === 1, 'nach einer Minute ist das Holzfällerlager fertig (Stufe 1)');
     // Erste Schritte: Liste, Belohnung, gesperrter Raubzug
-    ok(await page.isVisible('#schritte') && (await page.$$('#schritte > div')).length === 4 && /Vorratshaus/.test(await page.textContent('#schritte')), 'oben links: „Erste Schritte“ mit vier Gebäuden');
+    ok(await page.isVisible('#schritte') && (await page.$$('#schritte > div')).length === 0 && /1\/4.*Holzfällerlager/.test(await page.textContent('#schritte')), 'oben links klein: „📜 1/4 · Holzfällerlager …“ (seit 6.12. zugeklappt)');
     { const g0 = await page.evaluate(() => VD.dorf.roh.gold); await page.click('[data-lohn=holzfaeller]');
       ok((await page.evaluate(() => VD.dorf.roh.gold)) === g0 + 20 && !(await page.$('[data-lohn=holzfaeller]')), 'Holzfällerlager fertig: „🪙 20 abholen“ gibt 20 Gold, danach ist der Knopf weg'); }
     await bild(page, '10-dorf-erste-schritte');
+    await page.click('#schritte [data-klapp]'); await page.waitForTimeout(200);
+    ok((await page.$$('#schritte > div')).length === 4 && /Vorratshaus/.test(await page.textContent('#schritte')), 'Tippen klappt die „Ersten Schritte“ mit vier Gebäuden auf');
+    await bild(page, '10-dorf-erste-schritte-offen');
+    await page.click('#schritte [data-klapp]'); await page.waitForTimeout(200);
     { const vorher = page.url(); await page.click('#raubzug'); await page.waitForTimeout(400);
       ok(page.url() === vorher && await page.isVisible('#raubzugHinweis') && await page.evaluate(() => document.getElementById('raubzug').classList.contains('gesperrt')), '„Raubzug“ gesperrt, bis das Vorratshaus steht (Tipp zeigt den Grund)'); }
     { const rz = await ctx.newPage(); await rz.goto(URL + '?start&grafik=sparsam'); await rz.waitForFunction('window.VK && VK.bereit && VK.app.r', null, { timeout: 240000 });
@@ -404,6 +408,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await ctx.addInitScript(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ v: 1, zeit: Date.now(), roh: { holz: 900, lehm: 700, eisen: 300, gold: 80 },
       stufe: { langhaus: 2, holzfaeller: 1, lehmgrube: 1, eisenmine: 1, vorratshaus: 1, schmiede: 1, trainingsplatz: 1, wachturm: 1, palisade: 1, werft: 1 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 2, karte: { runen: { 1: 2 } } })); } });
     page = await dorfSeite(ctx, '?grafik=sparsam'); await page.waitForTimeout(1200);
+    await page.click('#schritte [data-klapp]'); await page.waitForTimeout(200);
     const auf = await page.$$eval('#schritte div', d => d.map(x => x.textContent));
     ok(auf.length === 3 && (await page.textContent('#schritte')).includes('Aufgaben heute'), `nach den Ersten Schritten: 3 Tagesaufgaben oben links (${auf.join(' | ')})`);
     const met = await page.evaluate(() => VD.bauListe().find(e => e.art === 'methalle'));
