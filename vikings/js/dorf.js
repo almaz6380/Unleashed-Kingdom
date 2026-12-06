@@ -457,9 +457,10 @@ addEventListener('pageshow', () => { speicher.schreib(); zeigeRoh(); });   // zu
 const zahl = n => Math.floor(n).toLocaleString('de');
 // Oben links: Wikinger-Name (mit Konto) oder „Dein Dorf“, darunter Level und Ruhm
 function zeigeOben() {
-  const n = wik.name ?? 'Dein Dorf', i = `⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ` · 🏆 ${wik.ruhm} Ruhm` : '');
+  const n = wik.name ?? 'Dein Dorf', ohne = konto.eingerichtet() && !konto.angemeldet();
+  const i = `⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ` · 🏆 ${wik.ruhm} Ruhm` : '') + (ohne ? ' · <button id="obenAn">Anmelden ›</button>' : '');
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
-  if ($('obenInfo').textContent !== i) $('obenInfo').textContent = i;
+  if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
 }
 function zeigeRoh() { zeigeOben();
   $('roh').innerHTML = ROHSTOFFE.map(r => { const g = lagerGrenze(dorf, r), v = dorf.roh[r] >= g;
@@ -639,14 +640,25 @@ function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
   if (++gespeichert % 5 === 0) speicher.schreib();
 }
 // Erste Schritte (seit 2.12.): Liste oben links, Belohnung abholen; „Raubzug“ gesperrt, bis das Vorratshaus steht
+let schritteAuf = (() => { try { return localStorage.getItem('vk_schritteAuf') === '1'; } catch (_) { return false; } })();
 function zeigeSchritte() {
   const L = ersteSchritte(dorf), alles = L.every(s => s.fertig && s.abgeholt);
   // danach (seit 5.12.): Tagesaufgaben, jeden Tag drei neue
-  const h = alles ? '<b>Aufgaben heute</b>' + tagesAufgaben(dorf, jetzt()).map((a, i) => `<div class="${a.fertig ? 'fertig' : ''}">${a.fertig ? '✅' : '⬜'} ${a.text}` +
-    (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">🪙 ${a.lohn} abholen</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}🪙 ${a.lohn}</small>`) + '</div>').join('')
-    : '<b>Erste Schritte</b>' + L.map(s => `<div class="${s.fertig ? 'fertig' : ''}">${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
-    (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">🪙 ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') + '</div>').join('');
+  // seit 6.12. (Wunsch des Users: „zu penetrant“): zugeklappt nur eine kleine Zeile mit dem nächsten Schritt; Tippen klappt auf
+  const A = alles ? tagesAufgaben(dorf, jetzt()) : null;
+  const zeilen = alles ? A.map((a, i) => ({ fertig: a.fertig, offen: a.fertig && !a.abgeholt, html: `${a.fertig ? '✅' : '⬜'} ${a.text}` +
+      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">🪙 ${a.lohn} abholen</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}🪙 ${a.lohn}</small>`) }))
+    : L.map(s => ({ fertig: s.fertig, offen: s.fertig && !s.abgeholt, html: `${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
+      (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">🪙 ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') }));
+  const titel = alles ? 'Aufgaben heute' : 'Erste Schritte', fertig = zeilen.filter(z => z.fertig).length;
+  const naechste = zeilen.find(z => z.offen) ?? zeilen.find(z => !z.fertig);
+  const h = schritteAuf
+    ? `<b data-klapp>📜 ${titel} ▾</b>` + zeilen.map(z => `<div class="${z.fertig ? 'fertig' : ''}">${z.html}</div>`).join('')
+    : `<span data-klapp>📜 ${fertig}/${zeilen.length}</span>` + (naechste ? ` <span class="naechst">${naechste.html.replace(/^(✅|⬜) /, '')}</span>` : ' <small>alles erledigt ✓</small>') + ' <span data-klapp class="pfeil">›</span>';
   const el = $('schritte'); if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; el.style.display = h && !Q.has('ohneui') ? 'block' : 'none';
+    el.classList.toggle('klein', !schritteAuf);
+    for (const k of el.querySelectorAll('[data-klapp], .naechst')) k.onclick = e => { if (e.target.closest('button')) return; schritteAuf = !schritteAuf;
+      try { localStorage.setItem('vk_schritteAuf', schritteAuf ? '1' : ''); } catch (_) {} zeigeSchritte(); };
     for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
     for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
   $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));

@@ -95,6 +95,9 @@
   #schritte { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(64px + env(safe-area-inset-top)); display: none; padding: 8px 12px; border-radius: 14px;
     background: rgba(14,22,30,.85); box-shadow: inset 0 0 0 1.5px rgba(255,210,122,.35); font-size: 12px; line-height: 1.7; }
   #schritte b { color: #ffd27a; font-size: 13px; } #schritte .fertig { color: #b8f0a8; }
+  #schritte.klein { padding: 3px 10px; border-radius: 999px; background: rgba(14,22,30,.5); box-shadow: none; font-size: 11.5px; line-height: 1.5; opacity: .9; cursor: pointer; }
+  #schritte.klein [data-klapp]:first-child { color: #ffd27a; font-weight: 800; } #schritte .pfeil { opacity: .7; } #schritte [data-klapp] { cursor: pointer; }
+  #obenInfo button { pointer-events: auto; border: 0; background: rgba(255,210,122,.9); color: #2a1806; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 800; text-shadow: none; }
   #schritte button { border: 0; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 900; background: #ffd27a; color: #2a1806; margin-left: 4px; }
   #raubzug.gesperrt { background: #5d6b76; color: #c9d2d8; } #raubzug.gesperrt::before { content: '🔒 '; }
   #raubzugHinweis { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(66px + env(safe-area-inset-bottom)); display: none; max-width: 260px; padding: 8px 12px;

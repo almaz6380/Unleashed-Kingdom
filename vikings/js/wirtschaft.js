@@ -78,8 +78,8 @@ export function holeLohn(stand, geb) {
   stand.schritte[geb] = true; return true;
 }
 export const raubzugFrei = stand => stand.stufe.vorratshaus >= 1;
-// Level des Spielers (seit 6.12., Vorschlag): Summe aller Gebäude-Stufen, mindestens 1 (neu 1, alles auf Stufe 3 = 33)
-export const dorfLevel = stand => Math.max(1, Object.keys(DORF_GEBAEUDE).reduce((n, g) => n + (stand.stufe?.[g] ?? 0), 0));
+// Level des Spielers (seit 6.12., Vorschlag): Summe aller Gebäude-Stufen, mindestens 1 (neu 1, alles auf Stufe 3 = 32)
+export const dorfLevel = stand => Math.max(1, Object.keys(DORF_GEBAEUDE).reduce((n, g) => n + (stand.stufe?.[g] ?? 0), 0) - 1);   // −1: die Palisade hat von Anfang an Stufe 1
 // Reichen die Rohstoffe? '' oder der Grund
 export function fehlt(stand, k) {
   const f = ROHSTOFFE.filter(r => (k[r] ?? 0) > stand.roh[r]);
