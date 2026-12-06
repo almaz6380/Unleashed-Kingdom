@@ -276,6 +276,12 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Nachts am 6.12.:** Oben links fehlte sein Name (vermutlich in der App vom Startbildschirm nicht angemeldet): dort
+> jetzt „Anmelden ›“, Level beginnt bei 1, „Erste Schritte“ nur noch als kleine Zeile (Wunsch: „subtiler“, aufklappbar).
+> Dann gewünscht: **Insel größer, ringsum Sand, dann Wiese.** Gebaut in `vikings/js/dorf.js`: Boden 240 × 240 m statt
+> 140, Insel als abgerundetes Rechteck mit gewelltem Rand (`INSEL`, `inselRand`), etwa 8 m Strand ringsum, Meer rundherum
+> (600 m), nasser Sand am Ufer nach Höhe (`nassHoehe` in `js/boden.js`), 44 statt 26 Kiefern. Bauland unverändert.
+>
 > **Spätabends am 6.12.:** Mails über Resend mit eigenem Absender eingerichtet (er hat es getestet: geht). Gewünscht und
 > gebaut: Wikinger-Name Pflicht beim Registrieren, Anmelden mit Name oder E-Mail, Name + Level + Ruhm oben links.
 > `vikings/supabase/namen.sql` hat er ausgeführt; von außen geprüft (`name_frei`, `email_fuer_name` antworten).

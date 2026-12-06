@@ -196,6 +196,13 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
 - **Ehrlich offen:** Das Ergebnis meldet das Handy des Angreifers; wer schummelt, bekommt höchstens 20 % (Server rechnet
   den Kampf noch nicht nach). Mit wenigen Spielern findet die Suche oft niemanden.
 
+## Insel des eigenen Dorfs (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“)
+`js/dorf.js`: Boden `B` 240 m (200 × 200 Felder), Maske 1536 Punkte. `INSEL` (abgerundetes Rechteck x ±82, z −92…32,
+Ecken 30 m) und `inselRand(x, z)` = Meter bis zum Ufer, an den Seiten und hinten gewellt, vorn gerade wie bisher (Küste
+`KUESTE` 24, Langschiff und Werft unverändert). Sand bis etwa 8 m landeinwärts (`sandBild`, ein Mal gerechnet), Hügel
+erst ab 9 m, unter Wasser fällt der Boden ab. Meer 600 × 600 m auf `WASSER_Y` −0,1. Nasser Sand nach Höhe
+(`bodenMaterial({ nassHoehe })` in `js/boden.js`). 44 Kiefern, nicht näher als 13 m am Ufer.
+
 ## Tempo (seit 6.12., Wunsch des Users: keine Anzeige „Bilder pro Sekunde“, aber so flüssig wie möglich)
 Dorf zeigt die Messung nur noch mit `?fps` (wie der Raubzug). `js/tempo.js` `tempoRegler`: unter 50 Bilder/s für 2 s →
 Bildschärfe eine Stufe runter (2/1,75/1,5/1,25/1), über 57 für 5 s → hoch, höchstens bis zur Grafik-Stufe (sparsam

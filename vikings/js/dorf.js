@@ -67,7 +67,18 @@ wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/s
 // Die Maske ist im Code gemalt (rot = Erde von Dorfplatz und Wegen, grün = Sand, blau = Weg etwas dunkler). Jedes
 // Bild wird zweimal in verschiedener Größe und leicht gedreht gelegt und über große, sanfte Flecken gemischt, damit
 // man das Wiederholen nicht sieht. Außerhalb der Palisade steigt das Land zu leichten Hügeln an.
-const B = 140, KUESTE = 24;   // Bodengröße, Strand beginnt bei z = KUESTE
+const B = 240, KUESTE = 24;   // Bodengröße (seit 6.12. 240 statt 140 m), Strand vorn beginnt bei z = KUESTE
+// Insel (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“): abgerundetes Rechteck um
+// das Dorf, vorn die Küste wie bisher (Wasser ab etwa z = 31), links, rechts und hinten reicht das Land bis etwa 80 m,
+// der Rand dort leicht gewellt. inselRand: Meter bis zum Ufer (positiv an Land).
+const INSEL = { hx: 82, z0: -92, z1: KUESTE + 8, ecke: 30 }, WASSER_Y = -0.1;
+function inselRand(x, z) {
+  const cz = (INSEL.z0 + INSEL.z1) / 2, hz = (INSEL.z1 - INSEL.z0) / 2, r = INSEL.ecke;
+  const qx = Math.abs(x) - INSEL.hx + r, qz = Math.abs(z - cz) - hz + r;
+  const sd = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
+  const welle = 7 * (1 - glatt(-20, 15, z)) * (0.6 * Math.sin(x * 0.07 + 1) + 0.4 * Math.sin(z * 0.09 + 2) + 0.3 * Math.sin((x + z) * 0.15));
+  return -sd + welle;
+}
 const GRAFIK = (() => { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q;
   try { const w = localStorage.getItem('vk_grafik'); if (w === 'hoch' || w === 'sparsam') return w; return localStorage.getItem('vk_grafikAuto') === 'sparsam' ? 'sparsam' : 'hoch'; } catch (_) { return 'hoch'; } })();
 // Bildschärfe passt sich dem Handy an (js/tempo.js); fest bei ?grafik= und ?still (Tests, Bilder)
@@ -76,18 +87,25 @@ const regler = tempoRegler(renderer, { max: GRAFIK === 'sparsam' ? 1.25 : 2, sta
 regler.aus = STILL || Q.has('grafik');
 const stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0, bodenBilder: 0, buesche: 0, blumen: 0, steine: 0, grafik: GRAFIK };
 const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// Höhe des Landes: im Dorf (x −28…28, z −29…Küste) flach, draußen sanft ansteigend, zum Strand hin wieder flach
+// Höhe des Landes: im Dorf (x −28…28, z −29…Küste) flach, draußen sanft ansteigend, zum Strand hin wieder flach,
+// am Ufer ringsum unter Wasser abfallend
 function hoehe(x, z) {
-  const dx = Math.max(Math.abs(x) - 28, 0), dz = Math.max(-29 - z, 0), d = Math.hypot(dx, dz);
-  const t = glatt(2, 16, d) * (1 - glatt(KUESTE - 12, KUESTE - 3, z));
-  return t * Math.max(0, 2.4 + 1.5 * Math.sin(x * 0.09 + 1.3) * Math.cos(z * 0.11) + 0.8 * Math.sin(x * 0.23 + z * 0.17 + 2));
+  const dx = Math.max(Math.abs(x) - 28, 0), dz = Math.max(-29 - z, 0), d = Math.hypot(dx, dz), ufer = inselRand(x, z);
+  const t = glatt(2, 16, d) * glatt(9, 22, ufer);
+  return t * Math.max(0, 2.4 + 1.5 * Math.sin(x * 0.09 + 1.3) * Math.cos(z * 0.11) + 0.8 * Math.sin(x * 0.23 + z * 0.17 + 2)) - 2.5 * (1 - glatt(-8, 2, ufer));
 }
-const maskeLeinwand = document.createElement('canvas'); maskeLeinwand.width = maskeLeinwand.height = 1024;
+const maskeLeinwand = document.createElement('canvas'); maskeLeinwand.width = maskeLeinwand.height = 1536;
+// Sand ringsum am Ufer (ein Mal gerechnet, beim Neumalen nur kopiert)
+let sandBild = null;
 function maleMaske() {
-  const W = 1024, c = maskeLeinwand; const g = c.getContext('2d'), P = v => (v + B / 2) / B * W, M = m => m / B * W;
-  g.fillStyle = '#000'; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'lighter';
-  // Strand: weicher Übergang ab der Küste
-  const s = g.createLinearGradient(0, P(KUESTE - 1.5), 0, P(KUESTE + 2.5)); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgb(0,255,0)'); g.fillStyle = s; g.fillRect(0, P(KUESTE - 1.5), W, W);
+  const c = maskeLeinwand, W = c.width; const g = c.getContext('2d'), P = v => (v + B / 2) / B * W, M = m => m / B * W;
+  g.globalCompositeOperation = 'source-over';
+  // Strand ringsum: Sand bis etwa 8 m landeinwärts vom Ufer, weicher, unregelmäßiger Rand zur Wiese
+  if (!sandBild) { sandBild = g.createImageData(W, W); const d = sandBild.data;
+    for (let v = 0; v < W; v++) for (let u = 0; u < W; u++) { const x = (u + 0.5) / W * B - B / 2, z = (v + 0.5) / W * B - B / 2, i = (v * W + u) * 4;
+      const r = inselRand(x, z) + 0.8 * Math.sin(x * 0.5 + z * 0.3) + 0.5 * Math.sin(z * 0.8 - x * 0.2);
+      d[i + 1] = Math.round(255 * (1 - glatt(5.5, 8.5, r))); d[i + 3] = 255; } }
+  g.putImageData(sandBild, 0, 0); g.globalCompositeOperation = 'lighter';
   // Dorfplatz und Wege aus festgetretener Erde, weiche Ränder: außen breit und blass, innen schmal und kräftig
   const erde = a => `rgba(255,0,0,${a})`, wegFarbe = a => `rgba(255,0,110,${a})`;
   g.lineCap = 'round'; g.lineJoin = 'round';
@@ -105,8 +123,8 @@ function maleMaske() {
 function platz() { const f = dorf.orte.find(o => o.art === 'feuerstelle'); if (f) return { x: f.x, z: f.z };
   const l = dorf.orte.find(o => o.art === 'langhaus') ?? { x: 0, z: -12 }; return { x: l.x, z: Math.min(LAND.z1 - 4, l.z + 12) }; }
 const maske = maskeAus(maleMaske(), B, B), grund = maske.grund;
-const { material: bodenMat, uniforms: bodenU } = bodenMaterial({ maske, blau: 'weg', nass: [KUESTE + 3, KUESTE + 7.5], stand });
-const bodenGeo = new THREE.PlaneGeometry(B, B, 140, 140).rotateX(-Math.PI / 2);
+const { material: bodenMat, uniforms: bodenU } = bodenMaterial({ maske, blau: 'weg', nassHoehe: [WASSER_Y - 0.6, WASSER_Y + 0.35], stand });
+const bodenGeo = new THREE.PlaneGeometry(B, B, 200, 200).rotateX(-Math.PI / 2);
 { const p = bodenGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hoehe(p.getX(i), p.getZ(i))); bodenGeo.computeVertexNormals(); }
 const boden = new THREE.Mesh(bodenGeo, bodenMat); boden.receiveShadow = true; scene.add(boden);
 // ---------- Grasbüschel, Blumen und Steine (js/boden.js) ----------
@@ -119,12 +137,12 @@ let gras = null;
 function streueDorf() {
   const sparsam = GRAFIK === 'sparsam'; gras?.weg();
   gras = streue(scene, { buesche: sparsam ? 3000 : 9000, blumen: sparsam ? 150 : 400, steine: sparsam ? 150 : 450,
-    bereich: [-(B - 6) / 2, (B - 6) / 2, -(B - 6) / 2 - 4, (B - 6) / 2 - 4], istGras: (x, z) => grund(x, z) === 'gras' && !imOrt(x, z) && !baumDa(x, z), hoehe });
+    bereich: [-75, 75, -92, 30], istGras: (x, z) => grund(x, z) === 'gras' && !imOrt(x, z) && !baumDa(x, z), hoehe });
   Object.assign(stand, gras);
 }
-const wasserGeo = new THREE.PlaneGeometry(B, 60, 80, 30).rotateX(-Math.PI / 2);
+const wasserGeo = new THREE.PlaneGeometry(600, 600, 150, 150).rotateX(-Math.PI / 2);   // Meer rings um die Insel
 const wasser = new THREE.Mesh(wasserGeo, new THREE.MeshStandardMaterial({ color: 0x2f5f74, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }));
-wasser.position.set(0, 0.25, KUESTE + 8 + 30); wasser.receiveShadow = true; scene.add(wasser);
+wasser.position.set(0, WASSER_Y, -28); wasser.receiveShadow = true; scene.add(wasser);
 // Wellen im Grafik-Chip statt jedes Bild auf dem Prozessor (seit 6.12., gleiche Formel wie vorher)
 const welle = { zeit: { value: 0 }, an: { value: STILL ? 0 : 1 } };
 wasser.material.onBeforeCompile = sh => { sh.uniforms.wZeit = welle.zeit; sh.uniforms.wAn = welle.an;
@@ -137,8 +155,8 @@ wasser.material.onBeforeCompile = sh => { sh.uniforms.wZeit = welle.zeit; sh.uni
 // groesse: längste waagerechte Seite in Metern (oder hoehe: Höhe in Metern), r: Drehung um y in Grad
 const KULISSE = [{ m: 'langschiff', x: 4, z: 31, groesse: 19, r: 90 }];
 // Wald und Felsen außerhalb des Baulands
-const BAUM = []; for (let i = 0; i < 26; i++) { const w = zufall() * Math.PI * 2, d = 33 + zufall() * 20, x = Math.cos(w) * d, z = Math.sin(w) * d * 0.9 - 8;
-  if (z > KUESTE - 6) continue; if (x > LAND.x0 - 3 && x < LAND.x1 + 3 && z > LAND.z0 - 3) continue; BAUM.push({ m: 'kiefer', x, z, hoehe: 10 + zufall() * 5, r: zufall() * 360 }); }
+const BAUM = []; for (let i = 0; i < 44; i++) { const w = zufall() * Math.PI * 2, d = 33 + zufall() * 42, x = Math.cos(w) * d, z = Math.sin(w) * d * 0.9 - 8;
+  if (z > KUESTE - 6 || inselRand(x, z) < 13) continue; if (x > LAND.x0 - 3 && x < LAND.x1 + 3 && z > LAND.z0 - 3) continue; BAUM.push({ m: 'kiefer', x, z, hoehe: 10 + zufall() * 5, r: zufall() * 360 }); }
 KULISSE.push(...BAUM, { m: 'felsen', x: 31, z: -12, groesse: 4, r: 120 }, { m: 'felsen', x: -33, z: -22, groesse: 4.5, r: 210 });
 const baumDa = (x, z) => BAUM.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < 1.44);
 
