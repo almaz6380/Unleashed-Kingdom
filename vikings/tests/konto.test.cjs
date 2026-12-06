@@ -1,0 +1,139 @@
+// Prüft im simulierten Handy (seit 6.12.): Konto (Supabase wird hier nachgespielt, ?konto=test), keine Anzeige
+// „Bilder pro Sekunde“, mitwachsende Bildschärfe, Nachbardorf 7.
+// Vorher im Repo-Ordner starten:  python3 -m http.server 8766
+// Aufruf:  node vikings/tests/konto.test.cjs
+const { chromium } = require('playwright');
+const path = require('path');
+const BASIS = (process.env.VK_URL || 'http://localhost:8766/vikings/index.html').replace(/index\.html.*$/, '');
+const SHOTS = path.join(__dirname, 'screenshots');
+let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
+
+// ---------- nachgespielter Dienst: Konten und Spielstände im Speicher ----------
+const dienst = { nutzer: new Map(), zeilen: new Map(), mails: [], aus: false };
+const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey, authorization, content-type, prefer', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
+async function antworte(route) {
+  if (dienst.aus) return route.abort('internetdisconnected');
+  const r = route.request(), u = new URL(r.url()), m = r.method(), body = r.postData() ? JSON.parse(r.postData()) : null;
+  const json = (status, daten) => route.fulfill({ status, headers: { ...KOPF, 'content-type': 'application/json' }, body: daten === undefined ? '' : JSON.stringify(daten) });
+  if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: KOPF });
+  const wer = () => { const t = (r.headers()['authorization'] || '').replace('Bearer ', ''); return [...dienst.nutzer.values()].find(n => 'T-' + n.id === t); };
+  const sitzung = n => ({ access_token: 'T-' + n.id, refresh_token: 'R-' + n.id, expires_in: 3600, user: { id: n.id, email: n.email } });
+  if (u.pathname === '/auth/v1/signup') {
+    if (dienst.nutzer.has(body.email)) return json(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
+    const n = { id: 'id-' + (dienst.nutzer.size + 1), email: body.email, pw: body.password, bestaetigt: false };
+    dienst.nutzer.set(body.email, n); dienst.mails.push({ an: body.email, art: 'signup', zurueck: u.searchParams.get('redirect_to') });
+    return json(200, { id: n.id, email: n.email });
+  }
+  if (u.pathname === '/auth/v1/token' && u.searchParams.get('grant_type') === 'password') {
+    const n = dienst.nutzer.get(body.email);
+    if (!n || n.pw !== body.password) return json(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    if (!n.bestaetigt) return json(400, { error_code: 'email_not_confirmed', msg: 'Email not confirmed' });
+    return json(200, sitzung(n));
+  }
+  if (u.pathname === '/auth/v1/user') { const n = wer(); if (!n) return json(401, { msg: 'invalid JWT' });
+    if (m === 'PUT') n.pw = body.password; return json(200, { id: n.id, email: n.email }); }
+  if (u.pathname === '/auth/v1/logout') return json(204);
+  if (u.pathname === '/auth/v1/recover') { dienst.mails.push({ an: body.email, art: 'recovery' }); return json(200, {}); }
+  if (u.pathname === '/rest/v1/spielstand') { const n = wer(); if (!n) return json(401, { message: 'JWT' });
+    if (m === 'GET') { const z = dienst.zeilen.get(n.id); return json(200, z && u.searchParams.get('nutzer') === 'eq.' + n.id ? [z] : []); }
+    if (m === 'POST') { if (body.nutzer !== n.id) return json(403, { message: 'row-level security' }); dienst.zeilen.set(n.id, { daten: body.daten, geaendert: body.geaendert }); return json(201); }
+  }
+  return json(404, { msg: 'unbekannt ' + u.pathname });
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const kontext = async (init) => { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); await ctx.route('https://konto.test/**', antworte);
+    if (init) await ctx.addInitScript(init); return ctx; };
+  const seite = async (ctx, query) => { const p = await ctx.newPage(); p.fehler = []; p.on('pageerror', e => p.fehler.push(e.message));
+    p.on('console', x => { if (x.type() === 'error' && !/konto\.test|internet|ERR_|Failed to load resource/i.test(x.text())) p.fehler.push(x.text()); });
+    await p.goto(BASIS + 'dorf.html' + query); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); return p; };
+  const ohneFehler = (p, text) => ok(p.fehler.length === 0, text + (p.fehler.length ? ': ' + p.fehler[0] : ''));
+  const bild = (p, name) => p.screenshot({ path: path.join(SHOTS, name + '.png'), timeout: 90000 });
+  const fenster = p => p.textContent('#fensterInhalt');
+  const tippe = async (p, sel) => { await p.click(sel); await p.waitForTimeout(250); };
+
+  console.log('Bilder pro Sekunde und Bildschärfe');
+  { const ctx = await kontext(); const p = await seite(ctx, '?neu'); await p.waitForTimeout(7000);
+    const i = await p.evaluate(() => VD.info());
+    ok((await p.textContent('#mess')).trim() === '', 'keine Anzeige „Bilder pro Sekunde“ im Dorf');
+    ok(i.schaerfe >= 1 && i.schaerfe <= 2, `Bildschärfe passt sich an: ohne Grafikkarte (${i.bilder} Bilder/s) jetzt ${i.schaerfe}`);
+    const p2 = await seite(ctx, '?neu&fps'); await p2.waitForFunction(() => document.getElementById('mess').textContent.length > 0, null, { timeout: 60000 }).catch(() => {});
+    ok((await p2.textContent('#mess')).includes('Bilder pro Sekunde'), 'mit ?fps erscheint die Messung wie bisher');
+    ohneFehler(p, 'keine Fehler'); await ctx.close(); }
+
+  console.log('Konto anlegen, bestätigen, Spielstand hochladen');
+  let ctxA = await kontext(), a = await seite(ctxA, '?neu&konto=test');
+  await tippe(a, '#einst'); ok((await fenster(a)).includes('Konto anlegen'), 'Einstellungen: Abschnitt Konto mit „Konto anlegen“ und „Anmelden“');
+  await tippe(a, '#kNeu'); await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', '123'); await tippe(a, '#kLos');
+  ok((await a.textContent('#kMeld')).includes('mindestens 6'), 'zu kurzes Passwort wird abgelehnt');
+  await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Fast fertig');
+  await bild(a, '18-konto-mail');
+  ok(dienst.mails.some(m => m.art === 'signup' && m.zurueck.endsWith('/vikings/dorf.html')), 'Konto angelegt, Bestätigungs-Mail mit Rücksprung ins Dorf');
+  // der Link aus der Mail: Supabase hängt die Anmeldung hinter # an
+  dienst.nutzer.get('wiking@beispiel.de').bestaetigt = true;
+  await a.evaluate(() => { VD.dorf.raubzuege = 5; });
+  await a.goto(BASIS + 'dorf.html?konto=test#access_token=T-id-1&refresh_token=R-id-1&expires_in=3600&type=signup');
+  await a.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await a.waitForTimeout(1500);
+  ok(!a.url().includes('access_token'), 'Zugangsdaten verschwinden aus der Adresse');
+  ok((await fenster(a)).includes('Willkommen'), 'nach dem Link: „Willkommen, du bist angemeldet“');
+  await a.waitForFunction(() => true); await a.waitForTimeout(1000);
+  const zeile = dienst.zeilen.get('id-1');
+  ok(zeile && zeile.daten.orte?.length >= 1 && zeile.daten.konto === 'id-1', 'das Dorf dieses Handys liegt jetzt im Konto');
+  await tippe(a, '#fZu'); await tippe(a, '#einst');
+  ok((await fenster(a)).includes('wiking@beispiel.de'), 'Einstellungen zeigen „Angemeldet als …“');
+  await bild(a, '19-konto-angemeldet'); ohneFehler(a, 'keine Fehler beim Anlegen');
+  await ctxA.close();   // ohne Grafikkarte sind zwei Dörfer gleichzeitig zu langsam
+
+  console.log('Zweites Handy: falsches Passwort, dann anmelden und Dorf wählen');
+  const ctxB = await kontext(() => { if (location.protocol === 'http:' && !sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1');
+    localStorage.setItem('vk_dorf', JSON.stringify({ v: 3, zeit: Date.now(), roh: { holz: 10, lehm: 10, eisen: 10, gold: 1 }, stufe: { langhaus: 2 }, raubzuege: 9,
+      orte: [{ id: 'langhaus1', art: 'langhaus', x: 0, z: -12, r: 0 }, { id: 'holzfaeller1', art: 'holzfaeller', x: -19, z: -16, r: 0 }] })); } });
+  const b = await seite(ctxB, '?konto=test');
+  await tippe(b, '#einst'); await tippe(b, '#kAn'); await b.fill('#kMail', 'wiking@beispiel.de'); await b.fill('#kPw', 'falsch1');
+  await b.click('#kLos'); await b.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('stimmt nicht'));
+  ok(true, 'falsches Passwort: „E-Mail oder Passwort stimmt nicht.“');
+  await b.fill('#kPw', 'drachenboot'); await b.click('#kLos');
+  await b.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Welches Dorf?', null, { timeout: 20000 });
+  ok((await fenster(b)).includes('9 Raubzüge') && (await fenster(b)).includes('Im Konto'), 'beide haben ein Dorf: Frage „Welches Dorf?“ mit beiden Ständen');
+  await bild(b, '20-konto-welches');
+  await Promise.all([b.waitForEvent('load'), b.click('#kNetz')]);
+  await b.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await b.waitForTimeout(1500);
+  const db = await b.evaluate(() => ({ r: VD.dorf.raubzuege, k: VD.dorf.konto }));
+  ok(db.r === 5 && db.k === 'id-1', `„Dorf im Konto“ gewählt: dieses Handy hat jetzt das Dorf aus dem Konto (${db.r} Raubzüge)`);
+  ok(!(await b.evaluate(() => document.getElementById('fenster').classList.contains('an'))), 'beim nächsten Öffnen keine Frage mehr');
+  ohneFehler(b, 'keine Fehler auf dem zweiten Handy');
+
+  console.log('Passwort vergessen, ohne Netz, abmelden');
+  await tippe(b, '#einst'); await tippe(b, '#kAb');
+  ok((await fenster(b)).includes('Konto anlegen') && !(await b.evaluate(() => localStorage.getItem('vk_konto'))), 'abgemeldet');
+  await tippe(b, '#kAn'); await tippe(b, '#kVerg'); await b.fill('#kMail', 'wiking@beispiel.de'); await b.click('#kLos');
+  await b.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Link verschickt');
+  ok(dienst.mails.some(m => m.art === 'recovery'), 'Passwort vergessen: Link verschickt');
+  await b.goto('about:blank');   // sonst springt der Browser nur zum # und lädt nicht neu (der Link aus der Mail öffnet eine neue Seite)
+  await b.goto(BASIS + 'dorf.html?konto=test#access_token=T-id-1&refresh_token=R-id-1&expires_in=3600&type=recovery');
+  await b.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await b.waitForSelector('#kPw');
+  await b.fill('#kPw', 'langschiff'); await b.click('#kLos'); await b.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Gespeichert');
+  ok(dienst.nutzer.get('wiking@beispiel.de').pw === 'langschiff', 'neues Passwort über den Link aus der Mail gespeichert');
+  await tippe(b, '#kWeiter'); await tippe(b, '#einst'); await tippe(b, '#kAb');
+  dienst.aus = true; await tippe(b, '#kAn'); await b.fill('#kMail', 'wiking@beispiel.de'); await b.fill('#kPw', 'langschiff'); await b.click('#kLos');
+  await b.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('Keine Verbindung'));
+  ok(true, 'ohne Netz: „Keine Verbindung zum Internet“, das Dorf läuft weiter');
+  dienst.aus = false; ohneFehler(b, 'keine Fehler'); await ctxB.close();
+
+  console.log('Ohne eingerichtetes Konto');
+  { const ctx = await kontext(); const p = await seite(ctx, '?neu'); await tippe(p, '#einst');
+    ok((await fenster(p)).includes('noch nicht eingerichtet'), 'solange Supabase fehlt: „Kommt bald“, sonst alles wie bisher'); await ctx.close(); }
+
+  console.log('Nachbardorf 7 (gedreht aufgebaut)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); const p = await ctx.newPage(); p.fehler = []; p.on('pageerror', e => p.fehler.push(e.message));
+    await p.goto(BASIS + 'index.html?dorf=7&auto&start&tempo=2&seed=3&grafik=hoch'); await p.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 }); await p.waitForTimeout(8000);
+    const i = await p.evaluate(() => VK.info()); const lh = i.bauten.find(x => x.typ === 'langhaus');
+    ok(i.dorfName === 'Nebelfjord' && (await p.textContent('#start h1').catch(() => 'Nebelfjord')) === 'Nebelfjord' && i.texturMB < 300, `Dorf 7 Nebelfjord lädt (${i.texturMB} MB Grafikspeicher)`);
+    await p.evaluate(() => { VK.zoome(0.1); }); await p.waitForTimeout(400); await bild(p, '17-dorf7');
+    ok(p.fehler.length === 0, 'keine Fehler in Dorf 7' + (p.fehler[0] ? ': ' + p.fehler[0] : '')); await ctx.close(); }
+
+  await browser.close();
+  console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
+  process.exit(fehler ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

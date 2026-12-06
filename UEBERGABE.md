@@ -276,6 +276,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Später am 6.12.:** Er wollte „Account anlegen“, „Dörfer von Bots“ und keine Bilder/s-Anzeige, aber so flüssig wie
+> möglich. Gewählt: Konto online über Supabase mit E-Mail und Passwort; mehr feste Dörfer auf der Karte. Gebaut:
+> 6 Nachbardörfer (7–12, gedreht aufgebaut, je so schwer wie ihr Partner), Konto im Spiel (wartet auf sein
+> Supabase-Projekt: Adresse und öffentlicher Schlüssel in `vikings/js/konto-einstellung.js`), Anzeige weg, Bildschärfe
+> passt sich an, Wasser im Grafik-Chip. Konto nur gegen einen nachgespielten Dienst geprüft. Offen: Datenschutzerklärung
+> und Impressum, sobald Fremde Konten anlegen.
+>
 > **6.12.:** Kartenbild vom User (Gemini) als `vikings/bilder/karte.webp` eingebaut, Dorf-Punkte auf die Landstücke gesetzt, live.
 >
 > **Später am 5.12.:** Alle 14 Figuren haben Bewegungen. Er wählte dann per Auswahl: alle vier kleinen Punkte und als

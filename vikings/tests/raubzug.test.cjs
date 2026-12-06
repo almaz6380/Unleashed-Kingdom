@@ -399,7 +399,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(nach.karte?.runen?.[1] === await rz.evaluate(() => VK.info().runen) && nach.aufgaben?.liste?.length === 3, `der Raubzug zählt auf der Karte (${nach.karte?.runen?.[1]} Runen in Dorf 1) und für die Tagesaufgaben`);
     ohneFehler(rz, 'keine Fehler im Raubzug aus dem Dorf'); await ctx.close(); }
 
-  console.log('Karte mit 6 Dörfern, Tagesaufgaben, Methalle (seit 5.12.)');
+  console.log('Karte mit 12 Dörfern, Tagesaufgaben, Methalle (seit 5.12.)');
   { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
     await ctx.addInitScript(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ v: 1, zeit: Date.now(), roh: { holz: 900, lehm: 700, eisen: 300, gold: 80 },
       stufe: { langhaus: 2, holzfaeller: 1, lehmgrube: 1, eisenmine: 1, vorratshaus: 1, schmiede: 1, trainingsplatz: 1, wachturm: 1, palisade: 1, werft: 1 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 2, karte: { runen: { 1: 2 } } })); } });
@@ -410,7 +410,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(met && met.ok && met.n === 0, 'die Methalle lässt sich bauen (alter Spielstand bekommt sie nicht geschenkt)');
     await page.click('#raubzug'); await page.waitForTimeout(300);
     const orte = await page.$$eval('#landkarte .ort', b => b.map(x => ({ frei: !x.disabled, text: x.textContent })));
-    ok(orte.length === 6 && orte[0].frei && orte[1].frei && !orte[2].frei && orte[0].text.includes('◆◆◇'), 'Karte: 6 Dörfer, Dorf 1 mit 2 Runen, Dorf 2 frei, Dorf 3 gesperrt');
+    ok(orte.length === 12 && orte[0].frei && orte[1].frei && !orte[2].frei && orte[6].frei && !orte[7].frei && orte[0].text.includes('◆◆◇'),
+      'Karte: 12 Dörfer, Dorf 1 mit 2 Runen, Dorf 2 und das Nachbardorf 7 frei, Dorf 3 und 8 gesperrt');
     await bild(page, '15-karte');
     await Promise.all([page.waitForURL(/index\.html\?dorf=2/), page.click('[data-dorf="2"]')]);
     await page.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });

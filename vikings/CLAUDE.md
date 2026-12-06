@@ -23,7 +23,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 - Ende nach 120 s, wenn alles zerstört ist, wenn alle Krieger gefallen sind oder über „Beenden“.
   Runen: 1 für die Hälfte zerstört, 1 für das Langhaus, 1 für alles. Beute aus Vorratshäusern und Langhaus.
 
-Noch nicht gebaut: eigenes Dorf, Konto, Überfälle auf andere Spieler, Clans, Feldschlachten, richtiger Ton, eigene
+Noch nicht gebaut: Überfälle auf andere Spieler, Clans, Feldschlachten, richtiger Ton, eigene
 Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
@@ -128,12 +128,47 @@ Kartenbild `bilder/karte.webp` (6.12., vom User in Gemini gemalt, 1584×672); La
 | 4 Rabenhain | 2 | 3 × St. 2 | 3 Schützen, Hauptmann | ×2 | 1,2 (60 % mit Rune) | 3,0 |
 | 5 Eisenwacht | 3 | 3 × St. 2 | wie 4 | ×2,5 | 0,4 (20 %) | 2,5 |
 | 6 Fürstenhof | 3 | 3 × St. 3 | 3 Schützen, Hauptmann, Fürst | ×3 | 0,0 | 2,0 (100 % mit Rune) |
+| 7 Nebelfjord (zu 1) | 1 | 2 × St. 1 | 1 Schütze | ×1,2 | 3,0 | 3,0 |
+| 8 Salzklippe (zu 2) | 2 | 2 × St. 1 | 2 Schützen | ×1,5 | 1,9 | 3,0 |
+| 9 Wolfsgrund (zu 3) | 2 | 3 × St. 1 | 2 Schützen | ×1,8 | 2,0 | 3,0 |
+| 10 Aschenhang (zu 4) | 2 | 3 × St. 2 | wie 4 | ×2,2 | 0,8 (40 %) | 2,4 |
+| 11 Frostmark (zu 5) | 3 | 3 × St. 2 | wie 5 | ×2,7 | 0,1 (5 %) | 2,0 |
+| 12 Goldbucht (zu 6) | 3 | 3 × St. 3 | wie 6 | ×3,3 | 0,0 | 2,0 |
+
+**Nachbardörfer 7–12 (seit 6.12., Wunsch des Users „Dörfer von Bots“, gewählt: mehr feste Dörfer):** je eins zu Dorf
+1–6 (`nach`), frei mit einer Rune dort (`dorfVorher`, `dorfFrei`). `plan: 'gedreht'`: alles um die Mitte der Palisade
+um 180° gedreht (`drehePunkt`: x → −x, z → −10 − z), das Langhaus steht vorn am Strand; der dritte Turm wird vor dem
+Drehen links gesetzt (landet vorn rechts), sonst stand er am linken Angriff des klugen Plans und Dorf 9–12 waren kaum
+zu schaffen. Kleinkram im Dorf dreht mit (`DEKO_HIER` in spiel.js). Karte: `KARTE_ORTE` hat 12 Punkte (je Landstück ein
+zweiter), Punkte 27 px. Prüfung: Nachbardorf höchstens 0,8 Runen vom Partner entfernt (`sim.test.mjs`).
 Erster Versuch (dritter Turm hinten links, Dorf 3 schon Turm-Stufe 2) war viel zu steil: ab Dorf 3 ohne Ausbau 0 Runen,
 Dorf 5 und 6 auch voll ausgebaut 0. Gemessen nur mit dem klugen Computer-Spieler (greift immer links an).
 Im Spiel: `?dorf=<n>` (`DORF_NR`, `FEIND`), Palisade und Türme mit dem Modell der Stufe (`palisade-s2/-s3`,
 `wachturm-s2/-s3`), geladen werden nur die Figuren, die im Dorf vorkommen (`BRAUCHT`). **Grafikspeicher:** mit allen
 8 Figuren wären es 876 MB gewesen; deshalb verkleinert `ladeVorlagen` die Bilder (Farbe 1024, sonst 512, Anführer
 2048/1024, Waffen 512): Dorf 6 im Kampf 251 MB, Dorf 1 220 MB.
+
+## Konto (seit 6.12., Wunsch des Users, gewählt: Supabase mit E-Mail und Passwort)
+`js/konto.js` ohne Bibliothek, nur `fetch` auf Supabase (`/auth/v1/signup|token|recover|user|logout`,
+`/rest/v1/spielstand`). Adresse und **öffentlicher** Schlüssel in `js/konto-einstellung.js`; leer = Einstellungen zeigen
+„Kommt bald“, alles läuft ohne Konto. Anmeldung in `vk_konto`. Rückkehr aus Mails (Bestätigen, Passwort vergessen)
+über `#access_token=…&type=…` (`ausLink`, löscht die Daten aus der Adresse); Rücksprung = `dorf.html`.
+Dorf (`js/dorf.js`): Einstellungen → Abschnitt Konto (`zeigeKonto('neu'|'an'|'vergessen'|'passwort')`, `zeigeHinweis`).
+**Abgleich** (`abgleich`, nach Anmelden und bei jedem Öffnen): keine Zeile im Netz → dieses Dorf hochladen; Handy schon
+verbunden (`dorf.konto` = Nutzer-ID) → Stand aus dem Netz nur, wenn er später gespeichert wurde als zuletzt hier
+(`dorf.gespeichert`, `zuletztHier`); Handy leer → Netz übernehmen; sonst Frage „Welches Dorf?“. Hochladen höchstens
+alle 30 s nach `speicher.schreib` und sofort beim Verlassen (`visibilitychange`, `keepalive`). `uebernimm` sperrt das
+Speichern (`kontoTakt.weg`), sonst schreibt das Verlassen der Seite den alten Stand zurück.
+**Einrichtung beim User (noch offen):** Projekt anlegen, Website-Adresse eintragen, SQL ausführen (Tabelle
+`spielstand`: `nutzer` uuid Schlüssel = `auth.uid()`, `daten` jsonb, `geaendert`; Zeilen-Schutz: nur die eigene Zeile
+lesen/anlegen/ändern), dann Adresse und öffentlichen Schlüssel schicken. Mit echtem Supabase noch nie geprüft.
+Prüfung `tests/konto.test.cjs` spielt Supabase nach (`?konto=test`, Adresse `https://konto.test`).
+
+## Tempo (seit 6.12., Wunsch des Users: keine Anzeige „Bilder pro Sekunde“, aber so flüssig wie möglich)
+Dorf zeigt die Messung nur noch mit `?fps` (wie der Raubzug). `js/tempo.js` `tempoRegler`: unter 50 Bilder/s für 2 s →
+Bildschärfe eine Stufe runter (2/1,75/1,5/1,25/1), über 57 für 5 s → hoch, höchstens bis zur Grafik-Stufe (sparsam
+1,25); gemerkt in `vk_schaerfe`; aus bei `?grafik=` und `?still` (Tests). `info().schaerfe`. Wasser im Dorf wellt im
+Shader (`welle`, vorher jedes Bild 2.500 Punkte auf dem Prozessor).
 
 ## Aufbau
 `Raubzug(seed, dorf, truppe)`: `setze(typ, x, z)` (nur am Strand, sonst `null`), `schreie()`, `gibAuf()`, `step()`,
@@ -406,7 +441,8 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 
 ## Arbeitsweise
 - Vor jedem Commit: `node vikings/tests/sim.test.mjs`, dann im Repo-Ordner `python3 -m http.server 8766` im
-  Hintergrund und `node vikings/tests/raubzug.test.cjs` (einige Minuten). Bilder in `tests/screenshots/` ansehen.
+  Hintergrund und `node vikings/tests/raubzug.test.cjs` (etwa 40 Minuten, im Hintergrund mit langer Zeitgrenze) sowie
+  `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten). Bilder in `tests/screenshots/` ansehen.
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.
 - Nach jeder größeren Änderung diese Datei und `../UEBERGABE.md` nachführen.
