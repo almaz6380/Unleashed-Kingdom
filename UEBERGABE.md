@@ -278,8 +278,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
 > **Später am 6.12.:** Er wollte „Account anlegen“, „Dörfer von Bots“ und keine Bilder/s-Anzeige, aber so flüssig wie
 > möglich. Gewählt: Konto online über Supabase mit E-Mail und Passwort; mehr feste Dörfer auf der Karte. Gebaut:
-> 6 Nachbardörfer (7–12, gedreht aufgebaut, je so schwer wie ihr Partner), Konto im Spiel (wartet auf sein
-> Supabase-Projekt: Adresse und öffentlicher Schlüssel in `vikings/js/konto-einstellung.js`), Anzeige weg, Bildschärfe
+> 6 Nachbardörfer (7–12, gedreht aufgebaut, je so schwer wie ihr Partner), Konto im Spiel (sein Supabase-Projekt
+> `vikings` ist eingetragen in `vikings/js/konto-einstellung.js`, nur der öffentliche Schlüssel), Anzeige weg, Bildschärfe
 > passt sich an, Wasser im Grafik-Chip. Konto nur gegen einen nachgespielten Dienst geprüft. Offen: Datenschutzerklärung
 > und Impressum, sobald Fremde Konten anlegen.
 >

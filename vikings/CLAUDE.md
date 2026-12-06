@@ -159,9 +159,9 @@ verbunden (`dorf.konto` = Nutzer-ID) → Stand aus dem Netz nur, wenn er später
 (`dorf.gespeichert`, `zuletztHier`); Handy leer → Netz übernehmen; sonst Frage „Welches Dorf?“. Hochladen höchstens
 alle 30 s nach `speicher.schreib` und sofort beim Verlassen (`visibilitychange`, `keepalive`). `uebernimm` sperrt das
 Speichern (`kontoTakt.weg`), sonst schreibt das Verlassen der Seite den alten Stand zurück.
-**Einrichtung beim User (noch offen):** Projekt anlegen, Website-Adresse eintragen, SQL ausführen (Tabelle
+**Eingerichtet am 6.12.:** Projekt `vikings` (Frankfurt, kostenloser Tarif) mit der Adresse und dem öffentlichen Schlüssel in `js/konto-einstellung.js`; E-Mail-Bestätigung ist an, ohne Anmeldung ist die Tabelle gesperrt (geprüft). Damals: Website-Adresse eintragen, SQL ausführen (Tabelle
 `spielstand`: `nutzer` uuid Schlüssel = `auth.uid()`, `daten` jsonb, `geaendert`; Zeilen-Schutz: nur die eigene Zeile
-lesen/anlegen/ändern), dann Adresse und öffentlichen Schlüssel schicken. Mit echtem Supabase noch nie geprüft.
+lesen/anlegen/ändern), dann Adresse und öffentlichen Schlüssel schicken. Anlegen, Mail und Abgleich mit echtem Supabase noch nicht durchgespielt (braucht eine echte E-Mail; das testet der User).
 Prüfung `tests/konto.test.cjs` spielt Supabase nach (`?konto=test`, Adresse `https://konto.test`).
 
 ## Tempo (seit 6.12., Wunsch des Users: keine Anzeige „Bilder pro Sekunde“, aber so flüssig wie möglich)
