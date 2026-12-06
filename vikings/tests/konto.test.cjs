@@ -21,7 +21,7 @@ async function antworte(route) {
   if (u.pathname === '/auth/v1/signup') {
     if (dienst.nutzer.has(body.email)) return json(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
     const name = body.data?.name; if (name && [...dienst.nutzer.values()].some(x => x.name?.toLowerCase() === name.toLowerCase())) return json(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' });
-    const n = { id: 'id-' + (dienst.nutzer.size + 1), email: body.email, pw: body.password, bestaetigt: false, name };
+    const n = { id: 'id-' + (dienst.zaehler = (dienst.zaehler ?? 0) + 1), email: body.email, pw: body.password, bestaetigt: false, name };
     dienst.nutzer.set(body.email, n); dienst.mails.push({ an: body.email, art: 'signup', zurueck: u.searchParams.get('redirect_to') });
     return json(200, { id: n.id, email: n.email });
   }
