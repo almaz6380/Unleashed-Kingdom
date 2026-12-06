@@ -119,6 +119,7 @@ Zahlen vorher und nachher vergleichen. Ob die Schwierigkeit für Menschen passt,
 (`MAUER_LEBEN` 300/450/650 je Stück) und Turm-Stufe (`TURM_SCHADEN` 11/15/20 je Pfeil), wie im eigenen Dorf. Ab Dorf 3
 kommt ein dritter Turm hinten rechts dazu (7,8 / −12,6). Neue Gegner (`EINHEITEN`, Wachen mit `typ`):
 feindlicher Bogenschütze (40 Leben, 9 Schaden, 5,5 m), Hauptmann (240 / 18), Fürst (480 / 26). Beute ×`faktor`.
+Kartenbild `bilder/karte.webp` (6.12., vom User in Gemini gemalt, 1584×672); Lage der Dörfer in `KARTE_ORTE` (`js/dorf.js`, Prozent des Bildes).
 | Dorf | Mauer | Türme | dazu | Beute | klug ohne Ausbau | klug voll ausgebaut |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 Moosbucht | 1 | 2 × St. 1 | – | ×1 | 3,0 Runen | 3,0 |
