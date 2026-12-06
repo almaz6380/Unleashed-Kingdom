@@ -121,9 +121,11 @@ async function antworte(route) {
   ok(true, 'ohne Netz: „Keine Verbindung zum Internet“, das Dorf läuft weiter');
   dienst.aus = false; ohneFehler(b, 'keine Fehler'); await ctxB.close();
 
-  console.log('Ohne eingerichtetes Konto');
-  { const ctx = await kontext(); const p = await seite(ctx, '?neu'); await tippe(p, '#einst');
-    ok((await fenster(p)).includes('noch nicht eingerichtet'), 'solange Supabase fehlt: „Kommt bald“, sonst alles wie bisher'); await ctx.close(); }
+  console.log('Eingetragenes Supabase');
+  { const echt = require('fs').readFileSync(path.join(__dirname, '../js/konto-einstellung.js'), 'utf8').match(/adresse: '([^']*)'/)[1];
+    const ctx = await kontext(); const p = await seite(ctx, '?neu'); await tippe(p, '#einst'); const t = await fenster(p);
+    ok(echt ? t.includes('Konto anlegen') : t.includes('noch nicht eingerichtet'), echt ? `echtes Supabase eingetragen (${echt}): Einstellungen bieten das Konto an` : 'solange Supabase fehlt: „Kommt bald“');
+    ok(!/sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{20}/.test(require('fs').readFileSync(path.join(__dirname, '../js/konto-einstellung.js'), 'utf8')), 'kein geheimer Schlüssel im Spiel'); await ctx.close(); }
 
   console.log('Nachbardorf 7 (gedreht aufgebaut)');
   { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); const p = await ctx.newPage(); p.fehler = []; p.on('pageerror', e => p.fehler.push(e.message));
