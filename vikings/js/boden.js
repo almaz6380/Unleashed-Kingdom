@@ -29,8 +29,8 @@ export function maskeAus(canvas, breite, tiefe) {
 }
 
 // Material für den Boden. blau: 'weg' (Wege etwas dunkler) oder 'wasser' (blau zeigt das Meer, mit Schaum am Rand).
-// nass: [z von, z bis] für nassen Sand; wasser: [z hell, z dunkel]; stand: zählt geladene Bilder und Fehler.
-export function bodenMaterial({ maske, blau = 'weg', nass = null, wasser = [0, 1], stand, gras = 4.0, erde = 3.0, sand = 4.2 }) {
+// nass: [z von, z bis] für nassen Sand (nassHoehe: [y von, y bis], ringsum); wasser: [z hell, z dunkel]; stand: zählt geladene Bilder und Fehler.
+export function bodenMaterial({ maske, blau = 'weg', nass = null, nassHoehe = null, wasser = [0, 1], stand, gras = 4.0, erde = 3.0, sand = 4.2 }) {
   const bild = datei => { const t = lader.load(datei, () => { if (stand) stand.bodenBilder = (stand.bodenBilder || 0) + 1; }, undefined, () => stand?.fehlend?.push(datei));
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const u = { tGras: { value: bild('bilder/boden/gras.webp') }, tErde: { value: bild('bilder/boden/erde.webp') }, tSand: { value: bild('bilder/boden/sand.webp') },
@@ -38,9 +38,9 @@ export function bodenMaterial({ maske, blau = 'weg', nass = null, wasser = [0, 1
   const f = v => v.toFixed(2), m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position.xz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position.xz; vH = position.y;').replace('varying vec2 vB;', 'varying vec2 vB; varying float vH;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vB; uniform sampler2D tGras, tErde, tSand, tMaske, tRausch;
+varying vec2 vB; varying float vH; uniform sampler2D tGras, tErde, tSand, tMaske, tRausch;
 vec3 lege(sampler2D t, vec2 p, float m, float w) {          // zwei Lagen in verschiedener Größe, über Flecken gemischt
   vec3 a = texture2D(t, p / m).rgb, b = texture2D(t, mat2(0.8, -0.6, 0.6, 0.8) * p / (m * 1.9) + 0.31).rgb;
   return mix(a, b, smoothstep(0.35, 0.65, w)); }`).replace('#include <map_fragment>', `
@@ -56,6 +56,7 @@ vec3 lege(sampler2D t, vec2 p, float m, float w) {          // zwei Lagen in ver
   gras *= ton;
   vec3 erde = lege(tErde, vB, ${f(erde)}, r2.r)${blau === 'weg' ? ' * (1.0 - 0.18 * mk.b)' : ''};
   vec3 sand = lege(tSand, vB, ${f(sand)}, r1.b) * vec3(0.74, 0.7, 0.6);
+  ${nassHoehe ? `sand *= mix(0.5, 1.0, smoothstep(${f(nassHoehe[0])}, ${f(nassHoehe[1])}, vH + (r2.g - 0.5) * 0.25));   // nasser Sand am Ufer (nach Höhe, seit 6.12.)` : ''}
   ${nass ? `sand *= mix(1.0, 0.5, smoothstep(${f(nass[0])}, ${f(nass[1])}, vB.y + (r2.g - 0.5) * 1.5));   // nasser Sand am Wasser` : ''}
   float ke = smoothstep(0.25, 0.75, mk.r + (r2.g - 0.5) * 0.5 + (gl - 0.12) * 1.5);   // unregelmäßiger Rand zwischen Gras und Erde
   float ks = smoothstep(0.3, 0.7, mk.g + (r2.b - 0.5) * 0.4);
