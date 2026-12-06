@@ -185,6 +185,14 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
   Dorf: Karte → „⚔️ Gegner suchen“ (Name wählen, Gegner mit Beute, Angreifen/Nächster), Berichte beim Öffnen
   (`ladeWikinger`, Beute vom Lager, jede Bericht-ID nur einmal über `dorf.berichte`), Dorf und Lager gehen mit dem
   Konto-Takt hoch. Prüfung `tests/ueberfall.test.cjs` (nachgespielter Dienst).
+- **Name schon beim Registrieren, Anmelden mit Name oder E-Mail** (seit 6.12., Wunsch des Users; `supabase/namen.sql`):
+  `name_frei(n)` (auch ohne Anmeldung), der Name reist beim Registrieren als `data.name` mit und ein Trigger auf
+  `auth.users` legt daraus den `spieler` an (vergeben → Registrieren scheitert mit 500). Namen ohne Rücksicht auf
+  Groß-/Kleinschreibung eindeutig. `email_fuer_name(n, passwort)` gibt die E-Mail nur bei richtigem Passwort heraus
+  (bcrypt aus `auth.users`), 5 Fehlversuche → 15 Minuten gesperrt (`anmelde_versuche`). Konten ohne Namen werden beim
+  Öffnen gefragt. Oben links: Name (ohne Konto „Dein Dorf“), darunter `⭐ Level` (`dorfLevel`: Summe aller
+  Gebäude-Stufen, Vorschlag) und Ruhm. Mit Postgres 16 geprüft. Mails gehen seit 6.12. über Resend (eigene Domain des
+  Users, Absender „Unleashed Kingdom: Vikings“), in Supabase vom User eingetragen.
 - **Ehrlich offen:** Das Ergebnis meldet das Handy des Angreifers; wer schummelt, bekommt höchstens 20 % (Server rechnet
   den Kampf noch nicht nach). Mit wenigen Spielern findet die Suche oft niemanden.
 

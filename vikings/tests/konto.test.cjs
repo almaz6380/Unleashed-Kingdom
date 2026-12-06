@@ -20,7 +20,8 @@ async function antworte(route) {
   const sitzung = n => ({ access_token: 'T-' + n.id, refresh_token: 'R-' + n.id, expires_in: 3600, user: { id: n.id, email: n.email } });
   if (u.pathname === '/auth/v1/signup') {
     if (dienst.nutzer.has(body.email)) return json(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
-    const n = { id: 'id-' + (dienst.nutzer.size + 1), email: body.email, pw: body.password, bestaetigt: false };
+    const name = body.data?.name; if (name && [...dienst.nutzer.values()].some(x => x.name?.toLowerCase() === name.toLowerCase())) return json(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' });
+    const n = { id: 'id-' + (dienst.nutzer.size + 1), email: body.email, pw: body.password, bestaetigt: false, name };
     dienst.nutzer.set(body.email, n); dienst.mails.push({ an: body.email, art: 'signup', zurueck: u.searchParams.get('redirect_to') });
     return json(200, { id: n.id, email: n.email });
   }
@@ -34,6 +35,12 @@ async function antworte(route) {
     if (m === 'PUT') n.pw = body.password; return json(200, { id: n.id, email: n.email }); }
   if (u.pathname === '/auth/v1/logout') return json(204);
   if (u.pathname === '/auth/v1/recover') { dienst.mails.push({ an: body.email, art: 'recovery' }); return json(200, {}); }
+  // Namen (supabase/namen.sql) und Wikinger (supabase/ueberfall.sql), so weit dieser Test sie braucht
+  if (u.pathname === '/rest/v1/rpc/name_frei') return json(200, /^[A-Za-zÄÖÜäöüß0-9 _-]{3,16}$/.test(body.n) && ![...dienst.nutzer.values()].some(x => x.name?.toLowerCase() === body.n.toLowerCase()));
+  if (u.pathname === '/rest/v1/rpc/email_fuer_name') { const n = [...dienst.nutzer.values()].find(x => x.name?.toLowerCase() === body.n.toLowerCase()); return json(200, n && n.pw === body.passwort ? n.email : null); }
+  if (u.pathname === '/rest/v1/spieler') { const n = wer(); if (!n) return json(401, { message: 'JWT' });
+    if (m === 'GET') return json(200, n.name ? [{ name: n.name, ruhm: 40, schutz_bis: new Date(0).toISOString() }] : []); return json(204); }
+  if (u.pathname === '/rest/v1/ueberfall') return json(200, []);
   if (u.pathname === '/rest/v1/spielstand') { const n = wer(); if (!n) return json(401, { message: 'JWT' });
     if (m === 'GET') { const z = dienst.zeilen.get(n.id); return json(200, z && u.searchParams.get('nutzer') === 'eq.' + n.id ? [z] : []); }
     if (m === 'POST') { if (body.nutzer !== n.id) return json(403, { message: 'row-level security' }); dienst.zeilen.set(n.id, { daten: body.daten, geaendert: body.geaendert }); return json(201); }
@@ -65,7 +72,12 @@ async function antworte(route) {
   console.log('Konto anlegen, bestätigen, Spielstand hochladen');
   let ctxA = await kontext(), a = await seite(ctxA, '?neu&konto=test');
   await tippe(a, '#einst'); ok((await fenster(a)).includes('Konto anlegen'), 'Einstellungen: Abschnitt Konto mit „Konto anlegen“ und „Anmelden“');
-  await tippe(a, '#kNeu'); await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', '123'); await tippe(a, '#kLos');
+  dienst.nutzer.set('astrid@beispiel.de', { id: 'id-9', email: 'astrid@beispiel.de', pw: 'xxxxxx', bestaetigt: true, name: 'Astrid' });
+  await tippe(a, '#kNeu'); await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await tippe(a, '#kLos');
+  ok((await a.textContent('#kMeld')).includes('Wikinger-Namen'), 'Registrieren ohne Wikinger-Namen geht nicht');
+  await a.fill('#kName', 'astrid'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('schon'));
+  ok(true, 'vergebener Name (auch klein geschrieben): „Diesen Namen hat schon ein anderer Wikinger.“');
+  await a.fill('#kName', 'Ragnar'); await a.fill('#kPw', '123'); await tippe(a, '#kLos');
   ok((await a.textContent('#kMeld')).includes('mindestens 6'), 'zu kurzes Passwort wird abgelehnt');
   await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Fast fertig');
   await bild(a, '18-konto-mail');
@@ -80,6 +92,9 @@ async function antworte(route) {
   await a.waitForFunction(() => true); await a.waitForTimeout(1000);
   const zeile = dienst.zeilen.get('id-1');
   ok(zeile && zeile.daten.orte?.length >= 1 && zeile.daten.konto === 'id-1', 'das Dorf dieses Handys liegt jetzt im Konto');
+  ok(dienst.nutzer.get('wiking@beispiel.de').name === 'Ragnar', 'der Wikinger-Name reist beim Registrieren mit');
+  const oben = await a.evaluate(() => [document.getElementById('obenName').textContent, document.getElementById('obenInfo').textContent]);
+  ok(oben[0] === 'Ragnar' && /Level \d+/.test(oben[1]) && oben[1].includes('40 Ruhm'), `oben links: „${oben.join(' / ')}“`);
   await tippe(a, '#fZu'); await tippe(a, '#einst');
   ok((await fenster(a)).includes('wiking@beispiel.de'), 'Einstellungen zeigen „Angemeldet als …“');
   await bild(a, '19-konto-angemeldet'); ohneFehler(a, 'keine Fehler beim Anlegen');
@@ -90,12 +105,12 @@ async function antworte(route) {
     localStorage.setItem('vk_dorf', JSON.stringify({ v: 3, zeit: Date.now(), roh: { holz: 10, lehm: 10, eisen: 10, gold: 1 }, stufe: { langhaus: 2 }, raubzuege: 9,
       orte: [{ id: 'langhaus1', art: 'langhaus', x: 0, z: -12, r: 0 }, { id: 'holzfaeller1', art: 'holzfaeller', x: -19, z: -16, r: 0 }] })); } });
   const b = await seite(ctxB, '?konto=test');
-  await tippe(b, '#einst'); await tippe(b, '#kAn'); await b.fill('#kMail', 'wiking@beispiel.de'); await b.fill('#kPw', 'falsch1');
+  await tippe(b, '#einst'); await tippe(b, '#kAn'); await b.fill('#kMail', 'ragnar'); await b.fill('#kPw', 'falsch1');
   await b.click('#kLos'); await b.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('stimmt nicht'));
-  ok(true, 'falsches Passwort: „E-Mail oder Passwort stimmt nicht.“');
+  ok(true, 'Anmelden mit Namen, falsches Passwort: „… oder Passwort stimmt nicht.“');
   await b.fill('#kPw', 'drachenboot'); await b.click('#kLos');
   await b.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Welches Dorf?', null, { timeout: 20000 });
-  ok((await fenster(b)).includes('9 Raubzüge') && (await fenster(b)).includes('Im Konto'), 'beide haben ein Dorf: Frage „Welches Dorf?“ mit beiden Ständen');
+  ok((await fenster(b)).includes('9 Raubzüge') && (await fenster(b)).includes('Im Konto'), 'mit dem Namen „ragnar“ angemeldet; beide haben ein Dorf: Frage „Welches Dorf?“ mit beiden Ständen');
   await bild(b, '20-konto-welches');
   await Promise.all([b.waitForEvent('load'), b.click('#kNetz')]);
   await b.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await b.waitForTimeout(1500);

@@ -15,7 +15,7 @@ import { mulberry32 } from './sim.js';
 import { tempoRegler } from './tempo.js';
 import * as konto from './konto.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
-import { DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
+import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE, DOERFER } from './sim.js';
@@ -322,7 +322,7 @@ function grafikWahl() { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sp
 function zeigeEinstellungen() {
   const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
   const s = konto.sitzung(), kh = !konto.eingerichtet() ? '<p>Kommt bald: Das Konto ist noch nicht eingerichtet.</p>'
-    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(s.email)}</b>. Dein Dorf wird im Konto gesichert.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button></div>`
+    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf wird im Konto gesichert.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button></div>`
     : '<p>Mit einem Konto ist dein Dorf gesichert und auf jedem Handy da.</p><div class="knoepfe"><button id="kNeu">Konto anlegen</button><button class="zwei" id="kAn">Anmelden</button></div>';
   const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
@@ -336,7 +336,7 @@ function zeigeEinstellungen() {
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
   if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
-  if ($('kAb')) $('kAb').onclick = async () => { kontoHoch(true); await konto.meldeAb(); kontoTakt.an = false; zeigeEinstellungen(); };
+  if ($('kAb')) $('kAb').onclick = async () => { kontoHoch(true); await konto.meldeAb(); kontoTakt.an = false; Object.assign(wik, { name: null, ruhm: 0, schutz: null }); zeigeOben(); zeigeEinstellungen(); };
 }
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort, Abgleich des Spielstands ----------
@@ -345,14 +345,17 @@ function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').dataset.html = h
 // modus: 'neu' (Konto anlegen), 'an' (anmelden), 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail)
 function zeigeKonto(modus, meldung = '') {
   const titel = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Passwort vergessen', passwort: 'Neues Passwort' }[modus];
-  const mail = modus !== 'passwort' ? '<label>E-Mail<input id="kMail" type="email" autocomplete="email" inputmode="email"></label>' : '';
+  // Registrieren mit Wikinger-Name (Pflicht), Anmelden mit E-Mail oder Name (seit 6.12., Wunsch des Users)
+  const name = modus === 'neu' ? '<label>Wikinger-Name<input id="kName" maxlength="16" autocomplete="username" autocapitalize="words"></label>' : '';
+  const mail = modus === 'an' ? '<label>E-Mail oder Wikinger-Name<input id="kMail" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>'
+    : modus !== 'passwort' ? '<label>E-Mail<input id="kMail" type="email" autocomplete="email" inputmode="email"></label>' : '';
   const pw = modus !== 'vergessen' ? `<label>${modus === 'passwort' ? 'Neues Passwort' : 'Passwort'}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
   const knopf = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Link schicken', passwort: 'Speichern' }[modus];
   const unten = modus === 'an' ? '<button class="zwei" id="kWechsel" data-ziel="neu">Neu hier? Konto anlegen</button><button class="zwei" id="kVerg">Passwort vergessen?</button>'
     : modus === 'neu' ? '<button class="zwei" id="kWechsel" data-ziel="an">Schon ein Konto? Anmelden</button>' : '';
-  zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'neu' ? '<p>Du bekommst eine E-Mail mit einem Link. Tippe ihn an, dann ist dein Konto fertig.</p>' : '')
+  zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'neu' ? '<p>Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.</p>' : '')
     + (modus === 'vergessen' ? '<p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>' : '')
-    + `<form id="kForm" class="konto" novalidate>${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
+    + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
     + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button><button type="button" class="zwei" id="fZu">Schließen</button></div></form>`
     + (unten ? `<div class="knoepfe">${unten}</div>` : ''));
   $('fZu').onclick = schliesse;
@@ -360,11 +363,14 @@ function zeigeKonto(modus, meldung = '') {
   if ($('kVerg')) $('kVerg').onclick = () => zeigeKonto('vergessen');
   $('kForm').onsubmit = async e => { e.preventDefault();
     const email = $('kMail')?.value.trim() ?? '', pw = $('kPw')?.value ?? '', meld = t => { $('kMeld').textContent = t; };
-    if (modus !== 'passwort' && !email.includes('@')) return meld('Bitte gib deine E-Mail-Adresse ein.');
+    const wname = ($('kName')?.value ?? '').trim().replace(/\s+/g, ' ');
+    if (modus === 'neu' && !konto.NAME_REGEL.test(wname)) return meld(wname ? 'Name: 3 bis 16 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.' : 'Bitte wähle deinen Wikinger-Namen.');
+    if (modus === 'an' && email.length < 3) return meld('Bitte gib deine E-Mail oder deinen Wikinger-Namen ein.');
+    if (modus !== 'passwort' && modus !== 'an' && !email.includes('@')) return meld('Bitte gib deine E-Mail-Adresse ein.');
     if (modus !== 'vergessen' && pw.length < 6) return meld('Das Passwort braucht mindestens 6 Zeichen.');
     $('kLos').disabled = true; meld('Einen Moment …');
     let a;
-    if (modus === 'neu') a = await konto.registriere(email, pw);
+    if (modus === 'neu') a = await konto.registriere(email, pw, wname);
     else if (modus === 'an') a = await konto.meldeAn(email, pw);
     else if (modus === 'vergessen') a = await konto.vergessen(email);
     else a = await konto.neuesPasswort(pw);
@@ -403,7 +409,9 @@ async function abgleich() {
 async function ladeWikinger() {
   if (dorf.konto !== konto.sitzung()?.id) return;
   const w = await konto.ladeSpieler(); if (w?.fehler) { wik.fehler = w.fehler; return; }
-  wik.fehler = ''; if (!w) return; Object.assign(wik, { name: w.name, ruhm: w.ruhm ?? 0, schutz: w.schutz_bis ? Date.parse(w.schutz_bis) : null });
+  wik.fehler = '';
+  if (!w) { if (!$('fenster').classList.contains('an')) zeigeName('', false); return; }   // Konto von vor dem 6.12. ohne Namen
+  Object.assign(wik, { name: w.name, ruhm: w.ruhm ?? 0, schutz: w.schutz_bis ? Date.parse(w.schutz_bis) : null }); zeigeOben();
   const neu = (await konto.neueBerichte()).filter(b => !(dorf.berichte ?? []).includes(b.id));
   if (neu.length) {
     const weg = {}; for (const b of neu) for (const [k, n] of Object.entries(b.beute ?? {})) { if (!(k in dorf.roh) || !(n > 0)) continue; dorf.roh[k] = Math.max(0, dorf.roh[k] - n); weg[k] = (weg[k] ?? 0) + n; }
@@ -447,7 +455,13 @@ function zeigeGemaeldeFeuer(dt) {
 // ===================== Eigenes Dorf: Spielstand, Bauen, Sammeln =====================
 addEventListener('pageshow', () => { speicher.schreib(); zeigeRoh(); });   // zurück aus dem Raubzug: Beute anzeigen
 const zahl = n => Math.floor(n).toLocaleString('de');
-function zeigeRoh() {
+// Oben links: Wikinger-Name (mit Konto) oder „Dein Dorf“, darunter Level und Ruhm
+function zeigeOben() {
+  const n = wik.name ?? 'Dein Dorf', i = `⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ` · 🏆 ${wik.ruhm} Ruhm` : '');
+  if ($('obenName').textContent !== n) $('obenName').textContent = n;
+  if ($('obenInfo').textContent !== i) $('obenInfo').textContent = i;
+}
+function zeigeRoh() { zeigeOben();
   $('roh').innerHTML = ROHSTOFFE.map(r => { const g = lagerGrenze(dorf, r), v = dorf.roh[r] >= g;
     return `<span class="${v ? 'voll' : ''}" data-roh="${r}">${ROH_BILD[r]} ${zahl(dorf.roh[r])}<small> / ${zahl(g)}</small></span>`; }).join('');
   const b = dorf.bau; $('baut').style.display = b ? 'block' : 'none';
@@ -661,7 +675,7 @@ async function gegnerSuchen() {
   $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} speicher.schreib(); location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
   $('gWeiter').onclick = () => gegnerSuchen();
 }
-function zeigeName(meldung = '') {
+function zeigeName(meldung = '', danachSuchen = true) {
   zeigeFensterHtml('<h2>Dein Wikinger-Name</h2><p>Unter diesem Namen sehen dich die anderen Spieler. Er lässt sich später nicht mehr ändern.</p>'
     + `<form id="nForm" class="konto" novalidate><label>Name<input id="nName" maxlength="16" autocomplete="nickname"></label><p id="nMeld" class="grund">${schutz(meldung)}</p>`
     + '<div class="knoepfe"><button type="submit" id="nLos">Weiter</button><button type="button" class="zwei" id="fZu">Schließen</button></div></form>');
@@ -671,7 +685,7 @@ function zeigeName(meldung = '') {
     $('nLos').disabled = true; $('nMeld').textContent = 'Einen Moment …';
     const a = await konto.waehleName(name, abbild(), lagerAbbild()); if (!$('nLos')) return; $('nLos').disabled = false;
     if (!a.ok) { $('nMeld').textContent = a.fehler; return; }
-    await ladeWikinger(); gegnerSuchen(); };
+    await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };
 }
 function zeigeKarte() {
   const runen = dorf.karte?.runen ?? {};

@@ -50,13 +50,32 @@ function nimmSitzung(j) {
   merke(s); return s;
 }
 
-export async function registriere(email, passwort) {
-  const a = await rufe('/auth/v1/signup?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'POST', daten: { email, password: passwort } });
-  if (!a.ok) return { ok: false, fehler: a.fehler };
+// Registrieren mit Wikinger-Name (seit 6.12., supabase/namen.sql): der Name wird vorher geprüft und reist mit;
+// in der Datenbank wird daraus der Spieler. Ist er doch vergeben, scheitert das Registrieren.
+export const NAME_REGEL = /^[A-Za-zÄÖÜäöüß0-9 _-]{3,16}$/;
+const NAME_TEXT = 'Name: 3 bis 16 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.';
+export async function nameFrei(name) {
+  if (!NAME_REGEL.test(name)) return { ok: false, fehler: NAME_TEXT };
+  const a = await rufe('/rest/v1/rpc/name_frei', { methode: 'POST', daten: { n: name } });
+  if (!a.ok) return { ok: false, fehler: a.status === 404 ? 'Namen sind im Netz noch nicht eingerichtet.' : a.fehler };
+  return a.j === true ? { ok: true } : { ok: false, fehler: 'Diesen Namen hat schon ein anderer Wikinger.' };
+}
+export async function registriere(email, passwort, name) {
+  if (name !== undefined) { const f = await nameFrei(name); if (!f.ok) return f; }
+  const a = await rufe('/auth/v1/signup?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'POST', daten: { email, password: passwort, ...(name ? { data: { name } } : {}) } });
+  if (!a.ok) return { ok: false, fehler: a.status === 500 && name ? 'Diesen Namen hat schon ein anderer Wikinger.' : a.fehler };
   if (nimmSitzung(a.j)) return { ok: true, angemeldet: true };
   return { ok: true, bestaetigen: true };   // Supabase schickt eine Mail mit Bestätigungs-Link
 }
-export async function meldeAn(email, passwort) {
+// Anmelden mit E-Mail oder Wikinger-Name: zum Namen gibt die Datenbank die E-Mail nur heraus, wenn das Passwort stimmt
+export async function meldeAn(kennung, passwort) {
+  let email = kennung;
+  if (!kennung.includes('@')) {
+    const n = await rufe('/rest/v1/rpc/email_fuer_name', { methode: 'POST', daten: { n: kennung, passwort } });
+    if (!n.ok) return { ok: false, fehler: String(n.j?.message ?? '').includes('zu viele') ? 'Zu viele falsche Versuche. Bitte warte 15 Minuten.' : n.fehler };
+    if (!n.j) return { ok: false, fehler: 'Name oder Passwort stimmt nicht.' };
+    email = n.j;
+  }
   const a = await rufe('/auth/v1/token?grant_type=password', { methode: 'POST', daten: { email, password: passwort } });
   if (!a.ok) return { ok: false, fehler: a.fehler };
   return nimmSitzung(a.j) ? { ok: true } : { ok: false, fehler: text(a.status, a.j) };
@@ -119,7 +138,6 @@ export async function ladeSpieler() {
   if (!a.ok) return { fehler: a.status === 404 ? 'Überfälle sind im Netz noch nicht eingerichtet.' : a.fehler };
   return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
 }
-export const NAME_REGEL = /^[A-Za-zÄÖÜäöüß0-9 _-]{3,16}$/;
 export async function waehleName(name, dorf, lager) {
   const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
   if (!NAME_REGEL.test(name)) return { ok: false, fehler: '3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.' };
