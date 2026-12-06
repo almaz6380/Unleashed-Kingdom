@@ -517,11 +517,13 @@ function zeigeSchritte() {
   $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
 }
 // Karte (seit 5.12., vom User gewählt): 6 Dörfer an der Küste, jedes wird frei, wenn im vorigen mindestens 1 Rune
-// geholt wurde. Gemalt in CSS (dorf.html, #landkarte); ein Kartenbild des Users kann später den Hintergrund ersetzen.
-const KARTE_ORTE = [[11, 72], [27, 38], [43, 70], [58, 33], [74, 64], [89, 30]];
+// geholt wurde. Hintergrund: Kartenbild des Users (bilder/karte.webp, 6.12.).
+// Lage der Dörfer in Prozent des Kartenbilds (bilder/karte.webp, seit 6.12.): grüne Bucht, Birkenufer, Felseninsel,
+// dunkler Wald, verschneite Berge oben rechts, Felder rechts
+const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55]];
 function zeigeKarte() {
   const runen = dorf.karte?.runen ?? {};
-  let h = '<h2>Raubzug</h2><p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune macht das nächste Dorf frei.</p><div id="landkarte"><div class="see"></div>';
+  let h = '<h2>Raubzug</h2><p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune macht das nächste Dorf frei.</p><div id="landkarte">';
   DOERFER.forEach((d, i) => { const n = i + 1, frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = KARTE_ORTE[i];
     h += `<button class="ort${frei ? '' : ' zu'}" data-dorf="${n}" style="left:${x}%;top:${y}%" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>` +
       `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil(n / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
