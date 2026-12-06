@@ -94,7 +94,7 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   await a.fill('#nName', 'Ragnar'); await a.click('#nLos'); await titel(a, 'Astrid');
   ok(dienst.spieler.get('id-1')?.name === 'Ragnar' && dienst.spieler.get('id-1').dorf?.orte?.length === 5, 'Name gewählt, das eigene Dorf liegt für andere bereit');
   const t = await fenster(a);
-  ok(t.includes('Langhaus Stufe 1') && t.includes('400') && t.includes('60'), 'Gegner gefunden: Astrid mit Stufen und möglicher Beute (20 % des Lagers)');
+  ok(t.includes('Langhaus Stufe 1') && t.includes('keine Mauer') && t.includes('1 Turm Stufe 1') && t.includes('400') && t.includes('60'), 'Gegner gefunden: Astrid mit Stufen und möglicher Beute (20 % des Lagers)');
   await bild(a, '21-gegner');
   await a.click('#gWeiter'); await titel(a, 'Kein Gegner');
   ok(true, '„Nächster“: sonst ist niemand da → „Kein Gegner frei“');

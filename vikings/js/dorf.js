@@ -652,8 +652,8 @@ async function gegnerSuchen() {
   if (g?.fehler) return zeigeHinweis('Geht gerade nicht', schutz(g.fehler));
   if (!g) return zeigeHinweis('Kein Gegner frei', 'Gerade ist kein anderer Wikinger zu finden (alle geschützt oder noch zu wenige Spieler). Versuch es später nochmal oder überfall die Dörfer auf der Karte.');
   uebersprungen.push(g.id);
-  const lh = g.dorf?.stufe?.langhaus ?? 1, beute = ['holz', 'lehm', 'eisen', 'gold'].map(k => [k, Math.floor((g.lager?.[k] ?? 0) * 0.2)]).filter(([, n]) => n > 0);
-  zeigeHinweis(`⚔️ ${schutz(g.name)}`, `🏆 ${g.ruhm ?? 0} Ruhm · Langhaus Stufe ${lh} · Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)} · Türme Stufe ${Math.max(1, g.dorf?.stufe?.wachturm ?? 1)}`
+  const hat = art => (g.dorf?.orte ?? []).filter(o => o.art === art).length, lh = g.dorf?.stufe?.langhaus ?? 1, beute = ['holz', 'lehm', 'eisen', 'gold'].map(k => [k, Math.floor((g.lager?.[k] ?? 0) * 0.2)]).filter(([, n]) => n > 0);
+  zeigeHinweis(`⚔️ ${schutz(g.name)}`, `🏆 ${g.ruhm ?? 0} Ruhm · Langhaus Stufe ${lh} · ${hat('palisade') ? `Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)}` : 'keine Mauer'} · ${hat('wachturm') ? `${hat('wachturm')} ${hat('wachturm') > 1 ? 'Türme' : 'Turm'} Stufe ${Math.max(1, g.dorf?.stufe?.wachturm ?? 1)}` : 'keine Türme'}`
     + `<br>Mögliche Beute: ${beute.length ? beute.map(([k, n]) => `${ROH_BILD[k]} ${n}`).join(' ') : 'kaum etwas'}`,
     '<button id="gLos">Angreifen</button><button class="zwei" id="gWeiter">Nächster</button><button class="zwei" id="fZu">Zurück</button>');
   $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} speicher.schreib(); location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
