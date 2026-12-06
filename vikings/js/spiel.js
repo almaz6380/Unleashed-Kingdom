@@ -11,20 +11,31 @@ import { tempoRegler } from './tempo.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
+import { alsZiel, angriffsOrt, MASS } from './ziel.js';
+import * as konto from './konto.js';
+import { BAUARTEN, laengsteSeite } from './dorfplan.js';
 import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
 const PROBE = true;
-const MAUER = beispielDorf().mauer;
 // Welches Dorf der Karte (seit 5.12.): ?dorf=<1…12>, ohne Zahl Dorf 1 (bis dahin hieß ?dorf nur „mit dem eigenen Dorf“)
-const DORF_NR = Math.max(1, Math.min(DOERFER.length, Math.round(+Q.get('dorf')) || 1)), FEIND = dorfNr(DORF_NR);
+const DORF_NR = Math.max(1, Math.min(DOERFER.length, Math.round(+Q.get('dorf')) || 1));
+// Überfall auf ein Spieler-Dorf (seit 6.12., js/ziel.js): ?ziel=probe nimmt das eigene Dorf als Ziel (Probe-Überfall,
+// nichts wird verbucht), ?ziel=gegner den Gegner, den das Dorf über „Gegner suchen“ gefunden hat (localStorage vk_gegner;
+// das Ergebnis geht an supabase/ueberfall.sql). Ohne Daten bleibt es bei den festen Dörfern.
+const liesJson = k => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+const GEGNER = Q.get('ziel') === 'gegner' ? liesJson('vk_gegner') : null;
+const ZIEL_STAND = GEGNER?.dorf?.orte ? { ...GEGNER.dorf, roh: GEGNER.lager ?? {} } : Q.get('ziel') === 'probe' ? (s => s && ergaenze(s))(liesJson('vk_dorf')) : null;
+const SPIELER = !!ZIEL_STAND, PROBE_UEBERFALL = SPIELER && !GEGNER;
+const neuesFeind = () => SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : 'Dein Dorf') : dorfNr(DORF_NR);
+const FEIND = neuesFeind(), MAUER = SPIELER ? FEIND.mauer : beispielDorf().mauer;
 // Querformat (seit 1.12.), die Karten mit den Kriegern unten (vom User so gewählt)
 document.body.dataset.karten = 'unten';
 const hochkant = () => innerHeight > innerWidth;   // dann deckt „Bitte drehen“ das Spiel ab   // Palisade um das Dorf (seit 1.12. echte Mauer, Angriff von allen Seiten)
 const lerp = (a, b, t) => a + (b - a) * t, klemme = (v, a, b) => Math.min(b, Math.max(a, v));
-const HX = K.BREITE / 2, HZ = K.TIEFE / 2, STRAND_Z = HZ - K.STRAND;
+const HX = (FEIND.feld?.b ?? K.BREITE) / 2, HZ = (FEIND.feld?.t ?? K.TIEFE) / 2, STRAND_Z = HZ - K.STRAND;
 const speicher = {
   lies: (k, d) => { try { const v = localStorage.getItem('vk_' + k); return v === null ? d : v; } catch (e) { return d; } },
   schreib: (k, v) => { try { localStorage.setItem('vk_' + k, v); } catch (e) {} },
@@ -45,7 +56,7 @@ const himmel = new THREE.HemisphereLight(0xfff0d8, 0x4a5a44, PROBE ? 0.85 : 1.25
 if (PROBE) { renderer.toneMappingExposure = 1.12; scene.fog = new THREE.Fog(0xa9bcc4, 60, 140); }
 scene.environment = umgebung(renderer); scene.environmentIntensity = 0.45;   // nur für die eigenen Figuren, siehe licht.js
 const sonne = new THREE.DirectionalLight(PROBE ? 0xffcf94 : 0xffdca8, PROBE ? 2.9 : 2.3); sonne.position.set(-12, PROBE ? 15 : 24, PROBE ? 6 : 12); sonne.castShadow = true;
-sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -20, right: 20, top: 24, bottom: -24, near: 1, far: 80 });
+sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -Math.max(20, HX), right: Math.max(20, HX), top: Math.max(24, HZ), bottom: -Math.max(24, HZ), near: 1, far: 80 });
 sonne.shadow.bias = -0.0006; sonne.shadow.normalBias = 0.05; scene.add(sonne);
 wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/stil.js, ?stil=)
 const lambert = (farbe, mehr = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...mehr });
@@ -64,7 +75,7 @@ function setzeGrafik(stufe) { grafik.stufe = stufe; regler.setzeMax(stufe === 's
 // rot = Wege aus Erde (aus der Lage der Gebäude), grün = Strand, grün und blau = Meer mit Schaum am Ufer.
 const bodenStand = { bodenBilder: 0, fehlend: [], buesche: 0, blumen: 0, steine: 0 }; let bodenUniforms = {};
 function maleBoden(bauten) {
-  const BW = K.BREITE + 90, BT = K.TIEFE + 90, W = 2048, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const BW = 2 * HX + 90, BT = 2 * HZ + 90, W = 2048, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), X = x => (x + BW / 2) / BW * W, Z = z => (z + BT / 2) / BT * H, M = m => m / BW * W;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   // Strand mit welligem, weichem Rand zur Wiese
@@ -94,7 +105,7 @@ function maleBoden(bauten) {
   const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden); bodenUniforms = uniforms;
   const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(0x4c6638)); weit.position.y = -0.05; scene.add(weit);
   // Grasbüschel, Blumen und Steine auf der Wiese, nicht in Häusern und nicht auf Wegen
-  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross * 0.45 : 0.5)) ** 2);
+  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ] ? GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross * 0.45 : 0.5) : b.radius * 1.2) ** 2);
   Object.assign(bodenStand, streue(scene, { buesche: sparsam ? 500 : 1500, blumen: sparsam ? 40 : 110, steine: sparsam ? 40 : 120,
     bereich: [-HX - 6, HX + 6, -HZ - 6, STRAND_Z], istGras: frei }));
 }
@@ -138,11 +149,16 @@ const DEKO_PLAN = [
 const bauVorlagen = {};
 async function ladeBauten() {
   if (Q.get('ohne') === 'modelle') return;
-  const deko = PROBE ? Object.values(DEKO).map(datei => ({ datei })) : [];
+  const deko = SPIELER ? [] : PROBE ? Object.values(DEKO).map(datei => ({ datei })) : [];
+  // Spieler-Dorf: Gebäude und Schmuck mit den Modellen aus dem eigenen Dorf (nur die, die vorkommen)
+  if (SPIELER) for (const b of [...FEIND.bauten, ...FEIND.deko]) if (b.art && !['palisade', 'tor', 'wachturm'].includes(b.art)) deko.push(dorfModell(b.art, b.si ?? 0));
   await Promise.all([...Object.values(GEBAEUDE), ...Object.values(KULISSE), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
     try { const v = await loader.loadAsync(g.datei); v.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
     catch (e) { bauVorlagen[g.datei] = null; } }));
 }
+// Modell eines Gebäudes aus dem eigenen Dorf (js/dorfplan.js), im Kampf auf MASS verkleinert
+const dorfModell = (art, si) => { const st = BAUARTEN[art].stufen[si]; return { datei: `modelle/dorf/${st.m}.glb`, r: st.r, senk: 0.08 * MASS }; };
+const dorfMass = (art, si) => BAUARTEN[art].hoehe ? { hoehe: BAUARTEN[art].hoehe * MASS } : { breite: laengsteSeite(art, si) * MASS };
 // Klon eines Modells auf Maß gebracht; gibt die Gruppe und ihre Höhe zurück (oder null)
 function modell(g, mass = {}) {
   const v = bauVorlagen[g.datei]; if (!v) return null;
@@ -158,9 +174,14 @@ const feuer = { licht: null };
 const innen = (x, z) => Math.abs(x) < 11 && z > -16 && z < 6;
 const DEKO_HIER = DEKO_PLAN.map(([m, x, z, mass, r]) => FEIND.plan === 'gedreht' && innen(x, z) ? [m, -x, -10 - z, mass, r + 180] : [m, x, z, mass, r]);
 function baueDeko() {
+  if (SPIELER) { for (const d of FEIND.deko) { const g = modell(dorfModell(d.art, 0), dorfMass(d.art, 0)); if (!g) continue;
+      g.grp.position.set(d.x, 0, d.z); g.grp.rotation.y = (d.r ?? 0) * Math.PI / 180; scene.add(g.grp); stand.deko = (stand.deko || 0) + 1; }
+    const f = FEIND.deko.find(d => d.art === 'feuerstelle'); if (f) zuendeFeuer(f.x, f.z); return; }
   for (const [m, x, z, mass, r] of DEKO_HIER) { const g = modell({ datei: DEKO[m], r, senk: 0.05 }, typeof mass === 'number' ? { breite: mass } : mass);
     if (!g) continue; g.grp.position.set(x, 0, z); scene.add(g.grp); stand.deko = (stand.deko || 0) + 1; }
-  const [, fx0, fz0] = DEKO_HIER.find(d => d[0] === 'feuerstelle');
+  const [, fx0, fz0] = DEKO_HIER.find(d => d[0] === 'feuerstelle'); zuendeFeuer(fx0, fz0);
+}
+function zuendeFeuer(fx0, fz0) {
   feuer.licht = new THREE.PointLight(0xff9a40, 18, 9, 1.6); feuer.licht.position.set(fx0, 1.0, fz0); scene.add(feuer.licht);
   const c = document.createElement('canvas'); c.width = c.height = 64; const g2 = c.getContext('2d'), v = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
   v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(0.35, 'rgba(255,255,255,.5)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = v; g2.fillRect(0, 0, 64, 64);
@@ -174,7 +195,7 @@ function baueEckpfosten() { const holz = new THREE.MeshStandardMaterial({ color:
     stamm.position.y = 1.5; spitze.position.y = 3.3; for (const m of [stamm, spitze]) { m.castShadow = true; m.receiveShadow = true; g.add(m); }
     g.position.set(x, 0, z); scene.add(g); } }
 function baueKulisse() {
-  if (PROBE) baueDeko(); baueEckpfosten();
+  if (PROBE) baueDeko(); if (!SPIELER) baueEckpfosten();
   const rnd = mulberry32(4);
   // Langschiff am Ufer: Modell des Users, sonst aus Grundformen
   const echt = modell(KULISSE.schiff); if (echt) { echt.grp.position.set(0, 0, HZ + 1.75); scene.add(echt.grp); stand.kulisse = (stand.kulisse || 0) + 1; }
@@ -195,9 +216,9 @@ function baueKulisse() {
     if (kf) { kf.grp.position.set(x, 0, z); kf.grp.rotation.y = rnd() * 6.3; scene.add(kf.grp); stand.baeume = (stand.baeume || 0) + 1; return; }
     const g = new THREE.Group(), h = 1.9 + rnd() * 1.3; const k = new THREE.Mesh(new THREE.ConeGeometry(0.75 + rnd() * 0.3, h, 7), laub); k.position.y = 0.5 + h / 2; k.castShadow = true;
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 6), stamm); s.position.y = 0.3; g.add(k, s); g.position.set(x, 0, z); scene.add(g); };
-  for (let i = 0; i < 16; i++) baum(-HX - 1.2 - rnd() * 3.5, -HZ + rnd() * (K.TIEFE - K.STRAND - 1));
-  for (let i = 0; i < 16; i++) baum(HX + 1.2 + rnd() * 3.5, -HZ + rnd() * (K.TIEFE - K.STRAND - 1));
-  for (let i = 0; i < 20; i++) baum(-HX - 3 + rnd() * (K.BREITE + 6), -HZ - 1 - rnd() * 4);
+  for (let i = 0; i < 16; i++) baum(-HX - 1.2 - rnd() * 3.5, -HZ + rnd() * (2 * HZ - K.STRAND - 1));
+  for (let i = 0; i < 16; i++) baum(HX + 1.2 + rnd() * 3.5, -HZ + rnd() * (2 * HZ - K.STRAND - 1));
+  for (let i = 0; i < 20; i++) baum(-HX - 3 + rnd() * (2 * HX + 6), -HZ - 1 - rnd() * 4);
 }
 
 // ---------- Lebensbalken (für Gebäude und Krieger) ----------
@@ -220,10 +241,11 @@ function baueBau(b) {
   const grp = new THREE.Group(), haus = new THREE.Group(); grp.add(haus); let hoehe = 2;
   const teil = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; haus.add(m); return m; };
   const tuer = (h, z) => teil(kasten(0.55, h, 0.08, 0x2e1c10), 0, h / 2, z);        // Tür an der Seite zur Kamera
-  const echt = modell(GEBAEUDE[b.typ], { breite: GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross : 1) });
-  if (echt) { haus.add(echt.grp); hoehe = echt.hoehe; if (b.typ === 'palisade') echt.grp.rotation.y = -b.r; }
+  const ausDorf = SPIELER && b.art && GEBAEUDE[b.typ] === undefined || SPIELER && (b.typ === 'langhaus' || b.typ === 'vorrat');
+  const echt = ausDorf ? modell(dorfModell(b.art, b.si ?? 0), dorfMass(b.art, b.si ?? 0)) : modell(GEBAEUDE[b.typ], { breite: GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross : 1) });
+  if (echt) { haus.add(echt.grp); hoehe = echt.hoehe; if (b.typ === 'palisade') echt.grp.rotation.y = -b.r; else if (ausDorf) echt.grp.rotation.y = b.r ?? 0; }
   else if (b.typ === 'palisade') { const k = teil(kasten(1.7, 1.8, 0.3, 0x6a4a2a), 0, 0.9, 0); k.rotation.y = -b.r; hoehe = 1.8; }
-  else if (b.typ === 'huette') { teil(kasten(1.7, 1.5, 1.5, 0x8a6238), 0, 0.75, 0); teil(dach(2.0, 1.2, 1.9, 0xb89a4e), 0, 1.5, 0); teil(kasten(2.05, 0.1, 0.14, 0x6a4a2a), 0, 2.72, 0); tuer(1.0, 0.76); hoehe = 2.8; }
+  else if (b.typ === 'huette' || b.typ === 'haus') { teil(kasten(1.7, 1.5, 1.5, 0x8a6238), 0, 0.75, 0); teil(dach(2.0, 1.2, 1.9, 0xb89a4e), 0, 1.5, 0); teil(kasten(2.05, 0.1, 0.14, 0x6a4a2a), 0, 2.72, 0); tuer(1.0, 0.76); hoehe = 2.8; }
   else if (b.typ === 'vorrat') { teil(kasten(2.1, 1.7, 1.9, 0x9a7446), 0, 0.85, 0); teil(dach(2.4, 1.3, 2.3, 0x7a5a36), 0, 1.7, 0); teil(kasten(2.45, 0.1, 0.14, 0x4e3620), 0, 3.02, 0); tuer(1.1, 0.96); hoehe = 3.1;
     for (const x of [-0.8, 0.8]) teil(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.55, 10), lambert(0x6a4a2a)), x, 0.28, 1.2); }
   else if (b.typ === 'langhaus') { teil(kasten(3.5, 2.0, 2.5, 0x7a5230), 0, 1.0, 0); teil(dach(4.0, 1.9, 3.0, 0x5e3a22), 0, 2.0, 0); teil(kasten(4.1, 0.14, 0.18, 0x3a2414), 0, 3.92, 0); tuer(1.4, 1.26); hoehe = 4.0;
@@ -512,11 +534,26 @@ function starte(opt = {}) {
   app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
   const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = b ? truppeMit(TRUPPE, b) : TRUPPE;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
-  app.r = new Raubzug(app.seed, dorfNr(DORF_NR), truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
+  app.r = new Raubzug(app.seed, neuesFeind(), truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
   app.verbucht = false; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
-  app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug').sort((a, b) => a.tick - b.tick), i: 0 } : null;
+  app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug', undefined, SPIELER ? angriffsOrt(FEIND) : undefined).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex';
   zeichneKarten(); hinweis(app.bot ? '' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
+}
+// Überfall auf einen anderen Spieler: Ergebnis melden, die erlaubte Beute (höchstens 20 % seines Lagers) kommt ins eigene Dorf
+async function meldeGegner(r, n) {
+  app.verbucht = true; app.beute = null; const kampf = { seed: app.seed, eingaben: r.eingaben.slice(), beute: { ...r.beute } };
+  try { localStorage.removeItem('vk_gegner'); } catch (e) {}   // ein Gegner, ein Überfall
+  $('ergText').textContent += ' · Wird gemeldet …';
+  const a = await konto.meldeUeberfall(GEGNER.id, kampf.seed, kampf.eingaben, n, kampf.beute);
+  const t = $('ergText').textContent.replace(' · Wird gemeldet …', '');
+  if (!a.ok) { $('ergText').textContent = t + ' · Konnte nicht gemeldet werden (' + a.fehler + '). Keine Beute.'; $('ergBeute').innerHTML = ''; return; }
+  const st = dorfSpeicher.lies(); if (!st) return;
+  aktualisiere(st, Date.now()); app.beute = mehrBeute(st, a.beute, 1); const da = verbucheBeute(st, app.beute);
+  meldeRaubzug(st, Date.now(), { dorf: 'spieler', runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
+  dorfSpeicher.schreib(st);
+  $('ergText').textContent = t + (n ? ` · +${10 * n} Ruhm` : '') + (BEUTE.some(k => (app.beute[k] ?? 0) > (da[k] ?? 0)) ? ' · Lager voll: nicht alles passte hinein.' : '');
+  $('ergBeute').innerHTML = BEUTE.filter(k => app.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${app.beute[k]} ${BEUTE_NAME[k]}</span>`).join('');
 }
 function zeigeErgebnis() {
   const r = app.r; if (!r?.fertig) return; app.läuft = false; eingabe.halten = null; $('karten').style.display = 'none'; $('schrei').style.display = 'none'; hinweis('');
@@ -526,15 +563,19 @@ function zeigeErgebnis() {
   $('ergText').textContent = `${FEIND.name}: ${r.prozent()} % zerstört in ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${gefallen} von ${alle} Kriegern gefallen`
     + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
   // Beute mit Zuschlag der Methalle ins eigene Dorf (einmal je Raubzug)
-  if (app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()); app.beute = mehrBeute(st, r.beute, app.beuteFaktor ?? 1);
+  if (GEGNER && !app.verbucht) meldeGegner(r, n);
+  else if (app.dorf && !app.verbucht && !SPIELER) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()); app.beute = mehrBeute(st, r.beute, app.beuteFaktor ?? 1);
     const da = verbucheBeute(st, app.beute); app.verbucht = true;
     meldeRaubzug(st, Date.now(), { dorf: DORF_NR, runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
     dorfSpeicher.schreib(st);
     const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
   const zeig = app.dorf && app.beute ? app.beute : r.beute;
   $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
+  if (PROBE_UEBERFALL) $('ergText').textContent += ' · Probe-Überfall auf dein eigenes Dorf: nichts wird verbucht.';
   if (app.ohneVorrat) $('ergText').textContent += ' · Probekampf: Beute zählt erst, wenn in deinem Dorf ein Vorratshaus steht.';
   $('insDorf').style.display = app.dorf || app.ohneVorrat ? '' : 'none';
+  $('nochmal').style.display = GEGNER ? 'none' : '';
+  if (Q.get('konto') === 'test') $('insDorf').href = 'dorf.html?konto=test';   // ein gefundener Gegner lässt sich nur einmal überfallen
   $('ergebnis').classList.add('an');
 }
 $('los').addEventListener('click', () => starte()); $('nochmal').addEventListener('click', () => starte());
@@ -575,16 +616,20 @@ function bild() {
 }
 
 async function init() {
-  app.r = new Raubzug(1, dorfNr(DORF_NR)); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
+  app.r = new Raubzug(1, neuesFeind()); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
   VK.bereit = true; if (Q.has('start')) starte();
 }
 const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+  info: () => { const r = app.r; return { stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
-if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
+if (GEGNER && SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Überfall auf ' + GEGNER.name;
+  const p = document.querySelector('#start p'); if (p) p.textContent = `Das Dorf eines anderen Wikingers (Ruhm ${GEGNER.ruhm ?? 0}). Er ist nicht da, seine Wachen und Türme verteidigen. Du kannst bis zu einem Fünftel seines Lagers rauben.`; }
+else if (SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Probe-Überfall';
+  const p = document.querySelector('#start p'); if (p) p.innerHTML = '<b>So sehen andere Wikinger dein Dorf.</b> Greif es selbst an und schau, wo es schwach ist. Beute und Runen zählen hier nicht.'; }
+else if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
   const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Dorf ${DORF_NR} von ${DOERFER.length}.</b> ` + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, ''); }
 init().catch(e => { console.error(e); $('meldung').textContent = 'Fehler beim Start: ' + e.message; });

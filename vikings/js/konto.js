@@ -110,3 +110,51 @@ export async function speichereStand(daten, { behalten = false } = {}) {
     kopf: { Prefer: 'resolution=merge-duplicates,return=minimal' }, daten: { nutzer: s.id, daten, geaendert: new Date().toISOString() } });
   return a.ok ? { ok: true } : { ok: false, fehler: a.fehler };
 }
+
+// ---------- Überfälle auf andere Spieler (seit 6.12., Tabellen und Funktionen in supabase/ueberfall.sql) ----------
+// Eigener Wikinger: { name, ruhm, schutz_bis } oder null (noch kein Name); bei Fehler { fehler }
+export async function ladeSpieler() {
+  const s = await frisch(); if (!s) return { fehler: 'abgemeldet' };
+  const a = await rufe('/rest/v1/spieler?select=name,ruhm,schutz_bis&id=eq.' + encodeURIComponent(s.id), { token: s.access_token });
+  if (!a.ok) return { fehler: a.status === 404 ? 'Überfälle sind im Netz noch nicht eingerichtet.' : a.fehler };
+  return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
+}
+export const NAME_REGEL = /^[A-Za-zÄÖÜäöüß0-9 _-]{3,16}$/;
+export async function waehleName(name, dorf, lager) {
+  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  if (!NAME_REGEL.test(name)) return { ok: false, fehler: '3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.' };
+  const a = await rufe('/rest/v1/spieler', { methode: 'POST', token: s.access_token, kopf: { Prefer: 'return=minimal' }, daten: { id: s.id, name, dorf, lager } });
+  if (a.ok) return { ok: true };
+  if (a.status === 409 || a.j?.code === '23505') return { ok: false, fehler: 'Diesen Namen hat schon ein anderer Wikinger.' };
+  return { ok: false, fehler: a.fehler };
+}
+// eigenes Dorf und Lager hochladen, damit andere es überfallen können
+export async function zeigeDorf(dorf, lager, { behalten = false } = {}) {
+  const s = await frisch(); if (!s) return { ok: false };
+  const a = await rufe('/rest/v1/spieler?id=eq.' + encodeURIComponent(s.id), { methode: 'PATCH', token: s.access_token, behalten,
+    kopf: { Prefer: 'return=minimal' }, daten: { dorf, lager, geaendert: new Date().toISOString() } });
+  return { ok: a.ok };
+}
+// ein Gegner { id, name, ruhm, dorf, lager }, null (gerade keiner frei) oder { fehler }
+export async function sucheGegner(ausser = []) {
+  const s = await frisch(); if (!s) return { fehler: 'Bitte melde dich neu an.' };
+  const a = await rufe('/rest/v1/rpc/gegner_suchen', { methode: 'POST', token: s.access_token, daten: { ausser } });
+  if (!a.ok) return { fehler: a.fehler };
+  return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
+}
+// Ergebnis melden; zurück kommt die erlaubte Beute
+export async function meldeUeberfall(opfer, seed, eingaben, runen, beute) {
+  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  const a = await rufe('/rest/v1/rpc/melde_ueberfall', { methode: 'POST', token: s.access_token, daten: { opfer, seed, eingaben, runen, beute } });
+  return a.ok ? { ok: true, beute: a.j ?? {} } : { ok: false, fehler: a.fehler };
+}
+// Überfälle auf mich, die ich noch nicht gesehen habe
+export async function neueBerichte() {
+  const s = await frisch(); if (!s) return [];
+  const a = await rufe('/rest/v1/ueberfall?select=id,angreifer_name,zeit,runen,beute&gesehen=is.false&opfer=eq.' + encodeURIComponent(s.id) + '&order=zeit', { token: s.access_token });
+  return a.ok && Array.isArray(a.j) ? a.j : [];
+}
+export async function gesehen(ids) {
+  const s = await frisch(); if (!s || !ids.length) return;
+  await rufe('/rest/v1/ueberfall?id=in.(' + ids.map(Number).join(',') + ')', { methode: 'PATCH', token: s.access_token, kopf: { Prefer: 'return=minimal' }, daten: { gesehen: true } });
+}
