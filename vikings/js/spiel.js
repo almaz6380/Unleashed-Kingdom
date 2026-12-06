@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
+import { tempoRegler } from './tempo.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
@@ -17,7 +18,7 @@ const Q = new URLSearchParams(location.search), $ = id => document.getElementByI
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
 const PROBE = true;
 const MAUER = beispielDorf().mauer;
-// Welches Dorf der Karte (seit 5.12.): ?dorf=<1…6>, ohne Zahl Dorf 1 (bis dahin hieß ?dorf nur „mit dem eigenen Dorf“)
+// Welches Dorf der Karte (seit 5.12.): ?dorf=<1…12>, ohne Zahl Dorf 1 (bis dahin hieß ?dorf nur „mit dem eigenen Dorf“)
 const DORF_NR = Math.max(1, Math.min(DOERFER.length, Math.round(+Q.get('dorf')) || 1)), FEIND = dorfNr(DORF_NR);
 // Querformat (seit 1.12.), die Karten mit den Kriegern unten (vom User so gewählt)
 document.body.dataset.karten = 'unten';
@@ -52,7 +53,10 @@ const lambert = (farbe, mehr = {}) => new THREE.MeshLambertMaterial({ color: far
 // Grafik-Stufe wie im alten Spiel: 'hoch' oder 'sparsam'; 'auto' misst im ersten Kampf und merkt sich das Ergebnis
 const grafik = { wahl: ['hoch', 'sparsam'].includes(Q.get('grafik')) ? Q.get('grafik') : 'auto', stufe: 'hoch', mess: { t: 0, n: 0, fertig: false } };
 grafik.stufe = grafik.wahl === 'auto' ? speicher.lies('grafikAuto', 'hoch') : grafik.wahl; grafik.mess.fertig = grafik.wahl !== 'auto' || speicher.lies('grafikAuto', '') !== '';
-function setzeGrafik(stufe) { grafik.stufe = stufe; const sm = stufe === 'sparsam' ? 1024 : 2048;
+// Bildschärfe passt sich dem Handy an (js/tempo.js, seit 6.12.); fest bei ?grafik= (Tests)
+const regler = tempoRegler(renderer, { max: grafik.stufe === 'sparsam' ? 1.25 : 2, start: +speicher.lies('schaerfe', '') || undefined });
+regler.aus = Q.has('grafik') || Q.has('still');
+function setzeGrafik(stufe) { grafik.stufe = stufe; regler.setzeMax(stufe === 'sparsam' ? 1.25 : 2); const sm = stufe === 'sparsam' ? 1024 : 2048;
   if (sonne.shadow.mapSize.x !== sm) { sonne.shadow.mapSize.set(sm, sm); sonne.shadow.map?.dispose(); sonne.shadow.map = null; } passeAn(); }
 
 // ---------- Boden: Wiese, Wege, Strand, Wasser ----------
@@ -150,10 +154,13 @@ function modell(g, mass = {}) {
 }
 
 const feuer = { licht: null };
+// gedrehte Dörfer (7–12, js/sim.js): Kleinkram innerhalb der Palisade mitdrehen
+const innen = (x, z) => Math.abs(x) < 11 && z > -16 && z < 6;
+const DEKO_HIER = DEKO_PLAN.map(([m, x, z, mass, r]) => FEIND.plan === 'gedreht' && innen(x, z) ? [m, -x, -10 - z, mass, r + 180] : [m, x, z, mass, r]);
 function baueDeko() {
-  for (const [m, x, z, mass, r] of DEKO_PLAN) { const g = modell({ datei: DEKO[m], r, senk: 0.05 }, typeof mass === 'number' ? { breite: mass } : mass);
+  for (const [m, x, z, mass, r] of DEKO_HIER) { const g = modell({ datei: DEKO[m], r, senk: 0.05 }, typeof mass === 'number' ? { breite: mass } : mass);
     if (!g) continue; g.grp.position.set(x, 0, z); scene.add(g.grp); stand.deko = (stand.deko || 0) + 1; }
-  const [, fx0, fz0] = DEKO_PLAN.find(d => d[0] === 'feuerstelle');
+  const [, fx0, fz0] = DEKO_HIER.find(d => d[0] === 'feuerstelle');
   feuer.licht = new THREE.PointLight(0xff9a40, 18, 9, 1.6); feuer.licht.position.set(fx0, 1.0, fz0); scene.add(feuer.licht);
   const c = document.createElement('canvas'); c.width = c.height = 64; const g2 = c.getContext('2d'), v = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
   v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(0.35, 'rgba(255,255,255,.5)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = v; g2.fillRect(0, 0, 64, 64);
@@ -408,7 +415,7 @@ function setzeKamera(wx = 0, wz = 0) { const x = kam.x + wx, z = kam.s + wz, w =
 const RAND = { oben: 40, unten: 74, links: 0, rechts: 0 };
 const ndc = y => 1 - 2 * y / innerHeight;   // Bildschirm-Höhe in Pixeln → -1..1
 function passeAn() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, grafik.stufe === 'sparsam' ? 1.25 : 2)); renderer.setSize(w, h, false);
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(regler.wert()); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   // dMax: aus der jetzigen Richtung passt die ganze Karte ins Bild
   const oben = ndc(RAND.oben), unten = ndc(h - RAND.unten), xl = -1 + 2 * RAND.links / w + 0.015, xr = 1 - 2 * RAND.rechts / w - 0.015, merk = { x: kam.x, s: kam.s, d: kam.d }; kam.x = 0; kam.s = 0; kam.dMax = 0;
@@ -498,7 +505,7 @@ function raeumeAuf() { for (const s of app.figBild?.values() ?? []) scene.remove
 // Eigenes Dorf (dorf.html, js/wirtschaft.js): gibt es einen Spielstand, bringt er Bonus und mehr Krieger mit, und die
 // Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
 const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf')) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
-  schreib(st) { try { localStorage.setItem('vk_dorf', JSON.stringify(st)); } catch (e) {} } };
+  schreib(st) { try { st.gespeichert = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(st)); } catch (e) {} } };
 function starte(opt = {}) {
   raeumeAuf();
   const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
@@ -548,6 +555,7 @@ const fps = Q.has('fps') ? Object.assign(document.body.appendChild(document.crea
 const fpsZaehler = { t: 0, n: 0 };
 function bild() {
   requestAnimationFrame(bild); const echt0 = uhr.getDelta(), echt = Math.min(0.1, echt0); zeit += echt; const r = app.r; wind.value = zeit;
+  { const vor = regler.wert(); regler.bild(echt0); if (regler.wert() !== vor) { speicher.schreib('schaerfe', String(regler.wert())); } }
   if (fps) { fpsZaehler.t += echt0; fpsZaehler.n++; if (fpsZaehler.t >= 1) { fps.textContent = `${Math.round(fpsZaehler.n / fpsZaehler.t)} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000)} Tsd. Flächen`; fpsZaehler.t = 0; fpsZaehler.n = 0; } }
   if (feuer.licht) { feuer.licht.intensity = 16 + Math.sin(zeit * 13) * 3 + Math.sin(zeit * 23.7) * 2.5; feuer.glut.material.opacity = 0.7 + Math.sin(zeit * 17) * 0.15; }
   if (r && app.läuft) {
@@ -574,7 +582,7 @@ async function init() {
   VK.bereit = true; if (Q.has('start')) starte();
 }
 const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { stil: STIL, dorfNr: DORF_NR, dorfName: FEIND.name, typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+  info: () => { const r = app.r; return { stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;

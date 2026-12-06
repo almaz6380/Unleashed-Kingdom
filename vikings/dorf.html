@@ -54,6 +54,11 @@
   #fenster button { border: 0; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 800; background: #ffd27a; color: #2a1806; }
   #fenster button.zwei { background: #3a4b5a; color: #fff; } #fenster button:disabled { background: #5d6b76; color: #aeb9c2; }
   #fenster .grund { font-size: 12px; color: #ffcf9a; }
+  /* Konto (seit 6.12.) */
+  #fenster form.konto label { display: block; font-size: 13px; font-weight: 700; margin: 6px 0; color: #dbe6ee; }
+  #fenster form.konto input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid #4a5b6a;
+    background: #16222c; color: #fff; font-size: 16px; }
+  #fenster form.konto input:focus { outline: none; border-color: #ffd27a; }
   /* Bauen (seit 1.12.): Liste zum Auswählen, dann selbst setzen */
   #bauen { position: fixed; right: calc(178px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px;
     padding: 12px 20px; font-size: 17px; font-weight: 900; background: #f4ead2; color: #2a1806; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
@@ -102,7 +107,7 @@
     background: #2a3d4c url(bilder/karte.webp) center / 104% 107% no-repeat; }   /* etwas größer: die weißen Ecken des Bildes fallen weg */
   #landkarte .ort { position: absolute; transform: translate(-50%, -24px); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0;
     border: 0; background: none; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; font-size: 12px; min-width: 70px; }
-  #landkarte .punkt { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 15px; text-shadow: none;
+  #landkarte .punkt { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 15px; text-shadow: none;
     background: #ffd27a; color: #2a1806; box-shadow: 0 2px 6px rgba(0,0,0,.6), 0 0 0 3px rgba(42,24,6,.5); }
   #landkarte .ort.zu .punkt { background: #5d6b76; font-size: 13px; } #fenster #landkarte .ort, #fenster #landkarte .ort:disabled { background: none; box-shadow: none; } #landkarte .ort.zu { opacity: .85; }
   #landkarte small { font-size: 11px; color: #ffe3a6; letter-spacing: .5px; }

@@ -85,13 +85,28 @@ export const DOERFER = [
   { name: 'Rabenhain',    mauer: 2, turm: 2, faktor: 2,   extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
   { name: 'Eisenwacht',   mauer: 3, turm: 2, faktor: 2.5, extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
   { name: 'Fürstenhof',   mauer: 3, turm: 3, faktor: 3,   extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(-3, -9, 'hauptmann'), W(0, -8.5, 'fuerst')], turm3: true },
+  // Seit 6.12. (Wunsch des Users: „Dörfer von Bots“, gewählt: mehr feste Dörfer): je ein Nachbardorf zu Dorf 1–6,
+  // etwa so schwer wie sein Partner, aber gedreht aufgebaut (plan 'gedreht': alles um die Mitte der Palisade um 180°
+  // gedreht, das Langhaus steht dann vorn am Strand, die Hütten hinten). nach: dieses Dorf wird mit einer Rune dort frei.
+  { name: 'Nebelfjord',   mauer: 1, turm: 1, faktor: 1.2, nach: 1, plan: 'gedreht', extra: [W(0, -9, 'feindbogen')] },
+  { name: 'Salzklippe',   mauer: 2, turm: 1, faktor: 1.5, nach: 2, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen')] },
+  { name: 'Wolfsgrund',   mauer: 2, turm: 1, faktor: 1.8, nach: 3, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen')], turm3: true },
+  { name: 'Aschenhang',   mauer: 2, turm: 2, faktor: 2.2, nach: 4, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
+  { name: 'Frostmark',    mauer: 3, turm: 2, faktor: 2.7, nach: 5, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
+  { name: 'Goldbucht',    mauer: 3, turm: 3, faktor: 3.3, nach: 6, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(-3, -9, 'hauptmann'), W(0, -8.5, 'fuerst')], turm3: true },
 ];
-// Das Dorf Nummer n (1…6) für den Raubzug
+// Lage im gedrehten Dorf: um die Mitte der Palisade (x 0, z −5) um 180° gedreht; die Palisade liegt danach auf sich selbst
+export const drehePunkt = (x, z) => ({ x: -x, z: -10 - z });
+// Welches Dorf muss eine Rune haben, damit Dorf n frei ist (Dorf 1 ist immer frei)
+export const dorfVorher = n => n <= 1 ? 0 : DOERFER[n - 1]?.nach ?? n - 1;
+// Das Dorf Nummer n (1…12) für den Raubzug
 export function dorfNr(n) {
   const d = DOERFER[Math.max(1, Math.min(DOERFER.length, n)) - 1], b = beispielDorf();
-  if (d.turm3) b.bauten.splice(b.bauten.findIndex(x => x.typ === 'palisade'), 0, { typ: 'turm', x: 7.8, z: -12.6 });
+  if (d.turm3) b.bauten.splice(b.bauten.findIndex(x => x.typ === 'palisade'), 0, { typ: 'turm', x: d.plan === 'gedreht' ? -7.8 : 7.8, z: -12.6 });   // gedreht: landet vorn rechts, wie im Partner weit weg vom linken Angriff
   for (const x of b.bauten) { if (x.typ === 'palisade') x.leben = MAUER_LEBEN[d.mauer]; if (x.typ === 'turm') x.schaden = TURM_SCHADEN[d.turm]; }
-  return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, wachen: [...b.wachen, ...d.extra] };
+  let wachen = [...b.wachen, ...d.extra];
+  if (d.plan === 'gedreht') { for (const x of b.bauten) Object.assign(x, drehePunkt(x.x, x.z)); wachen = wachen.map(w => ({ ...w, ...drehePunkt(w.x, w.z) })); }
+  return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, plan: d.plan ?? 'normal', wachen };
 }
 
 export function mulberry32(a) {

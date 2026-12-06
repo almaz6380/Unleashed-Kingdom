@@ -12,6 +12,8 @@ import { umgebung } from './licht.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
+import { tempoRegler } from './tempo.js';
+import * as konto from './konto.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
@@ -25,11 +27,22 @@ const zufall = mulberry32(7);
 // ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
 let versatz = 0;                                   // Tests spulen die Zeit vor (VD.spule)
 const jetzt = () => Date.now() + versatz;
+// Konto (seit 6.12., js/konto.js): ist man angemeldet und dieses Handy mit dem Konto verbunden (dorf.konto), geht der
+// Spielstand nach Änderungen höchstens alle 30 s ins Netz und sofort, wenn die Seite in den Hintergrund geht.
+const kontoTakt = { zuletzt: 0, wartet: null, an: false, weg: false };   // weg: Stand aus dem Konto übernommen, Seite lädt neu
+function kontoHoch(sofort = false) {
+  if (!kontoTakt.an || !konto.angemeldet() || dorf.konto !== konto.sitzung()?.id) return;
+  const los = () => { kontoTakt.wartet = null; kontoTakt.zuletzt = Date.now(); konto.speichereStand(dorf, { behalten: sofort }); };
+  if (sofort) { clearTimeout(kontoTakt.wartet); los(); return; }
+  if (kontoTakt.wartet) return;
+  kontoTakt.wartet = setTimeout(los, Math.max(0, 30000 - (Date.now() - kontoTakt.zuletzt)));
+}
 const speicher = { lies() { if (Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
-  schreib() { try { // war inzwischen ein Raubzug (anderer Tab), erst dessen Beute übernehmen, nicht überschreiben
+  schreib() { if (kontoTakt.weg) return; try { // war inzwischen ein Raubzug (anderer Tab), erst dessen Beute übernehmen, nicht überschreiben
       const t = localStorage.getItem('vk_dorf'), da = t ? JSON.parse(t) : null; if (da && da.raubzuege > dorf.raubzuege) Object.assign(dorf, da);
-      localStorage.setItem('vk_dorf', JSON.stringify(dorf)); } catch (e) {} } };
+      dorf.gespeichert = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(dorf)); } catch (e) {} kontoHoch(); } };
 const dorf = ergaenze(speicher.lies() ?? neuerSpielstand(jetzt()));   // ältere Spielstände: Orte und neue Gebäude ergänzen
+const zuletztHier = dorf.gespeichert ?? 0;   // wann dieses Handy zuletzt gespeichert hat (für den Abgleich mit dem Konto)
 aktualisiere(dorf, jetzt()); speicher.schreib();
 
 // ---------- Szene ----------
@@ -52,6 +65,10 @@ wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/s
 const B = 140, KUESTE = 24;   // Bodengröße, Strand beginnt bei z = KUESTE
 const GRAFIK = (() => { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q;
   try { const w = localStorage.getItem('vk_grafik'); if (w === 'hoch' || w === 'sparsam') return w; return localStorage.getItem('vk_grafikAuto') === 'sparsam' ? 'sparsam' : 'hoch'; } catch (_) { return 'hoch'; } })();
+// Bildschärfe passt sich dem Handy an (js/tempo.js); fest bei ?grafik= und ?still (Tests, Bilder)
+const lies = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const regler = tempoRegler(renderer, { max: GRAFIK === 'sparsam' ? 1.25 : 2, start: +lies('vk_schaerfe') || undefined });
+regler.aus = STILL || Q.has('grafik');
 const stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0, bodenBilder: 0, buesche: 0, blumen: 0, steine: 0, grafik: GRAFIK };
 const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Höhe des Landes: im Dorf (x −28…28, z −29…Küste) flach, draußen sanft ansteigend, zum Strand hin wieder flach
@@ -103,7 +120,11 @@ function streueDorf() {
 const wasserGeo = new THREE.PlaneGeometry(B, 60, 80, 30).rotateX(-Math.PI / 2);
 const wasser = new THREE.Mesh(wasserGeo, new THREE.MeshStandardMaterial({ color: 0x2f5f74, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }));
 wasser.position.set(0, 0.25, KUESTE + 8 + 30); wasser.receiveShadow = true; scene.add(wasser);
-const wasserY = wasserGeo.attributes.position.array.slice();
+// Wellen im Grafik-Chip statt jedes Bild auf dem Prozessor (seit 6.12., gleiche Formel wie vorher)
+const welle = { zeit: { value: 0 }, an: { value: STILL ? 0 : 1 } };
+wasser.material.onBeforeCompile = sh => { sh.uniforms.wZeit = welle.zeit; sh.uniforms.wAn = welle.an;
+  sh.vertexShader = 'uniform float wZeit; uniform float wAn;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n transformed.y += wAn * (sin(position.x * 0.35 + wZeit * 1.3) * 0.08 + cos(position.z * 0.5 + wZeit) * 0.06);'); };
 
 // ---------- Kulisse und Gebäude aus den Modellen des Users ----------
 // Fest stehen nur noch Langschiff, Wald und Felsen draußen. Alles im Dorf steht dort, wo der Spielstand es sagt
@@ -257,7 +278,7 @@ function zeigeFiguren(dt) {
 
 // ---------- Kamera: wischen dreht, zwei Finger zoomen ----------
 const kam = { dreh: +(Q.get('dreh') ?? 18) * Math.PI / 180, neigung: +(Q.get('neigung') ?? 38) * Math.PI / 180, abstand: +(Q.get('abstand') ?? 80), ziel: new THREE.Vector3(0, 0, -2) };
-function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(regler.wert()); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   const d = kam.abstand * Math.max(1, Math.min(1.6, 0.9 / camera.aspect * 0.7));   // im Hochformat weiter weg, damit das Dorf in die Breite passt
   camera.position.set(kam.ziel.x + Math.sin(kam.dreh) * Math.cos(kam.neigung) * d, Math.sin(kam.neigung) * d, kam.ziel.z + Math.cos(kam.dreh) * Math.cos(kam.neigung) * d);
@@ -295,7 +316,10 @@ const GRAFIK_TEXT = { auto: ['Automatisch', 'misst dein Handy'], hoch: ['Schön'
 function grafikWahl() { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q; try { const w = localStorage.getItem('vk_grafik'); return w === 'hoch' || w === 'sparsam' ? w : 'auto'; } catch (_) { return 'auto'; } }
 function zeigeEinstellungen() {
   const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
-  const h = '<h2>Einstellungen</h2><h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
+  const s = konto.sitzung(), kh = !konto.eingerichtet() ? '<p>Kommt bald: Das Konto ist noch nicht eingerichtet.</p>'
+    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(s.email)}</b>. Dein Dorf wird im Konto gesichert.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button></div>`
+    : '<p>Mit einem Konto ist dein Dorf gesichert und auf jedem Handy da.</p><div class="knoepfe"><button id="kNeu">Konto anlegen</button><button class="zwei" id="kAn">Anmelden</button></div>';
+  const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
     '<h3>Ansicht</h3><div class="wahl">' + knopf('art', '3d', ['3D', 'dein Dorf zum Bauen'], anzeige.art === '3d') + knopf('art', 'bild', ['Gemälde', 'das gemalte Dorf'], anzeige.art === 'bild') + '</div>' +
     '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>';
@@ -305,7 +329,78 @@ function zeigeEinstellungen() {
     try { if (b.dataset.grafik === 'auto') localStorage.removeItem('vk_grafik'); else localStorage.setItem('vk_grafik', b.dataset.grafik); } catch (_) {}
     const u = new URL(location.href); u.searchParams.delete('grafik'); location.href = u.href; };
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
+  if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
+  if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
+  if ($('kAb')) $('kAb').onclick = async () => { kontoHoch(true); await konto.meldeAb(); kontoTakt.an = false; zeigeEinstellungen(); };
 }
+
+// ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort, Abgleich des Spielstands ----------
+const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
+// modus: 'neu' (Konto anlegen), 'an' (anmelden), 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail)
+function zeigeKonto(modus, meldung = '') {
+  const titel = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Passwort vergessen', passwort: 'Neues Passwort' }[modus];
+  const mail = modus !== 'passwort' ? '<label>E-Mail<input id="kMail" type="email" autocomplete="email" inputmode="email"></label>' : '';
+  const pw = modus !== 'vergessen' ? `<label>${modus === 'passwort' ? 'Neues Passwort' : 'Passwort'}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
+  const knopf = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Link schicken', passwort: 'Speichern' }[modus];
+  const unten = modus === 'an' ? '<button class="zwei" id="kWechsel" data-ziel="neu">Neu hier? Konto anlegen</button><button class="zwei" id="kVerg">Passwort vergessen?</button>'
+    : modus === 'neu' ? '<button class="zwei" id="kWechsel" data-ziel="an">Schon ein Konto? Anmelden</button>' : '';
+  zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'neu' ? '<p>Du bekommst eine E-Mail mit einem Link. Tippe ihn an, dann ist dein Konto fertig.</p>' : '')
+    + (modus === 'vergessen' ? '<p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>' : '')
+    + `<form id="kForm" class="konto" novalidate>${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
+    + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button><button type="button" class="zwei" id="fZu">Schließen</button></div></form>`
+    + (unten ? `<div class="knoepfe">${unten}</div>` : ''));
+  $('fZu').onclick = schliesse;
+  if ($('kWechsel')) $('kWechsel').onclick = () => zeigeKonto($('kWechsel').dataset.ziel);
+  if ($('kVerg')) $('kVerg').onclick = () => zeigeKonto('vergessen');
+  $('kForm').onsubmit = async e => { e.preventDefault();
+    const email = $('kMail')?.value.trim() ?? '', pw = $('kPw')?.value ?? '', meld = t => { $('kMeld').textContent = t; };
+    if (modus !== 'passwort' && !email.includes('@')) return meld('Bitte gib deine E-Mail-Adresse ein.');
+    if (modus !== 'vergessen' && pw.length < 6) return meld('Das Passwort braucht mindestens 6 Zeichen.');
+    $('kLos').disabled = true; meld('Einen Moment …');
+    let a;
+    if (modus === 'neu') a = await konto.registriere(email, pw);
+    else if (modus === 'an') a = await konto.meldeAn(email, pw);
+    else if (modus === 'vergessen') a = await konto.vergessen(email);
+    else a = await konto.neuesPasswort(pw);
+    if (!$('kLos')) return; $('kLos').disabled = false;
+    if (!a.ok) return meld(a.fehler);
+    if (modus === 'neu' && a.bestaetigen) return zeigeHinweis('Fast fertig', `Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`);
+    if (modus === 'vergessen') return zeigeHinweis('Link verschickt', `Falls es zu <b>${schutz(email)}</b> ein Konto gibt, kommt gleich eine E-Mail mit dem Link.`);
+    if (modus === 'passwort') { zeigeHinweis('Gespeichert', 'Dein neues Passwort gilt ab sofort.', '<button id="kWeiter">Weiter</button>'); $('kWeiter').onclick = () => { schliesse(); abgleich(); }; return; }
+    schliesse(); abgleich();
+  };
+}
+function zeigeHinweis(titel, html, knoepfe = '<button class="zwei" id="fZu">Schließen</button>') {
+  zeigeFensterHtml(`<h2>${titel}</h2><p>${html}</p><div class="knoepfe">${knoepfe}</div>`); if ($('fZu')) $('fZu').onclick = schliesse; }
+// Leer: auf diesem Handy wurde noch nichts gebaut und kein Raubzug gemacht
+const istLeer = d => (d.raubzuege ?? 0) === 0 && (d.orte?.length ?? 0) <= 1;
+// Spielstand aus dem Netz übernehmen: speichern und die Seite neu aufbauen
+function uebernimm(daten, id) { kontoTakt.weg = true; clearTimeout(kontoTakt.wartet); daten.konto = id; daten.gespeichert = Date.now(); try { localStorage.setItem('vk_dorf', JSON.stringify(daten)); } catch (_) {} location.reload(); }
+const kurz = d => `${d.raubzuege ?? 0} Raubzüge, ${(d.orte?.length ?? 1)} Gebäude, Langhaus Stufe ${d.stufe?.langhaus ?? 1}`;
+// Nach dem Anmelden und bei jedem Öffnen: Handy und Konto abgleichen
+async function abgleich() {
+  if (!konto.eingerichtet() || !konto.angemeldet()) return;
+  const s = konto.sitzung(), netz = await konto.ladeStand();
+  if (netz?.fehler) { if (netz.fehler === 'abgemeldet') kontoTakt.an = false; return; }   // ohne Netz: weiter nur auf dem Handy
+  kontoTakt.an = true;
+  if (!netz) { dorf.konto = s.id; speicher.schreib(); kontoHoch(true); return; }          // neues Konto: dieses Dorf hochladen
+  const fremd = ergaenze(netz.daten);
+  if (dorf.konto === s.id) { if ((fremd.gespeichert ?? 0) > zuletztHier + 1000) uebernimm(fremd, s.id); return; }   // zuletzt auf einem anderen Handy gespielt
+  if (istLeer(dorf)) return uebernimm(fremd, s.id);
+  // Beide haben ein Dorf: der Spieler entscheidet
+  zeigeHinweis('Welches Dorf?', `Auf diesem Handy: ${kurz(dorf)}.<br>Im Konto: ${kurz(fremd)}.<br>Welches willst du behalten? Das andere geht verloren.`,
+    '<button id="kHier">Dorf auf diesem Handy</button><button class="zwei" id="kNetz">Dorf im Konto</button>');
+  $('kHier').onclick = () => { dorf.konto = s.id; speicher.schreib(); kontoHoch(true); schliesse(); };
+  $('kNetz').onclick = () => uebernimm(fremd, s.id);
+}
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { speicher.schreib(); kontoHoch(true); } });
+// Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), danach abgleichen
+(async () => { if (!konto.eingerichtet()) return; const l = await konto.ausLink();
+  if (l?.fehler) zeigeHinweis('Link abgelaufen', schutz(l.fehler));
+  else if (l?.art === 'recovery') { zeigeKonto('passwort'); return; }   // Abgleich nach dem Speichern
+  else if (l?.art) zeigeHinweis('Willkommen', 'Deine E-Mail ist bestätigt, du bist angemeldet.');
+  await abgleich(); })();
 $('einst').onclick = () => { if (!setz) zeigeEinstellungen(); };
 const bildEl = $('gemaeldeBild'); bildEl.onerror = () => { bildEl.style.display = 'none'; $('fehlt').style.display = 'block'; stand.gemaelde = false; };
 bildEl.onload = () => { stand.gemaelde = true; }; if (GEMAELDE.datei) bildEl.src = GEMAELDE.datei; else bildEl.onerror();
@@ -516,17 +611,17 @@ function zeigeSchritte() {
     for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
   $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
 }
-// Karte (seit 5.12., vom User gewählt): 6 Dörfer an der Küste, jedes wird frei, wenn im vorigen mindestens 1 Rune
-// geholt wurde. Hintergrund: Kartenbild des Users (bilder/karte.webp, 6.12.).
+// Karte (seit 5.12., vom User gewählt): 12 Dörfer an der Küste, jedes wird frei, wenn im vorigen (bei 7–12: im Partner-Dorf)
+// mindestens 1 Rune geholt wurde. Hintergrund: Kartenbild des Users (bilder/karte.webp, 6.12.).
 // Lage der Dörfer in Prozent des Kartenbilds (bilder/karte.webp, seit 6.12.): grüne Bucht, Birkenufer, Felseninsel,
-// dunkler Wald, verschneite Berge oben rechts, Felder rechts
-const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55]];
+// dunkler Wald, verschneite Berge oben rechts, Felder rechts; seit 6.12. dazu die Nachbardörfer 7–12 (je ein zweiter Ort)
+const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55], [8, 60], [40, 16], [58, 15], [69, 54], [79, 33], [93, 39]];
 function zeigeKarte() {
   const runen = dorf.karte?.runen ?? {};
-  let h = '<h2>Raubzug</h2><p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune macht das nächste Dorf frei.</p><div id="landkarte">';
+  let h = '<h2>Raubzug</h2><p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune in einem Dorf macht neue Dörfer frei.</p><div id="landkarte">';
   DOERFER.forEach((d, i) => { const n = i + 1, frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = KARTE_ORTE[i];
     h += `<button class="ort${frei ? '' : ' zu'}" data-dorf="${n}" style="left:${x}%;top:${y}%" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>` +
-      `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil(n / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
+      `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil((d.nach ?? n) / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
   h += '</div><div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>';
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
   $('fZu').onclick = schliesse;
@@ -536,22 +631,24 @@ $('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) { e.prevent
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });
 setInterval(wirtschaftTakt, 1000); zeigeRoh(); zeigeSchritte();
 
-const uhr = new THREE.Clock(); let zeit = +(Q.get('zeit') || 0), mt = 0, mn = 0;
+const uhr = new THREE.Clock(); let zeit = +(Q.get('zeit') || 0), mt = 0, mn = 0, letzteSchaerfe = regler.wert();
+const MESS = Q.has('fps');   // Anzeige „Bilder pro Sekunde“ nur noch zum Messen (seit 6.12., Wunsch des Users)
 function bild() {
-  requestAnimationFrame(bild); const dt = STILL ? 1 / 60 : Math.min(0.05, uhr.getDelta());
-  if (anzeige.art === 'bild') { zeigeGemaeldeFeuer(dt); return; }   // im Gemälde ruht die 3D-Szene
+  requestAnimationFrame(bild); const echt = uhr.getDelta(), dt = STILL ? 1 / 60 : Math.min(0.05, echt);
+  if (anzeige.art === 'bild') { zeigeGemaeldeFeuer(dt); return; }
+  regler.bild(echt); if (regler.wert() !== letzteSchaerfe) { letzteSchaerfe = regler.wert(); try { localStorage.setItem('vk_schaerfe', String(letzteSchaerfe)); } catch (_) {} }   // im Gemälde ruht die 3D-Szene
   if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); zeigeFiguren(STILL ? 0 : dt); }
   wind.value = STILL ? 0.8 : zeit;
-  if (!STILL) { const p = wasserGeo.attributes.position; for (let i = 0; i < p.count; i++) p.array[i * 3 + 1] = wasserY[i * 3 + 1] + Math.sin(wasserY[i * 3] * 0.35 + zeit * 1.3) * 0.08 + Math.cos(wasserY[i * 3 + 2] * 0.5 + zeit) * 0.06; p.needsUpdate = true; }
+  welle.zeit.value = zeit;
   renderer.render(scene, camera);
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
-    $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
+    if (MESS) $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
 }
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
 const VD = window.VD = { gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

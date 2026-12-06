@@ -64,7 +64,7 @@ ok(gut.leb < 10, 'auch ein kluger Plan kostet Krieger');
 ok(gut.proz > ohneSchrei.proz + 5 || gut.zeit < ohneSchrei.zeit - 5, 'der Kriegsschrei hilft messbar');
 ok(plump.runen < gut.runen - 0.7 && plump.proz < gut.proz - 10, 'planloses Absetzen ist deutlich schlechter');
 
-console.log('Karte mit 6 Dörfern (je 20 Raubzüge des klugen Plans, ohne und mit voll ausgebautem eigenem Dorf)');
+console.log('Karte mit 12 Dörfern (je 20 Raubzüge des klugen Plans, ohne und mit voll ausgebautem eigenem Dorf)');
 ok(Raubzug.wiederhole(7, dorfNr(1), TRUPPE, klug).abdruck() === a.abdruck(), 'Dorf 1 ist genau das Beispiel-Dorf');
 { const d6 = dorfNr(6), r6 = new Raubzug(3, d6);
   ok(r6.figuren.some(f => f.typ === 'fuerst') && r6.figuren.filter(f => f.typ === 'feindbogen').length === 3 && r6.bauten.filter(b => b.typ === 'turm').length === 3
@@ -74,8 +74,13 @@ ok(Raubzug.wiederhole(7, dorfNr(1), TRUPPE, klug).abdruck() === a.abdruck(), 'Do
   const ohne = [], mit = [];
   for (let n = 1; n <= DOERFER.length; n++) { ohne.push(miss(n, TRUPPE, klug, null)); mit.push(miss(n, T, kT, B));
     console.log(`    ${n} ${DOERFER[n - 1].name.padEnd(13)} ohne Ausbau ${ohne[n - 1].runen.toFixed(1)} Runen (${pz(ohne[n - 1].eins)} mit Rune) · voll ausgebaut ${mit[n - 1].runen.toFixed(1)} Runen (${pz(mit[n - 1].eins)} mit Rune)`); }
-  ok(ohne.every((x, i) => i === 0 || x.runen <= ohne[i - 1].runen) && ohne[5].runen < 0.5, 'ohne Ausbau wird es Dorf für Dorf schwerer, Dorf 6 ist dann kaum zu schaffen');
-  ok(mit.every((x, i) => x.runen >= ohne[i].runen) && mit[5].eins >= 0.5, 'mit voll ausgebautem Dorf schafft der kluge Plan auch Dorf 6 knapp (mindestens 1 Rune)'); }
+  ok(ohne.slice(0, 6).every((x, i) => i === 0 || x.runen <= ohne[i - 1].runen) && ohne[5].runen < 0.5, 'ohne Ausbau wird es Dorf für Dorf schwerer, Dorf 6 ist dann kaum zu schaffen');
+  ok(mit.every((x, i) => x.runen >= ohne[i].runen) && mit[5].eins >= 0.5, 'mit voll ausgebautem Dorf schafft der kluge Plan auch Dorf 6 knapp (mindestens 1 Rune)');
+  ok(DOERFER.slice(6).every((d, i) => d.nach === i + 1 && Math.abs(ohne[6 + i].runen - ohne[i].runen) <= 0.8 && Math.abs(mit[6 + i].runen - mit[i].runen) <= 0.8),
+    'Nachbardörfer 7–12 sind etwa so schwer wie ihr Partner (höchstens 0,8 Runen Unterschied)'); }
+{ const d = dorfNr(7), b = dorfNr(1); const lh = x => x.bauten.find(y => y.typ === 'langhaus');
+  ok(d.plan === 'gedreht' && lh(d).z === -10 - lh(b).z && d.bauten.length === b.bauten.length && d.bauten.filter(x => x.typ === 'palisade').every(p => darfAbsetzen(p.x, p.z) === false),
+    'Dorf 7 ist gedreht aufgebaut: Langhaus vorn, Palisade an derselben Stelle'); }
 console.log('Angaben stimmen');
 ok(KARTEN.every(k => EINHEITEN[k] && TRUPPE[k] > 0) && Object.values(BAUTEN).every(t => t.leben > 0 && t.radius > 0), 'jede Karte hat Werte, jedes Gebäude hat Leben');
 ok(Math.abs(1 / DT - 30) < 1e-9, '30 Rechenschritte je Sekunde');

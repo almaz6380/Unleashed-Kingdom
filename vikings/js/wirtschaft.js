@@ -10,7 +10,7 @@ export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '�
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
 import { startOrte, alteOrte, rasterOrt } from './dorfplan.js';
-import { mulberry32, DOERFER } from './sim.js';
+import { mulberry32, DOERFER, dorfVorher } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -165,7 +165,7 @@ export function wirkung(geb, s, grundTruppe = 13) {
 
 // ---------- Karte mit 6 Dörfern (seit 5.12.) ----------
 // karte.runen[n] = beste Runen in Dorf n. Ein Dorf ist frei, wenn im vorigen mindestens 1 Rune geholt wurde.
-export const dorfFrei = (stand, n) => n === 1 || (stand.karte?.runen?.[n - 1] ?? 0) >= 1;
+export const dorfFrei = (stand, n) => n === 1 || (stand.karte?.runen?.[dorfVorher(n)] ?? 0) >= 1;
 export const freieDoerfer = stand => DOERFER.filter((_, i) => dorfFrei(stand, i + 1)).length;
 
 // ---------- Tagesaufgaben (seit 5.12.) ----------
