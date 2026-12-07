@@ -65,9 +65,10 @@ async function antworte(route) {
     const i = await p.evaluate(() => VD.info());
     ok((await p.textContent('#mess')).trim() === '', 'keine Anzeige „Bilder pro Sekunde“ im Dorf');
     ok(i.schaerfe >= 1 && i.schaerfe <= 2, `Bildschärfe passt sich an: ohne Grafikkarte (${i.bilder} Bilder/s) jetzt ${i.schaerfe}`);
+    ohneFehler(p, 'keine Fehler'); await p.close();   // erst schließen: zwei Dörfer nebeneinander sind dem nachgespielten Handy zu viel
     const p2 = await seite(ctx, '?neu&fps'); await p2.waitForFunction(() => document.getElementById('mess').textContent.length > 0, null, { timeout: 60000 }).catch(() => {});
     ok((await p2.textContent('#mess')).includes('Bilder pro Sekunde'), 'mit ?fps erscheint die Messung wie bisher');
-    ohneFehler(p, 'keine Fehler'); await ctx.close(); }
+    await ctx.close(); }
 
   console.log('Konto anlegen, bestätigen, Spielstand hochladen');
   let ctxA = await kontext(), a = await seite(ctxA, '?neu&konto=test');

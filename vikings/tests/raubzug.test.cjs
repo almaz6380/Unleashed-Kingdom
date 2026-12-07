@@ -348,7 +348,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       const hinweis = await page.evaluate(() => { const r = document.getElementById('raubzug'); r.click(); return getComputedStyle(document.getElementById('raubzugHinweis')).display !== 'none' && r.classList.contains('gesperrt'); });
       await page.waitForTimeout(400);
       ok(page.url() === vorher && hinweis, '„Raubzug“ gesperrt, bis das Vorratshaus steht (Tipp zeigt den Grund)'); }
-    { const rz = await ctx.newPage(); await rz.goto(URL + '?start&grafik=sparsam'); await rz.waitForFunction('window.VK && VK.bereit && VK.app.r', null, { timeout: 240000 });
+    { const rz = await ctx.newPage(); await rz.goto(URL + '?start&grafik=sparsam', { timeout: 120000 });   // das Dorf läuft daneben weiter: Laden dauert am nachgespielten Handy länger await rz.waitForFunction('window.VK && VK.bereit && VK.app.r', null, { timeout: 240000 });
       ok(await rz.evaluate(() => VK.app.ohneVorrat === true && !VK.app.dorf), 'Raubzug direkt geöffnet ohne Vorratshaus: nur Probekampf, nichts wird verbucht'); await rz.close(); }
     // Lagerfeuer (Schmuck, kostenlos)
     await waehle('feuerstelle'); await klick(0, 2); await page.click('#setzOk');
