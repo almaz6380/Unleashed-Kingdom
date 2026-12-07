@@ -276,6 +276,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Nachts am 7.12.:** Er fragte „was kommt als nächstes?“; vorgeschlagen: Clans (vorher Test mit zwei Konten). Er:
+> **„feste Sätze und freier chat“**. Gebaut: Clans mit Chat (`vikings/js/clan.js`, `vikings/supabase/clans.sql`), Knopf 🛡️
+> unter ⚙️. Vorschläge, die er ändern kann: 30 Mitglieder, freier Beitritt, Anführer wirft hinaus und löscht, Filter
+> für Links/Nummern/Schimpfwörter auf dem Server, 2 Meldungen blenden aus, Nachrichten 30 Tage, Clan-Mitglieder überfallen
+> sich nicht. Datenschutz um Abschnitt 5 „Clans und Chat“ ergänzt. **Er muss `clans.sql` noch in Supabase ausführen.**
+> Nur nachgespielt (zwei simulierte Handys, echtes Postgres im Container), nicht mit echten Konten.
+>
 > **Abends am 7.12.:** Antworten des Users: Spiel fühlt sich gut an, **Figuren schneller** (gewählt: Raubzug und Dorf) →
 > Lauftempo ×1,25, kluger Plan im Test im gleichen Maß schneller (`LAUF`), Schwierigkeit fast wie vorher. Gruppen heißen
 > **Clan** (noch nicht gebaut). **Methalle:** mein Vorschlag gilt (+10/20/30 % Beute, war schon gebaut). Hauptmann:

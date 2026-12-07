@@ -23,7 +23,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 - Ende nach 120 s, wenn alles zerstört ist, wenn alle Krieger gefallen sind oder über „Beenden“.
   Runen: 1 für die Hälfte zerstört, 1 für das Langhaus, 1 für alles. Beute aus Vorratshäusern und Langhaus.
 
-Noch nicht gebaut: Clans (Name vom User am 7.12. gewählt: „Clan“), Feldschlachten, richtiger Ton, eigene
+Noch nicht gebaut: Feldschlachten, richtiger Ton, eigene
 Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
@@ -203,6 +203,27 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
   Users, Absender „Unleashed Kingdom: Vikings“), in Supabase vom User eingetragen.
 - **Ehrlich offen:** Das Ergebnis meldet das Handy des Angreifers; wer schummelt, bekommt höchstens 20 % (Server rechnet
   den Kampf noch nicht nach). Mit wenigen Spielern findet die Suche oft niemanden.
+
+## Clans mit Chat (seit 7.12., Wunsch des Users: „feste Sätze und freier Chat“)
+- **Online:** `supabase/clans.sql` (braucht `ueberfall.sql` und `namen.sql`; vom User im SQL Editor auszuführen; ändert
+  `gegner_suchen`, also nach einem erneuten `ueberfall.sql` auch `clans.sql` wieder ausführen). Tabellen `clan`,
+  `clan_nachricht`, `clan_meldung` (nur Betreiber), Spalten `spieler.clan`/`clan_seit` (nur über Funktionen änderbar).
+  Funktionen `mein_clan`, `clan_liste(suche)`, `clan_gruenden(n, z)`, `clan_beitreten(c)`, `clan_verlassen`,
+  `clan_rauswerfen(wer)`, `clan_senden(art, inhalt)`, `clan_melden(nachricht, grund)`, `clan_loeschen(nachricht)`.
+- **Regeln (Vorschläge, der User kann ändern):** höchstens 30 Mitglieder, freier Beitritt, Anführer wirft hinaus und
+  löscht Nachrichten; geht er, wird das älteste Mitglied Anführer; geht der Letzte, ist der Clan samt Chat weg.
+  Clan-Ruhm = Summe des Ruhms. Clan-Mitglieder findet „Gegner suchen“ nicht. Zeichen aus 10 festen Emojis.
+- **Chat:** Text höchstens 200 Zeichen. `sauber()` in der Datenbank ersetzt Links, E-Mails, Telefonnummern (ab 8 Ziffern)
+  und Schimpfwörter (Liste, Wortanfang) durch ★★★; auch Clan-Namen werden damit geprüft. Höchstens 1 Nachricht je 2 s
+  und 20 je Minute. Nach 30 Tagen gelöscht. Zwei Meldungen verschiedener Spieler blenden aus; Meldungen sieht der User
+  im Supabase Table Editor (`clan_meldung`). Feste Sätze (`SAETZE` in `js/clan.js`) speichert die Datenbank nur als
+  Nummer: **nur hinten anfügen, nie umstellen**, höchstens 30. Blockieren nur für einen selbst (`dorf.blockiert`).
+- **Spiel:** `js/clan.js` (`clanTeil`), Knopf 🛡️ unter ⚙️ mit roter Zahl neuer Nachrichten (alle 60 s geprüft,
+  `vk_clanGelesen`), Chat holt alle 4 s Neues, alle 16 s „noch im Clan?“. Oben links steht der Clan neben dem Ruhm.
+  `js/konto.js`: `meinClan`, `clanListe`, `clanGruenden` … `clanNachrichten(nach)`.
+- **Prüfungen:** `tests/clan.test.cjs` (zwei Handys, nachgespielter Dienst, etwa 4 Minuten) und
+  `bash vikings/tests/datenbank.test.sh` (echtes Postgres 16 im Container mit nachgebauter Anmeldung; prüft
+  `ueberfall.sql`, `namen.sql`, `clans.sql`). Nur geprüft, nicht mit echten Konten.
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und
@@ -505,7 +526,8 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - Vor jedem Commit: `node vikings/tests/sim.test.mjs`, dann im Repo-Ordner `python3 -m http.server 8766` im
   Hintergrund und `node vikings/tests/raubzug.test.cjs` (etwa 40 Minuten, im Hintergrund mit langer Zeitgrenze) sowie
   `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten).
-  `node vikings/tests/ziel.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten). Bilder in `tests/screenshots/` ansehen.
+  `node vikings/tests/ziel.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
+  `node vikings/tests/clan.test.cjs` (Clans, etwa 4 Minuten), bei Änderungen an `supabase/` `bash vikings/tests/datenbank.test.sh`. Bilder in `tests/screenshots/` ansehen.
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.
 - Nach jeder größeren Änderung diese Datei und `../UEBERGABE.md` nachführen.

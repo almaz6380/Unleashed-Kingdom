@@ -2,6 +2,8 @@
 -- linke Leiste „SQL Editor“ → „New query“ → alles hier einfügen → „Run“. Darf mehrfach laufen.
 -- Enthält keine Schlüssel. Regeln (Vorschläge, der User kann ändern): Beute höchstens 20 % des Lagers,
 -- Schutz 8 Stunden nach einem Überfall mit Rune, Ruhm +10 je Rune für den Angreifer, −5 je Rune für das Opfer.
+-- Achtung (seit 7.12.): supabase/clans.sql ändert gegner_suchen (keine Clan-Mitglieder). Wer diese Datei erneut ausführt,
+-- führt danach auch clans.sql erneut aus.
 
 -- Ein Wikinger je Konto: Name, Ruhm, sein Dorf (Gebäude und Stufen) und sein Lager
 create table if not exists public.spieler (
