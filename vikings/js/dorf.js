@@ -14,6 +14,7 @@ import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { tempoRegler } from './tempo.js';
 import * as konto from './konto.js';
+import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
@@ -31,7 +32,7 @@ const jetzt = () => Date.now() + versatz;
 // Spielstand nach Änderungen höchstens alle 30 s ins Netz und sofort, wenn die Seite in den Hintergrund geht.
 const kontoTakt = { zuletzt: 0, wartet: null, an: false, weg: false };
 // Überfälle (seit 6.12., supabase/ueberfall.sql): eigener Wikinger-Name, Ruhm, Schutz. Andere sehen nur Gebäude, Stufen und Lager.
-const wik = { name: null, ruhm: 0, schutz: null, fehler: '' };
+const wik = { name: null, ruhm: 0, schutz: null, fehler: '', clan: null };   // clan: { name, zeichen } (seit 7.12.)
 const abbild = () => ({ orte: dorf.orte, stufe: dorf.stufe, v: dorf.v });
 const lagerAbbild = () => Object.fromEntries(['holz', 'lehm', 'eisen', 'gold'].map(k => [k, Math.floor(dorf.roh[k] ?? 0)]));   // weg: Stand aus dem Konto übernommen, Seite lädt neu
 function kontoHoch(sofort = false) {
@@ -356,12 +357,12 @@ function zeigeEinstellungen() {
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
   if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
-  if ($('kAb')) $('kAb').onclick = async () => { kontoHoch(true); await konto.meldeAb(); kontoTakt.an = false; Object.assign(wik, { name: null, ruhm: 0, schutz: null }); zeigeOben(); zeigeEinstellungen(); };
+  if ($('kAb')) $('kAb').onclick = async () => { kontoHoch(true); await konto.meldeAb(); kontoTakt.an = false; Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben(); zeigeEinstellungen(); };
 }
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort, Abgleich des Spielstands ----------
 const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
+function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
 // modus: 'neu' (Konto anlegen), 'an' (anmelden), 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail)
 function zeigeKonto(modus, meldung = '') {
   const titel = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Passwort vergessen', passwort: 'Neues Passwort' }[modus];
@@ -432,7 +433,7 @@ async function ladeWikinger() {
   const w = await konto.ladeSpieler(); if (w?.fehler) { wik.fehler = w.fehler; return; }
   wik.fehler = '';
   if (!w) { if (!$('fenster').classList.contains('an')) zeigeName('', false); return; }   // Konto von vor dem 6.12. ohne Namen
-  Object.assign(wik, { name: w.name, ruhm: w.ruhm ?? 0, schutz: w.schutz_bis ? Date.parse(w.schutz_bis) : null }); zeigeOben();
+  Object.assign(wik, { name: w.name, ruhm: w.ruhm ?? 0, schutz: w.schutz_bis ? Date.parse(w.schutz_bis) : null }); zeigeOben(); clan.start();
   const neu = (await konto.neueBerichte()).filter(b => !(dorf.berichte ?? []).includes(b.id));
   if (neu.length) {
     const weg = {}; for (const b of neu) for (const [k, n] of Object.entries(b.beute ?? {})) { if (!(k in dorf.roh) || !(n > 0)) continue; dorf.roh[k] = Math.max(0, dorf.roh[k] - n); weg[k] = (weg[k] ?? 0) + n; }
@@ -479,7 +480,7 @@ const zahl = n => Math.floor(n).toLocaleString('de');
 // Oben links: Wikinger-Name (mit Konto) oder „Dein Dorf“, darunter Level und Ruhm
 function zeigeOben() {
   const n = wik.name ?? 'Dein Dorf', ohne = konto.eingerichtet() && !konto.angemeldet();
-  const i = `⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ` · 🏆 ${wik.ruhm} Ruhm` : '') + (ohne ? ' · <button id="obenAn">Anmelden ›</button>' : '');
+  const i = `⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ` · 🏆 ${wik.ruhm} Ruhm` : '') + (wik.clan ? ` · ${schutz(wik.clan.zeichen)} ${schutz(wik.clan.name)}` : '') + (ohne ? ' · <button id="obenAn">Anmelden ›</button>' : '');
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
   if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
 }
@@ -560,7 +561,7 @@ function zeigeFenster(id) {
   if ($('fBauen')) $('fBauen').onclick = () => { if (verbessere(dorf, geb, jetzt())) neu(); };
   if ($('fSofort')) $('fSofort').onclick = () => { if (sofort(dorf, jetzt())) neu(); };
 }
-function schliesse() { offen = null; $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -708,6 +709,17 @@ async function gegnerSuchen() {
   $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} speicher.schreib(); location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
   $('gWeiter').onclick = () => gegnerSuchen();
 }
+// Clans mit Chat (seit 7.12., js/clan.js, supabase/clans.sql): Knopf 🛡️ oben rechts unter ⚙️, mit Zahl neuer Nachrichten
+async function onlineBereit() {
+  if (!konto.angemeldet()) { zeigeHinweis('Erst anmelden', 'Für einen Clan brauchst du ein Konto. Tippe oben rechts auf ⚙️ und dann bei „Konto“ auf „Anmelden“ oder „Konto anlegen“.'); return false; }
+  if (dorf.konto !== konto.sitzung()?.id) { await abgleich(); if (dorf.konto !== konto.sitzung()?.id) { zeigeHinweis('Einen Moment', 'Dein Dorf wird gerade mit dem Konto abgeglichen. Versuch es gleich nochmal.'); return false; } }
+  if (!wik.name) { await ladeWikinger(); if (wik.fehler) { zeigeHinweis('Geht gerade nicht', schutz(wik.fehler)); return false; } if (!wik.name) { zeigeName('', false); return false; } }
+  return true;
+}
+const clan = clanTeil({ fenster: zeigeFensterHtml, hinweis: (t, h, k) => zeigeHinweis(t, h, k), schliesse: () => schliesse(), schutz: t => schutz(t), bereit: onlineBereit,
+  dorf, speichere: () => speicher.schreib(), wik, oben: () => zeigeOben() });
+if (konto.eingerichtet()) $('clanKnopf').style.display = 'block';
+$('clanKnopf').onclick = () => { if (!setz) clan.oeffne(); };
 function zeigeName(meldung = '', danachSuchen = true) {
   zeigeFensterHtml('<h2>Dein Wikinger-Name</h2><p>Unter diesem Namen sehen dich die anderen Spieler. Er lässt sich später nicht mehr ändern.</p>'
     + `<form id="nForm" class="konto" novalidate><label>Name<input id="nName" maxlength="16" autocomplete="nickname"></label><p id="nMeld" class="grund">${schutz(meldung)}</p>`
@@ -755,7 +767,7 @@ function bild() {
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
-const VD = window.VD = { gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { clan, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);

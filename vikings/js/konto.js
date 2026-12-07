@@ -176,3 +176,36 @@ export async function gesehen(ids) {
   const s = await frisch(); if (!s || !ids.length) return;
   await rufe('/rest/v1/ueberfall?id=in.(' + ids.map(Number).join(',') + ')', { methode: 'PATCH', token: s.access_token, kopf: { Prefer: 'return=minimal' }, daten: { gesehen: true } });
 }
+
+// ---------- Clans mit Chat (seit 7.12., Tabellen und Funktionen in supabase/clans.sql) ----------
+// Fehler der Datenbank in einfache Sätze
+function clanText(a) {
+  const m = String(a.j?.message ?? '');
+  if (a.status === 404) return 'Clans sind im Netz noch nicht eingerichtet.';
+  for (const [k, t] of [['zu schnell', 'Nicht so schnell, warte einen Moment.'], ['ist voll', 'Dieser Clan ist voll (30 Wikinger).'], ['vergeben', 'Diesen Clan-Namen gibt es schon.'],
+    ['nicht erlaubt', 'Dieser Clan-Name ist nicht erlaubt.'], ['ungültig', 'Clan-Name: 3 bis 20 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.'],
+    ['schon in einem', 'Du bist schon in einem Clan.'], ['nicht mehr', 'Diesen Clan gibt es nicht mehr.'], ['keinem Clan', 'Du bist in keinem Clan mehr.'],
+    ['nur der Anführer', 'Das darf nur der Anführer.'], ['erst einen Namen', 'Wähle zuerst deinen Wikinger-Namen.']]) if (m.includes(k)) return t;
+  return a.fehler;
+}
+async function clanRuf(fn, daten = {}) {
+  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  const a = await rufe('/rest/v1/rpc/' + fn, { methode: 'POST', token: s.access_token, daten });
+  return a.ok ? { ok: true, j: a.j } : { ok: false, fehler: clanText(a) };
+}
+// eigener Clan { id, name, zeichen, anfuehrer, ich, mitglieder: [{ id, name, ruhm }] }, null (in keinem) oder { fehler }
+export async function meinClan() { const a = await clanRuf('mein_clan'); return a.ok ? a.j : { fehler: a.fehler }; }
+export async function clanListe(suche = '') { const a = await clanRuf('clan_liste', { suche }); return a.ok ? (a.j ?? []) : { fehler: a.fehler }; }
+export const clanGruenden = (n, z) => clanRuf('clan_gruenden', { n, z });
+export const clanBeitreten = c => clanRuf('clan_beitreten', { c });
+export const clanVerlassen = () => clanRuf('clan_verlassen');
+export const clanRauswerfen = wer => clanRuf('clan_rauswerfen', { wer });
+export const clanSenden = (art, inhalt) => clanRuf('clan_senden', { art, inhalt: String(inhalt) });
+export const clanMelden = (nachricht, grund) => clanRuf('clan_melden', { nachricht, grund });
+export const clanLoeschen = nachricht => clanRuf('clan_loeschen', { nachricht });
+// Nachrichten des eigenen Clans nach der Nummer `nach` (die Datenbank zeigt nur den eigenen Clan), die neuesten 60
+export async function clanNachrichten(nach = 0) {
+  const s = await frisch(); if (!s) return { fehler: 'abgemeldet' };
+  const a = await rufe('/rest/v1/clan_nachricht?select=id,von,von_name,zeit,art,inhalt&order=id.desc&limit=60&id=gt.' + (+nach || 0), { token: s.access_token });
+  return a.ok && Array.isArray(a.j) ? a.j.reverse() : { fehler: clanText(a) };
+}
