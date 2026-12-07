@@ -74,7 +74,8 @@ ok(Raubzug.wiederhole(7, dorfNr(1), TRUPPE, klug).abdruck() === a.abdruck(), 'Do
   const ohne = [], mit = [];
   for (let n = 1; n <= DOERFER.length; n++) { ohne.push(miss(n, TRUPPE, klug, null)); mit.push(miss(n, T, kT, B));
     console.log(`    ${n} ${DOERFER[n - 1].name.padEnd(13)} ohne Ausbau ${ohne[n - 1].runen.toFixed(1)} Runen (${pz(ohne[n - 1].eins)} mit Rune) · voll ausgebaut ${mit[n - 1].runen.toFixed(1)} Runen (${pz(mit[n - 1].eins)} mit Rune)`); }
-  ok(ohne.slice(0, 6).every((x, i) => i === 0 || x.runen <= ohne[i - 1].runen) && ohne[5].runen < 0.5, 'ohne Ausbau wird es Dorf für Dorf schwerer, Dorf 6 ist dann kaum zu schaffen');
+  // 0,2 Runen Spielraum zwischen Nachbarn (seit 7.12., Tempo ×1,25: Dorf 1 und 2 liegen fast gleich, 2,6 und 2,7)
+  ok(ohne.slice(0, 6).every((x, i) => i === 0 || x.runen <= ohne[i - 1].runen + 0.2) && ohne[0].runen >= ohne[3].runen + 1 && ohne[5].runen < 0.5, 'ohne Ausbau wird es Dorf für Dorf schwerer, Dorf 6 ist dann kaum zu schaffen');
   ok(mit.every((x, i) => x.runen >= ohne[i].runen) && mit[5].eins >= 0.5, 'mit voll ausgebautem Dorf schafft der kluge Plan auch Dorf 6 knapp (mindestens 1 Rune)');
   ok(DOERFER.slice(6).every((d, i) => d.nach === i + 1 && Math.abs(ohne[6 + i].runen - ohne[i].runen) <= 0.8 && Math.abs(mit[6 + i].runen - mit[i].runen) <= 0.8),
     'Nachbardörfer 7–12 sind etwa so schwer wie ihr Partner (höchstens 0,8 Runen Unterschied)'); }

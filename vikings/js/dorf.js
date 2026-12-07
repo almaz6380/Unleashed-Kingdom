@@ -272,7 +272,7 @@ async function baueFiguren() {
   const ax = neu(axk, 1.8); if (ax && axtE) haengeAn(ax.m, axtE.scene, WAFFEN.axtEinfach, 1.8);   // seit 4.12.: der Axtkämpfer statt eines Platzhalters
   const leute = [a, ax ?? neu(kr, 1.8), neu(sch, 1.7, 0xdde8cc)];
   const wege = wegeAus();
-  leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: wege[i], ziel: 1 % wege[i].length, pause: 0, tempo: i === 0 ? 1.5 : 1.3, spiele });
+  leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: wege[i], ziel: 1 % wege[i].length, pause: 0, tempo: i === 0 ? 1.9 : 1.6, spiele });
     f.grp.position.set(wege[i][0][0], 0, wege[i][0][1]); figuren.push(f); });
   // Baustelle: einer hämmert am Gebäude, das gerade gebaut wird, sonst am Baumaterial (stelleArbeiter)
   const b = neu(kr, 1.8, 0xc8d4ff); if (b) { b.baut = true; b.spiele = spiele; figuren.push(b); }
@@ -337,6 +337,8 @@ function zeigeArt(art) { anzeige.art = art; for (const b of document.querySelect
 const STIL_TEXT = { echt: ['Echt', 'deine Modelle wie sie sind'], gemischt: ['Gemischt', 'kräftigere Farben, feine Umrisse'], gezeichnet: ['Gezeichnet', 'flach wie gemalt, dicke Umrisse'] };
 const GRAFIK_TEXT = { auto: ['Automatisch', 'misst dein Handy'], hoch: ['Schön', 'beste Grafik'], sparsam: ['Sparsam', 'für ältere Handys'] };
 function grafikWahl() { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q; try { const w = localStorage.getItem('vk_grafik'); return w === 'hoch' || w === 'sparsam' ? w : 'auto'; } catch (_) { return 'auto'; } }
+// Impressum und Datenschutz (seit 7.12., Angaben aus der Mahjong-App des Users)
+const RECHTLICHES = '<p class="recht"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>';
 function zeigeEinstellungen() {
   const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
   const s = konto.sitzung(), kh = !konto.eingerichtet() ? '<p>Kommt bald: Das Konto ist noch nicht eingerichtet.</p>'
@@ -345,7 +347,7 @@ function zeigeEinstellungen() {
   const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
     '<h3>Ansicht</h3><div class="wahl">' + knopf('art', '3d', ['3D', 'dein Dorf zum Bauen'], anzeige.art === '3d') + knopf('art', 'bild', ['Gemälde', 'das gemalte Dorf'], anzeige.art === 'bild') + '</div>' +
-    '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>';
+    '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>' + RECHTLICHES;
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); $('fZu').onclick = schliesse;
   for (const b of $('fensterInhalt').querySelectorAll('[data-stil]')) b.onclick = () => { if (b.dataset.stil !== STIL) waehleStil(b.dataset.stil); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-grafik]')) b.onclick = () => { if (b.dataset.grafik === grafikWahl()) return;
@@ -372,6 +374,7 @@ function zeigeKonto(modus, meldung = '') {
   const unten = modus === 'an' ? '<button class="zwei" id="kWechsel" data-ziel="neu">Neu hier? Konto anlegen</button><button class="zwei" id="kVerg">Passwort vergessen?</button>'
     : modus === 'neu' ? '<button class="zwei" id="kWechsel" data-ziel="an">Schon ein Konto? Anmelden</button>' : '';
   zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'neu' ? '<p>Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.</p>' : '')
+    + (modus === 'neu' ? '<p class="recht">Mit dem Anlegen akzeptierst du die <a href="datenschutz.html">Datenschutzerklärung</a>.</p>' : '')
     + (modus === 'vergessen' ? '<p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>' : '')
     + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
     + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button><button type="button" class="zwei" id="fZu">Schließen</button></div></form>`
