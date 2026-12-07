@@ -330,3 +330,30 @@ A single straight section of a Viking palisade wall, about three times as wide a
 ```
 A single straight section of a Viking fortress wall, about three times as wide as it is tall, a solid wall of fitted grey fieldstones with a wooden parapet of sharpened logs on top, a timber walkway behind it, the two ends cut straight and flat so the section can be placed next to another one. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen from the front in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
 ```
+
+## Kartenbilder für den Raubzug (7.12.2026, gemalt in Gemini)
+Wunsch des Users: Die Karten unten im Raubzug zeigen ein Bild der Figur samt Anzahl. Bis seine Bilder da sind, zeigt das
+Spiel Brustbilder aus den 3D-Figuren (`bilder/figuren/<typ>.webp`, gemacht mit `figur.html?portraet&grund=…`).
+Seine Bilder kommen unter denselben Namen dorthin (`schild`, `axt`, `anfuehrer`, `bogen`; auf 256 × 320 verkleinern,
+WebP), danach `FASSUNG` in `sw.js` hochzählen. Gleicher Stil-Teil in allen vier, nur Figur und Hintergrundfarbe ändern
+sich. Hintergrund je Figur: Schildträger blau, Axtkämpfer rot, Anführer gold, Bogenschützin grün.
+
+**K.1 Schildträger**
+```
+Painted card portrait of a big heavy-set Viking shield bearer in his forties, very broad shoulders, a thick red-brown beard braided into two plaits, a plain iron helmet with a nose guard, a chainmail shirt over a dark green wool tunic, thick leather bracers, holding a round wooden shield with a dark iron boss in front of his chest, grim determined look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep steel-blue background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```
+
+**K.2 Axtkämpfer**
+```
+Painted card portrait of a lean wiry young Viking raider in his late twenties, shoulder-length brown hair with two thin braids at the temples, a short brown beard, a rust-red sleeveless wool tunic, bare muscular arms with simple dark blue tattoos, gripping a plain iron hand axe raised near his shoulder, fierce eager look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep brick-red background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```
+
+**K.3 Anführer**
+```
+Painted card portrait of a young Viking chieftain in his late twenties, blond hair shaved at the sides with a long braid on top, a full blond braided beard, dark tattoos on his neck and forearms, a thick grey fur collar over a deep blue wool tunic with a bronze belt buckle, holding a richly decorated bearded war axe across his shoulder, confident commanding look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep amber-gold background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```
+
+**K.4 Bogenschützin**
+```
+Painted card portrait of a young Viking woman archer in her mid twenties, long copper-red hair in one tight braid over the shoulder, a moss-green short cloak with the hood down, a fitted brown leather jerkin, a leather quiver with arrows over her back, holding a wooden longbow upright beside her, calm focused look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep forest-green background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```

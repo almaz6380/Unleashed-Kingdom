@@ -200,8 +200,16 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
 `js/dorf.js`: Boden `B` 240 m (200 × 200 Felder), Maske 1536 Punkte. `INSEL` (abgerundetes Rechteck x ±82, z −92…32,
 Ecken 30 m) und `inselRand(x, z)` = Meter bis zum Ufer, an den Seiten und hinten gewellt, vorn gerade wie bisher (Küste
 `KUESTE` 24, Langschiff und Werft unverändert). Sand bis etwa 8 m landeinwärts (`sandBild`, ein Mal gerechnet), Hügel
-erst ab 9 m, unter Wasser fällt der Boden ab. Meer 600 × 600 m auf `WASSER_Y` −0,1. Nasser Sand nach Höhe
+erst ab 9 m, unter Wasser fällt der Boden ab. Meer 600 × 600 m auf `WASSER_Y` −0,4 (die Wellen heben es um bis zu 0,14 m, bei −0,1 stachen sie durch die Wiese). Nasser Sand nach Höhe
 (`bodenMaterial({ nassHoehe })` in `js/boden.js`). 44 Kiefern, nicht näher als 13 m am Ufer.
+
+## Raubzug-Anzeige (seit 7.12., Wunsch des Users: „mehr in diese Richtung, Bild der Figuren“)
+Oben links `#beuteKasten`: Name des Ziels und „Mögliche Beute“ (`moeglicheBeute` in `js/spiel.js`: Beute der noch
+stehenden Gebäude, mit `mehrBeute` wie die Gutschrift; `zeigeBeute`, Zeile leuchtet kurz, wenn sie fällt;
+`info().moeglich`). Zeit oben in der Mitte über „Zerstört“. Karten (`zeichneKarten`): Bild `bilder/figuren/<typ>.webp`
+(4:5), Anzahl „×n“ oben links, Name unten; fehlt das Bild, das Zeichen. Bilder vorerst aus den 3D-Figuren
+(`figur.html?wer=…&ansicht=nah&portraet&still&ohneboden&bewegung=steh&zeit=1&grund=<farbe>`, 256 × 320); die gemalten
+aus Gemini (Prompts K.1–K.4 in `FIGUREN.md`) ersetzen sie unter gleichem Namen, dann `FASSUNG` in `sw.js` hochzählen.
 
 ## Tempo (seit 6.12., Wunsch des Users: keine Anzeige „Bilder pro Sekunde“, aber so flüssig wie möglich)
 Dorf zeigt die Messung nur noch mit `?fps` (wie der Raubzug). `js/tempo.js` `tempoRegler`: unter 50 Bilder/s für 2 s →

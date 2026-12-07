@@ -276,6 +276,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Morgens am 7.12.:** Er schickte ein Bild aus einem bekannten Aufbau-Kampfspiel: „Aufbau mehr in diese Richtung, Bild
+> der Figuren“. Gewählt: mögliche Beute sichtbar und Karten mit Bild samt Anzahl; Bilder malt er in Gemini (Prompts K.1–K.4
+> in `vikings/FIGUREN.md`). Gebaut: Kasten „Mögliche Beute“ oben links (fällt, wenn Vorratshaus/Langhaus fallen), Zeit
+> in der Mitte, Karten mit Brustbild und „×Anzahl“. Bis seine Bilder kommen: Brustbilder aus seinen 3D-Figuren.
+>
 > **Nachts am 6.12.:** Oben links fehlte sein Name (vermutlich in der App vom Startbildschirm nicht angemeldet): dort
 > jetzt „Anmelden ›“, Level beginnt bei 1, „Erste Schritte“ nur noch als kleine Zeile (Wunsch: „subtiler“, aufklappbar).
 > Dann gewünscht: **Insel größer, ringsum Sand, dann Wiese.** Gebaut in `vikings/js/dorf.js`: Boden 240 × 240 m statt
