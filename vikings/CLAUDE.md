@@ -207,9 +207,10 @@ erst ab 9 m, unter Wasser fällt der Boden ab. Meer 600 × 600 m auf `WASSER_Y` 
 Oben links `#beuteKasten`: Name des Ziels und „Mögliche Beute“ (`moeglicheBeute` in `js/spiel.js`: Beute der noch
 stehenden Gebäude, mit `mehrBeute` wie die Gutschrift; `zeigeBeute`, Zeile leuchtet kurz, wenn sie fällt;
 `info().moeglich`). Zeit oben in der Mitte über „Zerstört“. Karten (`zeichneKarten`): Bild `bilder/figuren/<typ>.webp`
-(4:5), Anzahl „×n“ oben links, Name unten; fehlt das Bild, das Zeichen. Bilder vorerst aus den 3D-Figuren
-(`figur.html?wer=…&ansicht=nah&portraet&still&ohneboden&bewegung=steh&zeit=1&grund=<farbe>`, 256 × 320); die gemalten
-aus Gemini (Prompts K.1–K.4 in `FIGUREN.md`) ersetzen sie unter gleichem Namen, dann `FASSUNG` in `sw.js` hochzählen.
+(4:5), Anzahl „×n“ oben links, Name unten; fehlt das Bild, das Zeichen. Seit 7.12. abends die vom User in Gemini
+gemalten Bilder (Prompts K.1–K.4 in `FIGUREN.md`; Original 928 × 1152, oben bündig auf 4:5 geschnitten, 384 × 480 WebP 82,
+`FASSUNG` 'vikings-4'). Vorher Brustbilder aus den 3D-Figuren (`figur.html?wer=…&ansicht=nah&portraet&still&ohneboden&
+bewegung=steh&zeit=1&grund=<farbe>`). Neue Bilder unter gleichem Namen → `FASSUNG` in `sw.js` hochzählen.
 
 ## Tempo (seit 6.12., Wunsch des Users: keine Anzeige „Bilder pro Sekunde“, aber so flüssig wie möglich)
 Dorf zeigt die Messung nur noch mit `?fps` (wie der Raubzug). `js/tempo.js` `tempoRegler`: unter 50 Bilder/s für 2 s →

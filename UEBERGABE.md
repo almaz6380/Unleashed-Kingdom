@@ -280,6 +280,7 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > der Figuren“. Gewählt: mögliche Beute sichtbar und Karten mit Bild samt Anzahl; Bilder malt er in Gemini (Prompts K.1–K.4
 > in `vikings/FIGUREN.md`). Gebaut: Kasten „Mögliche Beute“ oben links (fällt, wenn Vorratshaus/Langhaus fallen), Zeit
 > in der Mitte, Karten mit Brustbild und „×Anzahl“. Bis seine Bilder kommen: Brustbilder aus seinen 3D-Figuren.
+> Abends schickte er die vier gemalten Bilder; eingebaut (`vikings/bilder/figuren/*.webp`, 384 × 480), live.
 >
 > **Nachts am 6.12.:** Oben links fehlte sein Name (vermutlich in der App vom Startbildschirm nicht angemeldet): dort
 > jetzt „Anmelden ›“, Level beginnt bei 1, „Erste Schritte“ nur noch als kleine Zeile (Wunsch: „subtiler“, aufklappbar).
