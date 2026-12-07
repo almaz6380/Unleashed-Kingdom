@@ -74,7 +74,13 @@ async function antworte(route) {
   let ctxA = await kontext(), a = await seite(ctxA, '?neu&konto=test');
   await tippe(a, '#einst'); ok((await fenster(a)).includes('Konto anlegen'), 'Einstellungen: Abschnitt Konto mit „Konto anlegen“ und „Anmelden“');
   dienst.nutzer.set('astrid@beispiel.de', { id: 'id-9', email: 'astrid@beispiel.de', pw: 'xxxxxx', bestaetigt: true, name: 'Astrid' });
-  await tippe(a, '#kNeu'); await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await tippe(a, '#kLos');
+  ok(await a.evaluate(() => !!document.querySelector('#fensterInhalt a[href="impressum.html"]') && !!document.querySelector('#fensterInhalt a[href="datenschutz.html"]')), 'Einstellungen: unten Links zu Impressum und Datenschutz');
+  for (const [datei, titel] of [['impressum.html', 'Impressum'], ['datenschutz.html', 'Datenschutzerklärung']]) {
+    const r = await ctxA.newPage(); const antwort = await r.goto(BASIS + datei);
+    ok(antwort.ok() && (await r.textContent('h1')).includes(titel) && (await r.textContent('body')).includes('St. Johann'), `${titel}: Seite antwortet, Angaben des Betreibers stehen drin`);
+    await r.close(); }
+  await tippe(a, '#kNeu'); ok(await a.evaluate(() => !!document.querySelector('#fensterInhalt .recht a[href="datenschutz.html"]')), 'Konto anlegen: Hinweis auf die Datenschutzerklärung');
+  await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await tippe(a, '#kLos');
   ok((await a.textContent('#kMeld')).includes('Wikinger-Namen'), 'Registrieren ohne Wikinger-Namen geht nicht');
   await a.fill('#kName', 'astrid'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('schon'));
   ok(true, 'vergebener Name (auch klein geschrieben): „Diesen Namen hat schon ein anderer Wikinger.“');

@@ -23,7 +23,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 - Ende nach 120 s, wenn alles zerstört ist, wenn alle Krieger gefallen sind oder über „Beenden“.
   Runen: 1 für die Hälfte zerstört, 1 für das Langhaus, 1 für alles. Beute aus Vorratshäusern und Langhaus.
 
-Noch nicht gebaut: Überfälle auf andere Spieler, Clans, Feldschlachten, richtiger Ton, eigene
+Noch nicht gebaut: Clans (Name vom User am 7.12. gewählt: „Clan“), Feldschlachten, richtiger Ton, eigene
 Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
@@ -81,11 +81,19 @@ Palisade auf Höhe des linken Turms (`ANGRIFF`), Kriegsschrei nach 10 s (`SCHREI
 
 | Krieger | Anzahl | Leben | Tempo | Schaden | Takt | Reichweite |
 | --- | --- | --- | --- | --- | --- | --- |
-| Schildträger | 2 | 190 | 2,5 | 7 | 1,0 s | 0,9 |
-| Axtkämpfer | 6 | 70 | 3,1 | 14 | 0,9 s | 0,9 |
-| Anführer | 1 | 260 | 3,2 | 30 | 0,8 s | 1,1, Kriegsschrei |
-| Bogenschütze | 4 | 36 | 3,0 | 10 | 1,1 s | 6,0 (Pfeil) |
-| Dorfwache (Gegner) | 5 | 90 | 2,8 | 12 | 1,0 s | 0,9 |
+| Schildträger | 2 | 190 | 3,12 | 7 | 1,0 s | 0,9 |
+| Axtkämpfer | 6 | 70 | 3,88 | 14 | 0,9 s | 0,9 |
+| Anführer | 1 | 260 | 4,0 | 30 | 0,8 s | 1,1, Kriegsschrei |
+| Bogenschütze | 4 | 36 | 3,75 | 10 | 1,1 s | 6,0 (Pfeil) |
+| Dorfwache (Gegner) | 5 | 90 | 3,5 | 12 | 1,0 s | 0,9 |
+
+**Tempo seit 7.12. ×1,25** (Wunsch des Users: „Figuren könnten sich etwas schneller bewegen“, gewählt: alle im Raubzug
+und im Dorf): alle `EINHEITEN` (auch Feind-Bogen, Hauptmann 3,5, Fürst 3,62), Dorfleute 1,9/1,6 (`js/dorf.js`). Damit die
+Messungen vergleichbar bleiben, schickt der kluge Plan seine Reihen im gleichen Verhältnis schneller los (`LAUF` in
+`js/sim.js`, auch `SCHREI_NACH` = 8 s). Ohne das verschob sich die Schwierigkeit stark (Dorf 2 nur noch 0,9 Runen);
+mit nur ×1,15 und alten Zeiten war es ebenso unruhig. Gemessen danach (ohne Ausbau): Dorf 1–6 2,6 / 2,7 / 2,0 / 1,0 /
+0,2 / 0,0 Runen, Nachbardörfer 3,0 / 2,0 / 2,0 / 1,3 / 0,3 / 0,0; klug mit Schrei 2,6, ohne 2,5, planlos 0,2. Die
+Prüfung „Dorf für Dorf schwerer“ erlaubt seitdem 0,2 Runen Spielraum zwischen Nachbarn. Tabellen unten sind von davor.
 
 | Gebäude | Anzahl | Leben | Besonderes |
 | --- | --- | --- | --- |
@@ -195,6 +203,12 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
   Users, Absender „Unleashed Kingdom: Vikings“), in Supabase vom User eingetragen.
 - **Ehrlich offen:** Das Ergebnis meldet das Handy des Angreifers; wer schummelt, bekommt höchstens 20 % (Server rechnet
   den Kampf noch nicht nach). Mit wenigen Spielern findet die Suche oft niemanden.
+
+## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
+`impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und
+`privacy.html`, angepasst: Konto bei Supabase in Frankfurt, Mails über Resend, Auslieferung über GitHub Pages, keine
+Werbung, keine Messung). Verlinkt unten im Menü „Einstellungen“ (`RECHTLICHES` in `js/dorf.js`) und beim „Konto
+anlegen“. Neue Dienste oder Daten (Clans, Chat …) → beide Seiten nachführen. Keine Rechtsberatung, der User liest sie.
 
 ## Insel des eigenen Dorfs (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“)
 `js/dorf.js`: Boden `B` 240 m (200 × 200 Felder), Maske 1536 Punkte. `INSEL` (abgerundetes Rechteck x ±82, z −92…32,

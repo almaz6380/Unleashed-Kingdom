@@ -23,15 +23,16 @@ export const K = {
 
 // Krieger. takt = Sekunden zwischen zwei Schlägen, reichweite = Abstand bis zum Rand des Ziels
 export const EINHEITEN = {
-  schild:    { name: 'Schildträger', bild: '🛡️', leben: 190, tempo: 2.5, schaden: 7,  takt: 1.0, reichweite: 0.9, radius: 0.45 },
-  axt:       { name: 'Axtkämpfer',   bild: '🪓', leben: 70,  tempo: 3.1, schaden: 14, takt: 0.9, reichweite: 0.9, radius: 0.4 },
-  anfuehrer: { name: 'Anführer',     bild: '👑', leben: 260, tempo: 3.2, schaden: 30, takt: 0.8, reichweite: 1.1, radius: 0.5, schrei: true },
-  bogen:     { name: 'Bogenschütze', bild: '🏹', leben: 36,  tempo: 3.0, schaden: 10, takt: 1.1, reichweite: 6.0, radius: 0.35, fern: true },
-  wache:     { name: 'Dorfwache',    bild: '⚔️', leben: 90,  tempo: 2.8, schaden: 12, takt: 1.0, reichweite: 0.9, radius: 0.4 },
+  // Lauftempo seit 7.12. ×1,25 (Wunsch des Users: „Figuren könnten sich etwas schneller bewegen“), beide Seiten gleich
+  schild:    { name: 'Schildträger', bild: '🛡️', leben: 190, tempo: 3.12, schaden: 7,  takt: 1.0, reichweite: 0.9, radius: 0.45 },
+  axt:       { name: 'Axtkämpfer',   bild: '🪓', leben: 70,  tempo: 3.88, schaden: 14, takt: 0.9, reichweite: 0.9, radius: 0.4 },
+  anfuehrer: { name: 'Anführer',     bild: '👑', leben: 260, tempo: 4, schaden: 30, takt: 0.8, reichweite: 1.1, radius: 0.5, schrei: true },
+  bogen:     { name: 'Bogenschütze', bild: '🏹', leben: 36,  tempo: 3.75, schaden: 10, takt: 1.1, reichweite: 6.0, radius: 0.35, fern: true },
+  wache:     { name: 'Dorfwache',    bild: '⚔️', leben: 90,  tempo: 3.5, schaden: 12, takt: 1.0, reichweite: 0.9, radius: 0.4 },
   // Gegner der späteren Dörfer (seit 5.12., Karte mit 6 Dörfern)
-  feindbogen: { name: 'Feindlicher Bogenschütze', bild: '🏹', leben: 40, tempo: 2.8, schaden: 9, takt: 1.2, reichweite: 5.5, radius: 0.35, fern: true },
-  hauptmann: { name: 'Hauptmann',    bild: '🗡️', leben: 240, tempo: 2.8, schaden: 18, takt: 1.0, reichweite: 1.0, radius: 0.45 },
-  fuerst:    { name: 'Fürst',        bild: '👑', leben: 480, tempo: 2.9, schaden: 26, takt: 0.9, reichweite: 1.1, radius: 0.5 },
+  feindbogen: { name: 'Feindlicher Bogenschütze', bild: '🏹', leben: 40, tempo: 3.5, schaden: 9, takt: 1.2, reichweite: 5.5, radius: 0.35, fern: true },
+  hauptmann: { name: 'Hauptmann',    bild: '🗡️', leben: 240, tempo: 3.5, schaden: 18, takt: 1.0, reichweite: 1.0, radius: 0.45 },
+  fuerst:    { name: 'Fürst',        bild: '👑', leben: 480, tempo: 3.62, schaden: 26, takt: 0.9, reichweite: 1.1, radius: 0.5 },
 };
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen'];
@@ -322,10 +323,11 @@ export class Raubzug {
 // 'klug': alle an einer Ecke der Palisade beim linken Turm, Schildträger zuerst (sie fangen die Pfeile), dann Äxte und
 //         Anführer, Bogenschützen dahinter, Kriegsschrei nach dem Durchbruch.
 // 'plump': alle auf einmal vorn mitten vor die Palisade, ohne Kriegsschrei.
-export const SCHREI_NACH = 10;   // Sekunden nach dem Start, wann der kluge Computer-Spieler ruft (kurz nach dem Ankommen an der Palisade)
+export const LAUF = 1.25;   // Lauftempo seit 7.12. ×1,25: der kluge Plan schickt die Reihen entsprechend schneller nacheinander los
+export const SCHREI_NACH = 10 / LAUF;   // Sekunden nach dem Start, wann der kluge Computer-Spieler ruft (kurz nach dem Ankommen an der Palisade)
 export const ANGRIFF = { x: -14.5, z: -4 };   // Stelle des klugen Plans (links neben der Palisade, auf Höhe des Turms)
 export function botEingaben(art = 'klug', truppe = TRUPPE, ort = ANGRIFF) {
-  const e = [], t = s => Math.round(s / DT);
+  const e = [], t = s => Math.round(s / LAUF / DT);
   if (art === 'plump') { let i = 0; for (const typ of KARTEN) for (let k = 0; k < (truppe[typ] ?? 0); k++, i++) e.push({ tick: t(0.5 + i * 0.1), art: 'setze', typ, x: -3 + (i % 7) * 1.0, z: 10 + Math.floor(i / 7) * 0.8 }); return e; }
   // eine Reihe quer zur Anmarschrichtung (nach +x auf die Palisade zu), hinten die Bogenschützen
   const reihe = (typ, n, sek, tiefe, weite) => { for (let i = 0; i < n; i++) e.push({ tick: t(sek + i * 0.25), art: 'setze', typ, x: ort.x - tiefe, z: n === 1 ? ort.z : ort.z - weite / 2 + weite * i / (n - 1) }); };

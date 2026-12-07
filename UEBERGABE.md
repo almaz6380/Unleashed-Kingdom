@@ -276,6 +276,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Abends am 7.12.:** Antworten des Users: Spiel fühlt sich gut an, **Figuren schneller** (gewählt: Raubzug und Dorf) →
+> Lauftempo ×1,25, kluger Plan im Test im gleichen Maß schneller (`LAUF`), Schwierigkeit fast wie vorher. Gruppen heißen
+> **Clan** (noch nicht gebaut). **Methalle:** mein Vorschlag gilt (+10/20/30 % Beute, war schon gebaut). Hauptmann:
+> erklärt, was nicht passt (Zacken an den Beinschienen, nur mit neuem Tripo-Modell zu beheben). **Impressum und
+> Datenschutz** aus seiner Mahjong-App übernommen und angepasst (`vikings/impressum.html`, `datenschutz.html`; Supabase
+> laut ihm in Frankfurt). Test mit zwei Konten: später.
+>
 > **Morgens am 7.12.:** Er schickte ein Bild aus einem bekannten Aufbau-Kampfspiel: „Aufbau mehr in diese Richtung, Bild
 > der Figuren“. Gewählt: mögliche Beute sichtbar und Karten mit Bild samt Anzahl; Bilder malt er in Gemini (Prompts K.1–K.4
 > in `vikings/FIGUREN.md`). Gebaut: Kasten „Mögliche Beute“ oben links (fällt, wenn Vorratshaus/Langhaus fallen), Zeit
