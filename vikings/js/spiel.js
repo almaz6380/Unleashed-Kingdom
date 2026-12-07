@@ -509,10 +509,27 @@ function zeichneKarten() {
   const r = app.r, el = $('karten'); el.innerHTML = '';
   for (const typ of KARTEN) { const t = EINHEITEN[typ], n = r ? r.vorrat[typ] ?? 0 : TRUPPE[typ], b = document.createElement('button');
     b.className = 'kk' + (app.karte === typ && n > 0 ? ' an' : ''); b.dataset.karte = typ; b.disabled = n <= 0;
-    b.innerHTML = `<span class="bild">${t.bild}</span><b>${t.name}</b><i>${n}</i>`;
+    // Bild der Figur (bilder/figuren/<typ>.webp, seit 7.12.); fehlt es, bleibt das Zeichen
+    b.innerHTML = `<span class="bild">${t.bild}</span><img src="bilder/figuren/${typ}.webp" alt="" draggable="false" onerror="this.remove()"><b>${t.name}</b><i>×${n}</i>`;
     b.addEventListener('click', () => { app.karte = typ; zeichneKarten(); ton(660, 0.05, 'sine', 0.04); }); el.appendChild(b); }
 }
+// Mögliche Beute: was die noch stehenden Gebäude hergeben, gerechnet wie die Gutschrift im Ergebnis (seit 7.12.)
+function moeglicheBeute() {
+  const roh = Object.fromEntries(BEUTE.map(k => [k, 0]));
+  for (const b of app.r.bauten) if (!b.zerstoert) for (const k of BEUTE) roh[k] += b.beute?.[k] ?? 0;
+  return app.dorf ? mehrBeute(app.dorf, roh, SPIELER ? 1 : app.beuteFaktor ?? 1) : roh;
+}
+function zeigeBeute(neu = false) {
+  const m = moeglicheBeute(), el = $('beuteZeilen');
+  if (neu) { app.beuteArten = BEUTE.filter(k => m[k] > 0); app.beuteAlt = {}; $('zielName').textContent = FEIND.name ?? '';
+    el.innerHTML = app.beuteArten.length ? app.beuteArten.map(k => `<div data-roh="${k}"><span>${BEUTE_BILD[k]}</span><em style="font-style:normal">${m[k]}</em></div>`).join('') : '<div class="leer">keine</div>'; }
+  for (const k of app.beuteArten ?? []) { if (app.beuteAlt[k] === m[k]) continue;
+    const z = el.querySelector(`[data-roh="${k}"]`); if (!z) continue; z.querySelector('em').textContent = m[k];
+    if (app.beuteAlt[k] !== undefined) { z.classList.add('faellt'); setTimeout(() => z.classList.remove('faellt'), 650); }
+    app.beuteAlt[k] = m[k]; }
+}
 function zeigeAnzeige() {
+  zeigeBeute();
   const r = app.r, rest = Math.max(0, Math.ceil(K.ZEIT - r.zeit)), n = r.runen();
   $('uhr').textContent = `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`;
   $('prozent').textContent = `Zerstört ${r.prozent()} %`; $('runen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n);
@@ -537,7 +554,7 @@ function starte(opt = {}) {
   app.r = new Raubzug(app.seed, neuesFeind(), truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
   app.verbucht = false; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug', undefined, SPIELER ? angriffsOrt(FEIND) : undefined).sort((a, b) => a.tick - b.tick), i: 0 } : null;
-  $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex';
+  $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
   zeichneKarten(); hinweis(app.bot ? '' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
 }
 // Überfall auf einen anderen Spieler: Ergebnis melden, die erlaubte Beute (höchstens 20 % seines Lagers) kommt ins eigene Dorf
@@ -623,7 +640,7 @@ async function init() {
   VK.bereit = true; if (Q.has('start')) starte();
 }
 const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+  info: () => { const r = app.r; return { moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 if (GEGNER && SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Überfall auf ' + GEGNER.name;
