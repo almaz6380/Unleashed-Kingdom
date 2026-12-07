@@ -344,8 +344,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok((await page.$$('#schritte > div')).length === 4 && /Vorratshaus/.test(await page.textContent('#schritte')), 'Tippen klappt die „Ersten Schritte“ mit vier Gebäuden auf');
     await bild(page, '10-dorf-erste-schritte-offen');
     await page.click('#schritte [data-klapp]'); await page.waitForTimeout(200);
-    { const vorher = page.url(); await page.click('#raubzug'); await page.waitForTimeout(400);
-      ok(page.url() === vorher && await page.isVisible('#raubzugHinweis') && await page.evaluate(() => document.getElementById('raubzug').classList.contains('gesperrt')), '„Raubzug“ gesperrt, bis das Vorratshaus steht (Tipp zeigt den Grund)'); }
+    { const vorher = page.url();   // Tippen und Nachsehen in einem Zug: der Hinweis verschwindet nach 3,5 s, das nachgespielte Handy ist manchmal langsamer
+      const hinweis = await page.evaluate(() => { const r = document.getElementById('raubzug'); r.click(); return getComputedStyle(document.getElementById('raubzugHinweis')).display !== 'none' && r.classList.contains('gesperrt'); });
+      await page.waitForTimeout(400);
+      ok(page.url() === vorher && hinweis, '„Raubzug“ gesperrt, bis das Vorratshaus steht (Tipp zeigt den Grund)'); }
     { const rz = await ctx.newPage(); await rz.goto(URL + '?start&grafik=sparsam'); await rz.waitForFunction('window.VK && VK.bereit && VK.app.r', null, { timeout: 240000 });
       ok(await rz.evaluate(() => VK.app.ohneVorrat === true && !VK.app.dorf), 'Raubzug direkt geöffnet ohne Vorratshaus: nur Probekampf, nichts wird verbucht'); await rz.close(); }
     // Lagerfeuer (Schmuck, kostenlos)
