@@ -37,6 +37,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(i.läuft && await page.isVisible('#karten') && (await page.$$('.kk')).length === 4 && !(await page.isVisible('#start')), 'nach dem Start: vier Karten unten');
   ok(i.vorrat.schild === 2 && i.vorrat.axt === 6 && i.vorrat.anfuehrer === 1 && i.vorrat.bogen === 4, 'Truppe: 2 Schildträger, 6 Axtkämpfer, 1 Anführer, 4 Bogenschützen');
   ok(!(await page.isVisible('#schrei')), 'ohne Anführer kein Kriegsschrei-Knopf');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.kk img')].filter(b => b.complete && b.naturalWidth > 0).length) === 4 && await page.textContent('[data-karte=axt] i') === '×6',
+    'Karten mit Bild der Figur und Anzahl (×6)');
+  { const m = i.moeglich ?? (await info(page)).moeglich, t = await page.textContent('#beuteZeilen');
+    ok(m.holz > 0 && m.gold > 0 && t.includes(String(m.holz)) && t.includes(String(m.gold)) && (await page.textContent('#zielName')).length > 0, `oben links: Dorfname und mögliche Beute (${m.holz} Holz, ${m.gold} Gold)`); }
 
   console.log('Krieger absetzen');
   await page.click('[data-karte=axt]');
@@ -46,7 +50,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(i.eigene === 0 && i.vorrat.axt === 6 &&  await page.evaluate(() => document.getElementById('hinweis').classList.contains('falsch')), 'Tipp ins Dorf setzt niemanden ab und zeigt einen Hinweis');
   await tippe(page, -2, SZ);
   i = await info(page);
-  ok(i.eigene === 1 && i.vorrat.axt === 5 && await page.textContent('[data-karte=axt] i') === '5', 'Tipp auf die Wiese vor der Palisade setzt einen Axtkämpfer ab, die Karte zählt herunter');
+  ok(i.eigene === 1 && i.vorrat.axt === 5 && await page.textContent('[data-karte=axt] i') === '×5', 'Tipp auf die Wiese vor der Palisade setzt einen Axtkämpfer ab, die Karte zählt herunter');
   ok(await page.evaluate(() => { const m = VK.app.r.mauer; return VK.absetzenWelt('axt', m.x0 - 4, -5) && VK.absetzenWelt('axt', 0, m.z0 - 4); }), 'auch links und hinten am Dorf lässt sich absetzen (Angriff von allen Seiten)');
   const p = await punkt(page, 2, SZ); await page.mouse.move(p.x, p.y); await page.mouse.down();
   ok(await warte(page, () => VK.info().eigene >= 4, null, 30000), 'Finger halten setzt mehrere nacheinander ab');
@@ -117,6 +121,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   console.log(`    ${i.runen} Runen, ${i.prozent} % zerstört, ${Math.round(i.zeit)} s, ${i.eigene} von 13 überleben, Grund: ${i.grund}`);
   ok(i.fertig && i.runen >= 2 && i.prozent >= 50, 'der kluge Computer-Plan holt mindestens zwei Runen');
   ok(Object.values(i.beute).some(v => v > 0) && (await page.$$('#ergBeute span')).length > 0, 'Beute aus den Vorratshäusern wird angezeigt');
+  ok(await page.evaluate(() => { const r = VK.app.r, m = VK.info().moeglich; if (VK.app.dorf) return true;
+    return ['holz', 'lehm', 'eisen', 'gold'].every(k => m[k] + r.beute[k] === r.bauten.reduce((n, b) => n + (b.beute?.[k] ?? 0), 0)); }),
+    'mögliche Beute oben links fällt genau um das, was erbeutet wurde');
   // Grundlage für später (Server rechnet nach, Kampfbericht): der Kampf im Handy ist allein aus den Eingaben nachrechenbar
   const gleich = await page.evaluate(async () => { const m = await import(new URL('js/sim.js', location.href).href), r = VK.app.r;
     return m.Raubzug.wiederhole(VK.app.seed, m.beispielDorf(), m.TRUPPE, r.eingaben).abdruck() === r.abdruck(); });
