@@ -97,8 +97,8 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   const t = await fenster(a);
   ok(t.includes('Langhaus Stufe 1') && t.includes('keine Mauer') && t.includes('1 Turm Stufe 1') && t.includes('400') && t.includes('60'), 'Gegner gefunden: Astrid mit Stufen und möglicher Beute (20 % des Lagers)');
   await bild(a, '21-gegner');
-  await a.click('#gWeiter'); await titel(a, 'Kein Gegner');
-  ok(true, '„Nächster“: sonst ist niemand da → „Kein Gegner frei“');
+  await a.click('#gWeiter'); await a.waitForFunction(() => { const h = document.querySelector('#fensterInhalt h2')?.textContent || ''; return h.includes('⚔️') && !h.includes('Astrid'); }, null, { timeout: 20000 });
+  ok(await a.isVisible('#gLos'), '„Nächster“: kein anderer echter Spieler → ein Computer-Dorf (seit 9.12.): ' + await a.textContent('#fensterInhalt h2'));
   dienst.spieler.get('id-2').gesperrt = 0;
   await a.click('#fZu'); await a.evaluate(() => { document.getElementById('raubzug').click(); });
   await titel(a, 'Raubzug'); await a.evaluate(() => { VD; });
@@ -140,8 +140,8 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); await ctx.route('https://konto.test/**', antworte);
     await ctx.addInitScript(d => { if (location.protocol === 'http:' && !sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', d); } }, JSON.stringify(stand(null, { holz: 10 })));
     const p = await ctx.newPage(); await p.goto(BASIS + 'dorf.html?konto=test'); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
-    await p.click('#raubzug'); await titel(p, 'Raubzug'); await p.click('#fGegner'); await titel(p, 'Erst anmelden');
-    ok((await fenster(p)).includes('⚙️'), 'ohne Konto: Hinweis, wo man sich anmeldet'); await ctx.close(); }
+    await p.click('#raubzug'); await titel(p, 'Raubzug'); await p.click('#fGegner'); await titel(p, '⚔️');
+    ok(await p.isVisible('#gLos'), 'ohne Konto: Gegner suchen findet ein Computer-Dorf (seit 9.12., vorher „Erst anmelden“)'); await ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
