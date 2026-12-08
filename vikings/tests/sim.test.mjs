@@ -2,7 +2,7 @@
 // Aufruf im Repo-Ordner:  node vikings/tests/sim.test.mjs
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { Raubzug, botEingaben, beispielDorf, darfAbsetzen, TRUPPE, KARTEN, EINHEITEN, BAUTEN, K, DT, DOERFER, dorfNr } from '../js/sim.js';
+import { Raubzug, botEingaben, beispielDorf, darfAbsetzen, TRUPPE, KARTEN, EINHEITEN, BAUTEN, K, DT, DOERFER, dorfNr, plaetzeVon, GRUND_PLAETZE } from '../js/sim.js';
 import { neuerSpielstand, bonus, truppeMit } from '../js/wirtschaft.js';
 
 let fehler = 0;
@@ -82,8 +82,30 @@ ok(Raubzug.wiederhole(7, dorfNr(1), TRUPPE, klug).abdruck() === a.abdruck(), 'Do
 { const d = dorfNr(7), b = dorfNr(1); const lh = x => x.bauten.find(y => y.typ === 'langhaus');
   ok(d.plan === 'gedreht' && lh(d).z === -10 - lh(b).z && d.bauten.length === b.bauten.length && d.bauten.filter(x => x.typ === 'palisade').every(p => darfAbsetzen(p.x, p.z) === false),
     'Dorf 7 ist gedreht aufgebaut: Langhaus vorn, Palisade an derselben Stelle'); }
+console.log('Neue Krieger aus der Kaserne (seit 8.12.)');
+{ const mix = { schild: 2, berserker: 2, speer: 2, seherin: 1, axt: 2, anfuehrer: 1 }, e = botEingaben('klug', mix);
+  ok(GRUND_PLAETZE === 14 && plaetzeVon(TRUPPE) === 14 && plaetzeVon(mix) === 14, 'die bisherige Truppe belegt 14 Plätze, der Anführer keinen');
+  const x = Raubzug.wiederhole(5, dorfNr(2), mix, e), y = Raubzug.wiederhole(5, dorfNr(2), mix, e);
+  ok(x.abdruck() === y.abdruck(), 'gemischte Truppe mit Seherin: gleicher Kampf bei gleicher Startzahl');
+  ok(['berserker', 'speer', 'seherin'].every(k => x.figuren.some(f => f.typ === k)), 'der kluge Plan setzt auch die neuen Krieger ab');
+  // Heilen: eine Seherin neben einem verwundeten Axtkämpfer
+  const r = new Raubzug(1, { bauten: [{ typ: 'huette', x: 0, z: -20 }], wachen: [] }, {}), a = r.neueFigur('axt', 0, 5, 10), s = r.neueFigur('seherin', 0, 6, 10);
+  a.leben = 20; s.takt = 0; let heil = 0; for (let i = 0; i < 70; i++) { r.step(); heil += r.ereignisse.filter(e => e.art === 'heil').length; }
+  ok(heil >= 2 && a.leben === 20 + heil * EINHEITEN.seherin.heilt && r.bauten[0].leben === r.bauten[0].maxLeben, `Seherin heilt alle 2 s um ${EINHEITEN.seherin.heilt} (${heil}× in gut 2 s, Leben 20 → ${a.leben}) und greift nicht an`);
+  // pfeilfest: Pfeil auf Schildmaid und Axtkämpfer
+  const q = new Raubzug(1, { bauten: [{ typ: 'huette', x: 0, z: -20 }], wachen: [] }, {}), m = q.neueFigur('schildmaid', 0, 5, 10), b = q.neueFigur('axt', 0, -5, 10);
+  for (const f of [m, b]) q.offen.push({ tick: 1, ziel: { fig: f.id }, schaden: 10, pfeil: true }); q.offen.push({ tick: 1, ziel: { fig: m.id }, schaden: 10 }); q.step();
+  ok(m.maxLeben - m.leben === 15 && b.maxLeben - b.leben === 10, 'Schildmaid: Pfeile machen halben Schaden, Schläge vollen');
+  // Gleichgewicht: keine Aufstellung ist in allen Dörfern klar besser als die bisherige Truppe
+  const A = { bisher: { schild: 2, axt: 6, bogen: 4 }, berserker: { schild: 2, berserker: 5 }, speer: { schild: 2, speer: 10 }, schildmaid: { schildmaid: 4, axt: 6 },
+    seherin: { schild: 2, axt: 6, bogen: 2, seherin: 1 }, gemischt: { schild: 2, berserker: 2, speer: 2, seherin: 1, axt: 2 } }, N = 10, R = {};
+  for (const [name, t0] of Object.entries(A)) { const t = { ...t0, anfuehrer: 1 }; R[name] = [];
+    for (let d = 1; d <= 6; d++) { let ru = 0; for (let k = 1; k <= N; k++) ru += Raubzug.wiederhole(k * 7 + d, dorfNr(d), t, botEingaben('klug', t)).runen(); R[name].push(ru / N); }
+    console.log(`    ${name.padEnd(10)} Dorf 1–6: ${R[name].map(v => v.toFixed(1)).join(' / ')} Runen`); }
+  ok(Object.keys(A).every(n => n === 'bisher' || R[n].some((v, i) => v <= R.bisher[i] + 0.3)), 'keine Aufstellung schlägt die bisherige Truppe in allen Dörfern deutlich');
+  ok(Object.keys(A).every(n => n === 'bisher' || R[n].some((v, i) => v >= R.bisher[i])), 'jede neue Aufstellung ist irgendwo mindestens so gut wie die bisherige'); }
 console.log('Angaben stimmen');
-ok(KARTEN.every(k => EINHEITEN[k] && TRUPPE[k] > 0) && Object.values(BAUTEN).every(t => t.leben > 0 && t.radius > 0), 'jede Karte hat Werte, jedes Gebäude hat Leben');
+ok(KARTEN.every(k => EINHEITEN[k] && EINHEITEN[k].platz >= 0) && Object.values(BAUTEN).every(t => t.leben > 0 && t.radius > 0), 'jede Karte hat Werte, jedes Gebäude hat Leben');
 ok(Math.abs(1 / DT - 30) < 1e-9, '30 Rechenschritte je Sekunde');
 
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

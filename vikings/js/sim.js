@@ -24,10 +24,18 @@ export const K = {
 // Krieger. takt = Sekunden zwischen zwei Schlägen, reichweite = Abstand bis zum Rand des Ziels
 export const EINHEITEN = {
   // Lauftempo seit 7.12. ×1,25 (Wunsch des Users: „Figuren könnten sich etwas schneller bewegen“), beide Seiten gleich
-  schild:    { name: 'Schildträger', bild: '🛡️', leben: 190, tempo: 3.12, schaden: 7,  takt: 1.0, reichweite: 0.9, radius: 0.45 },
-  axt:       { name: 'Axtkämpfer',   bild: '🪓', leben: 70,  tempo: 3.88, schaden: 14, takt: 0.9, reichweite: 0.9, radius: 0.4 },
-  anfuehrer: { name: 'Anführer',     bild: '👑', leben: 260, tempo: 4, schaden: 30, takt: 0.8, reichweite: 1.1, radius: 0.5, schrei: true },
-  bogen:     { name: 'Bogenschütze', bild: '🏹', leben: 36,  tempo: 3.75, schaden: 10, takt: 1.1, reichweite: 6.0, radius: 0.35, fern: true },
+  // platz: so viele Plätze im Langschiff braucht der Krieger (seit 8.12., Truppe selbst aufstellen; Anführer ist immer dabei)
+  schild:    { name: 'Schildträger', bild: '🛡️', leben: 190, tempo: 3.12, schaden: 7,  takt: 1.0, reichweite: 0.9, radius: 0.45, platz: 2 },
+  axt:       { name: 'Axtkämpfer',   bild: '🪓', leben: 70,  tempo: 3.88, schaden: 14, takt: 0.9, reichweite: 0.9, radius: 0.4, platz: 1 },
+  anfuehrer: { name: 'Anführer',     bild: '👑', leben: 260, tempo: 4, schaden: 30, takt: 0.8, reichweite: 1.1, radius: 0.5, schrei: true, platz: 0 },
+  bogen:     { name: 'Bogenschütze', bild: '🏹', leben: 36,  tempo: 3.75, schaden: 10, takt: 1.1, reichweite: 6.0, radius: 0.35, fern: true, platz: 1 },
+  // Neue Krieger aus der Kaserne (seit 8.12., Wunsch des Users; Werte sind ein Vorschlag)
+  berserker: { name: 'Berserker',    bild: '🐻', leben: 95, tempo: 4.4, schaden: 20, takt: 0.8, reichweite: 0.9, radius: 0.42, platz: 2 },
+  speer:     { name: 'Speerträger',  bild: '🔱', leben: 80,  tempo: 3.6, schaden: 13, takt: 1.0, reichweite: 1.8, radius: 0.4, platz: 1 },
+  // pfeilfest: Türme und Schützen machen nur halben Schaden
+  schildmaid: { name: 'Schildmaid',  bild: '⚔️', leben: 150, tempo: 3.6, schaden: 11, takt: 0.9, reichweite: 0.9, radius: 0.42, platz: 2, pfeilfest: true },
+  // heilt: greift nie an, folgt den eigenen Kriegern und heilt alle takt Sekunden alle Eigenen im Umkreis reichweite
+  seherin:   { name: 'Seherin',      bild: '🔮', leben: 60,  tempo: 3.4, schaden: 0, takt: 2.0, reichweite: 4, radius: 0.38, platz: 2, heilt: 15 },
   wache:     { name: 'Dorfwache',    bild: '⚔️', leben: 90,  tempo: 3.5, schaden: 12, takt: 1.0, reichweite: 0.9, radius: 0.4 },
   // Gegner der späteren Dörfer (seit 5.12., Karte mit 6 Dörfern)
   feindbogen: { name: 'Feindlicher Bogenschütze', bild: '🏹', leben: 40, tempo: 3.5, schaden: 9, takt: 1.2, reichweite: 5.5, radius: 0.35, fern: true },
@@ -35,8 +43,11 @@ export const EINHEITEN = {
   fuerst:    { name: 'Fürst',        bild: '👑', leben: 480, tempo: 3.62, schaden: 26, takt: 0.9, reichweite: 1.1, radius: 0.5 },
 };
 // Reihenfolge der Karten und Truppe im Probekampf
-export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen'];
+export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
 export const TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
+// Plätze, die eine Truppe belegt (der Anführer zählt nicht)
+export const plaetzeVon = truppe => Object.entries(truppe ?? {}).reduce((s, [k, n]) => s + (EINHEITEN[k]?.platz ?? 0) * (n || 0), 0);
+export const GRUND_PLAETZE = plaetzeVon(TRUPPE);   // 14: genau die bisherige Truppe
 
 // Gebäude. Türme schießen auf den nächsten Angreifer.
 export const BAUTEN = {
@@ -234,6 +245,7 @@ export class Raubzug {
   denke(f) {
     const t = EINHEITEN[f.typ], eilig = f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1;
     if (f.takt > 0) f.takt -= DT * eilig;
+    if (t.heilt) return this.heile(f, t, eilig);
     if (!this.zielVon(f) || (this.tick + f.id) % K.NEU_ZIELEN === 0) f.ziel = this.sucheZiel(f);
     const z = this.zielVon(f);
     if (!z) { // Wachen gehen zurück auf ihren Posten, eigene Krieger ohne Ziel bleiben stehen
@@ -246,12 +258,29 @@ export class Raubzug {
       if (f.takt <= 0) { f.takt = t.takt; f.schlagNr++;
         const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden : 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
-          this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden });
+          this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
           this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
         else this.offen.push({ tick: this.tick + Math.round(K.SCHLAG_VERZUG / DT), ziel, schaden });
         this.ereignisse.push({ art: 'schlag', id: f.id });
       }
     } else { f.zustand = 'lauf'; this.laufe(f, z.x, z.z, t.tempo * eilig, z); }
+  }
+
+  // Seherin: geht zum nächsten verwundeten Eigenen (sonst zum nächsten Eigenen) und heilt alle im Umkreis.
+  // Verbraucht keinen Zufall, damit Kämpfe ohne Seherin genau gleich bleiben.
+  heile(f, t, eilig) {
+    let best = null, bd = Infinity, wund = false;
+    for (const g of this.figuren) { if (g === f || g.team !== f.team || g.zustand === 'tot' || g.typ === 'seherin') continue;
+      const w = g.leben < g.maxLeben, d = Math.hypot(g.x - f.x, g.z - f.z);
+      if ((w && !wund) || (w === wund && d < bd)) { best = g; bd = d; wund = w; } }
+    if (f.takt <= 0) {
+      const geheilt = [];
+      for (const g of this.figuren) { if (g.team !== f.team || g.zustand === 'tot' || g.leben >= g.maxLeben) continue;
+        if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) { const v = Math.min(t.heilt, g.maxLeben - g.leben); g.leben += v; geheilt.push(g.id); } }
+      if (geheilt.length) { f.takt = t.takt; f.schlagNr++; this.ereignisse.push({ art: 'heil', id: f.id, x: f.x, z: f.z, ziele: geheilt }, { art: 'schlag', id: f.id }); }
+    }
+    if (best && bd > 1.6) { f.zustand = 'lauf'; f.ziel = { fig: best.id }; this.laufe(f, best.x, best.z, t.tempo * eilig, null); }
+    else { f.zustand = best ? 'kampf' : 'steh'; if (best) f.r = Math.atan2(best.x - f.x, best.z - f.z); }
   }
 
   // Auf ein Ziel zulaufen. Steht ein anderes Gebäude im Weg, seitlich daran vorbeigleiten.
@@ -272,7 +301,7 @@ export class Raubzug {
     for (const g of this.figuren) { if (g.team !== 0 || g.zustand === 'tot') continue; const d = Math.hypot(g.x - b.x, g.z - b.z); if (d < bd) { bd = d; best = g; } }
     if (!best) return;
     b.takt = t.takt; const dauer = bd / K.PFEIL_TEMPO, schaden = Math.round(b.schaden * (1 + (this.rnd() * 2 - 1) * K.STREUUNG));
-    this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel: { fig: best.id }, schaden });
+    this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel: { fig: best.id }, schaden, pfeil: true });
     this.ereignisse.push({ art: 'pfeil', vx: b.x, vz: b.z, vy: 3.4, nx: best.x, nz: best.z, ny: 0.9, dauer, turm: b.i });
   }
 
@@ -284,6 +313,7 @@ export class Raubzug {
         this.ereignisse.push({ art: 'einsturz', bau: b.i, typ: b.typ, x: b.x, z: b.z, beute: lohn }); }
       return; }
     const g = this.figuren[o.ziel.fig]; if (g.zustand === 'tot') return;
+    if (o.pfeil && EINHEITEN[g.typ].pfeilfest) o.schaden = Math.max(1, Math.round(o.schaden / 2));
     g.leben -= o.schaden; this.ereignisse.push({ art: 'treffer', x: g.x, z: g.z, id: g.id, schaden: o.schaden });
     if (g.leben <= 0) { g.leben = 0; g.zustand = 'tot'; g.ziel = null; this.ereignisse.push({ art: 'tod', id: g.id, team: g.team, x: g.x, z: g.z }); }
   }
@@ -335,6 +365,11 @@ export function botEingaben(art = 'klug', truppe = TRUPPE, ort = ANGRIFF) {
   reihe('axt', truppe.axt ?? 0, 2.5, 0.8, 5);
   reihe('anfuehrer', truppe.anfuehrer ?? 0, 4.5, 0.6, 0);
   reihe('bogen', truppe.bogen ?? 0, 6, 2, 4);
+  // neue Krieger (seit 8.12.): Schildmaiden vorn bei den Schildträgern, Berserker und Speere hinter den Äxten, Seherin hinten
+  reihe('schildmaid', truppe.schildmaid ?? 0, 1.2, 0.3, 3);
+  reihe('berserker', truppe.berserker ?? 0, 3.2, 1.0, 4);
+  reihe('speer', truppe.speer ?? 0, 3.8, 1.5, 4);
+  reihe('seherin', truppe.seherin ?? 0, 5.2, 1.8, 1.5);
   if (truppe.anfuehrer) e.push({ tick: t(SCHREI_NACH), art: 'schrei' });
   return e;
 }
