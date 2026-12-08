@@ -298,6 +298,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > trifft alle, die dicht beieinander stehen) als Endgegner in Schlacht 8 und 10. Werte sind ein Vorschlag; Schlacht 10 ist
 > jetzt nur mit Kriegern aus der Kaserne zu gewinnen (Absicht, er kann umentscheiden). Zahlen in `vikings/CLAUDE.md`.
 > Nur im nachgespielten Handy und mit dem Computer-Spieler geprüft.
+> **Danach:** „Mach den Riesen auffälliger und lass ihn weiter vorn auftreten“ → er tritt jetzt in der Feldmitte auf,
+> ist größer (4,3 m), leuchtet eisblau, mit Licht, pulsierendem Ring und Zeiger über dem Kopf.
 > **Abends am 8.12.:** Gesperrte Schlachten und Dörfer ließen sich über die Adresse öffnen. Er wählte **abdichten**:
 > mit eigenem Dorf zeigt das Startfenster dann „Noch gesperrt: hol zuerst eine Rune in …“ und „Zurück ins Dorf“.
 > **Nachmittags am 8.12.:** „Was jetzt?“ → er wählte **Feldschlachten**: Gegner schickt auch los, Sieg wenn alle

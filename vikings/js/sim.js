@@ -396,7 +396,8 @@ export function botEingaben(art = 'klug', truppe = TRUPPE, ort = ANGRIFF) {
 // wellen: [Sekunde, { typ: Anzahl }]; staerke: Leben und Schaden der Gegner; beute: Lohn für einen Sieg.
 // Werte ein Vorschlag (gemessen mit dem klugen Computer-Spieler, tests/sim.test.mjs).
 // Im Schnee kämpfen Draugr statt Wachen und in Schlacht 8 und 10 der Frostriese statt des Fürsten (seit 8.12. abends).
-const WL = (t, heer) => [t, heer];
+const WL = (t, heer, z) => z === undefined ? [t, heer] : [t, heer, z];   // z: Welle tritt weiter vorn auf (Frostriese, seit 9.12.)
+export const RIESE_VORN = -7;   // hier tritt die Welle mit dem Frostriesen auf (Wunsch des Users: „weiter vorn auftreten“), statt am fernen Rand
 export const SCHLACHTEN = [
   { name: 'Wolfswiese',     gelaende: 'wiese',  licht: 'morgen', staerke: 1,    wellen: [WL(0, { wache: 3 }), WL(15, { wache: 2, feindbogen: 2 }), WL(30, { wache: 3 })] },
   { name: 'Birkenfeld',     gelaende: 'wiese',  licht: 'tag',    staerke: 1,    wellen: [WL(0, { wache: 3, feindbogen: 1 }), WL(15, { wache: 3, feindbogen: 2 }), WL(30, { wache: 3, feindbogen: 1 })] },
@@ -405,18 +406,18 @@ export const SCHLACHTEN = [
   { name: 'Steinacker',     gelaende: 'wiese',  licht: 'nebel',  staerke: 1.05, wellen: [WL(0, { wache: 4, feindbogen: 2 }), WL(15, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2, hauptmann: 1 })] },
   { name: 'Eisfeld',        gelaende: 'schnee', licht: 'morgen', staerke: 1.1,  wellen: [WL(0, { draugr: 5, feindbogen: 2, hauptmann: 1 }), WL(15, { draugr: 4, feindbogen: 3 }), WL(30, { draugr: 4, feindbogen: 2, hauptmann: 1 })] },
   { name: 'Fürstenwiese',   gelaende: 'wiese',  licht: 'abend',  staerke: 1.1,  wellen: [WL(0, { wache: 5, feindbogen: 3 }), WL(15, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2 }), WL(45, { fuerst: 1, wache: 2 })] },
-  { name: 'Frostebene',     gelaende: 'schnee', licht: 'nebel',  staerke: 1.15, wellen: [WL(0, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3 }), WL(30, { draugr: 4, feindbogen: 2, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 })] },
+  { name: 'Frostebene',     gelaende: 'schnee', licht: 'nebel',  staerke: 1.1,  wellen: [WL(0, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3 }), WL(30, { draugr: 4, feindbogen: 2, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 }, RIESE_VORN)] },
   { name: 'Nebelmoor',      gelaende: 'wiese',  licht: 'nebel',  staerke: 1.2,  wellen: [WL(0, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
-  { name: 'Winterschlacht', gelaende: 'schnee', licht: 'abend',  staerke: 1.2,  wellen: [WL(0, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 })] },
+  { name: 'Winterschlacht', gelaende: 'schnee', licht: 'abend',  staerke: 1.2,  wellen: [WL(0, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 }, RIESE_VORN)] },
 ];
 for (const [i, s] of SCHLACHTEN.entries()) { const f = 1 + 0.3 * i; s.nr = i + 1; s.beute = { holz: Math.round(220 * f), lehm: Math.round(180 * f), eisen: Math.round(80 * f), gold: Math.round(15 * f) }; }
 export const SCHLACHT_HINTEN = -22;   // hier stellt sich das gegnerische Heer auf
 // Das Heer einer Schlacht als Liste { t, typ, x, z }: Nahkämpfer vorn in einer Reihe, Schützen dahinter
 export function heerVon(schlacht) {
   const h = [];
-  for (const [t, teile] of schlacht.wellen) {
+  for (const [t, teile, z0 = SCHLACHT_HINTEN] of schlacht.wellen) {
     const nah = Object.entries(teile).filter(([k]) => !EINHEITEN[k].fern), fern = Object.entries(teile).filter(([k]) => EINHEITEN[k].fern);
-    for (const [liste, z] of [[nah, SCHLACHT_HINTEN], [fern, SCHLACHT_HINTEN - 1.6]]) {
+    for (const [liste, z] of [[nah, z0], [fern, z0 - 1.6]]) {
       const typen = liste.flatMap(([k, n]) => Array(n).fill(k)), n = typen.length;
       typen.forEach((typ, i) => h.push({ t, typ, x: (i - (n - 1) / 2) * 1.5, z }));
     }

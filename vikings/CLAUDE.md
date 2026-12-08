@@ -314,6 +314,12 @@ Runen, Feld **je nach Schlacht Wiese mit Wald und Felsen oder Schnee**.
   richten gegen Draugr wenig aus); das ist Absicht, aber ein Vorschlag. Das Gleichgewicht ist sprunghaft: mit `staerke`
   1,3 gewann die gemischte Truppe nur 30 %, mit einem Riesen von 600 Leben fiel er in 5 s. Für Menschen ungeprüft.
   Wer schwach ist, verliert Schlacht 8/10 schon vor der letzten Welle und sieht den Riesen nie.
+  **Seit 9.12. (Wunsch des Users: „Mach den Riesen auffälliger und lass ihn weiter vorn auftreten“):** Die Welle mit dem
+  Riesen tritt bei z −7 auf (`RIESE_VORN`, drittes Feld in `WL`), nicht am fernen Rand. Er ist 4,3 m groß, leuchtet
+  eisblau (`emissive` 0x3f8cff, 0,55), hat ein eigenes blaues Licht, einen pulsierenden blauen Ring und einen drehenden
+  Zeiger über dem Kopf (`s.zeiger`, `s.puls`). Schlacht 8 dafür `staerke` 1,1 statt 1,15. Neu gemessen: voll ausgebaut
+  Standard 3,0 / 3,0 / 3,0 / 3,0 / 3,0 / 2,2 / 3,0 / 0,9 / 1,0 / 0,0; gemischt Schlacht 6 / 8 / 10: 3,0 / 2,2 / 1,9; ohne
+  Ausbau unverändert. Die Zahlen im Absatz darüber sind von davor.
   **Bild (`js/spiel.js`):** `AUSSEHEN.draugr` (ohne Waffe, 2,2 m), `AUSSEHEN.frostriese` (3,7 m, Keule, `riese`: großer Ring,
   breiter Lebensbalken), Banner „Der Frostriese kommt!“, `fx('wucht')` eisblaue Welle und Beben (`app.wuchten` für Tests),
   `GEGNER_HINWEIS` im Startfenster (bei eigener Truppe `#aGegner` unter der Aufstellung), Knopf heißt in Schlachten
