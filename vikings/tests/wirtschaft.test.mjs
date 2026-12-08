@@ -122,4 +122,17 @@ console.log('Kaserne und eigene Aufstellung (seit 8.12.)');
   d.stufe.trainingsplatz = 3; ok(aufstellung(d).axt === 14, 'neue Plätze vom Trainingsplatz füllen Axtkämpfer auf');
   d.stufe.kaserne = 0; ok(JSON.stringify(aufstellung(d)) === JSON.stringify({ anfuehrer: 1, axt: 14 }), 'nicht mehr freie Krieger fallen weg');
   ok(kosten('kaserne', 1).holz === 300 && DORF_GEBAEUDE.kaserne.zeit[1] === 4, 'Kaserne kostet Rohstoffe und Bauzeit wie jedes Gebäude'); }
+console.log('Feldschlachten (seit 8.12.)');
+{ const { schlachtFrei, schlachtRunen, schlachtLohn, meldeSchlacht } = await import('../js/wirtschaft.js');
+  const { SCHLACHTEN } = await import('../js/sim.js');
+  const d = neuerSpielstand(0); ok(!schlachtFrei(d, 1), 'ohne Vorratshaus keine Feldschlacht');
+  d.stufe.vorratshaus = 1; ok(schlachtFrei(d, 1) && !schlachtFrei(d, 2), 'mit Vorratshaus Schlacht 1 frei, Schlacht 2 noch nicht');
+  const b = SCHLACHTEN[0].beute, l0 = schlachtLohn(d, b, 1, 0), l1 = schlachtLohn(d, b, 1, 2);
+  ok(ROHSTOFFE.every(r => l0[r] === 0) && l1.holz === b.holz, 'verloren: kein Lohn; erster Sieg: voller Lohn');
+  meldeSchlacht(d, 0, { nr: 1, runen: 2 }); ok(schlachtRunen(d, 1) === 2 && schlachtFrei(d, 2), 'eine Rune macht die nächste Schlacht frei');
+  ok(schlachtLohn(d, b, 1, 3).holz === Math.round(b.holz / 2), 'nochmal gewonnen: halber Lohn');
+  meldeSchlacht(d, 0, { nr: 1, runen: 1 }); ok(schlachtRunen(d, 1) === 2, 'die besten Runen bleiben');
+  d.stufe.methalle = 3; ok(schlachtLohn(neuerSpielstand(0), b, 1, 1).holz < schlachtLohn(d, b, 5, 1).holz, 'die Methalle gibt mehr Lohn');
+  const alt = ergaenze({ ...neuerSpielstand(0), karte: { runen: { 1: 3 } } }); alt.stufe.vorratshaus = 1;
+  ok(schlachtRunen(alt, 1) === 0 && schlachtFrei(alt, 1) && !schlachtFrei(alt, 2), 'alte Spielstände ohne Schlachten gehen'); }
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün'); process.exit(fehler ? 1 : 0);

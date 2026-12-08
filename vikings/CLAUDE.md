@@ -23,8 +23,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 - Ende nach 120 s, wenn alles zerstört ist, wenn alle Krieger gefallen sind oder über „Beenden“.
   Runen: 1 für die Hälfte zerstört, 1 für das Langhaus, 1 für alles. Beute aus Vorratshäusern und Langhaus.
 
-Noch nicht gebaut: Feldschlachten, richtiger Ton, eigene
-Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
+Seit 8.12. gibt es auch Feldschlachten (Abschnitt unten). Noch nicht gebaut: richtiger Ton. Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
 - Kein Build-Tool. Mehrere Dateien sind hier erlaubt (anders als im alten Spiel). three.js kommt aus `../lib/` (r170).
@@ -48,7 +47,7 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | `werkzeug/platte-weg.mjs` | entfernt die flache Erdplatte unter Tripo-Gebäuden (`--dicke=0.05` = unterste 5 % der Höhe), damit die Gebäude ihren Platz füllen; seit 2.12. für `holzfaellerlager-s2` (Wunsch: „größer, ohne mehr Platz“). Am Bild prüfen |
 | `manifest.webmanifest`, `sw.js`, `icons/` | **Web-App für den Startbildschirm** (seit 2.12., Wunsch des Users): startet im Dorf (`dorf.html`), quer, Symbol = Kopf des Anführers (gemacht auf `figur.html?ansicht=nah&still&fassung=600k&waffe=ohne&dreh=-0.5&ohneboden`, 180/192/512 + maskable). Alle drei Seiten: `apple-touch-icon`, Apple-Titel, Anmeldung von `sw.js`. `sw.js`: Seiten und Code zuerst aus dem Netz, Modelle/Bilder/three.js beim ersten Laden gespeichert und danach aus dem Speicher. **Wer ein Modell oder Bild unter gleichem Namen ersetzt, muss `FASSUNG` in `sw.js` hochzählen**, sonst sieht der User in der App das alte. `dorf.html`: einmaliger Hinweis `#alsApp` (nur Finger-Geräte im Browser, `vk_hinweisApp`). Achtung iPhone: Die App vom Startbildschirm hat einen eigenen Speicher, der Spielstand aus Safari ist dort nicht |
 | `js/stil.js` | **Stil zum Vergleichen** (seit 2.12., Wunsch des Users: „gemischt ausprobieren. wie würde gezeichnet aussehen?“): `?stil=echt|gemischt|gezeichnet`, gemerkt in `vk_stil`, seit 2.12. abends im **Menü „Einstellungen“** (Knopf ⚙️ `#einst` oben rechts im Dorf, `zeigeEinstellungen`: Stil, Grafik `vk_grafik`, Ansicht 3D/Gemälde; ersetzt `#stilWahl` und `#umschalter`; Wunsch des Users: jeder Spieler wählt selbst) und im Startfenster des Raubzugs (`#sStil`, schaltet weiter). `wendeStilAn` (Licht, Himmel, Dunst; Farbabstimmung über `CustomToneMapping` = ACES plus Sättigung/Kontrast), `stilFuer(obj, { umriss })` (Umriss als Rückseiten-Hülle mit eigener Verschiebung im Bild, auch für Figuren mit Skelett; bei „gezeichnet“ Toon-Material mit 3 Licht-Stufen; Bäume ohne Umriss, sonst schwarze Kleckse). Umrisse verdoppeln die Flächen im Bild (Dorf 1,56 → 2,77 Mio.). **Vorgabe „echt“, vom User am 2.12. so entschieden; Gemischt und Gezeichnet nur wählbar** |
-| `js/sim.js` | Regeln: Werte, Beispiel-Dorf, Klasse `Raubzug`, Computer-Spieler `botEingaben` |
+| `js/sim.js` | Regeln: Werte, Beispiel-Dorf, Klasse `Raubzug`, Computer-Spieler `botEingaben`; seit 8.12. `Feldschlacht`, `SCHLACHTEN`, `botSchlacht` |
 | `js/spiel.js` | Bild, Ton, Bedienung, Ablauf. Test-Zugriff `window.VK` |
 | `package.json` | nur `"type": "module"`, damit Node `js/sim.js` lesen kann (die Browser-Prüfung heißt deshalb `.cjs`) |
 | `figur.html` | Ansichts-Seite: der Anführer in drei Feinheiten zum Vergleichen (siehe unten) |
@@ -263,6 +262,42 @@ Bild in Gemini, dann Tripo (Original 1,9 Mio. Dreiecke, 23 MB, `eingang/kaserne-
 - **Prüfungen:** `sim.test.mjs` (Plätze, Wiederholbarkeit gemischt, Heilen, pfeilfest, Gleichgewicht),
   `wirtschaft.test.mjs` (Kaserne, Aufstellung), `raubzug.test.cjs` Abschnitt „Kaserne und Truppe selbst aufstellen“
   (Bilder 34-truppe, 35-neue-krieger).
+
+## Feldschlachten (seit 8.12., Wunsch des Users: „Feldschlachten“)
+Seine Wahl: der Gegner **schickt auch los** (Wellen vom fernen Rand), **Sieg, wenn alle Gegner besiegt sind** (nach
+3 Minuten gewinnt, wer anteilig mehr Leben übrig hat), **eigene Reihe von 10 Schlachten auf der Karte** mit Lohn und
+Runen, Feld **je nach Schlacht Wiese mit Wald und Felsen oder Schnee**.
+- **Regeln (`js/sim.js`):** `class Feldschlacht extends Raubzug` (gleiche Schnittstelle, `static dauer` =
+  `K.SCHLACHT_ZEIT` 180 s, `wiederhole` gilt für beide). Raubzüge rechnen genau wie vorher (72 Abdrücke vor/nach
+  verglichen); dafür nur umgestellt: `setze` fragt `this.darfAbsetzen`, Ende in `pruefeEnde()`, Gegnerschaden
+  `f.staerke ?? 1`. `SCHLACHTEN` (Name, `gelaende`, `licht` morgen/tag/abend/nebel, `staerke` = Leben und Schaden der
+  Gegner, `wellen` = [Sekunde, {Typ: Anzahl}], `beute` = 220/180/80/15 × (1 + 0,3 · (n − 1))). `heerVon` stellt jede Welle
+  am fernen Rand auf (z −22, Schützen 1,6 m dahinter, 1,5 m Abstand). Gegner sind `frei` (ohne Leine) und haben als
+  `posten` die eigene Hälfte (z 12): ohne Ziel marschieren sie dorthin. Beide Seiten greifen den nächsten Gegner auf
+  dem ganzen Feld an. Absetzen nur ab `K.FRONT` (z ≥ 3). `feindeUebrig`, `lebenAnteil`, `ueberlebt` (nicht
+  abgesetzte zählen als überlebt), Runen: Sieg 1, mit 50 % der Truppe 2, mit 80 % 3. `prozent` = besiegter Anteil.
+  `botSchlacht(truppe)`: Reihen quer über das Feld (z 4 … 8), Kriegsschrei nach 7,5 s.
+- **Gemessen** (`sim.test.mjs`, je 10 Schlachten, kluger Computer, Runen Schlacht 1–10): ohne Ausbau 3,0 / 3,0 / 2,0 /
+  2,0 / 0,7 / 0 / 0 / 0 / 0 / 0; voll ausgebaut (22 Plätze, Standard-Truppe) 3,0 / 3,0 / 3,0 / 3,0 / 3,0 / 2,7 / 3,0 /
+  2,0 / 1,0 / 0,3 (Schlacht 10 in 50 % gewonnen, gemischt mit Kaserne-Kriegern 75 %). Dauer 30–55 s. Erster Entwurf
+  (2 Wellen) war zu kurz (13–30 s) und Schlacht 10 auch voll ausgebaut unschaffbar. Für Menschen ungeprüft.
+- **Dorf (`js/wirtschaft.js`):** `stand.karte.schlachten[n]` (beste Runen), `schlachtFrei` (Schlacht 1 mit dem
+  Vorratshaus, sonst 1 Rune in der vorigen), `schlachtLohn` (erster Sieg voll, danach halb, Methalle-Zuschlag),
+  `meldeSchlacht` (Runen, Tagesaufgaben Schrei und Holz). Lohn über `verbucheBeute` (zählt `raubzuege` mit, das braucht
+  der Abgleich zwischen Tabs in `dorf.js`). Karte (`zeigeKarte` in `js/dorf.js`): unter den Dörfern `#schlachten`,
+  quer wischbar, grün = Wiese, blaugrau = Schnee, Link `index.html?schlacht=n`.
+- **Bild (`js/spiel.js`):** `SCHLACHT`, `SCHNEE`, `neuerKampf`; Feind ohne Gebäude. `maleSchlachtfeld` (Erdflecken und
+  eine zertretene Spur quer über das Feld, kein Strand, kein Meer; im Schnee keine Grasbüschel), `bodenMaterial({
+  schnee })` in `js/boden.js` (Schnee aus der Helligkeit des Gras-Bilds, Erde wird zertretener Schnee, kein neues
+  Bild), `baueSchlachtKulisse` (Kiefern rundum, im Schnee mit hellem Schimmer = Raureif, Felsen an den Seiten),
+  `lichtDerSchlacht` (Sonne, Himmel, Nebel je `licht`, Schnee kühler). Absetz-Band quer an der Front. Oben links „Lohn
+  für den Sieg“ (`#beuteTitel`), oben Mitte „Feinde übrig n“. Ergebnis: Sieg/Schlacht verloren, „x von y Gegnern
+  besiegt“, halber Lohn beim Wiederholen, „Neue Schlacht frei“. `BRAUCHT` lädt die Typen des Heers. `VK.info()`:
+  `schlacht`, `gelaende`, `feindeUebrig`, `sieg`. Grafikspeicher 142 MB.
+- **Prüfungen:** `sim.test.mjs` und `wirtschaft.test.mjs` Abschnitt „Feldschlachten“, `raubzug.test.cjs` Abschnitt
+  „Feldschlachten“ (Bilder 36-schlachten-karte, 37-schlacht-wiese, 38-schlacht-ergebnis, 39-schlacht-schnee).
+- Offen: eine gesperrte Schlacht lässt sich über die Adresse trotzdem öffnen (wie die Dörfer); eigene Gegner-Figuren
+  für Feldschlachten (Draugr, Frostriese) wären möglich.
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und

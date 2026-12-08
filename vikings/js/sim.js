@@ -19,6 +19,8 @@ export const K = {
   SCHLAG_VERZUG: 0.25,               // so lange nach dem Ausholen sitzt ein Nahkampf-Treffer
   STREUUNG: 0.1,                     // Schaden schwankt um ±10 %
   NEU_ZIELEN: 10,                    // alle so viele Schritte sucht sich jeder ein neues Ziel
+  SCHLACHT_ZEIT: 180,                // Feldschlacht (seit 8.12.): Dauer in Sekunden
+  FRONT: 3,                          // Feldschlacht: eigene Krieger nur in der eigenen Hälfte absetzen (z ab hier)
 };
 
 // Krieger. takt = Sekunden zwischen zwei Schlägen, reichweite = Abstand bis zum Rand des Ziels
@@ -164,7 +166,7 @@ export class Raubzug {
 
   // ---------- Eingaben des Spielers ----------
   setze(typ, x, z) {
-    if (this.fertig || !(this.vorrat[typ] > 0) || !darfAbsetzen(x, z, this.mauer, this.feld)) return null;
+    if (this.fertig || !(this.vorrat[typ] > 0) || !this.darfAbsetzen(x, z)) return null;
     this.vorrat[typ]--; this.eingaben.push({ tick: this.tick, art: 'setze', typ, x, z });
     const f = this.neueFigur(typ, 0, x, z); this.ereignisse.push({ art: 'gesetzt', id: f.id, typ, x, z }); return f;
   }
@@ -200,6 +202,9 @@ export class Raubzug {
     // 4. Niemand steht in einem Gebäude oder in einem anderen, niemand verlässt das Feld
     this.schiebe();
     // 5. Ende?
+    this.pruefeEnde();
+  }
+  pruefeEnde() {
     if (this.haeuser().every(b => b.zerstoert)) this.beende('alles zerstört');
     else if (this.zeit >= K.ZEIT) this.beende('Zeit um');
     else if (this.rest() === 0 && this.eigene().length === 0) this.beende('alle gefallen');
@@ -256,7 +261,7 @@ export class Raubzug {
     if (this.abstand(f, z) <= t.reichweite) {
       f.zustand = 'kampf'; f.r = Math.atan2(z.x - f.x, z.z - f.z);
       if (f.takt <= 0) { f.takt = t.takt; f.schlagNr++;
-        const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden : 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
+        const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
           this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
@@ -337,9 +342,10 @@ export class Raubzug {
   }
 
   // Einen Kampf aus seinen Eingaben nachrechnen
+  static dauer = K.ZEIT;
   static wiederhole(seed, dorf, truppe, eingaben, bonus = null) {
-    const r = new Raubzug(seed, dorf, truppe, bonus), plan = [...eingaben].sort((a, b) => a.tick - b.tick); let i = 0;
-    const grenze = Math.ceil(K.ZEIT / DT) + 5;
+    const r = new this(seed, dorf, truppe, bonus), plan = [...eingaben].sort((a, b) => a.tick - b.tick); let i = 0;
+    const grenze = Math.ceil(this.dauer / DT) + 5;
     while (!r.fertig && r.tick < grenze) {
       while (i < plan.length && plan[i].tick <= r.tick) { const e = plan[i++];
         if (e.art === 'setze') r.setze(e.typ, e.x, e.z); else if (e.art === 'schrei') r.schreie(); else if (e.art === 'ende') r.gibAuf(); }
@@ -371,5 +377,106 @@ export function botEingaben(art = 'klug', truppe = TRUPPE, ort = ANGRIFF) {
   reihe('speer', truppe.speer ?? 0, 3.8, 1.5, 4);
   reihe('seherin', truppe.seherin ?? 0, 5.2, 1.8, 1.5);
   if (truppe.anfuehrer) e.push({ tick: t(SCHREI_NACH), art: 'schrei' });
+  return e;
+}
+
+// ---------- Feldschlacht (seit 8.12., Wunsch des Users: „Feldschlachten“) ----------
+// Offenes Feld ohne Gebäude. Der Gegner schickt sein Heer in Wellen vom hinteren Rand (z −22) los, der Spieler setzt
+// seine Krieger in der vorderen Hälfte ab (z ab K.FRONT). Sieg, wenn alle Gegner besiegt sind; nach K.SCHLACHT_ZEIT
+// gewinnt, wer anteilig mehr Leben übrig hat. Runen: 1 Sieg, 2 mit mindestens der Hälfte der Truppe, 3 mit 80 %.
+// wellen: [Sekunde, { typ: Anzahl }]; staerke: Leben und Schaden der Gegner; beute: Lohn für einen Sieg.
+// Werte ein Vorschlag (gemessen mit dem klugen Computer-Spieler, tests/sim.test.mjs).
+const WL = (t, heer) => [t, heer];
+export const SCHLACHTEN = [
+  { name: 'Wolfswiese',     gelaende: 'wiese',  licht: 'morgen', staerke: 1,    wellen: [WL(0, { wache: 3 }), WL(15, { wache: 2, feindbogen: 2 }), WL(30, { wache: 3 })] },
+  { name: 'Birkenfeld',     gelaende: 'wiese',  licht: 'tag',    staerke: 1,    wellen: [WL(0, { wache: 3, feindbogen: 1 }), WL(15, { wache: 3, feindbogen: 2 }), WL(30, { wache: 3, feindbogen: 1 })] },
+  { name: 'Schneehang',     gelaende: 'schnee', licht: 'tag',    staerke: 1,    wellen: [WL(0, { wache: 4, feindbogen: 2 }), WL(15, { wache: 3, feindbogen: 2 }), WL(30, { wache: 4, feindbogen: 1 })] },
+  { name: 'Rabenfurt',      gelaende: 'wiese',  licht: 'abend',  staerke: 1,    wellen: [WL(0, { wache: 4, feindbogen: 2 }), WL(15, { wache: 3, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2 })] },
+  { name: 'Steinacker',     gelaende: 'wiese',  licht: 'nebel',  staerke: 1.05, wellen: [WL(0, { wache: 4, feindbogen: 2 }), WL(15, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2, hauptmann: 1 })] },
+  { name: 'Eisfeld',        gelaende: 'schnee', licht: 'morgen', staerke: 1.1,  wellen: [WL(0, { wache: 5, feindbogen: 2, hauptmann: 1 }), WL(15, { wache: 4, feindbogen: 3 }), WL(30, { wache: 4, feindbogen: 2, hauptmann: 1 })] },
+  { name: 'Fürstenwiese',   gelaende: 'wiese',  licht: 'abend',  staerke: 1.1,  wellen: [WL(0, { wache: 5, feindbogen: 3 }), WL(15, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2 }), WL(45, { fuerst: 1, wache: 2 })] },
+  { name: 'Frostebene',     gelaende: 'schnee', licht: 'nebel',  staerke: 1.15, wellen: [WL(0, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3 }), WL(30, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+  { name: 'Nebelmoor',      gelaende: 'wiese',  licht: 'nebel',  staerke: 1.2,  wellen: [WL(0, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+  { name: 'Winterschlacht', gelaende: 'schnee', licht: 'abend',  staerke: 1.25, wellen: [WL(0, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+];
+for (const [i, s] of SCHLACHTEN.entries()) { const f = 1 + 0.3 * i; s.nr = i + 1; s.beute = { holz: Math.round(220 * f), lehm: Math.round(180 * f), eisen: Math.round(80 * f), gold: Math.round(15 * f) }; }
+export const SCHLACHT_HINTEN = -22;   // hier stellt sich das gegnerische Heer auf
+// Das Heer einer Schlacht als Liste { t, typ, x, z }: Nahkämpfer vorn in einer Reihe, Schützen dahinter
+export function heerVon(schlacht) {
+  const h = [];
+  for (const [t, teile] of schlacht.wellen) {
+    const nah = Object.entries(teile).filter(([k]) => !EINHEITEN[k].fern), fern = Object.entries(teile).filter(([k]) => EINHEITEN[k].fern);
+    for (const [liste, z] of [[nah, SCHLACHT_HINTEN], [fern, SCHLACHT_HINTEN - 1.6]]) {
+      const typen = liste.flatMap(([k, n]) => Array(n).fill(k)), n = typen.length;
+      typen.forEach((typ, i) => h.push({ t, typ, x: (i - (n - 1) / 2) * 1.5, z }));
+    }
+  }
+  return h.sort((a, b) => a.t - b.t);
+}
+export const schlachtNr = n => SCHLACHTEN[Math.max(1, Math.min(SCHLACHTEN.length, n)) - 1];
+
+export class Feldschlacht extends Raubzug {
+  static dauer = K.SCHLACHT_ZEIT;
+  constructor(seed = 1, schlacht = SCHLACHTEN[0], truppe = TRUPPE, bonus = null) {
+    super(seed, { bauten: [], wachen: [], mauer: null }, truppe, bonus);
+    this.schlacht = schlacht; this.heer = heerVon(schlacht); this.heerI = 0; this.sieg = false;
+    this.truppeAnzahl = Object.values(truppe).reduce((s, n) => s + (n || 0), 0);
+    this.truppeLeben = Object.entries(truppe).reduce((s, [k, n]) => s + Math.round(EINHEITEN[k].leben * this.bonus.leben) * (n || 0), 0);
+    this.heerLeben = this.heer.reduce((s, h) => s + Math.round(EINHEITEN[h.typ].leben * schlacht.staerke), 0);
+    this.ruecke();
+  }
+  // Gegner, deren Zeit gekommen ist, aufs Feld; ohne Ziel marschieren sie in die eigene Hälfte (posten)
+  ruecke() {
+    while (this.heerI < this.heer.length && this.heer[this.heerI].t <= this.zeit + 1e-9) {
+      const h = this.heer[this.heerI++], st = this.schlacht.staerke, leben = Math.round(EINHEITEN[h.typ].leben * st);
+      const f = this.neueFigur(h.typ, 1, h.x, h.z, { frei: true, staerke: st, leben, maxLeben: leben, posten: { x: h.x * 0.6, z: 12 } });
+      this.ereignisse.push({ art: 'gesetzt', id: f.id, typ: h.typ, x: h.x, z: h.z, team: 1 });
+    }
+  }
+  step() { if (this.fertig) { this.ereignisse.length = 0; return; } super.step(); if (!this.fertig) this.ruecke(); }
+  darfAbsetzen(x, z) { return darfAbsetzen(x, z, null, this.feld) && z >= K.FRONT; }
+  feinde() { return this.figuren.filter(f => f.team === 1 && f.zustand !== 'tot'); }
+  feindeUebrig() { return this.feinde().length + this.heer.length - this.heerI; }
+  // eigene Krieger suchen den nächsten Gegner auf dem ganzen Feld, Gegner den nächsten eigenen Krieger
+  sucheZiel(f) {
+    let best = null, bd = Infinity;
+    for (const g of this.figuren) { if (g.team === f.team || g.zustand === 'tot') continue; const d = this.abstand(f, g); if (d < bd) { bd = d; best = { fig: g.id }; } }
+    return best;
+  }
+  lebenAnteil(team) {
+    if (team === 0) { let l = 0; for (const f of this.eigene()) l += f.leben;
+      for (const [k, n] of Object.entries(this.vorrat)) l += Math.round(EINHEITEN[k].leben * this.bonus.leben) * (n || 0); return l / (this.truppeLeben || 1); }
+    let l = 0; for (const f of this.feinde()) l += f.leben;
+    for (let i = this.heerI; i < this.heer.length; i++) l += Math.round(EINHEITEN[this.heer[i].typ].leben * this.schlacht.staerke);
+    return l / (this.heerLeben || 1);
+  }
+  pruefeEnde() {
+    if (this.feindeUebrig() === 0) { this.sieg = true; this.beende('alle besiegt'); }
+    else if (this.rest() === 0 && this.eigene().length === 0) this.beende('alle gefallen');
+    else if (this.zeit >= K.SCHLACHT_ZEIT) { this.sieg = this.lebenAnteil(0) > this.lebenAnteil(1); this.beende('Zeit um'); }
+  }
+  beende(grund) { if (this.sieg) for (const k of BEUTE) this.beute[k] = this.schlacht.beute[k] ?? 0; super.beende(grund); }
+  haeuser() { return []; }
+  prozent() { return Math.floor(100 * (1 - this.lebenAnteil(1)) + 1e-9); }
+  // Anteil der Truppe, der noch lebt (nicht abgesetzte zählen mit)
+  ueberlebt() { return (this.eigene().length + this.rest()) / (this.truppeAnzahl || 1); }
+  runen() { if (!this.fertig || !this.sieg) return 0; const u = this.ueberlebt(); return u >= 0.8 ? 3 : u >= 0.5 ? 2 : 1; }
+}
+
+// Kluger Computer-Spieler für die Feldschlacht: Reihen quer über das Feld vor der eigenen Hälfte, Schildträger und
+// Schildmaiden vorn, Schützen hinten, Kriegsschrei, wenn die Heere aufeinandertreffen.
+export const SCHLACHT_SCHREI = 7.5;
+export function botSchlacht(truppe = TRUPPE) {
+  const e = [], t = s => Math.round(s / DT);
+  const reihe = (typ, n, sek, z, weite) => { for (let i = 0; i < n; i++) e.push({ tick: t(sek + i * 0.2), art: 'setze', typ, x: n === 1 ? 0 : -weite / 2 + weite * i / (n - 1), z }); };
+  reihe('schild', truppe.schild ?? 0, 0.5, 4, 3);
+  reihe('schildmaid', truppe.schildmaid ?? 0, 0.8, 4.2, 5);
+  reihe('axt', truppe.axt ?? 0, 1.5, 5.2, 7);
+  reihe('berserker', truppe.berserker ?? 0, 1.8, 5.4, 5);
+  reihe('anfuehrer', truppe.anfuehrer ?? 0, 2.2, 5.5, 0);
+  reihe('speer', truppe.speer ?? 0, 2.4, 6.2, 6);
+  reihe('bogen', truppe.bogen ?? 0, 2.8, 8, 6);
+  reihe('seherin', truppe.seherin ?? 0, 3.2, 7.5, 2);
+  if (truppe.anfuehrer) e.push({ tick: t(SCHLACHT_SCHREI), art: 'schrei' });
   return e;
 }

@@ -30,7 +30,9 @@ export function maskeAus(canvas, breite, tiefe) {
 
 // Material für den Boden. blau: 'weg' (Wege etwas dunkler) oder 'wasser' (blau zeigt das Meer, mit Schaum am Rand).
 // nass: [z von, z bis] für nassen Sand (nassHoehe: [y von, y bis], ringsum); wasser: [z hell, z dunkel]; stand: zählt geladene Bilder und Fehler.
-export function bodenMaterial({ maske, blau = 'weg', nass = null, nassHoehe = null, wasser = [0, 1], stand, gras = 4.0, erde = 3.0, sand = 4.2 }) {
+// schnee (seit 8.12., Feldschlachten): statt Wiese verschneiter Boden, gerechnet aus der Helligkeit des Gras-Bilds;
+// Erde wird zu zertretenem, matschigem Schnee
+export function bodenMaterial({ maske, blau = 'weg', nass = null, nassHoehe = null, wasser = [0, 1], stand, gras = 4.0, erde = 3.0, sand = 4.2, schnee = false }) {
   const bild = datei => { const t = lader.load(datei, () => { if (stand) stand.bodenBilder = (stand.bodenBilder || 0) + 1; }, undefined, () => stand?.fehlend?.push(datei));
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const u = { tGras: { value: bild('bilder/boden/gras.webp') }, tErde: { value: bild('bilder/boden/erde.webp') }, tSand: { value: bild('bilder/boden/sand.webp') },
@@ -54,7 +56,9 @@ vec3 lege(sampler2D t, vec2 p, float m, float w) {          // zwei Lagen in ver
   vec3 ton = mix(vec3(0.78, 1.0, 0.62), vec3(1.18, 1.05, 0.66), smoothstep(0.35, 0.75, r1.g));
   ton = mix(ton, vec3(0.62, 0.74, 0.56), smoothstep(0.55, 0.85, r2.r) * 0.7);
   gras *= ton;
+  ${schnee ? `gras = vec3(0.84, 0.88, 0.95) * (0.78 + 0.55 * gl) * mix(1.0, 0.9, smoothstep(0.5, 0.85, r2.r));   // Schnee mit leichten Mulden` : ''}
   vec3 erde = lege(tErde, vB, ${f(erde)}, r2.r)${blau === 'weg' ? ' * (1.0 - 0.18 * mk.b)' : ''};
+  ${schnee ? 'erde = mix(erde, vec3(0.72, 0.74, 0.78), 0.55);   // zertretener Schnee' : ''}
   vec3 sand = lege(tSand, vB, ${f(sand)}, r1.b) * vec3(0.74, 0.7, 0.6);
   ${nassHoehe ? `sand *= mix(0.5, 1.0, smoothstep(${f(nassHoehe[0])}, ${f(nassHoehe[1])}, vH + (r2.g - 0.5) * 0.25));   // nasser Sand am Ufer (nach Höhe, seit 6.12.)` : ''}
   ${nass ? `sand *= mix(1.0, 0.5, smoothstep(${f(nass[0])}, ${f(nass[1])}, vB.y + (r2.g - 0.5) * 1.5));   // nasser Sand am Wasser` : ''}

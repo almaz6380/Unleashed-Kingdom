@@ -104,6 +104,40 @@ console.log('Neue Krieger aus der Kaserne (seit 8.12.)');
     console.log(`    ${name.padEnd(10)} Dorf 1–6: ${R[name].map(v => v.toFixed(1)).join(' / ')} Runen`); }
   ok(Object.keys(A).every(n => n === 'bisher' || R[n].some((v, i) => v <= R.bisher[i] + 0.3)), 'keine Aufstellung schlägt die bisherige Truppe in allen Dörfern deutlich');
   ok(Object.keys(A).every(n => n === 'bisher' || R[n].some((v, i) => v >= R.bisher[i])), 'jede neue Aufstellung ist irgendwo mindestens so gut wie die bisherige'); }
+console.log('Feldschlachten (seit 8.12.)');
+{ const { Feldschlacht, SCHLACHTEN, heerVon, botSchlacht, schlachtNr } = await import('../js/sim.js');
+  const { DORF_GEBAEUDE, aufstellung } = await import('../js/wirtschaft.js');
+  ok(SCHLACHTEN.length === 10 && SCHLACHTEN.every((s, i) => s.nr === i + 1 && ['wiese', 'schnee'].includes(s.gelaende) && heerVon(s).length > 0 && s.beute.holz > 0), '10 Schlachten mit Gelände, Heer und Lohn');
+  ok(SCHLACHTEN.some(s => s.gelaende === 'schnee') && SCHLACHTEN.some(s => s.gelaende === 'wiese'), 'Wiese und Schnee kommen vor');
+  ok(SCHLACHTEN.every((s, i) => i === 0 || s.beute.holz > SCHLACHTEN[i - 1].beute.holz), 'jede Schlacht bringt mehr Lohn als die vorige');
+  const p = botSchlacht(TRUPPE), x = Feldschlacht.wiederhole(5, schlachtNr(2), TRUPPE, p), y = Feldschlacht.wiederhole(5, schlachtNr(2), TRUPPE, p);
+  ok(x.abdruck() === y.abdruck(), 'gleiche Startzahl und Eingaben ergeben dieselbe Schlacht');
+  // Schritt für Schritt gespielt und aus der Aufzeichnung nachgerechnet
+  const l = new Feldschlacht(9, schlachtNr(3)); let j = 0; const pl = [...p].sort((u, v) => u.tick - v.tick);
+  while (!l.fertig) { while (j < pl.length && pl[j].tick <= l.tick) { const e = pl[j++]; if (e.art === 'setze') l.setze(e.typ, e.x, e.z); else l.schreie(); } l.step(); }
+  ok(Feldschlacht.wiederhole(9, schlachtNr(3), TRUPPE, l.eingaben).abdruck() === l.abdruck(), 'eine gespielte Schlacht lässt sich exakt nachrechnen');
+  const f = new Feldschlacht(1, schlachtNr(1));
+  ok(!f.setze('axt', 0, K.FRONT - 1) && !!f.setze('axt', 0, K.FRONT + 1), 'absetzen nur in der eigenen Hälfte');
+  ok(f.feinde().length > 0 && f.feinde().every(g => g.z < -15) && f.feindeUebrig() === heerVon(schlachtNr(1)).length, 'die erste Welle steht am fernen Rand, der Rest kommt später');
+  const z0 = Math.max(...f.feinde().map(g => g.z)); for (let k = 0; k < 90; k++) f.step();
+  ok(Math.max(...f.feinde().map(g => g.z)) > z0 + 5, 'das Gegnerheer marschiert auf die Truppe zu');
+  for (let k = 0; k < 35 * 30 && f.heerI < f.heer.length; k++) f.step();
+  ok(f.heerI === f.heer.length || f.fertig, 'spätere Wellen kommen nach');
+  const leer = new Feldschlacht(1, schlachtNr(1)); while (!leer.fertig) leer.step();
+  ok(leer.grund === 'Zeit um' && !leer.sieg && leer.runen() === 0 && Math.abs(leer.zeit - K.SCHLACHT_ZEIT) < 0.1, 'ohne Krieger: nach 3 Minuten verloren, keine Runen');
+  const weg = new Feldschlacht(1, schlachtNr(1), { axt: 1 }); weg.setze('axt', 0, 8); while (!weg.fertig) weg.step();
+  ok(weg.grund === 'alle gefallen' && !weg.sieg && weg.runen() === 0, 'alle eigenen gefallen: verloren');
+  ok(x.fertig && x.sieg && x.grund === 'alle besiegt' && x.runen() >= 1 && x.feindeUebrig() === 0 && x.prozent() === 100 && x.beute.holz === schlachtNr(2).beute.holz, 'alle Gegner besiegt: Sieg, Runen und Lohn');
+  ok(x.runen() === (x.ueberlebt() >= 0.8 ? 3 : x.ueberlebt() >= 0.5 ? 2 : 1), `Runen nach Überlebenden (${pz(x.ueberlebt())} → ${x.runen()})`);
+  // Schwierigkeit: kluger Computer-Spieler, je 10 Schlachten
+  const voll = neuerSpielstand(0); for (const k of Object.keys(DORF_GEBAEUDE)) voll.stufe[k] = 3;
+  const tv = aufstellung(voll), bv = bonus(voll), miss = (s, t, b) => { let ru = 0, si = 0; for (let k = 0; k < 10; k++) { const r = Feldschlacht.wiederhole(100 + k, s, t, botSchlacht(t), b); ru += r.runen(); si += r.sieg ? 1 : 0; } return { ru: ru / 10, si: si / 10 }; };
+  const neu = SCHLACHTEN.map(s => miss(s, TRUPPE, null)), vo = SCHLACHTEN.map(s => miss(s, tv, bv));
+  console.log('    Runen ohne Ausbau: ' + neu.map(m => m.ru.toFixed(1)).join(' / ')); console.log('    Runen voll ausgebaut: ' + vo.map(m => m.ru.toFixed(1)).join(' / '));
+  ok(neu[0].ru >= 2.5 && neu[1].ru >= 2.5, 'ein neues Dorf schafft Schlacht 1 und 2 sicher');
+  ok(neu[9].si === 0 && vo[9].si > 0 && vo[9].si < 1, 'Schlacht 10 nur voll ausgebaut und dann knapp');
+  ok(neu.every((m, i) => i === 0 || m.ru <= neu[i - 1].ru + 0.2), 'ohne Ausbau wird jede Schlacht schwerer (0,2 Runen Spielraum)');
+  ok(vo.every((m, i) => m.ru >= neu[i].ru), 'mit Ausbau nirgends schlechter'); }
 console.log('Angaben stimmen');
 ok(KARTEN.every(k => EINHEITEN[k] && EINHEITEN[k].platz >= 0) && Object.values(BAUTEN).every(t => t.leben > 0 && t.radius > 0), 'jede Karte hat Werte, jedes Gebäude hat Leben');
 ok(Math.abs(1 / DT - 30) < 1e-9, '30 Rechenschritte je Sekunde');

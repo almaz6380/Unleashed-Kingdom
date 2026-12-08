@@ -470,6 +470,43 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(i.texturMB < 300, `Grafikspeicher mit den neuen Figuren: ${i.texturMB} MB (unter 300)`);
     ohneFehler(rz, 'keine Fehler im Raubzug mit eigener Aufstellung'); await ctx.close(); }
 
+  console.log('Feldschlachten (seit 8.12.)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ v: 3, zeit: Date.now(), roh: { holz: 100, lehm: 100, eisen: 100, gold: 20 },
+      stufe: { langhaus: 2, holzfaeller: 1, lehmgrube: 1, eisenmine: 1, vorratshaus: 1, schmiede: 1, trainingsplatz: 1, wachturm: 1, palisade: 1, werft: 1, methalle: 0, kaserne: 0 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 2, karte: { runen: { 1: 2 }, schlachten: { 1: 2 } } })); } });
+    page = await dorfSeite(ctx, '?grafik=sparsam'); await page.waitForTimeout(800);
+    await page.click('#raubzug'); await page.waitForTimeout(300);
+    const sl = await page.$$eval('#schlachten .sl', b => b.map(x => ({ frei: !x.disabled, text: x.textContent, schnee: x.classList.contains('schnee') })));
+    ok(sl.length === 10 && sl[0].frei && sl[1].frei && !sl[2].frei && sl[0].text.includes('◆◆◇') && sl.some(x => x.schnee), 'Karte: Reihe mit 10 Feldschlachten, Schlacht 1 mit 2 Runen, 2 frei, 3 gesperrt, Schnee markiert');
+    await page.evaluate(() => document.getElementById('schlachten').scrollIntoView()); await bild(page, '36-schlachten-karte');
+    await Promise.all([page.waitForURL(/index\.html\?schlacht=2/), page.click('[data-schlacht="2"]')]);
+    await page.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const s2 = await page.evaluate(() => VK.info());
+    ok(s2.schlacht === 2 && s2.gelaende === 'wiese' && (await page.textContent('#start h1')) === 'Birkenfeld' && s2.bauten.length === 0 && s2.typen.length > 0 && s2.typen.every(t => ['wache', 'feindbogen'].includes(t)), `Tipp auf Schlacht 2 öffnet das Schlachtfeld: keine Gebäude, die erste Welle des Gegners steht bereit (${s2.typen.join(', ')})`);
+    await page.click('#los'); await warte(page, () => VK.app.läuft, null, 60000);
+    ok((await page.textContent('#beuteKasten')).includes('Lohn für den Sieg') && (await page.textContent('#prozent')).startsWith('Feinde übrig'), 'oben: Lohn für den Sieg und Feinde übrig');
+    await tippe(page, 0, -12); const vorher = (await info(page)).eigene;
+    await tippe(page, 0, 8); await page.waitForTimeout(300); const nachher = (await info(page)).eigene;
+    ok(vorher === 0 && nachher === 1, 'Tippen in der gegnerischen Hälfte setzt nichts ab, in der eigenen einen Krieger');
+    ohneFehler(page, 'keine Fehler auf der Karte und im Schlachtfeld'); await page.close();
+    // ganze Schlacht mit dem Computer-Spieler, Lohn landet im Dorf
+    const rz = await ctx.newPage(); rz.fehler = []; rz.on('pageerror', e => rz.fehler.push(e.message)); rz.on('console', m => { if (m.type() === 'error') rz.fehler.push(m.text()); });
+    await rz.goto(URL + '?grafik=sparsam&schlacht=2&auto&dorf&tempo=6&seed=4'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const roh0 = await rz.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')).roh.holz);
+    await rz.click('#los'); await rz.waitForTimeout(7000); await rz.evaluate(() => { VK.zoome(0.45); }); await rz.waitForTimeout(1500); await bild(rz, '37-schlacht-wiese');
+    ok(await warte(rz, () => VK.info().fertig && document.getElementById('ergebnis').classList.contains('an'), null, 400000), 'die Feldschlacht läuft zu Ende, das Ergebnis erscheint');
+    const e = await rz.evaluate(() => ({ ...VK.info(), dorf: JSON.parse(localStorage.getItem('vk_dorf')), titel: document.getElementById('ergTitel').textContent, text: document.getElementById('ergText').textContent }));
+    ok(e.sieg && e.runen >= 1 && e.titel.includes('Sieg') && e.feindeUebrig === 0, `gewonnen: ${e.runen} Runen, „${e.titel}“`);
+    ok(e.dorf.karte.schlachten[2] === e.runen && e.dorf.roh.holz > roh0 && e.text.includes('Neue Schlacht frei'), `Runen und Lohn im Dorf verbucht (Holz ${roh0} → ${e.dorf.roh.holz}), Schlacht 3 frei`);
+    ok(e.texturMB < 300, `Grafikspeicher in der Feldschlacht: ${e.texturMB} MB (unter 300)`);
+    await bild(rz, '38-schlacht-ergebnis'); ohneFehler(rz, 'keine Fehler in der Feldschlacht');
+    // Schnee
+    await rz.goto(URL + '?grafik=sparsam&schlacht=6&auto&tempo=2&seed=2'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    await rz.click('#los'); await rz.waitForTimeout(9000); await rz.evaluate(() => { VK.zoome(0.45); }); await rz.waitForTimeout(1500);
+    const sn = await rz.evaluate(() => VK.info());
+    ok(sn.gelaende === 'schnee' && sn.typen.includes('hauptmann') && sn.feindeUebrig > 0, 'Schlacht 6 im Schnee mit Hauptmann');
+    await bild(rz, '39-schlacht-schnee'); ohneFehler(rz, 'keine Fehler im Schnee'); await ctx.close(); }
+
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
   process.exit(fehler ? 1 : 0);
