@@ -516,8 +516,24 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await rz.goto(URL + '?grafik=sparsam&schlacht=6&auto&tempo=2&seed=2'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     await rz.click('#los'); await rz.waitForTimeout(9000); await rz.evaluate(() => { VK.zoome(0.45); }); await rz.waitForTimeout(1500);
     const sn = await rz.evaluate(() => VK.info());
-    ok(sn.gelaende === 'schnee' && sn.typen.includes('hauptmann') && sn.feindeUebrig > 0, 'Schlacht 6 im Schnee mit Hauptmann');
-    await bild(rz, '39-schlacht-schnee'); ohneFehler(rz, 'keine Fehler im Schnee'); await ctx.close(); }
+    ok(sn.gelaende === 'schnee' && sn.typen.includes('hauptmann') && sn.typen.includes('draugr') && !sn.typen.includes('wache') && sn.feindeUebrig > 0, 'Schlacht 6 im Schnee: Draugr statt Wachen, mit Hauptmann');
+    await bild(rz, '39-schlacht-schnee'); ohneFehler(rz, 'keine Fehler im Schnee');
+    // Frostriese (seit 8.12. abends): Schlacht 8 mit voll ausgebautem Dorf, er kommt mit der letzten Welle nach 45 s
+    await rz.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); for (const k of Object.keys(d.stufe)) d.stufe[k] = 3; delete d.aufstellung;
+      d.karte ??= { runen: {} }; d.karte.schlachten = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }; d.zeit = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(d)); });
+    await rz.goto(URL + '?grafik=sparsam&schlacht=8&auto&dorf&tempo=8&seed=3'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const st8 = await rz.evaluate(() => ({ hinweis: document.getElementById('aGegner')?.textContent ?? document.getElementById('startText').textContent, los: document.getElementById('los').textContent }));
+    ok(st8.hinweis.includes('Draugr') && st8.hinweis.includes('Frostriese') && st8.los === 'Schlacht starten', `Startfenster warnt vor Draugr und Frostriese: „${st8.hinweis}“`);
+    await rz.click('#los');
+    const da = await warte(rz, 'VK.info().typen.includes("frostriese")', null, 500000);
+    const ban = await rz.textContent('#banner');
+    ok(da && ban.includes('Frostriese') && (await rz.evaluate(() => VK.fehlend.length)) === 0, `der Frostriese kommt mit der letzten Welle („${ban}“), Figur geladen`);
+    const wu = await warte(rz, 'VK.app.wuchten > 0 || VK.app.r.fertig', null, 300000);
+    await rz.evaluate(() => { const f = VK.app.r.figuren.find(f => f.typ === 'frostriese'); VK.app.tempo = 1; VK.kam.x = f.x; VK.kam.s = f.z + 2; VK.zoome(0.3); }); await rz.waitForTimeout(1200);
+    const fr = await rz.evaluate(() => ({ w: VK.app.wuchten, tex: VK.info().texturMB }));
+    ok(wu && fr.w > 0, `seine Keule trifft mehrere Krieger auf einmal (${fr.w} Rundschläge)`);
+    ok(fr.tex < 300, `Grafikspeicher mit Draugr und Frostriese: ${fr.tex} MB (unter 300)`);
+    await bild(rz, '42-frostriese'); ohneFehler(rz, 'keine Fehler mit dem Frostriesen'); await ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

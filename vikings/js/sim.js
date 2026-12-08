@@ -43,6 +43,11 @@ export const EINHEITEN = {
   feindbogen: { name: 'Feindlicher Bogenschütze', bild: '🏹', leben: 40, tempo: 3.5, schaden: 9, takt: 1.2, reichweite: 5.5, radius: 0.35, fern: true },
   hauptmann: { name: 'Hauptmann',    bild: '🗡️', leben: 240, tempo: 3.5, schaden: 18, takt: 1.0, reichweite: 1.0, radius: 0.45 },
   fuerst:    { name: 'Fürst',        bild: '👑', leben: 480, tempo: 3.62, schaden: 26, takt: 0.9, reichweite: 1.1, radius: 0.5 },
+  // Gegner der Schnee-Schlachten (seit 8.12. abends, Wunsch des Users: „Draugr und Frostriese“; Werte ein Vorschlag)
+  // Draugr: zäh und langsam, pfeilfest (Pfeile gehen durch die Knochen). Frostriese: Endgegner, langsam, seine Keule
+  // trifft mit `wucht` auch alle, die näher als so viele Meter am Getroffenen stehen (halber Schaden)
+  draugr:    { name: 'Draugr',       bild: '💀', leben: 100, tempo: 3.0, schaden: 12, takt: 1.1, reichweite: 0.9, radius: 0.4, pfeilfest: true },
+  frostriese: { name: 'Frostriese',  bild: '🧊', leben: 1400, tempo: 2.9, schaden: 30, takt: 1.5, reichweite: 1.4, radius: 0.75, wucht: 1.8 },
 };
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
@@ -265,7 +270,7 @@ export class Raubzug {
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
           this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
-        else this.offen.push({ tick: this.tick + Math.round(K.SCHLAG_VERZUG / DT), ziel, schaden });
+        else this.offen.push({ tick: this.tick + Math.round(K.SCHLAG_VERZUG / DT), ziel, schaden, ...(t.wucht ? { wucht: t.wucht } : null) });
         this.ereignisse.push({ art: 'schlag', id: f.id });
       }
     } else { f.zustand = 'lauf'; this.laufe(f, z.x, z.z, t.tempo * eilig, z); }
@@ -321,6 +326,10 @@ export class Raubzug {
     if (o.pfeil && EINHEITEN[g.typ].pfeilfest) o.schaden = Math.max(1, Math.round(o.schaden / 2));
     g.leben -= o.schaden; this.ereignisse.push({ art: 'treffer', x: g.x, z: g.z, id: g.id, schaden: o.schaden });
     if (g.leben <= 0) { g.leben = 0; g.zustand = 'tot'; g.ziel = null; this.ereignisse.push({ art: 'tod', id: g.id, team: g.team, x: g.x, z: g.z }); }
+    // Wucht (Keule des Frostriesen): alle aus derselben Mannschaft nahe am Getroffenen bekommen den halben Schaden
+    if (o.wucht) { this.ereignisse.push({ art: 'wucht', x: g.x, z: g.z, r: o.wucht });
+      for (const h of this.figuren) { if (h === g || h.team !== g.team || h.zustand === 'tot' || Math.hypot(h.x - g.x, h.z - g.z) > o.wucht) continue;
+        this.trifft({ ziel: { fig: h.id }, schaden: Math.max(1, Math.round(o.schaden / 2)) }); } }
   }
 
   schiebe() {
@@ -386,18 +395,19 @@ export function botEingaben(art = 'klug', truppe = TRUPPE, ort = ANGRIFF) {
 // gewinnt, wer anteilig mehr Leben übrig hat. Runen: 1 Sieg, 2 mit mindestens der Hälfte der Truppe, 3 mit 80 %.
 // wellen: [Sekunde, { typ: Anzahl }]; staerke: Leben und Schaden der Gegner; beute: Lohn für einen Sieg.
 // Werte ein Vorschlag (gemessen mit dem klugen Computer-Spieler, tests/sim.test.mjs).
+// Im Schnee kämpfen Draugr statt Wachen und in Schlacht 8 und 10 der Frostriese statt des Fürsten (seit 8.12. abends).
 const WL = (t, heer) => [t, heer];
 export const SCHLACHTEN = [
   { name: 'Wolfswiese',     gelaende: 'wiese',  licht: 'morgen', staerke: 1,    wellen: [WL(0, { wache: 3 }), WL(15, { wache: 2, feindbogen: 2 }), WL(30, { wache: 3 })] },
   { name: 'Birkenfeld',     gelaende: 'wiese',  licht: 'tag',    staerke: 1,    wellen: [WL(0, { wache: 3, feindbogen: 1 }), WL(15, { wache: 3, feindbogen: 2 }), WL(30, { wache: 3, feindbogen: 1 })] },
-  { name: 'Schneehang',     gelaende: 'schnee', licht: 'tag',    staerke: 1,    wellen: [WL(0, { wache: 4, feindbogen: 2 }), WL(15, { wache: 3, feindbogen: 2 }), WL(30, { wache: 4, feindbogen: 1 })] },
+  { name: 'Schneehang',     gelaende: 'schnee', licht: 'tag',    staerke: 1,    wellen: [WL(0, { draugr: 4, feindbogen: 2 }), WL(15, { draugr: 3, feindbogen: 2 }), WL(30, { draugr: 4, feindbogen: 1 })] },
   { name: 'Rabenfurt',      gelaende: 'wiese',  licht: 'abend',  staerke: 1,    wellen: [WL(0, { wache: 4, feindbogen: 2 }), WL(15, { wache: 3, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2 })] },
   { name: 'Steinacker',     gelaende: 'wiese',  licht: 'nebel',  staerke: 1.05, wellen: [WL(0, { wache: 4, feindbogen: 2 }), WL(15, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2, hauptmann: 1 })] },
-  { name: 'Eisfeld',        gelaende: 'schnee', licht: 'morgen', staerke: 1.1,  wellen: [WL(0, { wache: 5, feindbogen: 2, hauptmann: 1 }), WL(15, { wache: 4, feindbogen: 3 }), WL(30, { wache: 4, feindbogen: 2, hauptmann: 1 })] },
+  { name: 'Eisfeld',        gelaende: 'schnee', licht: 'morgen', staerke: 1.1,  wellen: [WL(0, { draugr: 5, feindbogen: 2, hauptmann: 1 }), WL(15, { draugr: 4, feindbogen: 3 }), WL(30, { draugr: 4, feindbogen: 2, hauptmann: 1 })] },
   { name: 'Fürstenwiese',   gelaende: 'wiese',  licht: 'abend',  staerke: 1.1,  wellen: [WL(0, { wache: 5, feindbogen: 3 }), WL(15, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 2 }), WL(45, { fuerst: 1, wache: 2 })] },
-  { name: 'Frostebene',     gelaende: 'schnee', licht: 'nebel',  staerke: 1.15, wellen: [WL(0, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3 }), WL(30, { wache: 4, feindbogen: 2, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+  { name: 'Frostebene',     gelaende: 'schnee', licht: 'nebel',  staerke: 1.15, wellen: [WL(0, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3 }), WL(30, { draugr: 4, feindbogen: 2, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 })] },
   { name: 'Nebelmoor',      gelaende: 'wiese',  licht: 'nebel',  staerke: 1.2,  wellen: [WL(0, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
-  { name: 'Winterschlacht', gelaende: 'schnee', licht: 'abend',  staerke: 1.25, wellen: [WL(0, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+  { name: 'Winterschlacht', gelaende: 'schnee', licht: 'abend',  staerke: 1.2,  wellen: [WL(0, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 })] },
 ];
 for (const [i, s] of SCHLACHTEN.entries()) { const f = 1 + 0.3 * i; s.nr = i + 1; s.beute = { holz: Math.round(220 * f), lehm: Math.round(180 * f), eisen: Math.round(80 * f), gold: Math.round(15 * f) }; }
 export const SCHLACHT_HINTEN = -22;   // hier stellt sich das gegnerische Heer auf
