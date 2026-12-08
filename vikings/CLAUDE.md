@@ -227,8 +227,10 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
 
 ## Neue Krieger, Kaserne, Truppe selbst aufstellen (seit 8.12., Wunsch des Users: „Neue Krieger“)
 Seine Wahl: freischalten über ein **neues Gebäude „Kaserne“**, Truppe **selbst aufstellen**, **Seherin heilt**, für die
-Kaserne schreibe ich einen Tripo-Prompt (S.20 in `FIGUREN.md`; bis dahin steht die Hütte als Platzhalter,
-`BAUARTEN.kaserne` in `js/dorfplan.js`; mit dem Modell `S('kaserne', …)` eintragen, Maße messen, `SENK`, `FASSUNG`).
+Kaserne schreibe ich einen Tripo-Prompt (S.20 in `FIGUREN.md`). **Modell seit 8.12. mittags:** der User malte erst ein
+Bild in Gemini, dann Tripo (Original 1,9 Mio. Dreiecke, 23 MB, `eingang/kaserne-original.glb`, nicht im Repo) →
+`modelle/dorf/kaserne.glb` (36.000 Dreiecke, Boden auf y 0, Bilder 1024/512, 0,8 MB), `S('kaserne', 0.54, 0.98, 270)`
+(Vordach nach vorn), `SENK` 0,04, 11 m lang. Im Raubzug kommt die Kaserne nicht vor.
 - **Regeln (`js/sim.js`):** `EINHEITEN` haben `platz` (Schild 2, Axt 1, Bogen 1, Anführer 0). Neu (Vorschlag):
   | Typ | Leben | Tempo | Schaden | Takt | Reichweite | Platz | Besonderes |
   | --- | --- | --- | --- | --- | --- | --- | --- |

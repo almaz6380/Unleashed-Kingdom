@@ -19,8 +19,8 @@ export const BAUARTEN = {
   trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98)] },
   werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54)] },
   methalle:       { name: 'Methalle', geb: 'methalle', groesse: 14, max: 1, stufen: [S('methalle', 0.73, 0.98)] },
-  // Kaserne (8.12.): bis das Tripo-Modell des Users kommt, steht die Hütte als Platzhalter (dann 'kaserne' eintragen, Maße messen)
-  kaserne:        { name: 'Kaserne', geb: 'kaserne', groesse: 11, max: 1, stufen: [S('huette', 0.96, 0.98)] },
+  // Kaserne (8.12.): Tripo-Modell des Users (nach einem Gemini-Bild), lang entlang z, Vordach nach −x, daher 270°
+  kaserne:        { name: 'Kaserne', geb: 'kaserne', groesse: 11, max: 1, stufen: [S('kaserne', 0.54, 0.98, 270)] },
   // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
