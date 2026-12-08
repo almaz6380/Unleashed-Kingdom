@@ -276,6 +276,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Mittags am 8.12.:** „Kann man das Dorf als richtige Insel machen (nicht quadratisch)?“ → Insel hat jetzt eine
+> natürliche Form mit Buchten und Landzunge (`inselHalb` in `vikings/js/dorf.js`), vorn Strand mit Langschiff wie bisher.
 > **Vormittags am 8.12.:** „was kommt als nächstes?“ → er wählte **Neue Krieger**: freischalten über eine neue
 > **Kaserne**, Truppe **selbst aufstellen** (14 Plätze, Trainingsplatz mehr), **Seherin heilt**, Kasernen-Modell kommt
 > von ihm aus Tripo (Prompt S.20, bis dahin Hütte als Platzhalter). Gebaut: Berserker, Speerträger, Schildmaid, Seherin

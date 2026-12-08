@@ -268,10 +268,12 @@ Kaserne schreibe ich einen Tripo-Prompt (S.20 in `FIGUREN.md`; bis dahin steht d
 Werbung, keine Messung). Verlinkt unten im Menü „Einstellungen“ (`RECHTLICHES` in `js/dorf.js`) und beim „Konto
 anlegen“. Neue Dienste oder Daten (Clans, Chat …) → beide Seiten nachführen. Keine Rechtsberatung, der User liest sie.
 
-## Insel des eigenen Dorfs (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“)
-`js/dorf.js`: Boden `B` 240 m (200 × 200 Felder), Maske 1536 Punkte. `INSEL` (abgerundetes Rechteck x ±82, z −92…32,
-Ecken 30 m) und `inselRand(x, z)` = Meter bis zum Ufer, an den Seiten und hinten gewellt, vorn gerade wie bisher (Küste
-`KUESTE` 24, Langschiff und Werft unverändert). Sand bis etwa 8 m landeinwärts (`sandBild`, ein Mal gerechnet), Hügel
+## Insel des eigenen Dorfs (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“; seit 8.12. „eine richtige Insel, nicht quadratisch“)
+`js/dorf.js`: Boden `B` 240 m (200 × 200 Felder), Maske 1536 Punkte. `INSEL` (Mitte z −28, Halbmesser 74) mit
+`inselHalb(w)` = Halbmesser je Richtung aus wenigen Sinus-Wellen plus Landzunge hinten rechts und zwei Buchten (etwa
+58 … 104 m); `inselRand(x, z)` = ungefähr Meter bis zum Ufer, weich verbunden (`weichMin`) mit dem Strand vorn (z 32,
+zu den Seiten zurückgebogen; Küste `KUESTE` 24, Langschiff und Werft unverändert). Vorher abgerundetes Rechteck.
+Sand bis etwa 8 m landeinwärts (`sandBild`, ein Mal gerechnet), Hügel
 erst ab 9 m, unter Wasser fällt der Boden ab. Meer 600 × 600 m auf `WASSER_Y` −0,4 (die Wellen heben es um bis zu 0,14 m, bei −0,1 stachen sie durch die Wiese). Nasser Sand nach Höhe
 (`bodenMaterial({ nassHoehe })` in `js/boden.js`). 44 Kiefern, nicht näher als 13 m am Ufer.
 
