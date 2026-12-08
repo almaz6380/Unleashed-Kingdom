@@ -205,7 +205,7 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
   den Kampf noch nicht nach). Mit wenigen Spielern findet die Suche oft niemanden.
 
 ## Clans mit Chat (seit 7.12., Wunsch des Users: „feste Sätze und freier Chat“)
-- **Online:** `supabase/clans.sql` (braucht `ueberfall.sql` und `namen.sql`; vom User im SQL Editor auszuführen; ändert
+- **Online:** `supabase/clans.sql` (braucht `ueberfall.sql` und `namen.sql`; am 8.12. vom User ausgeführt und von außen geprüft; ändert
   `gegner_suchen`, also nach einem erneuten `ueberfall.sql` auch `clans.sql` wieder ausführen). Tabellen `clan`,
   `clan_nachricht`, `clan_meldung` (nur Betreiber), Spalten `spieler.clan`/`clan_seit` (nur über Funktionen änderbar).
   Funktionen `mein_clan`, `clan_liste(suche)`, `clan_gruenden(n, z)`, `clan_beitreten(c)`, `clan_verlassen`,

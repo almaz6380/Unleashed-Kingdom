@@ -276,11 +276,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Morgens am 8.12.:** Er hat `clans.sql` in Supabase ausgeführt („Success“). Von außen geprüft: `rpc/mein_clan`
+> gibt es, ohne Anmeldung gesperrt. Offen: Test mit zwei echten Konten (gründen, beitreten, chatten, melden).
 > **Nachts am 7.12.:** Er fragte „was kommt als nächstes?“; vorgeschlagen: Clans (vorher Test mit zwei Konten). Er:
 > **„feste Sätze und freier chat“**. Gebaut: Clans mit Chat (`vikings/js/clan.js`, `vikings/supabase/clans.sql`), Knopf 🛡️
 > unter ⚙️. Vorschläge, die er ändern kann: 30 Mitglieder, freier Beitritt, Anführer wirft hinaus und löscht, Filter
 > für Links/Nummern/Schimpfwörter auf dem Server, 2 Meldungen blenden aus, Nachrichten 30 Tage, Clan-Mitglieder überfallen
-> sich nicht. Datenschutz um Abschnitt 5 „Clans und Chat“ ergänzt. **Er muss `clans.sql` noch in Supabase ausführen.**
+> sich nicht. Datenschutz um Abschnitt 5 „Clans und Chat“ ergänzt. `clans.sql` ist seit 8.12. ausgeführt.
 > Nur nachgespielt (zwei simulierte Handys, echtes Postgres im Container), nicht mit echten Konten.
 >
 > **Abends am 7.12.:** Antworten des Users: Spiel fühlt sich gut an, **Figuren schneller** (gewählt: Raubzug und Dorf) →
