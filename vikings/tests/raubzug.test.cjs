@@ -431,7 +431,12 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     const i2 = await page.evaluate(() => VK.info());
     ok(i2.dorfNr === 2 && i2.dorfName === 'Birkenstrand' && i2.typen.includes('feindbogen') && (await page.textContent('#start h1')) === 'Birkenstrand', 'Tipp auf Dorf 2 öffnet den Raubzug dorthin, mit feindlichen Bogenschützen');
-    ohneFehler(page, 'keine Fehler auf Karte und in Dorf 2'); await ctx.close(); }
+    ohneFehler(page, 'keine Fehler auf Karte und in Dorf 2');
+    // gesperrtes Dorf über die Adresse (seit 8.12.)
+    await page.goto(URL + '?grafik=sparsam&dorf=3&start'); await page.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 }); await page.waitForTimeout(500);
+    const g3 = await page.evaluate(() => ({ text: document.getElementById('startText').textContent, los: getComputedStyle(document.getElementById('los')).display, zurueck: document.getElementById('gesperrtZurueck')?.getAttribute('href'), läuft: VK.app.läuft }));
+    ok(g3.text.includes('Noch gesperrt') && g3.text.includes('Birkenstrand') && g3.los === 'none' && g3.zurueck === 'dorf.html' && !g3.läuft, `gesperrtes Dorf 3 über die Adresse: „${g3.text}“, kein Start, Knopf zurück ins Dorf`);
+    await bild(page, '40-dorf-gesperrt'); ohneFehler(page, 'keine Fehler beim gesperrten Dorf'); await ctx.close(); }
   { page = await neu('dorf=6&auto&start&tempo=2&seed=3', undefined, 2); let sehnen = 0, i;
     for (let k = 0; k < 25; k++) { await page.waitForTimeout(1000); i = await page.evaluate(() => VK.info()); sehnen = Math.max(sehnen, i.sehnen); }
     const b6 = i.bauten.filter(b => b.typ === 'turm').length, m6 = i.bauten.find(b => b.typ === 'palisade').max;
@@ -500,6 +505,13 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(e.dorf.karte.schlachten[2] === e.runen && e.dorf.roh.holz > roh0 && e.text.includes('Neue Schlacht frei'), `Runen und Lohn im Dorf verbucht (Holz ${roh0} → ${e.dorf.roh.holz}), Schlacht 3 frei`);
     ok(e.texturMB < 300, `Grafikspeicher in der Feldschlacht: ${e.texturMB} MB (unter 300)`);
     await bild(rz, '38-schlacht-ergebnis'); ohneFehler(rz, 'keine Fehler in der Feldschlacht');
+    // gesperrte Schlacht über die Adresse (seit 8.12.): Schlacht 3 ist jetzt frei, Schlacht 5 nicht
+    await rz.goto(URL + '?grafik=sparsam&schlacht=5&start'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 }); await rz.waitForTimeout(500);
+    const g5 = await rz.evaluate(() => ({ text: document.getElementById('startText').textContent, los: getComputedStyle(document.getElementById('los')).display, läuft: VK.app.läuft }));
+    ok(g5.text.includes('Noch gesperrt') && g5.text.includes('Steinacker') === false && g5.text.includes('Rabenfurt') && g5.los === 'none' && !g5.läuft, `gesperrte Schlacht 5 über die Adresse: „${g5.text}“, kein Start`);
+    await rz.goto(URL + '?grafik=sparsam&schlacht=3'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    ok(!(await rz.textContent('#startText')).includes('Noch gesperrt') && await rz.isVisible('#los'), 'Schlacht 3 (eben freigespielt) lässt sich starten');
+    await bild(rz, '41-schlacht-gesperrt-nicht');
     // Schnee
     await rz.goto(URL + '?grafik=sparsam&schlacht=6&auto&tempo=2&seed=2'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     await rz.click('#los'); await rz.waitForTimeout(9000); await rz.evaluate(() => { VK.zoome(0.45); }); await rz.waitForTimeout(1500);
