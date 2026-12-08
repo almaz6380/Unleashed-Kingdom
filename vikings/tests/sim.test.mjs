@@ -143,6 +143,7 @@ console.log('Feldschlachten (seit 8.12.)');
   // Draugr und Frostriese (seit 8.12. abends)
   ok(SCHLACHTEN.every(s => (s.gelaende === 'schnee') === heerVon(s).some(h => h.typ === 'draugr')) && SCHLACHTEN.filter(s => heerVon(s).some(h => h.typ === 'frostriese')).map(s => s.nr).join() === '8,10',
     'Draugr kämpfen in allen Schnee-Schlachten und nur dort, der Frostriese in Schlacht 8 und 10');
+  ok([8, 10].every(n => heerVon(schlachtNr(n)).filter(h => h.t === 45).every(h => h.z > -10 && h.z < 0)) && heerVon(schlachtNr(7)).every(h => h.z <= -22), 'die Welle mit dem Frostriesen tritt weiter vorn auf (Feldmitte), alle anderen am fernen Rand');
   { const w = new Feldschlacht(3, schlachtNr(8), { axt: 3 }); const [a, b, c] = [w.setze('axt', 0, 5), w.setze('axt', 1, 5), w.setze('axt', 9, 5)];
     const l0 = [a.leben, b.leben, c.leben]; w.trifft({ ziel: { fig: a.id }, schaden: 20, wucht: 1.8 });
     ok(l0[0] - a.leben === 20 && l0[1] - b.leben === 10 && c.leben === l0[2] && w.ereignisse.some(e => e.art === 'wucht'), 'die Keule des Frostriesen trifft auch die Nachbarn mit halbem Schaden, entfernte nicht');

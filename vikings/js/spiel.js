@@ -339,7 +339,7 @@ const AUSSEHEN = {
   fuerst:    { datei: `modelle/fuerst-${FEINHEIT_AXT}.glb`, hoehe: 2.6, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.4, tod: 1.3, waffe: 'schwert' },
   // Gegner der Schnee-Schlachten (seit 8.12. abends): Draugr ohne Waffe (wie im Prompt), Frostriese mit Keule, viel größer als alle anderen
   draugr:    { datei: `modelle/draugr-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.16, lauf: 2.9, tod: 1.3 },
-  frostriese: { datei: `modelle/frostriese-${FEINHEIT_AXT}.glb`, hoehe: 3.7, ton: 0xffffff, eigen: true, glut: 0.14, lauf: 2.6, tod: 1.5, waffe: 'keule', riese: true },
+  frostriese: { datei: `modelle/frostriese-${FEINHEIT_AXT}.glb`, hoehe: 4.3, ton: 0xffffff, eigen: true, glut: 0.14, lauf: 2.6, tod: 1.5, waffe: 'keule', riese: true },
   // Neue Krieger aus der Kaserne (seit 8.12.), Einstellungen wie auf figur.html
   berserker: { datei: `modelle/berserker-${FEINHEIT_AXT}.glb`, hoehe: 2.35, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'axtEinfach' },
   speer:     { datei: `modelle/speertraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'speer' },
@@ -402,6 +402,12 @@ function baueFigur(f) {
     new THREE.MeshBasicMaterial({ color: eigen ? 0xffd27a : 0xff5a4a, transparent: true, opacity: 0.9, depthWrite: false }));
   ring.position.y = 0.04; grp.add(ring); s.ring = ring;
   s.balken = balken(a.riese ? 2.2 : gross ? 1.5 : 1.0, eigen ? 0x6fd35a : 0xff6a5a); s.balken.position.y = a.hoehe + 0.4; grp.add(s.balken);
+  // Frostriese auffälliger (seit 9.12., Wunsch des Users): eisblaues Leuchten, eigenes Licht, pulsierender Ring, Zeiger über dem Kopf
+  if (a.riese) { for (const m of s.mats) if (m.emissive) { m.emissive.set(0x3f8cff); m.emissiveIntensity = 0.55; } s.glut = 0.55;
+    ring.material.color.set(0x58b4ff); ring.material.blending = THREE.AdditiveBlending; s.puls = ring;
+    const licht = new THREE.PointLight(0x6ab8ff, 14, 9, 1.6); licht.position.y = a.hoehe * 0.6; grp.add(licht);
+    const zeiger = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0x7cc8ff, depthTest: false, transparent: true, opacity: 0.95 }));
+    zeiger.renderOrder = 5; zeiger.position.y = a.hoehe + 1.5; grp.add(zeiger); s.zeiger = zeiger; s.zeigerY = a.hoehe + 1.5; s.balken.position.y = a.hoehe + 0.6; }
   grp.position.set(f.x, 0, f.z); koerper.rotation.y = f.r; scene.add(grp); return s;
 }
 function spiele(s, name, einmal, dauer) { // Bewegung wechseln, weich überblenden
@@ -420,6 +426,7 @@ function zeigeFigur(s, f, dt, anteil, r) {
   s.grp.position.x = x; s.grp.position.z = z;
   let dr = f.r - s.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); s.r += dr * (1 - Math.exp(-dt * 14)); s.koerper.rotation.y = s.r;
   const a = AUSSEHEN[f.typ];
+  if (s.zeiger) { const lebt = f.zustand !== 'tot'; s.zeiger.visible = lebt; s.zeiger.position.y = s.zeigerY + Math.sin(zeit * 4) * 0.25; s.zeiger.rotation.y = zeit * 2; if (lebt) s.puls.scale.setScalar(1 + 0.18 * Math.sin(zeit * 5)); }
   if (s.schreiEnde && (zeit > s.schreiEnde || f.zustand === 'tot')) { s.akt.schrei.fadeOut(0.3); s.schreiEnde = 0; }
   if (f.zustand === 'tot') { if (s.zustand !== 'tot') { spiele(s, 'tod', true, a.tod ?? 0.9); s.ring.visible = false; s.balken.visible = false; if (!s.mixer) s.koerper.rotation.z = 1.4; }
     s.totSeit += dt; if (s.totSeit > 2.2) s.grp.position.y = -Math.min(1.6, (s.totSeit - 2.2) * 0.9); if (s.totSeit > 4.2) s.grp.visible = false; }
