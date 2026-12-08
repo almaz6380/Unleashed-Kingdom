@@ -337,6 +337,9 @@ const AUSSEHEN = {
   feindbogen: { datei: `modelle/bogenschuetze-feind-${FEINHEIT_AXT}.glb`, hoehe: 2.1, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.3, tod: 1.3, links: 'bogen', schuss: true },
   hauptmann: { datei: `modelle/hauptmann-${FEINHEIT_AXT}.glb`, hoehe: 2.4, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.3, tod: 1.3, waffe: 'schwert' },
   fuerst:    { datei: `modelle/fuerst-${FEINHEIT_AXT}.glb`, hoehe: 2.6, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.4, tod: 1.3, waffe: 'schwert' },
+  // Gegner der Schnee-Schlachten (seit 8.12. abends): Draugr ohne Waffe (wie im Prompt), Frostriese mit Keule, viel größer als alle anderen
+  draugr:    { datei: `modelle/draugr-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.16, lauf: 2.9, tod: 1.3 },
+  frostriese: { datei: `modelle/frostriese-${FEINHEIT_AXT}.glb`, hoehe: 3.7, ton: 0xffffff, eigen: true, glut: 0.14, lauf: 2.6, tod: 1.5, waffe: 'keule', riese: true },
   // Neue Krieger aus der Kaserne (seit 8.12.), Einstellungen wie auf figur.html
   berserker: { datei: `modelle/berserker-${FEINHEIT_AXT}.glb`, hoehe: 2.35, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'axtEinfach' },
   speer:     { datei: `modelle/speertraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'speer' },
@@ -348,6 +351,8 @@ const AUSSEHEN = {
 const truppeJetzt = () => { const d = dorfSpeicher.lies(); return d && raubzugFrei(d) ? aufstellung(d) : TRUPPE; };
 const BRAUCHT = new Set(['wache', ...FEIND.wachen.map(w => w.typ ?? 'wache'), ...(SCHLACHT ? heerVon(SCHLACHT).map(h => h.typ) : [])]);
 const brauche = truppe => { for (const [k, n] of Object.entries(truppe)) if (n > 0) BRAUCHT.add(k); };
+// Hinweis im Startfenster, wenn besondere Gegner kommen (seit 8.12. abends)
+const GEGNER_HINWEIS = [BRAUCHT.has('draugr') && '💀 Draugr: Pfeile richten bei ihnen nur halb so viel aus.', BRAUCHT.has('frostriese') && '🧊 Frostriese: Seine Keule trifft alle, die dicht beieinander stehen.'].filter(Boolean).join(' ');
 const GLUT = 0.38;   // Eigenleuchten: die kleinen Figuren sollen sich von der Wiese abheben
 // Feinheit der Waffen: vorläufig 30k, bis der User gewählt hat (?waffe=10k|30k|100k, ?waffe=ohne lässt sie weg)
 const WAFFE_FEIN = Q.get('waffe') === 'ohne' ? null : WAFFEN_FEINHEIT.includes(Q.get('waffe')) ? Q.get('waffe') : STANDARD_FEINHEIT;
@@ -392,11 +397,11 @@ function baueFigur(f) {
   } else { const mat = lambert(new THREE.Color(a.ton).multiplyScalar(0.8)); s.mats.push(mat);
     const k = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, a.hoehe - 1.0, 6, 12), mat); k.position.y = a.hoehe / 2 - 0.1; k.castShadow = true;
     const kopf = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), mat); kopf.position.y = a.hoehe - 0.24; kopf.castShadow = true; koerper.add(k, kopf); }
-  const gross = f.typ === 'anfuehrer';
+  const gross = f.typ === 'anfuehrer' || !!a.riese;
   const ring = new THREE.Mesh(new THREE.RingGeometry(f.radius * (gross ? 1.25 : 1.05), f.radius * (gross ? 1.75 : 1.45), 24).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: eigen ? 0xffd27a : 0xff5a4a, transparent: true, opacity: 0.9, depthWrite: false }));
   ring.position.y = 0.04; grp.add(ring); s.ring = ring;
-  s.balken = balken(gross ? 1.5 : 1.0, eigen ? 0x6fd35a : 0xff6a5a); s.balken.position.y = a.hoehe + 0.4; grp.add(s.balken);
+  s.balken = balken(a.riese ? 2.2 : gross ? 1.5 : 1.0, eigen ? 0x6fd35a : 0xff6a5a); s.balken.position.y = a.hoehe + 0.4; grp.add(s.balken);
   grp.position.set(f.x, 0, f.z); koerper.rotation.y = f.r; scene.add(grp); return s;
 }
 function spiele(s, name, einmal, dauer) { // Bewegung wechseln, weich überblenden
@@ -472,7 +477,10 @@ const BEUTE_BILD = ROH_BILD, BEUTE_NAME = ROH_NAME;   // Holz, Lehm, Eisen, Gold
 const _bogen = new THREE.Vector3(), _hand = new THREE.Vector3();
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
-  if (e.art === 'gesetzt') { funken(e.x, 0.2, e.z, 0xe8d8a8, 5, 1.6, true); ton(520, 0.08, 'sine', 0.05, 320); }
+  if (e.art === 'gesetzt') { funken(e.x, 0.2, e.z, 0xe8d8a8, 5, 1.6, true); ton(520, 0.08, 'sine', 0.05, 320);
+    if (e.typ === 'frostriese') { banner('Der Frostriese kommt!', 1600); wackel = Math.max(wackel, 0.4); ton(70, 0.9, 'sawtooth', 0.12, 40); } }
+  // Keule des Frostriesen: eisblaue Welle um den Getroffenen, der Boden bebt
+  else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); wackel = Math.max(wackel, 0.28); ton(75, 0.3, 'sawtooth', 0.09, 35); }
   else if (e.art === 'pfeil') { const s = e.id !== undefined && app.figBild.get(e.id);   // Pfeil der Bogenschützin fliegt vom Bogen los
     if (s?.links) { s.links.getWorldPosition(_bogen); e = { ...e, vx: _bogen.x, vy: _bogen.y, vz: _bogen.z }; }
     pfeil(e); if (e.turm !== undefined) ton(900, 0.05, 'triangle', 0.02, 500); }
@@ -627,7 +635,7 @@ function starte(opt = {}) {
   const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? aufstellung(app.dorf) : TRUPPE; app.truppe = truppe;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
   app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
-  app.verbucht = false; app.heilungen = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
+  app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(FEIND) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
   if (SCHLACHT) $('beuteTitel').textContent = 'Lohn für den Sieg';
@@ -696,7 +704,7 @@ function zeigeAufstellung() {
     h += `<div class="aKrieger${ok ? '' : ' zu'}" data-k="${k}"><img src="bilder/figuren/${k}.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'bild',textContent:'${e.bild}'}))">` +
       `<b>${e.name}</b><small>${ok ? `${e.platz} ${e.platz === 1 ? 'Platz' : 'Plätze'}` : `Kaserne Stufe ${kriegerAb(k)}`}</small>` +
       (ok ? `<div class="aZahl"><button data-m="-1" ${n ? '' : 'disabled'}>−</button><i>${n}</i><button data-m="1" ${belegt + e.platz <= max ? '' : 'disabled'}>+</button></div>` : '<div class="aZahl">🔒</div>') + '</div>'; }
-  el.innerHTML = h + '</div><small class="aFuss">👑 Der Anführer ist immer dabei.</small>'; el.style.display = '';
+  el.innerHTML = h + `</div><small class="aFuss">👑 Der Anführer ist immer dabei.${GEGNER_HINWEIS ? ` <span id="aGegner">${GEGNER_HINWEIS}</span>` : ''}</small>`; el.style.display = '';
   el.closest('.karte').classList.add('breit');
   for (const b of el.querySelectorAll('[data-m]')) b.onclick = () => { const st = dorfSpeicher.lies(), k = b.closest('[data-k]').dataset.k, a = aufstellung(st);
     a[k] = Math.max(0, (a[k] ?? 0) + +b.dataset.m); if (stelleAuf(st, a)) { dorfSpeicher.schreib(st); ton(660, 0.05, 'sine', 0.04); } zeigeAufstellung(); };
@@ -754,8 +762,8 @@ if (GEGNER && SPIELER) { const h = document.querySelector('#start h1'); if (h) h
   const p = document.querySelector('#start p'); if (p) p.textContent = `Das Dorf eines anderen Wikingers (Ruhm ${GEGNER.ruhm ?? 0}). Er ist nicht da, seine Wachen und Türme verteidigen. Du kannst bis zu einem Fünftel seines Lagers rauben.`; }
 else if (SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Probe-Überfall';
   const p = document.querySelector('#start p'); if (p) p.innerHTML = '<b>So sehen andere Wikinger dein Dorf.</b> Greif es selbst an und schau, wo es schwach ist. Beute und Runen zählen hier nicht.'; }
-else if (SCHLACHT) { const h = document.querySelector('#start h1'); if (h) h.textContent = SCHLACHT.name;
-  const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Feldschlacht ${SCHLACHT.nr} von ${SCHLACHTEN.length}${SCHNEE ? ' im Schnee' : ''}.</b> Kein Dorf, keine Türme: der Gegner schickt sein Heer in Wellen über das Feld. Setze deine Krieger in deiner Hälfte ab und besiege alle Gegner.`; }
+else if (SCHLACHT) { const h = document.querySelector('#start h1'); if (h) h.textContent = SCHLACHT.name; $('los').textContent = 'Schlacht starten';
+  const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Feldschlacht ${SCHLACHT.nr} von ${SCHLACHTEN.length}${SCHNEE ? ' im Schnee' : ''}.</b> Kein Dorf, keine Türme: der Gegner schickt sein Heer in Wellen über das Feld. Setze deine Krieger in deiner Hälfte ab und besiege alle Gegner.${GEGNER_HINWEIS ? ' ' + GEGNER_HINWEIS : ''}`; }
 else if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
   const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Dorf ${DORF_NR} von ${DOERFER.length}.</b> ` + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, ''); }
 { const vor = gesperrt(); if (vor) { const p = $('startText'); p.innerHTML = `<b>Noch gesperrt:</b> hol zuerst eine Rune in ${vor}.`;

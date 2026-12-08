@@ -135,7 +135,19 @@ console.log('Feldschlachten (seit 8.12.)');
   const neu = SCHLACHTEN.map(s => miss(s, TRUPPE, null)), vo = SCHLACHTEN.map(s => miss(s, tv, bv));
   console.log('    Runen ohne Ausbau: ' + neu.map(m => m.ru.toFixed(1)).join(' / ')); console.log('    Runen voll ausgebaut: ' + vo.map(m => m.ru.toFixed(1)).join(' / '));
   ok(neu[0].ru >= 2.5 && neu[1].ru >= 2.5, 'ein neues Dorf schafft Schlacht 1 und 2 sicher');
-  ok(neu[9].si === 0 && vo[9].si > 0 && vo[9].si < 1, 'Schlacht 10 nur voll ausgebaut und dann knapp');
+  // Schlacht 10: Draugr sind pfeilfest, die Standard-Truppe mit 6 Schützen reicht nicht; eine gemischte Truppe aus der Kaserne gewinnt knapp
+  const tg = { anfuehrer: 1, schild: 2, berserker: 2, speer: 3, seherin: 1, axt: 3, schildmaid: 2, bogen: 2 }, gm = [6, 8, 10].map(n => miss(schlachtNr(n), tg, bv));
+  console.log('    Runen voll ausgebaut, gemischte Truppe (Schlacht 6, 8, 10): ' + gm.map(m => m.ru.toFixed(1)).join(' / '));
+  ok(plaetzeVon(tg) <= plaetzeVon(tv), 'die gemischte Truppe passt ins Langschiff');
+  ok(neu[9].si === 0 && gm[2].si > 0 && gm[2].ru < 2.5 && vo[9].ru <= gm[2].ru, 'Schlacht 10 nur voll ausgebaut mit gemischter Truppe, und dann knapp');
+  // Draugr und Frostriese (seit 8.12. abends)
+  ok(SCHLACHTEN.every(s => (s.gelaende === 'schnee') === heerVon(s).some(h => h.typ === 'draugr')) && SCHLACHTEN.filter(s => heerVon(s).some(h => h.typ === 'frostriese')).map(s => s.nr).join() === '8,10',
+    'Draugr kämpfen in allen Schnee-Schlachten und nur dort, der Frostriese in Schlacht 8 und 10');
+  { const w = new Feldschlacht(3, schlachtNr(8), { axt: 3 }); const [a, b, c] = [w.setze('axt', 0, 5), w.setze('axt', 1, 5), w.setze('axt', 9, 5)];
+    const l0 = [a.leben, b.leben, c.leben]; w.trifft({ ziel: { fig: a.id }, schaden: 20, wucht: 1.8 });
+    ok(l0[0] - a.leben === 20 && l0[1] - b.leben === 10 && c.leben === l0[2] && w.ereignisse.some(e => e.art === 'wucht'), 'die Keule des Frostriesen trifft auch die Nachbarn mit halbem Schaden, entfernte nicht');
+    const d = w.figuren.find(f => f.typ === 'draugr'), ld = d.leben; w.trifft({ ziel: { fig: d.id }, schaden: 20, pfeil: true });
+    ok(ld - d.leben === 10 && EINHEITEN.frostriese.wucht > 0 && !EINHEITEN.frostriese.pfeilfest, 'Draugr sind pfeilfest (halber Schaden durch Pfeile), der Frostriese nicht'); }
   ok(neu.every((m, i) => i === 0 || m.ru <= neu[i - 1].ru + 0.2), 'ohne Ausbau wird jede Schlacht schwerer (0,2 Runen Spielraum)');
   ok(vo.every((m, i) => m.ru >= neu[i].ru), 'mit Ausbau nirgends schlechter'); }
 console.log('Angaben stimmen');

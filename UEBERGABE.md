@@ -1,4 +1,4 @@
-# Übergabe – Stand 8.12.2026 abends
+# Übergabe – Stand 8.12.2026 spätabends
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
@@ -12,11 +12,12 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   Schritte, Karte mit 12 Dörfern, Konto (Supabase), Überfälle auf andere Spieler, Clans mit Chat, Kaserne mit 4 neuen
 >   Kriegern und selbst aufgestellter Truppe, **10 Feldschlachten** (Wiese/Schnee), seit heute abend: gesperrte
 >   Schlachten und Dörfer lassen sich nicht mehr über den Link öffnen.
+>   **Spätabends am 8.12. (neuer Chat):** er wählte **Draugr und Frostriese** als Gegner der Schnee-Schlachten → gebaut.
 > - **Offen beim User:** Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
-> - **Mögliche nächste Schritte (er entscheidet):** richtiger Ton; eigene Gegner in Feldschlachten (Draugr, Frostriese
->   sind als Figuren da); Server rechnet Überfälle nach; Gebäude-Modelle für weitere Stufen.
+> - **Mögliche nächste Schritte (er entscheidet):** richtiger Ton; Server rechnet Überfälle nach; Gebäude-Modelle für
+>   weitere Stufen.
 > - Neueste Einträge stehen weiter unten unter „Abends am 8.12.“, „Nachmittags am 8.12.“ usw.
 
 > **Richtungswechsel am 26.11.2026: neues Wikinger-Spiel („Vikings“ als Arbeitstitel).** Der User will Bauen, Clans,
@@ -292,6 +293,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Spätabends am 8.12.:** „mach mit dem Wikinger-Spiel weiter“ → Auswahl: **Draugr und Frostriese**. Gebaut: Draugr
+> (zäh, langsam, Pfeile nur halber Schaden) statt Wachen in den Schnee-Schlachten 3, 6, 8, 10; Frostriese (3,7 m, Keule
+> trifft alle, die dicht beieinander stehen) als Endgegner in Schlacht 8 und 10. Werte sind ein Vorschlag; Schlacht 10 ist
+> jetzt nur mit Kriegern aus der Kaserne zu gewinnen (Absicht, er kann umentscheiden). Zahlen in `vikings/CLAUDE.md`.
+> Nur im nachgespielten Handy und mit dem Computer-Spieler geprüft.
 > **Abends am 8.12.:** Gesperrte Schlachten und Dörfer ließen sich über die Adresse öffnen. Er wählte **abdichten**:
 > mit eigenem Dorf zeigt das Startfenster dann „Noch gesperrt: hol zuerst eine Rune in …“ und „Zurück ins Dorf“.
 > **Nachmittags am 8.12.:** „Was jetzt?“ → er wählte **Feldschlachten**: Gegner schickt auch los, Sieg wenn alle

@@ -47,7 +47,7 @@ Seit 8.12. gibt es auch Feldschlachten (Abschnitt unten). Noch nicht gebaut: ric
 | `werkzeug/platte-weg.mjs` | entfernt die flache Erdplatte unter Tripo-Gebäuden (`--dicke=0.05` = unterste 5 % der Höhe), damit die Gebäude ihren Platz füllen; seit 2.12. für `holzfaellerlager-s2` (Wunsch: „größer, ohne mehr Platz“). Am Bild prüfen |
 | `manifest.webmanifest`, `sw.js`, `icons/` | **Web-App für den Startbildschirm** (seit 2.12., Wunsch des Users): startet im Dorf (`dorf.html`), quer, Symbol = Kopf des Anführers (gemacht auf `figur.html?ansicht=nah&still&fassung=600k&waffe=ohne&dreh=-0.5&ohneboden`, 180/192/512 + maskable). Alle drei Seiten: `apple-touch-icon`, Apple-Titel, Anmeldung von `sw.js`. `sw.js`: Seiten und Code zuerst aus dem Netz, Modelle/Bilder/three.js beim ersten Laden gespeichert und danach aus dem Speicher. **Wer ein Modell oder Bild unter gleichem Namen ersetzt, muss `FASSUNG` in `sw.js` hochzählen**, sonst sieht der User in der App das alte. `dorf.html`: einmaliger Hinweis `#alsApp` (nur Finger-Geräte im Browser, `vk_hinweisApp`). Achtung iPhone: Die App vom Startbildschirm hat einen eigenen Speicher, der Spielstand aus Safari ist dort nicht |
 | `js/stil.js` | **Stil zum Vergleichen** (seit 2.12., Wunsch des Users: „gemischt ausprobieren. wie würde gezeichnet aussehen?“): `?stil=echt|gemischt|gezeichnet`, gemerkt in `vk_stil`, seit 2.12. abends im **Menü „Einstellungen“** (Knopf ⚙️ `#einst` oben rechts im Dorf, `zeigeEinstellungen`: Stil, Grafik `vk_grafik`, Ansicht 3D/Gemälde; ersetzt `#stilWahl` und `#umschalter`; Wunsch des Users: jeder Spieler wählt selbst) und im Startfenster des Raubzugs (`#sStil`, schaltet weiter). `wendeStilAn` (Licht, Himmel, Dunst; Farbabstimmung über `CustomToneMapping` = ACES plus Sättigung/Kontrast), `stilFuer(obj, { umriss })` (Umriss als Rückseiten-Hülle mit eigener Verschiebung im Bild, auch für Figuren mit Skelett; bei „gezeichnet“ Toon-Material mit 3 Licht-Stufen; Bäume ohne Umriss, sonst schwarze Kleckse). Umrisse verdoppeln die Flächen im Bild (Dorf 1,56 → 2,77 Mio.). **Vorgabe „echt“, vom User am 2.12. so entschieden; Gemischt und Gezeichnet nur wählbar** |
-| `js/sim.js` | Regeln: Werte, Beispiel-Dorf, Klasse `Raubzug`, Computer-Spieler `botEingaben`; seit 8.12. `Feldschlacht`, `SCHLACHTEN`, `botSchlacht` |
+| `js/sim.js` | Regeln: Werte, Beispiel-Dorf, Klasse `Raubzug`, Computer-Spieler `botEingaben`; seit 8.12. `Feldschlacht`, `SCHLACHTEN`, `botSchlacht`, Gegner `draugr` und `frostriese` |
 | `js/spiel.js` | Bild, Ton, Bedienung, Ablauf. Test-Zugriff `window.VK` |
 | `package.json` | nur `"type": "module"`, damit Node `js/sim.js` lesen kann (die Browser-Prüfung heißt deshalb `.cjs`) |
 | `figur.html` | Ansichts-Seite: der Anführer in drei Feinheiten zum Vergleichen (siehe unten) |
@@ -301,7 +301,26 @@ Runen, Feld **je nach Schlacht Wiese mit Wald und Felsen oder Schnee**.
   über die Adresse spielen: Startfenster „Noch gesperrt: hol zuerst eine Rune in <Vorgänger>.“, `#los` versteckt, Knopf
   `#gesperrtZurueck` → `dorf.html`, `starte()` bricht ab (auch bei `?start`/`?auto`), `app.gesperrt`. Ohne Dorf bleibt es
   der Probekampf (nichts wird verbucht). Prüfung im `raubzug.test.cjs` (Dorf 3, Schlacht 5; Bilder 40, 41).
-- Offen: eigene Gegner-Figuren für Feldschlachten (Draugr, Frostriese) wären möglich.
+- **Draugr und Frostriese (seit 8.12. spätabends, vom User gewählt):** In den Schnee-Schlachten (3, 6, 8, 10) kämpfen
+  Draugr statt Wachen, in Schlacht 8 und 10 der Frostriese statt des Fürsten (letzte Welle nach 45 s). Werte ein Vorschlag:
+  | Typ | Leben | Tempo | Schaden | Takt | Reichweite | Besonderes |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `draugr` | 100 | 3,0 | 12 | 1,1 | 0,9 | `pfeilfest` (Pfeile halber Schaden), zäh und langsam |
+  | `frostriese` | 1400 | 2,9 | 30 | 1,5 | 1,4 | Radius 0,75; `wucht` 1,8: die Keule trifft auch alle aus derselben Mannschaft im Umkreis von 1,8 m um den Getroffenen mit halbem Schaden (`trifft`, Ereignis `wucht`, ohne Zufall) |
+  Schlacht 10 hat dafür `staerke` 1,2 statt 1,25. **Gemessen** (je 10, kluger Computer): ohne Ausbau 3,0 / 3,0 / 2,1 / 2,0 /
+  0,7 / 0 …; voll ausgebaut mit Standard-Truppe (6 Schützen) 3,0 / 3,0 / 3,0 / 3,0 / 3,0 / 2,2 / 3,0 / 1,0 / 1,0 / **0,0**;
+  voll ausgebaut mit gemischter Truppe (2 Schild, 2 Berserker, 3 Speer, 1 Seherin, 3 Äxte, 2 Schildmaiden, 2 Bogen)
+  Schlacht 6 / 8 / 10: 3,0 / 2,6 / 1,9. **Schlacht 10 ist also nur mit Kriegern aus der Kaserne zu gewinnen** (Pfeile
+  richten gegen Draugr wenig aus); das ist Absicht, aber ein Vorschlag. Das Gleichgewicht ist sprunghaft: mit `staerke`
+  1,3 gewann die gemischte Truppe nur 30 %, mit einem Riesen von 600 Leben fiel er in 5 s. Für Menschen ungeprüft.
+  Wer schwach ist, verliert Schlacht 8/10 schon vor der letzten Welle und sieht den Riesen nie.
+  **Bild (`js/spiel.js`):** `AUSSEHEN.draugr` (ohne Waffe, 2,2 m), `AUSSEHEN.frostriese` (3,7 m, Keule, `riese`: großer Ring,
+  breiter Lebensbalken), Banner „Der Frostriese kommt!“, `fx('wucht')` eisblaue Welle und Beben (`app.wuchten` für Tests),
+  `GEGNER_HINWEIS` im Startfenster (bei eigener Truppe `#aGegner` unter der Aufstellung), Knopf heißt in Schlachten
+  „Schlacht starten“. Karte im Dorf: 🧊 bei Schlachten mit Frostriese. Prüfung: `sim.test.mjs` (Draugr nur im Schnee, Riese
+  in 8 und 10, Wucht, pfeilfest), `raubzug.test.cjs` (Schlacht 6 mit Draugr, Schlacht 8 voll ausgebaut bis zum Riesen,
+  Bild 42-frostriese). Im Getümmel am fernen Rand ist der Riese schwer zu erkennen: die eigenen Krieger laufen ihm bis
+  zum Aufstellungsort entgegen (war beim Fürsten genauso).
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und
