@@ -1,7 +1,23 @@
-# Übergabe – Stand 28.11.2026
+# Übergabe – Stand 8.12.2026 abends
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
+
+> **Neuer Chat: hier anfangen (8.12. abends, der User hat die lange Sitzung beendet).**
+> - Gearbeitet wird nur noch am **Wikinger-Spiel in `vikings/`**; Regeln, Aufbau, Werte und Prüfungen stehen in
+>   [`vikings/CLAUDE.md`](vikings/CLAUDE.md) (ausführlich und aktuell). Das alte Spiel in der Wurzel bleibt liegen.
+> - Live: `https://almaz6380.github.io/Unleashed-Kingdom/vikings/` (`main`, GitHub Pages). Alles ist gespeichert und
+>   live; `main` und der Arbeitszweig sind gleich, alle Prüfungen waren zuletzt grün (Raubzug 192, Konto 34).
+> - **Fertig und live:** Raubzug mit eigenen Figuren, eigenes Dorf auf einer Insel mit Bauen, Wirtschaft, Erste
+>   Schritte, Karte mit 12 Dörfern, Konto (Supabase), Überfälle auf andere Spieler, Clans mit Chat, Kaserne mit 4 neuen
+>   Kriegern und selbst aufgestellter Truppe, **10 Feldschlachten** (Wiese/Schnee), seit heute abend: gesperrte
+>   Schlachten und Dörfer lassen sich nicht mehr über den Link öffnen.
+> - **Offen beim User:** Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
+>   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
+>   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
+> - **Mögliche nächste Schritte (er entscheidet):** richtiger Ton; eigene Gegner in Feldschlachten (Draugr, Frostriese
+>   sind als Figuren da); Server rechnet Überfälle nach; Gebäude-Modelle für weitere Stufen.
+> - Neueste Einträge stehen weiter unten unter „Abends am 8.12.“, „Nachmittags am 8.12.“ usw.
 
 > **Richtungswechsel am 26.11.2026: neues Wikinger-Spiel („Vikings“ als Arbeitstitel).** Der User will Bauen, Clans,
 > Spielersuche über Supabase und richtig gute 3D-Grafik. Die Analyse dazu steht in
