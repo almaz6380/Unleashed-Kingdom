@@ -1,4 +1,4 @@
-# Übergabe – Stand 8.12.2026 spätabends
+# Übergabe – Stand 9.12.2026
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
@@ -13,6 +13,16 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   Kriegern und selbst aufgestellter Truppe, **10 Feldschlachten** (Wiese/Schnee), seit heute abend: gesperrte
 >   Schlachten und Dörfer lassen sich nicht mehr über den Link öffnen.
 >   **Spätabends am 8.12. (neuer Chat):** er wählte **Draugr und Frostriese** als Gegner der Schnee-Schlachten → gebaut.
+>   **9.12.: Weg in die Stores.** Er will die App „langsam in die Stores bringen“, **Google und Apple gleichzeitig**.
+>   Plan (von ihm freigegeben): (1) Rohstoff-Bilder Holz,
+>   Lehm, Eisen, Gold malt er in Gemini (Prompts R.1–R.4 in `vikings/FIGUREN.md`), ich baue sie ein; (2) **Computer-Dörfer
+>   in „Gegner suchen“ mit normalen Namen** (sein Wunsch: man soll nicht merken, dass es Bots sind) → **gebaut**;
+>   (3) **Computer-Wikinger greifen sein Dorf an**, Verlust aus den Lagern, Knopf „Rache“ → **gebaut**; (4) mehr Inhalt
+>   allein: Kapitel 2 (6 Dörfer, 5 Schlachten), Wochenaufgaben, später Drache oder Seeschlange; (5) App-Paket mit
+>   Capacitor: Konto löschen in der App, Nutzungsbedingungen (mit Satz zu Computer-Gegnern), Store-Texte, Bilder,
+>   Altersfreigabe. Er selbst: Google-Play-Konto 25 $, Apple Developer 99 $/Jahr, Android Studio und Xcode auf dem Mac,
+>   App-Name („Vikings“ allein geht nicht), bei Google 12 Tester über 14 Tage. Details in `vikings/CLAUDE.md`,
+>   Abschnitt „Computer-Dörfer“. **Offen beim User:** `vikings/supabase/bots.sql` im SQL Editor ausführen.
 > - **Offen beim User:** Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).

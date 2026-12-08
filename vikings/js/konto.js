@@ -166,6 +166,12 @@ export async function meldeUeberfall(opfer, seed, eingaben, runen, beute) {
   const a = await rufe('/rest/v1/rpc/melde_ueberfall', { methode: 'POST', token: s.access_token, daten: { opfer, seed, eingaben, runen, beute } });
   return a.ok ? { ok: true, beute: a.j ?? {} } : { ok: false, fehler: a.fehler };
 }
+// Sieg gegen ein Computer-Dorf melden (supabase/bots.sql, seit 9.12.): gibt den neuen Ruhm zurück
+export async function meldeBotSieg(bot, runen) {
+  const s = await frisch(); if (!s) return { ok: false };
+  const a = await rufe('/rest/v1/rpc/melde_bot_sieg', { methode: 'POST', token: s.access_token, daten: { bot, runen } });
+  return a.ok ? { ok: true, ruhm: a.j } : { ok: false, fehler: a.fehler };
+}
 // Überfälle auf mich, die ich noch nicht gesehen habe
 export async function neueBerichte() {
   const s = await frisch(); if (!s) return [];

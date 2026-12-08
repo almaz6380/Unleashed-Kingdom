@@ -66,6 +66,7 @@ Seit 8.12. gibt es auch Feldschlachten (Abschnitt unten). Noch nicht gebaut: ric
 | `werkzeug/figur-stufen.mjs` | macht aus einem großen Tripo-Export die Spiel-Fassungen und die Hilfsfigur für Mixamo (und einen Master, wenn das Original zu groß für GitHub ist); dreht die Figur nach vorn und stellt sie auf den Boden |
 | `werkzeug/figur-bilder.cjs` | Bilder einer neuen Figur zum Prüfen: vorn, Seite, hinten, ganz nah, Hände, Beine, Rücken, Collage für den User |
 | `werkzeug/baue-anfuehrer.mjs` | setzt Mixamo-Skelett und Bewegungen mit der feinen Fassung zusammen |
+| `js/bots.js`, `supabase/bots.sql`, `tests/bots.test.mjs` | Computer-Dörfer und Angriffe von Computer-Wikingern (Abschnitt unten) |
 | `tests/sim.test.mjs` | Regeln ohne Browser: Wiederholbarkeit, Absetzen, Ende, Schwierigkeit des Beispiel-Dorfs, neue Krieger |
 | `tests/raubzug.test.cjs` | Simuliertes Handy: laden, absetzen, halten, Kriegsschrei, ganzer Raubzug, Nachrechnen, Handy-Größen, Grafik-Stufen, Ersatzfiguren, Ansichts-Seite, Bilder |
 
@@ -327,6 +328,36 @@ Runen, Feld **je nach Schlacht Wiese mit Wald und Felsen oder Schnee**.
   in 8 und 10, Wucht, pfeilfest), `raubzug.test.cjs` (Schlacht 6 mit Draugr, Schlacht 8 voll ausgebaut bis zum Riesen,
   Bild 42-frostriese). Im Getümmel am fernen Rand ist der Riese schwer zu erkennen: die eigenen Krieger laufen ihm bis
   zum Aufstellungsort entgegen (war beim Fürsten genauso).
+
+## Computer-Dörfer und Angriffe von Computer-Wikingern (seit 9.12., Wunsch des Users: „ohne viele Spieler spielbar“)
+Er wollte: Bot-Dörfer in „Gegner suchen“ mit **normalen Spieler-Namen** („damit man nicht merkt, dass es Bots sind“),
+Bots greifen auch an, ein überfallenes Dorf **verliert Rohstoffe aus den Lagern**, Rache-Knopf. Zahlen sind mein
+Vorschlag, nur simuliert geprüft.
+- **`js/bots.js`** (reine Rechnung wie `ziel.js`, Zeit und Zufallswert werden übergeben): `BOT_ZAHL` 400 feste Dörfer,
+  `botName(n)` (eindeutig, aus Wortlisten `VOR`/`NACH`/`TIER` in 8 Mustern wie „Ragnvald77“, „thora_k“, „bjorn.h“;
+  nie „Bot“ o. ä.), `botLevel(n, jetzt)` (Start 1–30, +1 alle 2 Tage ab `BOT_START` 1.12.2026, höchstens 38),
+  `botStand(n, jetzt)` (Gebäudestufen passen zum Level, nichts mehr als eine Stufe über dem Langhaus; Lage aus `alteOrte`,
+  jede zweite gespiegelt, alles über `freierPlatz`; Mauer erst ab Level 6, ein Turm unter Level 10; Lager 30–90 % voll,
+  alle 12 h neu), `alsGegner(n, jetzt)` (`id: 'bot-'+n`), `botGegner(level, jetzt, wurf, ausser, geschuetzt)` (Level-Spanne
+  wächst, bis 8 Kandidaten da sind).
+- **Gegner suchen** (`gegnerSuchen` in `dorf.js`): mit Konto zuerst echte Spieler vom Server, sonst und ohne Konto ein
+  Computer-Dorf. Fenster `zeigeGegner` (Angreifen / Nächster / Zurück), gekämpft über `vk_gegner` und `?ziel=gegner`
+  wie bei echten Spielern. Danach in `spiel.js` `meldeBot`: Beute ins eigene Lager, der Bot hat 8 h Ruhe
+  (`stand.botSchutz`), mit Konto Ruhm über `melde_bot_sieg`.
+- **`supabase/bots.sql`** (vom User im SQL Editor auszuführen, braucht `ueberfall.sql`): Tabelle `bot_sieg`,
+  `melde_bot_sieg(bot, runen)` gibt +10 Ruhm je Rune (höchstens 3), höchstens 10 Siege am Tag. Ohne die Datei gibt es
+  für Siege gegen Computer-Dörfer nur keinen Ruhm, sonst geht alles.
+- **Angriffe auf dich** (`botAngriffFaellig`, `planeBotAngriff`, `botUeberfall`; im Dorf `pruefeBotAngriff`, beim Laden und
+  alle 10 Speicher-Takte): erst nach Vorratshaus, allen Ersten Schritten und dem ersten eigenen Raubzug; danach alle
+  `BOT_PAUSE` 10–20 h, nicht während Schutz (eigener 8 h nach einem Verlust oder Server-Schutz). Ausgang wird
+  ausgerechnet: `Raubzug.wiederhole` auf `alsZiel(eigenes Dorf)` mit der Truppe des Bots und `botEingaben('klug')`
+  (etwa 90 ms). Verlust wie bei echten Überfällen (höchstens 20 % aus zerstörten Lagern). Bericht „Überfall!“ bzw.
+  „Angriff abgewehrt!“ mit Knopf **Rache** (öffnet genau diesen Bot), gespeichert in `stand.botBerichte` (letzte 20).
+  `?botangriff` erzwingt einen Angriff (Test). Mauern helfen: gemessen 2,0 statt 3,0 Runen.
+- **Ehrlich:** In Nutzungsbedingungen und Store-Texten muss stehen, dass Gegner auch vom Computer gesteuert sein können.
+  Bots chatten nie und treten keinem Clan bei.
+- Prüfung: `tests/bots.test.mjs` (Namen, Level, Lage gültig, Wiederholbarkeit, Suche, Schutz, Angriff, Verlust ≤ 20 %),
+  `raubzug.test.cjs` Abschnitt „Computer-Dörfer“ (Bilder 43–46), `datenbank.test.sh` (Ruhm und Tagesgrenze).
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und
@@ -631,7 +662,7 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - Vor jedem Commit: `node vikings/tests/sim.test.mjs`, dann im Repo-Ordner `python3 -m http.server 8766` im
   Hintergrund und `node vikings/tests/raubzug.test.cjs` (etwa 40 Minuten, im Hintergrund mit langer Zeitgrenze) sowie
   `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten).
-  `node vikings/tests/ziel.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
+  `node vikings/tests/ziel.test.mjs` und `node vikings/tests/bots.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
   `node vikings/tests/clan.test.cjs` (Clans, etwa 4 Minuten), bei Änderungen an `supabase/` `bash vikings/tests/datenbank.test.sh`. Bilder in `tests/screenshots/` ansehen.
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.

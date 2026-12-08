@@ -387,3 +387,27 @@ Painted card portrait of a strong Viking shieldmaiden in her late twenties, blon
 ```
 Painted card portrait of an old Viking seeress in her seventies, very long white hair with a few thin braids and small bone beads, a deeply lined wise face, a cloak of black raven feathers over her shoulders, a necklace of large amber beads, a dark grey wool dress with small leather pouches on her belt, holding a tall wooden staff crowned with a raven skull and feathers, calm knowing look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep violet background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
 ```
+
+## Rohstoff-Bilder (9.12.2026, gemalt in Gemini)
+Ersetzen die Emojis für Holz, Lehm, Eisen und Gold überall im Spiel (Leiste oben, Beute, Kosten). Gleicher Malstil wie
+die Kartenbilder. Hintergrund absichtlich reines Grün, damit ich ihn sauber entfernen kann. Quadratisch.
+
+**R.1 Holz**
+```
+Painted game icon of a small neat stack of freshly split pine logs tied with a rope, warm golden-brown wood with visible bark and pale cut ends showing growth rings, seen slightly from above at a three-quarter angle, centered, filling about 80 percent of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light from the upper left, soft shadows, chunky readable shape that works at small size. Plain flat pure green background (#00FF00), no shadow on the background, no ground. Square format 1:1. No text, no letters, no frame, no border, no logo.
+```
+
+**R.2 Lehm**
+```
+Painted game icon of a small stack of six rough handmade reddish-brown clay bricks, slightly uneven edges, a few finger marks in the clay, seen slightly from above at a three-quarter angle, centered, filling about 80 percent of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light from the upper left, soft shadows, chunky readable shape that works at small size. Plain flat pure green background (#00FF00), no shadow on the background, no ground. Square format 1:1. No text, no letters, no frame, no border, no logo.
+```
+
+**R.3 Eisen**
+```
+Painted game icon of three rough dark grey forged iron bars stacked in a small pyramid, hammered surface with a cool blue-grey metallic shine on the edges, seen slightly from above at a three-quarter angle, centered, filling about 80 percent of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong cool rim light from the upper left, soft shadows, chunky readable shape that works at small size. Plain flat pure green background (#00FF00), no shadow on the background, no ground. Square format 1:1. No text, no letters, no frame, no border, no logo.
+```
+
+**R.4 Gold**
+```
+Painted game icon of a small heap of thick old gold coins with simple stamped knotwork patterns, a few coins standing on edge, bright warm golden shine and sparkle highlights, seen slightly from above at a three-quarter angle, centered, filling about 80 percent of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light from the upper left, soft shadows, chunky readable shape that works at small size. Plain flat pure green background (#00FF00), no shadow on the background, no ground. Square format 1:1. No text, no letters, no frame, no border, no logo.
+```
