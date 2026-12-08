@@ -21,15 +21,25 @@ create schema auth; create schema extensions; create extension pgcrypto schema e
 create table auth.users (id uuid primary key, email text, encrypted_password text, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as \$f\$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid \$f\$;
 grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;" >/dev/null
-for f in ueberfall namen clans clans; do   # clans zweimal: darf mehrfach laufen
+for f in ueberfall namen clans clans bots bots; do   # clans und bots zweimal: darf mehrfach laufen
   cp "supabase/$f.sql" "$SQL"; out=$($P "psql -X -q -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1) || { echo "  ✗ supabase/$f.sql: $out"; exit 1; }
 done
-echo "  ✓ ueberfall.sql, namen.sql und clans.sql (zweimal) laufen ohne Fehler"
+echo "  ✓ ueberfall.sql, namen.sql, clans.sql und bots.sql (zweimal) laufen ohne Fehler"
 
 A=00000000-0000-0000-0000-00000000000a; B=00000000-0000-0000-0000-00000000000b; C=00000000-0000-0000-0000-00000000000c
 q "insert into auth.users (id, email, raw_user_meta_data) values
   ('$A', 'a@x.de', '{\"name\":\"Ragnar\"}'), ('$B', 'b@x.de', '{\"name\":\"Astrid\"}'), ('$C', 'c@x.de', '{\"name\":\"Bjorn\"}');
   update public.spieler set dorf = '{}', lager = '{\"gold\":100}';" >/dev/null
+
+echo "Siege gegen Computer-Dörfer (bots.sql)"
+R0=$(als $C "select ruhm from public.spieler where id = '$C'")
+ok "$(als $C "select public.melde_bot_sieg(7, 2)")" "$((R0 + 20))" "Sieg mit 2 Runen gegen einen Bot: +20 Ruhm"
+ok "$(als $C "select public.melde_bot_sieg(7, 9)")" "$((R0 + 50))" "mehr als 3 Runen zählen als 3"
+for i in 1 2 3 4 5 6 7 8; do als $C "select public.melde_bot_sieg(7, 1)" >/dev/null; done
+ok "$(als $C "select public.melde_bot_sieg(7, 3)")" "$((R0 + 130))" "nach 10 Siegen am Tag gibt es keinen Ruhm mehr"
+ok "$(q "set role anon; select public.melde_bot_sieg(1, 3)" | grep -c 'denied')" "1" "ohne Anmeldung gesperrt"
+ok "$(als $C "select count(*) from public.bot_sieg" | grep -c 'denied')" "1" "die Liste der Siege kann niemand lesen"
+q "update public.spieler set ruhm = 0 where id = '$C'; delete from public.bot_sieg;" >/dev/null
 
 echo "Gründen und Beitreten"
 ok "$(als $A "select public.mein_clan() is null")" "t" "ohne Clan: mein_clan ist leer"

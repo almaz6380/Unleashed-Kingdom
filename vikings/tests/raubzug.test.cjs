@@ -535,6 +535,38 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(fr.tex < 300, `Grafikspeicher mit Draugr und Frostriese: ${fr.tex} MB (unter 300)`);
     await bild(rz, '42-frostriese'); ohneFehler(rz, 'keine Fehler mit dem Frostriesen'); await ctx.close(); }
 
+  console.log('Computer-Dörfer (seit 9.12.)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ v: 2, zeit: Date.now(), roh: { holz: 700, lehm: 700, eisen: 300, gold: 200 },
+      stufe: { langhaus: 2, holzfaeller: 1, lehmgrube: 1, eisenmine: 1, vorratshaus: 2, schmiede: 1, trainingsplatz: 1, wachturm: 1, palisade: 1, werft: 1, methalle: 0, kaserne: 0 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 2, karte: { runen: { 1: 2 } } })); } });
+    let dp = await dorfSeite(ctx, '?grafik=sparsam'); await dp.waitForTimeout(800);
+    await dp.evaluate(() => VD.gegnerSuchen()); await dp.waitForSelector('#gLos', { timeout: 20000 }).catch(() => {});
+    const gs = await dp.evaluate(() => ({ titel: document.querySelector('#fensterInhalt h2')?.textContent ?? '', text: document.getElementById('fensterInhalt').textContent, weiter: !!document.getElementById('gWeiter') }));
+    ok(gs.titel.startsWith('⚔️') && gs.text.includes('Mögliche Beute') && gs.weiter && !/bot|computer/i.test(gs.titel), `ohne Konto findet „Gegner suchen“ ein Dorf: „${gs.titel}“`);
+    await bild(dp, '43-bot-gegner');
+    await dp.click('#gWeiter'); await dp.waitForSelector('#gLos'); const t2 = await dp.textContent('#fensterInhalt h2');
+    ok(t2 !== gs.titel, `„Nächster“ zeigt einen anderen (${t2})`);
+    await Promise.all([dp.waitForURL(/ziel=gegner/, { timeout: 60000 }), dp.click('#gLos')]);
+    const gegner = await dp.evaluate(() => JSON.parse(localStorage.getItem('vk_gegner')));
+    ok(gegner?.bot !== undefined && gegner.dorf.orte.length > 0, 'Angreifen öffnet den Überfall auf das Computer-Dorf');
+    await dp.goto(URL + '?ziel=gegner&auto&tempo=8&grafik=sparsam&seed=4'); await dp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const roh0 = await dp.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')).roh);
+    await dp.click('#los'); await warte(dp, 'VK.app.r.fertig && document.getElementById("ergebnis").classList.contains("an")', null, 600000); await dp.waitForTimeout(800);
+    const e = await dp.evaluate(() => ({ runen: VK.app.r.runen(), beute: VK.app.beute, d: JSON.parse(localStorage.getItem('vk_dorf')), gegner: localStorage.getItem('vk_gegner'), name: document.querySelector('#start h1')?.textContent }));
+    ok(e.gegner === null && e.d.raubzuege === 3, `Überfall auf ${gegner.name} verbucht (${e.runen} Runen)`);
+    ok(e.runen === 0 || (e.d.botSchutz?.[gegner.id] > Date.now() && ['holz', 'lehm', 'eisen', 'gold'].some(k => e.d.roh[k] > roh0[k])), 'Beute im Lager, der Bot hat danach 8 Stunden Ruhe');
+    await bild(dp, '44-bot-ergebnis'); ohneFehler(dp, 'keine Fehler beim Überfall auf ein Computer-Dorf');
+    // Bot greift an (?botangriff erzwingt einen Angriff)
+    await dp.goto(URL.replace('index.html', 'dorf.html') + '?grafik=sparsam&botangriff'); await dp.waitForFunction('window.VD && VD.bereit', null, { timeout: 120000 });
+    const r0 = await dp.evaluate(() => ({ ...VD.dorf.roh }));
+    ok(await warte(dp, 'VD.botBerichte() > 0', null, 40000), 'ein Computer-Wikinger greift das Dorf an, Bericht erscheint');
+    const ba = await dp.evaluate(() => ({ text: document.getElementById('fensterInhalt').textContent, rache: !!document.getElementById('gRache'), roh: { ...VD.dorf.roh }, b: VD.dorf.botBerichte?.at(-1), plan: VD.dorf.botAngriff }));
+    ok(ba.rache && ba.b && ['holz', 'lehm', 'eisen', 'gold'].every(k => r0[k] - ba.roh[k] === (ba.b.beute[k] ?? 0)) && ba.plan.naechster > Date.now() + 9 * 3600e3, `Bericht: „${ba.text.slice(0, 120)}…“, Verlust vom Lager abgezogen, nächster Angriff geplant`);
+    await bild(dp, '45-bot-angriff');
+    await dp.click('#gRache'); await dp.waitForSelector('#gLos'); const ra = await dp.textContent('#fensterInhalt');
+    ok(ra.includes('Rache') && ra.includes(ba.b.name), 'Rache zeigt genau diesen Angreifer');
+    await bild(dp, '46-bot-rache'); ohneFehler(dp, 'keine Fehler bei Bot-Angriff und Rache'); await ctx.close(); }
+
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
   process.exit(fehler ? 1 : 0);

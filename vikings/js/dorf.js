@@ -20,6 +20,7 @@ import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neu
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE, DOERFER, SCHLACHTEN } from './sim.js';
+import { botGegner, alsGegner, botAngriffFaellig, planeBotAngriff, botUeberfall } from './bots.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
@@ -669,6 +670,7 @@ function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
   zeigeStufen();
   zeigeRoh(); zeigeSchritte(); if (offen) zeigeFenster(offen.id);
   if (++gespeichert % 5 === 0) speicher.schreib();
+  if (gespeichert % 10 === 3) pruefeBotAngriff();
 }
 // Erste Schritte (seit 2.12.): Liste oben links, Belohnung abholen; „Raubzug“ gesperrt, bis das Vorratshaus steht
 let schritteAuf = (() => { try { return localStorage.getItem('vk_schritteAuf') === '1'; } catch (_) { return false; } })();
@@ -701,22 +703,47 @@ function zeigeSchritte() {
 const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55], [8, 60], [40, 16], [58, 15], [69, 54], [79, 33], [93, 39]];
 // Gegner suchen (seit 6.12.): erst anmelden, dann einmal einen Namen wählen; „Nächster“ überspringt einen Gegner
 const uebersprungen = [];
+// Seit 9.12.: findet der Server keinen echten Spieler (oder ohne Konto), kommt ein Computer-Dorf (js/bots.js).
 async function gegnerSuchen() {
-  if (!konto.angemeldet()) return zeigeHinweis('Erst anmelden', 'Um andere Spieler zu überfallen, brauchst du ein Konto. Tippe oben rechts auf ⚙️ und dann bei „Konto“ auf „Anmelden“ oder „Konto anlegen“.');
-  if (dorf.konto !== konto.sitzung()?.id) { await abgleich(); if (dorf.konto !== konto.sitzung()?.id) return zeigeHinweis('Einen Moment', 'Dein Dorf wird gerade mit dem Konto abgeglichen. Versuch es gleich nochmal.'); }
-  if (!wik.name) { await ladeWikinger(); if (wik.fehler) return zeigeHinweis('Geht gerade nicht', schutz(wik.fehler)); if (!wik.name) return zeigeName(); }
-  zeigeHinweis('Gegner suchen', 'Einen Moment …', '<button class="zwei" id="fZu">Abbrechen</button>');
-  const g = await konto.sucheGegner(uebersprungen);
-  if (!$('fZu')) return;   // inzwischen geschlossen
-  if (g?.fehler) return zeigeHinweis('Geht gerade nicht', schutz(g.fehler));
-  if (!g) return zeigeHinweis('Kein Gegner frei', 'Gerade ist kein anderer Wikinger zu finden (alle geschützt oder noch zu wenige Spieler). Versuch es später nochmal oder überfall die Dörfer auf der Karte.');
-  uebersprungen.push(g.id);
+  let g = null;
+  if (konto.eingerichtet() && konto.angemeldet()) {
+    if (dorf.konto !== konto.sitzung()?.id) { await abgleich(); if (dorf.konto !== konto.sitzung()?.id) return zeigeHinweis('Einen Moment', 'Dein Dorf wird gerade mit dem Konto abgeglichen. Versuch es gleich nochmal.'); }
+    if (!wik.name) { await ladeWikinger(); if (!wik.fehler && !wik.name) return zeigeName(); }
+    zeigeHinweis('Gegner suchen', 'Einen Moment …', '<button class="zwei" id="fZu">Abbrechen</button>');
+    const e = wik.name ? await konto.sucheGegner(uebersprungen.filter(id => !String(id).startsWith('bot-'))) : null;
+    if (!$('fZu')) return;   // inzwischen geschlossen
+    if (e && !e.fehler) g = e;
+  }
+  if (!g) g = botGegner(dorfLevel(dorf), jetzt(), Math.random(), uebersprungen, dorf.botSchutz ?? {});
+  if (!g) return zeigeHinweis('Kein Gegner frei', 'Gerade ist kein anderer Wikinger zu finden. Versuch es später nochmal oder überfall die Dörfer auf der Karte.');
+  uebersprungen.push(g.id); zeigeGegner(g);
+}
+function zeigeGegner(g, rache = false) {
   const hat = art => (g.dorf?.orte ?? []).filter(o => o.art === art).length, lh = g.dorf?.stufe?.langhaus ?? 1, beute = ['holz', 'lehm', 'eisen', 'gold'].map(k => [k, Math.floor((g.lager?.[k] ?? 0) * 0.2)]).filter(([, n]) => n > 0);
-  zeigeHinweis(`⚔️ ${schutz(g.name)}`, `🏆 ${g.ruhm ?? 0} Ruhm · Langhaus Stufe ${lh} · ${hat('palisade') ? `Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)}` : 'keine Mauer'} · ${hat('wachturm') ? `${hat('wachturm')} ${hat('wachturm') > 1 ? 'Türme' : 'Turm'} Stufe ${Math.max(1, g.dorf?.stufe?.wachturm ?? 1)}` : 'keine Türme'}`
+  zeigeHinweis(`⚔️ ${schutz(g.name)}`, (rache ? 'Er hat dein Dorf überfallen. Zeit für Rache!<br>' : '') + `🏆 ${g.ruhm ?? 0} Ruhm · Langhaus Stufe ${lh} · ${hat('palisade') ? `Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)}` : 'keine Mauer'} · ${hat('wachturm') ? `${hat('wachturm')} ${hat('wachturm') > 1 ? 'Türme' : 'Turm'} Stufe ${Math.max(1, g.dorf?.stufe?.wachturm ?? 1)}` : 'keine Türme'}`
     + `<br>Mögliche Beute: ${beute.length ? beute.map(([k, n]) => `${ROH_BILD[k]} ${n}`).join(' ') : 'kaum etwas'}`,
-    '<button id="gLos">Angreifen</button><button class="zwei" id="gWeiter">Nächster</button><button class="zwei" id="fZu">Zurück</button>');
+    '<button id="gLos">Angreifen</button>' + (rache ? '' : '<button class="zwei" id="gWeiter">Nächster</button>') + '<button class="zwei" id="fZu">Zurück</button>');
   $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} speicher.schreib(); location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
-  $('gWeiter').onclick = () => gegnerSuchen();
+  if ($('gWeiter')) $('gWeiter').onclick = () => gegnerSuchen();
+}
+// Bots greifen an (seit 9.12., Wunsch des Users): höchstens alle 10–20 Stunden, nicht im Schutz, erst nach dem ersten
+// eigenen Raubzug. Ausgang ausgerechnet (js/bots.js), Bericht mit „Rache“. ?botangriff erzwingt einen Angriff (Tests).
+let botBerichteGezeigt = 0;
+function pruefeBotAngriff() {
+  if (setz || $('fenster').classList.contains('an')) return;
+  const t = jetzt(), online = wik.schutz ?? 0;
+  if (Q.has('botangriff') && !pruefeBotAngriff.erzwungen && raubzugFrei(dorf)) { pruefeBotAngriff.erzwungen = true; dorf.raubzuege = Math.max(1, dorf.raubzuege ?? 0); dorf.botAngriff = { naechster: 1 }; }
+  if (!dorf.botAngriff?.naechster) { if (raubzugFrei(dorf) && (dorf.raubzuege ?? 0) >= 1) { planeBotAngriff(dorf, t, Math.random()); speicher.schreib(); } return; }
+  if (!botAngriffFaellig(dorf, t, online)) return;
+  const b = botUeberfall(dorf, t, Math.random()); speicher.schreib(); zeigeRoh(); kontoHoch(true);
+  const verlust = Object.entries(b.beute).map(([k, n]) => `${ROH_BILD[k]} ${n} ${ROH_NAME[k]}`).join(', ');
+  zeigeHinweis(b.runen ? 'Überfall!' : 'Angriff abgewehrt!', b.runen
+    ? `<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} ${b.runen === 1 ? 'Rune' : 'Runen'} geholt.` + (verlust ? `<br>Geraubt: ${verlust}.` : '<br>Geraubt wurde nichts.')
+      + (dorf.botAngriff.schutz > t ? `<br>Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.'
+    : `<b>${schutz(b.name)}</b> hat dein Dorf angegriffen, aber deine Wachen, Mauern und Türme haben gehalten (${b.prozent} % beschädigt).` + (verlust ? `<br>Geraubt: ${verlust}.` : ''),
+    '<button id="gRache">⚔️ Rache</button><button class="zwei" id="fZu">Schließen</button>');
+  botBerichteGezeigt++;
+  $('gRache').onclick = () => zeigeGegner(alsGegner(b.bot, jetzt()), true);
 }
 // Clans mit Chat (seit 7.12., js/clan.js, supabase/clans.sql): Knopf 🛡️ oben rechts unter ⚙️, mit Zahl neuer Nachrichten
 async function onlineBereit() {
@@ -755,7 +782,7 @@ function zeigeKarte() {
   h += '</div><p class="slText">Offene Schlacht ohne Dorf: der Gegner schickt sein Heer, besiege alle Krieger. Eine Rune macht die nächste Schlacht frei.</p>';
   // Probe-Überfall (seit 6.12.): so sehen andere Spieler das eigene Dorf, wenn Überfälle online kommen
   h +=  (konto.eingerichtet() ? `<p id="wikZeile">${wik.name ? `Du: <b>${schutz(wik.name)}</b> · 🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ` · geschützt bis ${uhrzeit(wik.schutz)}` : '') : 'Überfalle auch die Dörfer anderer Spieler.'}</p>` : '')
-    + '<div class="knoepfe">' + (konto.eingerichtet() ? '<button id="fGegner">⚔️ Gegner suchen</button>' : '')
+    + '<div class="knoepfe"><button id="fGegner">⚔️ Gegner suchen</button>'
     + '<button class="zwei" id="fProbe">🛡️ Eigenes Dorf testen</button><button class="zwei" id="fZu">Schließen</button></div>';
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
   if ($('fGegner')) $('fGegner').onclick = () => gegnerSuchen();
@@ -783,7 +810,7 @@ function bild() {
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
-const VD = window.VD = { clan, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);

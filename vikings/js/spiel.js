@@ -663,6 +663,19 @@ async function meldeGegner(r, n) {
   $('ergText').textContent = t + (n ? ` · +${10 * n} Ruhm` : '') + (BEUTE.some(k => (app.beute[k] ?? 0) > (da[k] ?? 0)) ? ' · Lager voll: nicht alles passte hinein.' : '');
   $('ergBeute').innerHTML = BEUTE.filter(k => app.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${app.beute[k]} ${BEUTE_NAME[k]}</span>`).join('');
 }
+// Überfall auf ein Computer-Dorf (seit 9.12., js/bots.js): Beute (schon höchstens 20 % seines Lagers) direkt ins eigene
+// Dorf, der Bot hat danach 8 Stunden Ruhe; mit Konto zählt der Ruhm (supabase/bots.sql, höchstens 10 Siege am Tag)
+async function meldeBot(r, n) {
+  app.verbucht = true; try { localStorage.removeItem('vk_gegner'); } catch (e) {}
+  const st = dorfSpeicher.lies(); if (!st) return;
+  const t = Date.now(); aktualisiere(st, t); app.beute = mehrBeute(st, r.beute, 1); const da = verbucheBeute(st, app.beute);
+  st.botSchutz = Object.fromEntries(Object.entries(st.botSchutz ?? {}).filter(([, bis]) => bis > t)); if (n > 0) st.botSchutz[GEGNER.id] = t + 8 * 3600e3;
+  meldeRaubzug(st, t, { dorf: 'spieler', runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
+  dorfSpeicher.schreib(st);
+  if (BEUTE.some(k => (app.beute[k] ?? 0) > (da[k] ?? 0))) $('ergText').textContent += ' · Lager voll: nicht alles passte hinein.';
+  $('ergBeute').innerHTML = BEUTE.filter(k => app.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${app.beute[k]} ${BEUTE_NAME[k]}</span>`).join('');
+  if (n > 0 && konto.angemeldet()) { const a = await konto.meldeBotSieg(GEGNER.bot, n); if (a.ok) $('ergText').textContent += ` · +${10 * n} Ruhm`; }
+}
 function zeigeErgebnis() {
   const r = app.r; if (!r?.fertig) return; app.läuft = false; eingabe.halten = null; $('karten').style.display = 'none'; $('schrei').style.display = 'none'; hinweis('');
   const n = r.runen(), sek = Math.round(r.zeit), gefallen = r.figuren.filter(f => f.team === 0 && f.zustand === 'tot').length, alle = r.figuren.filter(f => f.team === 0).length;
@@ -675,7 +688,8 @@ function zeigeErgebnis() {
     : `${FEIND.name}: ${r.prozent()} % zerstört in ${dauer} · ${gefallen} von ${alle} Kriegern gefallen`
       + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
   // Beute mit Zuschlag der Methalle ins eigene Dorf (einmal je Raubzug)
-  if (GEGNER && !app.verbucht) meldeGegner(r, n);
+  if (GEGNER?.bot !== undefined && !app.verbucht) meldeBot(r, n);
+  else if (GEGNER && !app.verbucht) meldeGegner(r, n);
   else if (SCHLACHT && app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now());
     app.beute = schlachtLohn(st, SCHLACHT.beute, SCHLACHT.nr, n); const da = verbucheBeute(st, app.beute); app.verbucht = true;
     const erst = n > 0 && schlachtRunen(st, SCHLACHT.nr) === 0;
@@ -689,7 +703,7 @@ function zeigeErgebnis() {
     dorfSpeicher.schreib(st);
     const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
   const zeig = app.dorf && app.beute ? app.beute : r.beute;
-  $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
+  if (GEGNER?.bot === undefined) $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
   if (PROBE_UEBERFALL) $('ergText').textContent += ' · Probe-Überfall auf dein eigenes Dorf: nichts wird verbucht.';
   if (app.ohneVorrat) $('ergText').textContent += ' · Probekampf: Beute zählt erst, wenn in deinem Dorf ein Vorratshaus steht.';
   $('insDorf').style.display = app.dorf || app.ohneVorrat ? '' : 'none';
