@@ -455,9 +455,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const zeilen = await rz.$$eval('.aKrieger', d => d.map(x => ({ k: x.dataset.k, zu: x.classList.contains('zu') })));
     ok(zeilen.length === 7 && zeilen.every(z => !z.zu) && (await rz.textContent('.aKopf span')) === 'Plätze 14 / 14', 'Startfenster: 7 Krieger zur Wahl (Kaserne Stufe 3), Plätze 14 / 14');
     const klick = async (k, m, n = 1) => { for (let i = 0; i < n; i++) await rz.click(`[data-k="${k}"] [data-m="${m}"]`); };
-    await klick('axt', '-1', 4); await klick('bogen', '-1', 2); await klick('seherin', '1'); await klick('berserker', '1'); await klick('speer', '1'); await klick('schildmaid', '1');
+    await klick('axt', '-1', 5); await klick('bogen', '-1', 2); await klick('seherin', '1'); await klick('berserker', '1'); await klick('speer', '1'); await klick('schildmaid', '1');
     const gespeichert = await rz.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')).aufstellung?.truppe);
-    ok(JSON.stringify(gespeichert) === JSON.stringify({ schild: 2, axt: 2, bogen: 2, seherin: 1, berserker: 1, speer: 1, schildmaid: 1 }) && await rz.isDisabled('[data-k="axt"] [data-m="1"]'),
+    ok(JSON.stringify(gespeichert) === JSON.stringify({ schild: 2, axt: 1, bogen: 2, seherin: 1, berserker: 1, speer: 1, schildmaid: 1 }) && await rz.isDisabled('[data-k="axt"] [data-m="1"]'),
       'Aufstellung mit + und − geändert und im Dorf gespeichert; volle Plätze sperren „+“');
     await bild(rz, '34-truppe');
     await rz.click('#los'); await rz.waitForFunction(() => VK.app.läuft, null, { timeout: 240000 });
