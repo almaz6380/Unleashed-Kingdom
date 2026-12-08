@@ -69,16 +69,25 @@ wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/s
 // Bild wird zweimal in verschiedener Größe und leicht gedreht gelegt und über große, sanfte Flecken gemischt, damit
 // man das Wiederholen nicht sieht. Außerhalb der Palisade steigt das Land zu leichten Hügeln an.
 const B = 240, KUESTE = 24;   // Bodengröße (seit 6.12. 240 statt 140 m), Strand vorn beginnt bei z = KUESTE
-// Insel (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“): abgerundetes Rechteck um
-// das Dorf, vorn die Küste wie bisher (Wasser ab etwa z = 31), links, rechts und hinten reicht das Land bis etwa 80 m,
-// der Rand dort leicht gewellt. inselRand: Meter bis zum Ufer (positiv an Land).
-const INSEL = { hx: 82, z0: -92, z1: KUESTE + 8, ecke: 30 }, WASSER_Y = -0.4;   // Wellen heben das Meer um bis zu 0,14 m: muss unter dem flachen Land (0) bleiben
+// Insel (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“; seit 8.12. „eine richtige
+// Insel, nicht quadratisch“): natürliche Form um die Mitte (0, INSEL.cz) mit Buchten und einer Landzunge (Halbmesser je
+// Richtung aus wenigen Wellen, `inselHalb`). Vorn bleibt der Strand mit Langschiff und Werft (Küste bei z ≈ 32, zu den
+// Seiten sanft zurückgebogen), beide Formen weich verbunden. inselRand: ungefähr Meter bis zum Ufer (positiv an Land).
+const INSEL = { cz: -28, halb: 74, front: 32 }, WASSER_Y = -0.4;   // Wellen heben das Meer um bis zu 0,14 m: muss unter dem flachen Land (0) bleiben
+// Halbmesser der Insel in Richtung w (0 = nach vorn zum Meer, +x rechts): 58 … 104 m
+function inselHalb(w) {
+  const bucht = (mitte, breite) => Math.exp(-((((w - mitte + 3 * Math.PI) % (2 * Math.PI) - Math.PI) / breite) ** 2));
+  return INSEL.halb + 6 * Math.sin(2 * w + 0.7) + 5 * Math.sin(3 * w + 2.1) + 3 * Math.sin(5 * w + 0.4) + 2 * Math.sin(7 * w + 1.9)
+    + 15 * bucht(2.25, 0.22)     // Landzunge hinten rechts
+    - 13 * bucht(-2.0, 0.3)      // Bucht hinten links
+    - 8 * bucht(1.2, 0.18);      // kleine Bucht rechts
+}
+const weichMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
 function inselRand(x, z) {
-  const cz = (INSEL.z0 + INSEL.z1) / 2, hz = (INSEL.z1 - INSEL.z0) / 2, r = INSEL.ecke;
-  const qx = Math.abs(x) - INSEL.hx + r, qz = Math.abs(z - cz) - hz + r;
-  const sd = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
-  const welle = 7 * (1 - glatt(-20, 15, z)) * (0.6 * Math.sin(x * 0.07 + 1) + 0.4 * Math.sin(z * 0.09 + 2) + 0.3 * Math.sin((x + z) * 0.15));
-  return -sd + welle;
+  const dz = z - INSEL.cz, d = Math.hypot(x, dz), w = Math.atan2(x, dz);
+  const form = (inselHalb(w) - d) * 0.92;                          // etwas kleiner gerechnet: die Form ist nicht ganz rund
+  const vorn = INSEL.front - 0.003 * x * x - z;                    // Strand vorn, zu den Seiten zurückgebogen
+  return weichMin(form, vorn, 14);
 }
 const GRAFIK = (() => { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q;
   try { const w = localStorage.getItem('vk_grafik'); if (w === 'hoch' || w === 'sparsam') return w; return localStorage.getItem('vk_grafikAuto') === 'sparsam' ? 'sparsam' : 'hoch'; } catch (_) { return 'hoch'; } })();
