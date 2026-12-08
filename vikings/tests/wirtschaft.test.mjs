@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort, bonus, truppeMit, verbucheBeute,
-  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung, dorfFrei, freieDoerfer, tagesAufgaben, meldeAufgabe, holeAufgabe, meldeRaubzug, TAG } from '../js/wirtschaft.js';
+  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung, dorfFrei, freieDoerfer, tagesAufgaben, meldeAufgabe, holeAufgabe, meldeRaubzug, TAG, freieKrieger, aufstellung, stelleAuf, plaetze, standardAufstellung } from '../js/wirtschaft.js';
 import { alteOrte } from '../js/dorfplan.js';
 import { Raubzug, TRUPPE, botEingaben, beispielDorf, BEUTE, BAUTEN } from '../js/sim.js';
 
@@ -108,4 +108,18 @@ ok(anders, 'an anderen Tagen andere Aufgaben');
   const tag = 777 * TAG; tagesAufgaben(t, tag); t.aufgaben.liste = [{ id: 'bauen', ziel: 1, lohn: 30, stand: 0 }, { id: 'turm', ziel: 3, lohn: 20, stand: 0 }, { id: 'runen3', ziel: 1, lohn: 25, stand: 0 }];
   verbessere(t, 'schmiede', tag); meldeRaubzug(t, tag, { dorf: 1, runen: 3, tuerme: 2 }); const L = tagesAufgaben(t, tag);
   ok(L[0].fertig && L[1].stand === 2 && !L[1].fertig && L[2].fertig, 'Bauen, zerstörte Türme und 3 Runen zählen für die Aufgaben'); }
+console.log('Kaserne und eigene Aufstellung (seit 8.12.)');
+{ const d = neuerSpielstand(0), alt = ergaenze({ v: 1, zeit: 0, roh: { holz: 0, lehm: 0, eisen: 0, gold: 0 }, stufe: { langhaus: 2, holzfaeller: 1, lehmgrube: 1, eisenmine: 1, vorratshaus: 1, schmiede: 1, trainingsplatz: 1, werft: 1 } });
+  ok(d.stufe.kaserne === 0 && alt.stufe.kaserne === 0, 'Kaserne: neue und alte Dörfer beginnen ohne');
+  ok(freieKrieger(d).join() === 'schild,axt,bogen', 'ohne Kaserne: Schildträger, Axtkämpfer, Bogenschützen');
+  d.stufe.kaserne = 2; ok(freieKrieger(d).join() === 'schild,axt,bogen,berserker,speer,schildmaid', 'Kaserne Stufe 2: Berserker, Speerträger, Schildmaid');
+  d.stufe.kaserne = 3; ok(freieKrieger(d).includes('seherin') && wirkung('kaserne', 3).includes('Seherin'), 'Stufe 3: Seherin');
+  ok(JSON.stringify(aufstellung(d)) === JSON.stringify({ ...TRUPPE }) && plaetze(d) === 14, 'ohne eigene Aufstellung: die bisherige Truppe, 14 Plätze');
+  d.stufe.trainingsplatz = 3; ok(plaetze(d) === 22 && JSON.stringify(aufstellung(d)) === JSON.stringify(truppeMit(TRUPPE, bonus(d))), 'Trainingsplatz Stufe 3: 22 Plätze, Vorschlag wie bisher mit Extra-Kriegern');
+  ok(!stelleAuf(d, { axt: 23 }), 'zu viele Plätze werden abgewiesen');
+  d.stufe.kaserne = 1; ok(!stelleAuf(d, { seherin: 1 }), 'gesperrte Krieger werden abgewiesen');
+  d.stufe.trainingsplatz = 2; ok(stelleAuf(d, { berserker: 4, axt: 9, anfuehrer: 5 }) && JSON.stringify(aufstellung(d)) === JSON.stringify({ anfuehrer: 1, berserker: 4, axt: 9 }), 'eigene Aufstellung gilt, der Anführer ist genau einmal dabei');
+  d.stufe.trainingsplatz = 3; ok(aufstellung(d).axt === 14, 'neue Plätze vom Trainingsplatz füllen Axtkämpfer auf');
+  d.stufe.kaserne = 0; ok(JSON.stringify(aufstellung(d)) === JSON.stringify({ anfuehrer: 1, axt: 14 }), 'nicht mehr freie Krieger fallen weg');
+  ok(kosten('kaserne', 1).holz === 300 && DORF_GEBAEUDE.kaserne.zeit[1] === 4, 'Kaserne kostet Rohstoffe und Bauzeit wie jedes Gebäude'); }
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün'); process.exit(fehler ? 1 : 0);

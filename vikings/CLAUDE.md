@@ -67,7 +67,7 @@ Figuren und Bilder. Reihenfolge: Etappen in der Analyse.
 | `werkzeug/figur-stufen.mjs` | macht aus einem großen Tripo-Export die Spiel-Fassungen und die Hilfsfigur für Mixamo (und einen Master, wenn das Original zu groß für GitHub ist); dreht die Figur nach vorn und stellt sie auf den Boden |
 | `werkzeug/figur-bilder.cjs` | Bilder einer neuen Figur zum Prüfen: vorn, Seite, hinten, ganz nah, Hände, Beine, Rücken, Collage für den User |
 | `werkzeug/baue-anfuehrer.mjs` | setzt Mixamo-Skelett und Bewegungen mit der feinen Fassung zusammen |
-| `tests/sim.test.mjs` | Regeln ohne Browser: Wiederholbarkeit, Absetzen, Ende, Schwierigkeit des Beispiel-Dorfs |
+| `tests/sim.test.mjs` | Regeln ohne Browser: Wiederholbarkeit, Absetzen, Ende, Schwierigkeit des Beispiel-Dorfs, neue Krieger |
 | `tests/raubzug.test.cjs` | Simuliertes Handy: laden, absetzen, halten, Kriegsschrei, ganzer Raubzug, Nachrechnen, Handy-Größen, Grafik-Stufen, Ersatzfiguren, Ansichts-Seite, Bilder |
 
 ## Werte (in `js/sim.js`: `K`, `EINHEITEN`, `BAUTEN`, `TRUPPE`, `beispielDorf`)
@@ -224,6 +224,43 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
 - **Prüfungen:** `tests/clan.test.cjs` (zwei Handys, nachgespielter Dienst, etwa 4 Minuten) und
   `bash vikings/tests/datenbank.test.sh` (echtes Postgres 16 im Container mit nachgebauter Anmeldung; prüft
   `ueberfall.sql`, `namen.sql`, `clans.sql`). Nur geprüft, nicht mit echten Konten.
+
+## Neue Krieger, Kaserne, Truppe selbst aufstellen (seit 8.12., Wunsch des Users: „Neue Krieger“)
+Seine Wahl: freischalten über ein **neues Gebäude „Kaserne“**, Truppe **selbst aufstellen**, **Seherin heilt**, für die
+Kaserne schreibe ich einen Tripo-Prompt (S.20 in `FIGUREN.md`; bis dahin steht die Hütte als Platzhalter,
+`BAUARTEN.kaserne` in `js/dorfplan.js`; mit dem Modell `S('kaserne', …)` eintragen, Maße messen, `SENK`, `FASSUNG`).
+- **Regeln (`js/sim.js`):** `EINHEITEN` haben `platz` (Schild 2, Axt 1, Bogen 1, Anführer 0). Neu (Vorschlag):
+  | Typ | Leben | Tempo | Schaden | Takt | Reichweite | Platz | Besonderes |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | `berserker` | 95 | 4,4 | 20 | 0,8 | 0,9 | 2 | schnell und hart |
+  | `speer` | 80 | 3,6 | 13 | 1,0 | 1,8 | 1 | trifft aus der zweiten Reihe |
+  | `schildmaid` | 150 | 3,6 | 11 | 0,9 | 0,9 | 2 | `pfeilfest`: Pfeile von Türmen und Schützen halber Schaden (`offen[].pfeil`) |
+  | `seherin` | 60 | 3,4 | – | 2,0 | 4 (Heilkreis) | 2 | `heilt` 15: greift nie an, geht zum nächsten verwundeten Eigenen (`heile`), Ereignis `heil` |
+  `KARTEN` hat alle 8 (neue nur hinten anfügen, `plump` geht die Reihenfolge durch). `plaetzeVon`, `GRUND_PLAETZE` = 14.
+  Heilen verbraucht keinen Zufall: Kämpfe ohne neue Krieger rechnen genau wie vorher (alle Messwerte gleich).
+  Der kluge Plan setzt Schildmaiden zu den Schildträgern, Berserker und Speere hinter die Äxte, die Seherin nach hinten.
+  Erste Werte (Berserker 110/24, Seherin 3 Plätze, Heilung 12) waren schief: Berserker schaffte Dorf 5 mit 1,8 Runen.
+- **Gemessen** (`sim.test.mjs`, je 10 Raubzüge, kluger Plan, 14 Plätze, Dorf 1–6 in Runen): bisherige Truppe 2,6 / 2,6 /
+  2,0 / 1,2 / 0,0 / 0,0; 5 Berserker 2,0 / 1,8 / 1,0 / 0,6 / 0,3 / 0,0; 10 Speere 3,0 / 2,8 / 2,0 / 0,0 / 1,0 / 0,0;
+  4 Schildmaiden + 6 Äxte 2,9 / 0,9 / 2,0 / 2,0 / 0,7 / 0,1; mit Seherin 3,0 / 2,3 / 0,4 / 1,3 / 0,7 / 0,0; gemischt 3,0 /
+  2,9 / 2,0 / 0,2 / 0,7 / 0,0. Geprüft: keine Aufstellung ist überall klar besser, jede ist irgendwo mindestens so gut.
+  Für Menschen ungeprüft.
+- **Dorf (`js/wirtschaft.js`):** `DORF_GEBAEUDE.kaserne` (Stufe 1 Berserker, 2 Speerträger + Schildmaid, 3 Seherin;
+  `krieger`, Kosten 300/150/80 … 1400/900/800, Bauzeit 4/10/35 Min.). `freieKrieger`, `kriegerAb`, `plaetze` (14 + Plätze
+  der Trainingsplatz-Krieger: 14/14/17/22), `standardAufstellung` (bisherige Truppe samt Trainingsplatz, also ohne
+  eigenes Zutun genau wie vorher), `aufstellung(stand)` (eigene, falls gültig; neue Plätze füllen Axtkämpfer; gesperrte
+  Krieger fallen weg), `stelleAuf(stand, truppe)` (prüft Plätze und Freischaltung). Gespeichert in `stand.aufstellung`
+  (`{ truppe, max }`), geht mit dem Konto hoch. Trainingsplatz-Text „n Plätze für Krieger“.
+- **Raubzug (`js/spiel.js`, `index.html`):** Im Startfenster `#aufstellung` (`zeigeAufstellung`, Karte `.breit`, der
+  lange Probekampf-Text ist dann aus): je Krieger Bild, Plätze, − / Zahl / +, gesperrte grau mit „Kaserne Stufe n“, „Wie
+  vorgeschlagen“ löscht die eigene Aufstellung. Nur mit Dorf und Vorratshaus. `starte` nimmt `aufstellung(dorf)`
+  (`app.truppe`), Karten unten nur für Mitgenommene. `BRAUCHT` lädt nur Figuren der Aufstellung; `losGehts` lädt neu
+  hinzugenommene vor dem Start nach. `AUSSEHEN` für die vier (80k, Waffen wie auf `figur.html`). `fx('heil')`: grüner Ring
+  und Funken, `app.heilungen` für Tests. Kartenbilder vorläufig Brustbilder aus 3D (Seherin mit `waffe=ohne`, sonst
+  verdeckt der Stab das Gesicht); Gemini-Prompts K.5–K.8 in `FIGUREN.md`.
+- **Prüfungen:** `sim.test.mjs` (Plätze, Wiederholbarkeit gemischt, Heilen, pfeilfest, Gleichgewicht),
+  `wirtschaft.test.mjs` (Kaserne, Aufstellung), `raubzug.test.cjs` Abschnitt „Kaserne und Truppe selbst aufstellen“
+  (Bilder 34-truppe, 35-neue-krieger).
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und

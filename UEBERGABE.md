@@ -276,6 +276,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Vormittags am 8.12.:** „was kommt als nächstes?“ → er wählte **Neue Krieger**: freischalten über eine neue
+> **Kaserne**, Truppe **selbst aufstellen** (14 Plätze, Trainingsplatz mehr), **Seherin heilt**, Kasernen-Modell kommt
+> von ihm aus Tripo (Prompt S.20, bis dahin Hütte als Platzhalter). Gebaut: Berserker, Speerträger, Schildmaid, Seherin
+> im Raubzug, Auswahl im Startfenster, Werte als Vorschlag (siehe `vikings/CLAUDE.md`). Kartenbilder vorläufig aus
+> 3D, Gemini-Prompts K.5–K.8 an ihn. Nur im nachgespielten Handy geprüft; Schwierigkeit für Menschen ungeprüft.
 > **Morgens am 8.12.:** Er hat `clans.sql` in Supabase ausgeführt („Success“). Von außen geprüft: `rpc/mein_clan`
 > gibt es, ohne Anmeldung gesperrt. Offen: Test mit zwei echten Konten (gründen, beitreten, chatten, melden).
 > **Nachts am 7.12.:** Er fragte „was kommt als nächstes?“; vorgeschlagen: Clans (vorher Test mit zwei Konten). Er:

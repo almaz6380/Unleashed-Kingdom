@@ -67,6 +67,21 @@
   .gross { border: 0; border-radius: 999px; padding: 14px 34px; font-size: 19px; font-weight: 800; background: #ffd27a; color: #2a1806; box-shadow: 0 6px 20px rgba(0,0,0,.4); margin: 4px; }
   .gross:disabled { background: #5d6b76; color: #aeb9c2; box-shadow: none; }
   .klein { border: 0; background: none; color: #c9d6e0; font-size: 13px; padding: 8px 10px; }
+  /* Truppe aufstellen (seit 8.12.) */
+  .karte.breit { max-width: 780px; }
+  .karte.breit #startText { display: none; }
+  #aufstellung { margin: 2px 0 10px; text-align: left; }
+  .aKopf { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .aKopf b { font-size: 16px; } .aKopf span { color: #ffd27a; font-weight: 800; font-size: 14px; }
+  .aKopf .klein { margin-left: auto; padding: 4px 6px; text-decoration: underline; }
+  .aListe { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+  .aKrieger { background: rgba(255,255,255,.07); border-radius: 12px; padding: 5px 4px 6px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .aKrieger img, .aKrieger .bild { width: 52px; height: 65px; object-fit: cover; border-radius: 8px; background: #3a4a58; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+  .aKrieger b { font-size: 12px; line-height: 1.15; margin-top: 3px; } .aKrieger small { font-size: 10.5px; color: #aebdca; }
+  .aKrieger.zu { opacity: .5; } .aKrieger.zu img { filter: grayscale(1); }
+  .aZahl { display: flex; align-items: center; gap: 4px; margin-top: 4px; } .aZahl i { font-style: normal; font-weight: 800; min-width: 18px; }
+  .aZahl button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #ffd27a; color: #2a1806; font-size: 18px; font-weight: 800; padding: 0; line-height: 28px; }
+  .aZahl button:disabled { background: #4c5964; color: #8c99a3; }
+  .aFuss { display: block; margin-top: 6px; color: #aebdca; font-size: 11.5px; }
   #meldung { font-size: 12px; color: #ffcf9a; min-height: 1.2em; margin-top: 6px; }
   #ergRunen { font-size: 44px; letter-spacing: 8px; color: #ffd27a; margin: 2px 0 6px; text-shadow: 0 0 18px rgba(255,200,90,.6); }
   .beute { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 0 0 14px; min-height: 30px; }
@@ -134,7 +149,8 @@
 
 <div id="start" class="fenster an"><div class="karte">
   <h1>Vikings</h1>
-  <p><b>Probekampf.</b> Dein Langschiff liegt am Strand. Wähle eine Karte und tippe irgendwo außerhalb der Palisade, um einen Krieger abzusetzen. Greif von jeder Seite an: Die Palisade müssen deine Krieger erst einreißen. Sie kämpfen von selbst. Wischen schiebt die Karte, zwei Finger zoomen und drehen. Steht der Anführer auf dem Feld, kannst du einmal den Kriegsschrei auslösen.</p>
+  <div id="aufstellung" style="display:none"></div>
+  <p id="startText"><b>Probekampf.</b> Dein Langschiff liegt am Strand. Wähle eine Karte und tippe irgendwo außerhalb der Palisade, um einen Krieger abzusetzen. Greif von jeder Seite an: Die Palisade müssen deine Krieger erst einreißen. Sie kämpfen von selbst. Wischen schiebt die Karte, zwei Finger zoomen und drehen. Steht der Anführer auf dem Feld, kannst du einmal den Kriegsschrei auslösen.</p>
   <button class="gross" id="los" disabled>Raubzug starten</button><br>
   <button class="klein" id="sTon"></button> <button class="klein" id="sStil"></button> <a class="klein" href="dorf.html" style="text-decoration:none">Dein Dorf</a>
   <div id="meldung">Lädt …</div>

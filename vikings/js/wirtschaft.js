@@ -10,7 +10,7 @@ export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '�
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
 import { startOrte, alteOrte, rasterOrt } from './dorfplan.js';
-import { mulberry32, DOERFER, dorfVorher } from './sim.js';
+import { mulberry32, DOERFER, dorfVorher, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -27,7 +27,8 @@ export const DORF_GEBAEUDE = {
     kosten: { 1: { holz: 150, lehm: 100 }, 2: { holz: 400, lehm: 300, eisen: 50 }, 3: { holz: 1200, lehm: 900, eisen: 250 } }, zeit: { 1: 2, 2: 5, 3: 25 } },
   schmiede:      { name: 'Schmiede', was: 'Macht aus Eisen Stahl: deine Krieger schlagen fester.', schaden: [0, 0, 0.1, 0.2],
     kosten: { 1: { holz: 250, lehm: 150, eisen: 50 }, 2: { holz: 300, lehm: 200, eisen: 300 }, 3: { holz: 800, lehm: 600, eisen: 900 } }, zeit: { 1: 3, 2: 6, 3: 30 } },
-  trainingsplatz: { name: 'Trainingsplatz', was: 'Mehr Krieger je Raubzug, und sie halten mehr aus.', leben: [0, 0, 0.05, 0.1],
+  // seit 8.12.: mehr Plätze im Langschiff (so viele, wie diese Krieger brauchen; ohne eigene Aufstellung kommen genau sie mit)
+  trainingsplatz: { name: 'Trainingsplatz', was: 'Mehr Plätze für Krieger je Raubzug, und sie halten mehr aus.', leben: [0, 0, 0.05, 0.1],
     truppe: [{}, {}, { axt: 2, bogen: 1 }, { axt: 4, bogen: 2, schild: 1 }],
     kosten: { 1: { holz: 250, lehm: 100, eisen: 50 }, 2: { holz: 400, lehm: 250, eisen: 200 }, 3: { holz: 1000, lehm: 700, eisen: 600 } }, zeit: { 1: 3, 2: 6, 3: 30 } },
   wachturm:      { name: 'Wachtürme', was: 'Bis zu zwei Türme, frei aufzustellen. Ihre Schützen schießen auf Angreifer, sobald andere Wikinger dein Dorf überfallen können (kommt mit dem Online-Spiel).',
@@ -41,6 +42,10 @@ export const DORF_GEBAEUDE = {
   // Methalle (seit 5.12., Wirkung ein Vorschlag, der User kann umentscheiden): Feste nach dem Raubzug, mehr Beute
   methalle:      { name: 'Methalle', was: 'Hier wird nach dem Raubzug gefeiert: deine Krieger bringen mehr Beute heim.', beute: [0, 0.1, 0.2, 0.3],
     kosten: { 1: { holz: 300, lehm: 100, eisen: 50 }, 2: { holz: 700, lehm: 300, eisen: 150 }, 3: { holz: 1600, lehm: 800, eisen: 500 } }, zeit: { 1: 4, 2: 8, 3: 35 } },
+  // Kaserne (seit 8.12., Wunsch des Users): bildet neue Krieger aus. krieger[stufe] = was auf dieser Stufe dazukommt
+  kaserne:       { name: 'Kaserne', was: 'Hier lernen neue Krieger das Kämpfen. Jede Stufe bringt neue Krieger für deine Raubzüge.',
+    krieger: [[], ['berserker'], ['speer', 'schildmaid'], ['seherin']],
+    kosten: { 1: { holz: 300, lehm: 150, eisen: 80 }, 2: { holz: 600, lehm: 400, eisen: 300 }, 3: { holz: 1400, lehm: 900, eisen: 800 } }, zeit: { 1: 4, 2: 10, 3: 35 } },
 };
 export const LAGER_STUNDEN = 6;                       // so lange sammelt ein Gebäude, bevor sein eigenes Lager voll ist
 export const GOLD_JE_MINUTE = 2;                       // Bau sofort fertig: 2 Gold je verbleibende Minute (mindestens 1)
@@ -57,7 +62,7 @@ export function neuerSpielstand(jetzt) {
 // und hatten mindestens Stufe 1: die bleiben so stehen, wie der User sie kennt.
 export function ergaenze(stand) {
   const alt = !Array.isArray(stand.orte);
-  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt && k !== 'methalle' ? 1 : 0;   // die Methalle (5.12.) stand nie fest
+  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt && k !== 'methalle' && k !== 'kaserne' ? 1 : 0;   // Methalle (5.12.) und Kaserne (8.12.) standen nie fest
   if (alt) stand.orte = alteOrte();
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);   // seit 2.12. auf Feldern (Drehung 90°)
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 3;
@@ -139,6 +144,32 @@ export function bonus(stand) {
   return { schaden: 1 + D.schmiede.schaden[s.schmiede], leben: 1 + D.trainingsplatz.leben[s.trainingsplatz],
     truppe: D.trainingsplatz.truppe[s.trainingsplatz], schrei: D.werft.schrei[s.werft] };
 }
+// ---------- Truppe selbst aufstellen (seit 8.12.) ----------
+export const GRUND_KRIEGER = ['schild', 'axt', 'bogen'];
+// Krieger, die das Dorf mitnehmen kann (Reihenfolge wie die Karten)
+export function freieKrieger(stand) { const k = DORF_GEBAEUDE.kaserne.krieger, s = stand?.stufe?.kaserne ?? 0;
+  return [...GRUND_KRIEGER, ...k.slice(1, s + 1).flat()]; }
+export const kriegerAb = typ => DORF_GEBAEUDE.kaserne.krieger.findIndex(l => l.includes(typ));   // ab welcher Kaserne-Stufe
+export const plaetze = stand => GRUND_PLAETZE + plaetzeVon(DORF_GEBAEUDE.trainingsplatz.truppe[stand?.stufe?.trainingsplatz ?? 0]);
+// ohne eigene Aufstellung: die bisherige Truppe samt Trainingsplatz-Kriegern
+export const standardAufstellung = stand => truppeMit(TRUPPE, bonus(stand));
+// die Truppe für den nächsten Raubzug: die eigene Aufstellung, falls gültig; neue Plätze (Trainingsplatz) füllen Axtkämpfer
+export function aufstellung(stand) {
+  const a = stand?.aufstellung; if (!a?.truppe) return standardAufstellung(stand);
+  const frei = freieKrieger(stand), t = { anfuehrer: 1 };
+  for (const [k, n] of Object.entries(a.truppe)) if (frei.includes(k) && n > 0) t[k] = Math.floor(n);
+  const max = plaetze(stand), mehr = max - (a.max ?? max);
+  if (mehr > 0) t.axt = (t.axt ?? 0) + Math.floor(mehr / EINHEITEN.axt.platz);
+  if (plaetzeVon(t) > max) return standardAufstellung(stand);
+  return t;
+}
+// eigene Aufstellung merken (ohne Anführer, der ist immer dabei); falsche Angaben werden abgewiesen
+export function stelleAuf(stand, truppe) {
+  const frei = freieKrieger(stand), t = {};
+  for (const [k, n] of Object.entries(truppe ?? {})) { if (k === 'anfuehrer' || !(n > 0)) continue; if (!frei.includes(k)) return false; t[k] = Math.floor(n); }
+  if (plaetzeVon(t) > plaetze(stand)) return false;
+  stand.aufstellung = { truppe: t, max: plaetze(stand) }; return true;
+}
 export function truppeMit(truppe, b) { const t = { ...truppe }; for (const [k, n] of Object.entries(b.truppe ?? {})) t[k] = (t[k] ?? 0) + n; return t; }
 
 // Beute mit dem Zuschlag der Methalle (und dem Faktor des überfallenen Dorfs)
@@ -157,7 +188,8 @@ export function wirkung(geb, s, grundTruppe = 13) {
   if (g.prod) return `${g.proStunde[s]} ${ROH_NAME[g.prod]} je Stunde, Platz für ${Math.round(g.proStunde[s] * LAGER_STUNDEN)}`;
   if (geb === 'vorratshaus') return `${g.lager[s].toLocaleString('de')} je Rohstoff, ${g.gold[s].toLocaleString('de')} Gold`;
   if (geb === 'schmiede') return s > 1 ? `+${Math.round(g.schaden[s] * 100)} % Schaden` : 'noch kein Stahl (Stufe 2: +10 % Schaden)';
-  if (geb === 'trainingsplatz') { const n = grundTruppe + Object.values(g.truppe[s]).reduce((a, b) => a + b, 0); return `${n} Krieger je Raubzug` + (s > 1 ? `, +${Math.round(g.leben[s] * 100)} % Leben` : ''); }
+  if (geb === 'trainingsplatz') { const n = GRUND_PLAETZE + plaetzeVon(g.truppe[s]); return `${n} Plätze für Krieger` + (s > 1 ? `, +${Math.round(g.leben[s] * 100)} % Leben` : ''); }
+  if (geb === 'kaserne') { const neu = g.krieger.slice(1, s + 1).flat().map(k => EINHEITEN[k].name); return neu.length ? neu.join(', ') : 'noch keine neuen Krieger'; }
   if (geb === 'werft') return `Kriegsschrei ${g.schrei[s]} Sekunden`;
   if (geb === 'methalle') return s ? `+${Math.round(g.beute[s] * 100)} % Beute je Raubzug` : 'noch keine Feste';
   if (geb === 'wachturm') return `${g.pfeil[s]} Schaden je Pfeil`;

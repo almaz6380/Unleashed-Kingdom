@@ -357,3 +357,33 @@ Painted card portrait of a young Viking chieftain in his late twenties, blond ha
 ```
 Painted card portrait of a young Viking woman archer in her mid twenties, long copper-red hair in one tight braid over the shoulder, a moss-green short cloak with the hood down, a fitted brown leather jerkin, a leather quiver with arrows over her back, holding a wooden longbow upright beside her, calm focused look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep forest-green background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
 ```
+
+## Neue Krieger aus der Kaserne (8.12.2026)
+Wunsch des Users: Berserker, Speerträger, Schildmaid und Seherin kommen über ein neues Gebäude „Kaserne“ ins Spiel.
+Bis seine Bilder da sind, zeigen die Karten Brustbilder aus den 3D-Figuren (`bilder/figuren/berserker|speer|schildmaid|seherin.webp`).
+Seine Bilder kommen unter denselben Namen dorthin, danach `FASSUNG` in `sw.js` hochzählen.
+
+**S.20 Kaserne** (Tripo; bis das Modell da ist, steht die Hütte als Platzhalter; ohne Rauch und Feuer, ohne Erdplatte)
+```
+A single Viking warrior barracks, a long low timber house with a steep shingle roof and carved dragon heads on the gable ends, a wide open porch along the front with wooden weapon racks full of spears and axes, a row of round painted shields hanging on the wall, two straw training dummies on posts beside the door, a sturdy plank door with iron fittings, a stone foundation. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no people, no animals, no text.
+```
+
+**K.5 Berserker** (Gemini, Hintergrund dunkelbraun)
+```
+Painted card portrait of a huge wild Viking berserker in his thirties, wearing a whole brown bear head and pelt over his head and shoulders like a hood, a thick black beard, bare muscular chest covered in pale raised knotwork tattoos, heavy leather belts with iron rings, iron bracers, holding a plain iron axe, furious glaring look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep umber-brown background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```
+
+**K.6 Speerträger** (Gemini, Hintergrund dunkelgrün-blau)
+```
+Painted card portrait of a young Viking spearman in his early twenties, light blond hair tied up in a knot on top of his head, clean-shaven lean face, a sleeveless sheepskin vest over a pale grey wool tunic, a leather belt with a small pouch, holding a long wooden spear with an iron leaf-shaped head diagonally across his body, alert serious look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep teal background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```
+
+**K.7 Schildmaid** (Gemini, Hintergrund schieferblau)
+```
+Painted card portrait of a strong Viking shieldmaiden in her late twenties, blond hair in several tight braids pulled back from her face, a stern weathered face, brown leather lamellar armor over a dark blue wool tunic, leather bracers, holding a round wooden shield with an iron boss at her side and a plain sword, fearless steady look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep slate-blue background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```
+
+**K.8 Seherin** (Gemini, Hintergrund violett)
+```
+Painted card portrait of an old Viking seeress in her seventies, very long white hair with a few thin braids and small bone beads, a deeply lined wise face, a cloak of black raven feathers over her shoulders, a necklace of large amber beads, a dark grey wool dress with small leather pouches on her belt, holding a tall wooden staff crowned with a raven skull and feathers, calm knowing look straight at the viewer. Head, shoulders and upper chest only, slightly turned three-quarter view, centered, the head in the upper third of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light, soft shadows, sharp detailed face with clearly visible eyes. Plain deep violet background with a soft lighter glow behind the head. Portrait format 4:5. No text, no letters, no frame, no border, no logo.
+```

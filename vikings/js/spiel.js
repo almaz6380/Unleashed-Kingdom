@@ -14,8 +14,8 @@ import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei } from './wirtschaft.js';
-import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr } from './sim.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei } from './wirtschaft.js';
+import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
@@ -284,8 +284,17 @@ const AUSSEHEN = {
   feindbogen: { datei: `modelle/bogenschuetze-feind-${FEINHEIT_AXT}.glb`, hoehe: 2.1, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.3, tod: 1.3, links: 'bogen', schuss: true },
   hauptmann: { datei: `modelle/hauptmann-${FEINHEIT_AXT}.glb`, hoehe: 2.4, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.3, tod: 1.3, waffe: 'schwert' },
   fuerst:    { datei: `modelle/fuerst-${FEINHEIT_AXT}.glb`, hoehe: 2.6, ton: 0xffffff, eigen: true, glut: 0.1, lauf: 3.4, tod: 1.3, waffe: 'schwert' },
+  // Neue Krieger aus der Kaserne (seit 8.12.), Einstellungen wie auf figur.html
+  berserker: { datei: `modelle/berserker-${FEINHEIT_AXT}.glb`, hoehe: 2.35, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'axtEinfach' },
+  speer:     { datei: `modelle/speertraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'speer' },
+  schildmaid: { datei: `modelle/schildmaid-${FEINHEIT_AXT}.glb`, hoehe: 2.15, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'schwert', links: 'rundschild' },
+  seherin:   { datei: `modelle/seherin-${FEINHEIT_AXT}.glb`, hoehe: 2.1, ton: 0xffffff, eigen: true, glut: 0.14, lauf: 3.3, tod: 1.3, waffe: 'stab' },
 };
-const BRAUCHT = new Set([...KARTEN, 'wache', ...FEIND.wachen.map(w => w.typ ?? 'wache')]);
+// Geladen werden nur Figuren, die vorkommen: die Gegner dieses Dorfs und die eigene Truppe (seit 8.12. selbst aufgestellt;
+// kommt beim Aufstellen ein neuer Krieger dazu, lädt ladeVorlagen ihn vor dem Start nach)
+const truppeJetzt = () => { const d = dorfSpeicher.lies(); return d && raubzugFrei(d) ? aufstellung(d) : TRUPPE; };
+const BRAUCHT = new Set(['wache', ...FEIND.wachen.map(w => w.typ ?? 'wache')]);
+const brauche = truppe => { for (const [k, n] of Object.entries(truppe)) if (n > 0) BRAUCHT.add(k); };
 const GLUT = 0.38;   // Eigenleuchten: die kleinen Figuren sollen sich von der Wiese abheben
 // Feinheit der Waffen: vorläufig 30k, bis der User gewählt hat (?waffe=10k|30k|100k, ?waffe=ohne lässt sie weg)
 const WAFFE_FEIN = Q.get('waffe') === 'ohne' ? null : WAFFEN_FEINHEIT.includes(Q.get('waffe')) ? Q.get('waffe') : STANDARD_FEINHEIT;
@@ -298,7 +307,8 @@ function verkleinere(t, max) { const i = t.image; if (!i?.width || i.width <= ma
   const c = document.createElement('canvas'), f = max / Math.max(i.width, i.height); c.width = Math.round(i.width * f); c.height = Math.round(i.height * f);
   c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close?.(); t.image = c; t.userData.klein = true; t.needsUpdate = true; }
 async function ladeVorlagen() {
-  const dateien = [...new Set(Object.entries(AUSSEHEN).filter(([k]) => BRAUCHT.has(k)).map(([, a]) => a).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.links && waffeDatei(a.links)]).filter(Boolean))];
+  const dateien = [...new Set(Object.entries(AUSSEHEN).filter(([k]) => BRAUCHT.has(k)).map(([, a]) => a).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.links && waffeDatei(a.links)]).filter(Boolean))]
+    .filter(d => !vorlagen[d] && !fehlend.includes(d));
   await Promise.all(dateien.map(async d => { if (Q.get('ohne') === 'modelle') { fehlend.push(d); return; }
     try { const g = await loader.loadAsync(d), box = new THREE.Box3().setFromObject(g.scene);
       const held = d === AUSSEHEN.anfuehrer.datei, figur = /modelle\/[a-z-]+-(80k|250k|600k)\.glb$/.test(d);   // sonst eine Waffe
@@ -383,14 +393,14 @@ function funken(x, y, z, farbe, n, wucht, staub = false) {
 }
 const pfeilGeo = new THREE.BoxGeometry(0.05, 0.05, 0.7), pfeilMat = new THREE.MeshBasicMaterial({ color: 0x3a2a18 });
 function pfeil(e) { const m = new THREE.Mesh(pfeilGeo, pfeilMat); m.userData = { pfeil: true, t: 0, d: Math.max(0.08, e.dauer), a: new THREE.Vector3(e.vx, e.vy, e.vz), b: new THREE.Vector3(e.nx, e.ny, e.nz) }; m.position.copy(m.userData.a); scene.add(m); teile.push(m); }
-function welle(x, z) { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
-  m.position.set(x, 0.08, z); m.userData = { welle: true, t: 0, d: 0.55 }; scene.add(m); teile.push(m); }
+function welle(x, z, farbe = 0xffe2a0, weit = K.SCHREI_RADIUS) { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.set(x, 0.08, z); m.userData = { welle: true, t: 0, d: 0.55, weit }; scene.add(m); teile.push(m); }
 const _p = new THREE.Vector3();
 function bewegeTeile(dt) {
   for (let i = teile.length - 1; i >= 0; i--) { const s = teile[i], u = s.userData; u.t += dt; const k = u.t / u.d;
     if (k >= 1) { scene.remove(s); if (!u.pfeil) { s.material.dispose(); if (u.welle) s.geometry.dispose(); } teile.splice(i, 1); continue; }
     if (u.pfeil) { _p.copy(u.a).lerp(u.b, k); _p.y += Math.sin(Math.PI * k) * (0.6 + u.d * 2); s.lookAt(_p); s.position.copy(_p); continue; }
-    if (u.welle) { s.scale.setScalar(lerp(0.5, K.SCHREI_RADIUS, k)); s.material.opacity = 0.9 * (1 - k); continue; }
+    if (u.welle) { s.scale.setScalar(lerp(0.5, u.weit, k)); s.material.opacity = 0.9 * (1 - k); continue; }
     u.vy -= u.fall * dt; s.position.x += u.vx * dt; s.position.y = Math.max(0.05, s.position.y + u.vy * dt); s.position.z += u.vz * dt; s.scale.setScalar(u.g * (1 + k * (u.fall < 5 ? 1.5 : -0.5))); s.material.opacity = u.o * (1 - k); }
 }
 function weltZuBild(x, z, y = 0) { _p.set(x, y, z).project(camera); return { x: (_p.x * 0.5 + 0.5) * innerWidth, y: (-_p.y * 0.5 + 0.5) * innerHeight }; }
@@ -419,6 +429,7 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   else if (e.art === 'einsturz') { const b = r.bauten[e.bau]; funken(e.x, 1, e.z, 0x9a8a78, 16, 2.6, true); funken(e.x, 1.2, e.z, 0xffb060, 10, 4); wackel = Math.max(wackel, BAUTEN[e.typ].haupt ? 0.7 : 0.35); ton(90, 0.5, 'sawtooth', 0.11, 30);
     const lohn = BEUTE.filter(k => e.beute[k]).map(k => `${BEUTE_BILD[k]} +${e.beute[k]}`).join('  '); schweb(e.x, e.z, 2.5, lohn || `${BAUTEN[b.typ].name} zerstört`); if (BAUTEN[e.typ].haupt) banner('Langhaus gefallen!'); }
   else if (e.art === 'schrei') { welle(e.x, e.z); rufe(app.figBild.get(r.anfuehrer()?.id)); banner('Kriegsschrei!', 900); wackel = Math.max(wackel, 0.3); ton(180, 0.6, 'sawtooth', 0.1, 520); setTimeout(() => ton(260, 0.5, 'square', 0.06, 640), 90); if (navigator.vibrate) try { navigator.vibrate([40, 30, 90]); } catch (x) {} }
+  else if (e.art === 'heil') { app.heilungen++; welle(e.x, e.z, 0x8affb0, EINHEITEN.seherin.reichweite); for (const id of e.ziele) { const g = r.figuren[id]; funken(g.x, 1.3, g.z, 0x9affc0, 3, 1.2); } ton(780, 0.18, 'sine', 0.03, 1040); }
   else if (e.art === 'ende') setTimeout(zeigeErgebnis, 1300);
 }
 
@@ -507,7 +518,8 @@ $('aufgeben').addEventListener('click', () => { const r = app.r; if (r && app.l�
 
 function zeichneKarten() {
   const r = app.r, el = $('karten'); el.innerHTML = '';
-  for (const typ of KARTEN) { const t = EINHEITEN[typ], n = r ? r.vorrat[typ] ?? 0 : TRUPPE[typ], b = document.createElement('button');
+  const mit = app.truppe ?? TRUPPE;
+  for (const typ of KARTEN.filter(k => mit[k] > 0)) { const t = EINHEITEN[typ], n = r ? r.vorrat[typ] ?? 0 : TRUPPE[typ], b = document.createElement('button');
     b.className = 'kk' + (app.karte === typ && n > 0 ? ' an' : ''); b.dataset.karte = typ; b.disabled = n <= 0;
     // Bild der Figur (bilder/figuren/<typ>.webp, seit 7.12.); fehlt es, bleibt das Zeichen
     b.innerHTML = `<span class="bild">${t.bild}</span><img src="bilder/figuren/${typ}.webp" alt="" draggable="false" onerror="this.remove()"><b>${t.name}</b><i>×${n}</i>`;
@@ -549,11 +561,11 @@ function starte(opt = {}) {
   raeumeAuf();
   const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
   app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
-  const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = b ? truppeMit(TRUPPE, b) : TRUPPE;
+  const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? aufstellung(app.dorf) : TRUPPE; app.truppe = truppe;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
   app.r = new Raubzug(app.seed, neuesFeind(), truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
-  app.verbucht = false; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN[0]; eingabe.halten = null; wackel = 0;
-  app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug', undefined, SPIELER ? angriffsOrt(FEIND) : undefined).sort((a, b) => a.tick - b.tick), i: 0 } : null;
+  app.verbucht = false; app.heilungen = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
+  app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(FEIND) : undefined).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
   zeichneKarten(); hinweis(app.bot ? '' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
 }
@@ -595,7 +607,26 @@ function zeigeErgebnis() {
   if (Q.get('konto') === 'test') $('insDorf').href = 'dorf.html?konto=test';   // ein gefundener Gegner lässt sich nur einmal überfallen
   $('ergebnis').classList.add('an');
 }
-$('los').addEventListener('click', () => starte()); $('nochmal').addEventListener('click', () => starte());
+// Starten: fehlen Figuren der Aufstellung (neu dazu genommen), erst laden
+async function losGehts() { brauche(truppeJetzt()); $('los').disabled = $('nochmal').disabled = true; await ladeVorlagen(); $('los').disabled = $('nochmal').disabled = false; starte(); }
+$('los').addEventListener('click', losGehts); $('nochmal').addEventListener('click', losGehts);
+
+// Truppe aufstellen (seit 8.12., Wunsch des Users): im Startfenster je Krieger − / Anzahl / +, bis die Plätze voll sind
+function zeigeAufstellung() {
+  const el = $('aufstellung'), d = dorfSpeicher.lies(); if (!el) return;
+  if (!d || !raubzugFrei(d)) { el.innerHTML = ''; el.style.display = 'none'; el.closest('.karte').classList.remove('breit'); return; }
+  const t = aufstellung(d), max = plaetze(d), frei = freieKrieger(d), belegt = plaetzeVon(t);
+  let h = `<div class="aKopf"><b>Deine Truppe</b><span>Plätze ${belegt} / ${max}</span><button class="klein" id="aStandard">Wie vorgeschlagen</button></div><div class="aListe">`;
+  for (const k of KARTEN) { if (k === 'anfuehrer') continue; const e = EINHEITEN[k], ok = frei.includes(k), n = t[k] ?? 0;
+    h += `<div class="aKrieger${ok ? '' : ' zu'}" data-k="${k}"><img src="bilder/figuren/${k}.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'bild',textContent:'${e.bild}'}))">` +
+      `<b>${e.name}</b><small>${ok ? `${e.platz} ${e.platz === 1 ? 'Platz' : 'Plätze'}` : `Kaserne Stufe ${kriegerAb(k)}`}</small>` +
+      (ok ? `<div class="aZahl"><button data-m="-1" ${n ? '' : 'disabled'}>−</button><i>${n}</i><button data-m="1" ${belegt + e.platz <= max ? '' : 'disabled'}>+</button></div>` : '<div class="aZahl">🔒</div>') + '</div>'; }
+  el.innerHTML = h + '</div><small class="aFuss">👑 Der Anführer ist immer dabei.</small>'; el.style.display = '';
+  el.closest('.karte').classList.add('breit');
+  for (const b of el.querySelectorAll('[data-m]')) b.onclick = () => { const st = dorfSpeicher.lies(), k = b.closest('[data-k]').dataset.k, a = aufstellung(st);
+    a[k] = Math.max(0, (a[k] ?? 0) + +b.dataset.m); if (stelleAuf(st, a)) { dorfSpeicher.schreib(st); ton(660, 0.05, 'sine', 0.04); } zeigeAufstellung(); };
+  $('aStandard').onclick = () => { const st = dorfSpeicher.lies(); delete st.aufstellung; dorfSpeicher.schreib(st); zeigeAufstellung(); };
+}
 const zeichneTon = () => { $('sTon').textContent = 'Ton: ' + (stand.ton ? 'an' : 'aus'); };
 $('sTon').addEventListener('click', () => { stand.ton = !stand.ton; speicher.schreib('ton', stand.ton ? '1' : '0'); zeichneTon(); });
 // Stil wie im Dorf-Menü (seit 2.12.): ein Tipp schaltet weiter Echt → Gemischt → Gezeichnet, gilt auch im Dorf
@@ -633,6 +664,7 @@ function bild() {
 }
 
 async function init() {
+  brauche(truppeJetzt()); zeigeAufstellung();
   app.r = new Raubzug(1, neuesFeind()); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
