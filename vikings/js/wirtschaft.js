@@ -237,3 +237,20 @@ export function meldeRaubzug(stand, jetzt, { dorf = 1, runen = 0, tuerme = 0, sc
   meldeAufgabe(stand, jetzt, 'raubzug', 1); meldeAufgabe(stand, jetzt, 'turm', tuerme); meldeAufgabe(stand, jetzt, 'schrei', schreie);
   meldeAufgabe(stand, jetzt, 'holz', holz); if (runen === 3) meldeAufgabe(stand, jetzt, 'runen3', 1);
 }
+
+// ---------- Feldschlachten (seit 8.12.) ----------
+// karte.schlachten[n] = beste Runen in Schlacht n. Schlacht 1 ist mit dem Vorratshaus frei (wie der Raubzug), jede
+// weitere mit mindestens 1 Rune in der vorigen. Lohn: beim ersten Sieg ganz, danach halb (wie Missionen im alten Spiel),
+// mit dem Zuschlag der Methalle; Lagergrenze über verbucheBeute.
+export const schlachtRunen = (stand, n) => stand.karte?.schlachten?.[n] ?? 0;
+export const schlachtFrei = (stand, n) => raubzugFrei(stand) && (n === 1 || schlachtRunen(stand, n - 1) >= 1);
+export function schlachtLohn(stand, beute, nr, runen) {
+  if (!(runen > 0)) return Object.fromEntries(ROHSTOFFE.map(r => [r, 0]));
+  const erst = schlachtRunen(stand, nr) === 0, voll = mehrBeute(stand, beute);
+  return Object.fromEntries(ROHSTOFFE.map(r => [r, erst ? voll[r] : Math.round(voll[r] / 2)]));
+}
+export function meldeSchlacht(stand, jetzt, { nr = 1, runen = 0, schreie = 0, holz = 0 }) {
+  stand.karte ??= { runen: {} }; stand.karte.schlachten ??= {};
+  stand.karte.schlachten[nr] = Math.max(schlachtRunen(stand, nr), runen);
+  meldeAufgabe(stand, jetzt, 'schrei', schreie); meldeAufgabe(stand, jetzt, 'holz', holz);
+}

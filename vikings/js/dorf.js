@@ -17,9 +17,9 @@ import * as konto from './konto.js';
 import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
-  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
+  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
-import { TRUPPE, DOERFER } from './sim.js';
+import { TRUPPE, DOERFER, SCHLACHTEN } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
@@ -747,14 +747,21 @@ function zeigeKarte() {
   DOERFER.forEach((d, i) => { const n = i + 1, frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = KARTE_ORTE[i];
     h += `<button class="ort${frei ? '' : ' zu'}" data-dorf="${n}" style="left:${x}%;top:${y}%" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>` +
       `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil((d.nach ?? n) / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
+  // Feldschlachten (seit 8.12.): eigene Reihe unter der Karte, jede braucht eine Rune in der vorigen
+  h += '</div><h3 class="slKopf">Feldschlachten</h3><div id="schlachten">';
+  SCHLACHTEN.forEach((s, i) => { const n = i + 1, frei = schlachtFrei(dorf, n), r = schlachtRunen(dorf, n);
+    h += `<button class="sl${frei ? '' : ' zu'}${s.gelaende === 'schnee' ? ' schnee' : ''}" data-schlacht="${n}" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>`
+      + `<b>${s.name}</b><small>${s.gelaende === 'schnee' ? '❄️' : '🌲'} ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
+  h += '</div><p class="slText">Offene Schlacht ohne Dorf: der Gegner schickt sein Heer, besiege alle Krieger. Eine Rune macht die nächste Schlacht frei.</p>';
   // Probe-Überfall (seit 6.12.): so sehen andere Spieler das eigene Dorf, wenn Überfälle online kommen
-  h += '</div>' + (konto.eingerichtet() ? `<p id="wikZeile">${wik.name ? `Du: <b>${schutz(wik.name)}</b> · 🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ` · geschützt bis ${uhrzeit(wik.schutz)}` : '') : 'Überfalle auch die Dörfer anderer Spieler.'}</p>` : '')
+  h +=  (konto.eingerichtet() ? `<p id="wikZeile">${wik.name ? `Du: <b>${schutz(wik.name)}</b> · 🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ` · geschützt bis ${uhrzeit(wik.schutz)}` : '') : 'Überfalle auch die Dörfer anderer Spieler.'}</p>` : '')
     + '<div class="knoepfe">' + (konto.eingerichtet() ? '<button id="fGegner">⚔️ Gegner suchen</button>' : '')
     + '<button class="zwei" id="fProbe">🛡️ Eigenes Dorf testen</button><button class="zwei" id="fZu">Schließen</button></div>';
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
   if ($('fGegner')) $('fGegner').onclick = () => gegnerSuchen();
   $('fZu').onclick = schliesse; $('fProbe').onclick = () => { speicher.schreib(); location.href = 'index.html?ziel=probe'; };
   for (const k of document.querySelectorAll('[data-dorf]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?dorf=${k.dataset.dorf}`; };
+  for (const k of document.querySelectorAll('[data-schlacht]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?schlacht=${k.dataset.schlacht}`; };
 }
 $('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });

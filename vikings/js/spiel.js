@@ -14,8 +14,8 @@ import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei } from './wirtschaft.js';
-import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr } from './sim.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen } from './wirtschaft.js';
+import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
@@ -29,8 +29,13 @@ const liesJson = k => { try { const t = localStorage.getItem(k); return t ? JSON
 const GEGNER = Q.get('ziel') === 'gegner' ? liesJson('vk_gegner') : null;
 const ZIEL_STAND = GEGNER?.dorf?.orte ? { ...GEGNER.dorf, roh: GEGNER.lager ?? {} } : Q.get('ziel') === 'probe' ? (s => s && ergaenze(s))(liesJson('vk_dorf')) : null;
 const SPIELER = !!ZIEL_STAND, PROBE_UEBERFALL = SPIELER && !GEGNER;
-const neuesFeind = () => SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : 'Dein Dorf') : dorfNr(DORF_NR);
-const FEIND = neuesFeind(), MAUER = SPIELER ? FEIND.mauer : beispielDorf().mauer;
+// Feldschlacht (seit 8.12.): ?schlacht=<1…10>, offenes Feld ohne Dorf, der Gegner schickt sein Heer (js/sim.js Feldschlacht)
+const SCHLACHT = !SPIELER && Q.has('schlacht') ? schlachtNr(Math.round(+Q.get('schlacht')) || 1) : null;
+const SCHNEE = SCHLACHT?.gelaende === 'schnee';
+const neuesFeind = () => SCHLACHT ? { name: SCHLACHT.name, bauten: [], wachen: [], deko: [], mauer: null, mauerStufe: 1, turmStufe: 1, faktor: 1, plan: 'normal' }
+  : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : 'Dein Dorf') : dorfNr(DORF_NR);
+const neuerKampf = (seed, truppe = TRUPPE, b = null) => SCHLACHT ? new Feldschlacht(seed, SCHLACHT, truppe, b) : new Raubzug(seed, neuesFeind(), truppe, b);
+const FEIND = neuesFeind(), MAUER = SPIELER ? FEIND.mauer : beispielDorf().mauer;   // Feldschlacht: MAUER bleibt nur für Bildteile, die es dort nicht gibt
 // Querformat (seit 1.12.), die Karten mit den Kriegern unten (vom User so gewählt)
 document.body.dataset.karten = 'unten';
 const hochkant = () => innerHeight > innerWidth;   // dann deckt „Bitte drehen“ das Spiel ab   // Palisade um das Dorf (seit 1.12. echte Mauer, Angriff von allen Seiten)
@@ -78,6 +83,7 @@ function maleBoden(bauten) {
   const BW = 2 * HX + 90, BT = 2 * HZ + 90, W = 2048, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), X = x => (x + BW / 2) / BW * W, Z = z => (z + BT / 2) / BT * H, M = m => m / BW * W;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  if (SCHLACHT) return maleSchlachtfeld(c, g, X, Z, M, BW, BT);
   // Strand mit welligem, weichem Rand zur Wiese
   g.filter = `blur(${M(0.35)}px)`; g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); g.moveTo(-20, H + 20);
   for (let x = -20; x <= W + 20; x += 16) g.lineTo(x, Z(STRAND_Z) + Math.sin(x * 0.02) * M(0.25) - M(0.2));
@@ -110,15 +116,48 @@ function maleBoden(bauten) {
     bereich: [-HX - 6, HX + 6, -HZ - 6, STRAND_Z], istGras: frei }));
 }
 
+// Feldschlacht (seit 8.12.): offenes Feld, Wiese oder Schnee, zertretene Flecken und eine Furche dort, wo die Heere
+// aufeinandertreffen; keine Wege, kein Strand, kein Meer
+function maleSchlachtfeld(c, g, X, Z, M, BW, BT) {
+  const rnd = mulberry32(50 + SCHLACHT.nr);
+  g.filter = `blur(${M(0.6)}px)`;
+  for (let i = 0; i < 26; i++) { const x = (rnd() - 0.5) * 2 * HX, z = (rnd() - 0.5) * 2 * HZ, r = 1 + rnd() * 2.6;
+    g.fillStyle = `rgba(255,0,0,${0.25 + rnd() * 0.35})`; g.beginPath(); g.ellipse(X(x), Z(z), M(r), M(r * (0.5 + rnd() * 0.5)), rnd() * 3, 0, 7); g.fill(); }
+  // breite zertretene Spur quer über das Feld, wo die Heere sich treffen
+  for (const [f, a] of [[1.6, .18], [1, .35]]) { g.strokeStyle = `rgba(255,0,0,${a})`; g.lineWidth = M(3.2 * f); g.lineCap = 'round'; g.beginPath();
+    for (let i = 0; i <= 30; i++) { const x = -HX + 2 * HX * i / 30, z = -3 + Math.sin(i * 0.7) * 1.2; i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)); } g.stroke(); }
+  g.filter = 'none';
+  const maske = maskeAus(c, BW, BT);
+  const { material, uniforms } = bodenMaterial({ maske, blau: 'weg', stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4, schnee: SCHNEE });
+  const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden); bodenUniforms = uniforms;
+  const weit = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), lambert(SCHNEE ? 0xc9d2dc : 0x4c6638)); weit.position.y = -0.05; scene.add(weit);
+  const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras';
+  Object.assign(bodenStand, streue(scene, { buesche: SCHNEE ? 0 : sparsam ? 500 : 1500, blumen: SCHNEE ? 0 : sparsam ? 30 : 80, steine: sparsam ? 50 : 140,
+    bereich: [-HX - 6, HX + 6, -HZ - 6, HZ + 6], istGras: frei, seed: 30 + SCHLACHT.nr }));
+}
+// Licht je Schlacht (seit 8.12.): Morgen, Tag, Abend, Nebel; Schnee kühler und heller
+function lichtDerSchlacht() {
+  const L = { morgen: { sonne: 0xffc7a0, st: 2.4, him: 0xffe6d0, hs: 0.95, nebel: 0xc9c4c8, n0: 55, n1: 130, hoch: 9 },
+    tag: { sonne: 0xfff0d8, st: 2.9, him: 0xf2f4ff, hs: 0.9, nebel: 0xb4c6d2, n0: 65, n1: 150, hoch: 18 },
+    abend: { sonne: 0xff9c5a, st: 2.5, him: 0xffd2b0, hs: 0.8, nebel: 0xc29a86, n0: 55, n1: 130, hoch: 7 },
+    nebel: { sonne: 0xe8ecf0, st: 1.7, him: 0xe0e6ec, hs: 1.05, nebel: 0x9aa6ae, n0: 22, n1: 75, hoch: 14 } }[SCHLACHT.licht] ?? {};
+  sonne.color.setHex(L.sonne); sonne.intensity = L.st; sonne.position.y = L.hoch; himmel.color.setHex(L.him); himmel.intensity = L.hs;
+  if (SCHNEE) { himmel.groundColor.setHex(0xb8c4d0); himmel.intensity *= 1.1; sonne.intensity *= 0.9; }
+  scene.fog = new THREE.Fog(SCHNEE ? 0xc4ccd6 : L.nebel, L.n0, L.n1); scene.background = new THREE.Color(SCHNEE ? 0xc4ccd6 : L.nebel);
+}
+
 // Absetz-Grenze: zeigt, wo man nicht absetzen darf
 // Absetz-Grenze: ein leuchtendes Band um die Palisade (innerhalb darf man nicht absetzen), rot bei einem Tipp daneben
-const zone = (() => { const a = K.ABSTAND, x0 = MAUER.x0 - a, x1 = MAUER.x1 + a, z0 = MAUER.z0 - a, z1 = MAUER.z1 + a, b = 0.35;
+const zone = (() => { if (SCHLACHT) { // Feldschlacht: leuchtendes Band an der Front, davor (zur Kamera hin) darf man absetzen
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * HX, 0.45).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }));
+    m.position.set(0, 0.04, K.FRONT - 0.2); m.userData = { rot: 0 }; scene.add(m); return m; }
+  const a = K.ABSTAND, x0 = MAUER.x0 - a, x1 = MAUER.x1 + a, z0 = MAUER.z0 - a, z1 = MAUER.z1 + a, b = 0.35;
   const aussen = new THREE.Shape([new THREE.Vector2(x0 - b, -(z0 - b)), new THREE.Vector2(x1 + b, -(z0 - b)), new THREE.Vector2(x1 + b, -(z1 + b)), new THREE.Vector2(x0 - b, -(z1 + b))]);
   aussen.holes.push(new THREE.Path([new THREE.Vector2(x0, -z0), new THREE.Vector2(x0, -z1), new THREE.Vector2(x1, -z1), new THREE.Vector2(x1, -z0)]));
   const m = new THREE.Mesh(new THREE.ShapeGeometry(aussen).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }));
   m.position.y = 0.04; m.userData = { rot: 0 }; scene.add(m); return m; })();
 const zoneRand = new THREE.LineSegments(new THREE.EdgesGeometry(zone.geometry), new THREE.LineBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0 }));
-zoneRand.position.y = 0.06; scene.add(zoneRand);
+zoneRand.position.copy(zone.position); zoneRand.position.y = 0.06; scene.add(zoneRand);
 
 // ---------- Gebäude, Langschiff und Bäume aus den Tripo-Modellen des Users (seit 30.11.) ----------
 // breite: längste waagerechte Seite in Metern (oder hoehe), r: Drehung um y in Grad (Tür zum Strand), senk: Erdplatte in den Boden.
@@ -149,10 +188,10 @@ const DEKO_PLAN = [
 const bauVorlagen = {};
 async function ladeBauten() {
   if (Q.get('ohne') === 'modelle') return;
-  const deko = SPIELER ? [] : PROBE ? Object.values(DEKO).map(datei => ({ datei })) : [];
+  const deko = SPIELER ? [] : SCHLACHT ? [{ datei: DEKO.felsen }, { datei: DEKO.kiefer }] : PROBE ? Object.values(DEKO).map(datei => ({ datei })) : [];
   // Spieler-Dorf: Gebäude und Schmuck mit den Modellen aus dem eigenen Dorf (nur die, die vorkommen)
   if (SPIELER) for (const b of [...FEIND.bauten, ...FEIND.deko]) if (b.art && !['palisade', 'tor', 'wachturm'].includes(b.art)) deko.push(dorfModell(b.art, b.si ?? 0));
-  await Promise.all([...Object.values(GEBAEUDE), ...Object.values(KULISSE), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
+  await Promise.all([...(SCHLACHT ? [KULISSE.kiefer] : [...Object.values(GEBAEUDE), ...Object.values(KULISSE)]), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
     try { const v = await loader.loadAsync(g.datei); v.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
     catch (e) { bauVorlagen[g.datei] = null; } }));
 }
@@ -194,7 +233,21 @@ function baueEckpfosten() { const holz = new THREE.MeshStandardMaterial({ color:
     const g = new THREE.Group(), stamm = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 3.0, 10), holz), spitze = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.6, 10), holz);
     stamm.position.y = 1.5; spitze.position.y = 3.3; for (const m of [stamm, spitze]) { m.castShadow = true; m.receiveShadow = true; g.add(m); }
     g.position.set(x, 0, z); scene.add(g); } }
+// Feldschlacht: dichter Waldrand rundum (auch vorn), Felsen an den Seiten des Feldes
+function baueSchlachtKulisse() {
+  const rnd = mulberry32(70 + SCHLACHT.nr);
+  const baum = (x, z) => { const kf = modell(KULISSE.kiefer, { hoehe: 3.8 + rnd() * 2.4 }); if (!kf) return;
+    if (SCHNEE) kf.grp.traverse(o => { if (o.isMesh && o.material?.emissive) { o.material = o.material.clone(); o.material.emissive.setHex(0x6f7c8c); o.material.emissiveIntensity = 0.55; } });   // Raureif
+    kf.grp.position.set(x, 0, z); kf.grp.rotation.y = rnd() * 6.3; scene.add(kf.grp); stand.baeume = (stand.baeume || 0) + 1; };
+  for (let i = 0; i < 22; i++) baum(-HX - 1 - rnd() * 5, -HZ - 2 + rnd() * (2 * HZ + 4));
+  for (let i = 0; i < 22; i++) baum(HX + 1 + rnd() * 5, -HZ - 2 + rnd() * (2 * HZ + 4));
+  for (let i = 0; i < 24; i++) baum(-HX - 4 + rnd() * (2 * HX + 8), -HZ - 1.5 - rnd() * 5);
+  for (let i = 0; i < 16; i++) baum(-HX - 4 + rnd() * (2 * HX + 8), HZ + 1.5 + rnd() * 4);
+  for (let i = 0; i < 9; i++) { const seite = i % 2 ? 1 : -1, x = seite * (HX - 1.2 - rnd() * 3), z = -HZ + 3 + rnd() * (2 * HZ - 6);
+    const g = modell({ datei: DEKO.felsen, r: rnd() * 360, senk: 0.05 }, { breite: 1.2 + rnd() * 1.6 }); if (!g) continue; g.grp.position.set(x, 0, z); scene.add(g.grp); stand.deko = (stand.deko || 0) + 1; }
+}
 function baueKulisse() {
+  if (SCHLACHT) return baueSchlachtKulisse();
   if (PROBE) baueDeko(); if (!SPIELER) baueEckpfosten();
   const rnd = mulberry32(4);
   // Langschiff am Ufer: Modell des Users, sonst aus Grundformen
@@ -293,7 +346,7 @@ const AUSSEHEN = {
 // Geladen werden nur Figuren, die vorkommen: die Gegner dieses Dorfs und die eigene Truppe (seit 8.12. selbst aufgestellt;
 // kommt beim Aufstellen ein neuer Krieger dazu, lädt ladeVorlagen ihn vor dem Start nach)
 const truppeJetzt = () => { const d = dorfSpeicher.lies(); return d && raubzugFrei(d) ? aufstellung(d) : TRUPPE; };
-const BRAUCHT = new Set(['wache', ...FEIND.wachen.map(w => w.typ ?? 'wache')]);
+const BRAUCHT = new Set(['wache', ...FEIND.wachen.map(w => w.typ ?? 'wache'), ...(SCHLACHT ? heerVon(SCHLACHT).map(h => h.typ) : [])]);
 const brauche = truppe => { for (const [k, n] of Object.entries(truppe)) if (n > 0) BRAUCHT.add(k); };
 const GLUT = 0.38;   // Eigenleuchten: die kleinen Figuren sollen sich von der Wiese abheben
 // Feinheit der Waffen: vorläufig 30k, bis der User gewählt hat (?waffe=10k|30k|100k, ?waffe=ohne lässt sie weg)
@@ -484,7 +537,7 @@ function absetzen(cx, cy) {
   if (!(r.vorrat[app.karte] > 0)) return false;
   // nach jedem Absetzen ein kleiner Versatz, damit beim Halten niemand genau aufeinander steht
   const x = klemme(p.x + ((app.gesetzt % 3) - 1) * 0.28, -HX + 0.45, HX - 0.45), z = klemme(p.z, -HZ + 0.45, HZ - 0.35);
-  if (!r.darfAbsetzen(x, z)) { zone.userData.rot = 0.5; hinweis('Nicht in der Palisade absetzen, nur außerhalb der leuchtenden Linie', true, 1600); ton(140, 0.12, 'square', 0.04, 90); return false; }
+  if (!r.darfAbsetzen(x, z)) { zone.userData.rot = 0.5; hinweis(SCHLACHT ? 'Nur in deiner Hälfte absetzen, vor der leuchtenden Linie' : 'Nicht in der Palisade absetzen, nur außerhalb der leuchtenden Linie', true, 1600); ton(140, 0.12, 'square', 0.04, 90); return false; }
   return absetzenWelt(app.karte, x, z);
 }
 // Ein Finger: kurz tippen setzt ab (auf dem Strand) oder zeigt den Hinweis; halten setzt alle 0,2 s einen weiteren ab;
@@ -527,6 +580,7 @@ function zeichneKarten() {
 }
 // Mögliche Beute: was die noch stehenden Gebäude hergeben, gerechnet wie die Gutschrift im Ergebnis (seit 7.12.)
 function moeglicheBeute() {
+  if (SCHLACHT) return app.dorf ? schlachtLohn(app.dorf, SCHLACHT.beute, SCHLACHT.nr, 1) : { ...SCHLACHT.beute };   // Lohn für einen Sieg
   const roh = Object.fromEntries(BEUTE.map(k => [k, 0]));
   for (const b of app.r.bauten) if (!b.zerstoert) for (const k of BEUTE) roh[k] += b.beute?.[k] ?? 0;
   return app.dorf ? mehrBeute(app.dorf, roh, SPIELER ? 1 : app.beuteFaktor ?? 1) : roh;
@@ -542,9 +596,9 @@ function zeigeBeute(neu = false) {
 }
 function zeigeAnzeige() {
   zeigeBeute();
-  const r = app.r, rest = Math.max(0, Math.ceil(K.ZEIT - r.zeit)), n = r.runen();
+  const r = app.r, rest = Math.max(0, Math.ceil(r.constructor.dauer - r.zeit)), n = r.runen();
   $('uhr').textContent = `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`;
-  $('prozent').textContent = `Zerstört ${r.prozent()} %`; $('runen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n);
+  $('prozent').textContent = SCHLACHT ? `Feinde übrig ${r.feindeUebrig()}` : `Zerstört ${r.prozent()} %`; $('runen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n);
   $('schrei').style.display = app.läuft && r.schreiMoeglich() ? 'block' : 'none';
 }
 
@@ -563,11 +617,12 @@ function starte(opt = {}) {
   app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
   const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? aufstellung(app.dorf) : TRUPPE; app.truppe = truppe;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
-  app.r = new Raubzug(app.seed, neuesFeind(), truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
+  app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
   app.verbucht = false; app.heilungen = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
-  app.bot = Q.has('auto') ? { plan: botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(FEIND) : undefined).sort((a, b) => a.tick - b.tick), i: 0 } : null;
+  app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(FEIND) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
-  zeichneKarten(); hinweis(app.bot ? '' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
+  if (SCHLACHT) $('beuteTitel').textContent = 'Lohn für den Sieg';
+  zeichneKarten(); hinweis(app.bot ? '' : SCHLACHT ? 'Wähle eine Karte und tippe in deiner Hälfte des Feldes, vor der leuchtenden Linie' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
 }
 // Überfall auf einen anderen Spieler: Ergebnis melden, die erlaubte Beute (höchstens 20 % seines Lagers) kommt ins eigene Dorf
 async function meldeGegner(r, n) {
@@ -587,12 +642,23 @@ async function meldeGegner(r, n) {
 function zeigeErgebnis() {
   const r = app.r; if (!r?.fertig) return; app.läuft = false; eingabe.halten = null; $('karten').style.display = 'none'; $('schrei').style.display = 'none'; hinweis('');
   const n = r.runen(), sek = Math.round(r.zeit), gefallen = r.figuren.filter(f => f.team === 0 && f.zustand === 'tot').length, alle = r.figuren.filter(f => f.team === 0).length;
-  $('ergTitel').textContent = n === 3 ? 'Großer Sieg!' : n > 0 ? 'Sieg!' : 'Raubzug gescheitert';
+  $('ergTitel').textContent = n === 3 ? 'Großer Sieg!' : n > 0 ? 'Sieg!' : SCHLACHT ? 'Schlacht verloren' : 'Raubzug gescheitert';
   $('ergRunen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n);
-  $('ergText').textContent = `${FEIND.name}: ${r.prozent()} % zerstört in ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')} · ${gefallen} von ${alle} Kriegern gefallen`
-    + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
+  const dauer = `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
+  $('ergText').textContent = SCHLACHT
+    ? `${FEIND.name}: ${r.heer.length - r.feindeUebrig()} von ${r.heer.length} Gegnern besiegt in ${dauer} · ${gefallen} von ${alle} Kriegern gefallen`
+      + (n === 0 ? '. Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.' : n < 3 ? '. Mehr Runen gibt es, wenn mehr deiner Krieger überleben.' : '')
+    : `${FEIND.name}: ${r.prozent()} % zerstört in ${dauer} · ${gefallen} von ${alle} Kriegern gefallen`
+      + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
   // Beute mit Zuschlag der Methalle ins eigene Dorf (einmal je Raubzug)
   if (GEGNER && !app.verbucht) meldeGegner(r, n);
+  else if (SCHLACHT && app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now());
+    app.beute = schlachtLohn(st, SCHLACHT.beute, SCHLACHT.nr, n); const da = verbucheBeute(st, app.beute); app.verbucht = true;
+    const erst = n > 0 && schlachtRunen(st, SCHLACHT.nr) === 0;
+    meldeSchlacht(st, Date.now(), { nr: SCHLACHT.nr, runen: n, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz }); dorfSpeicher.schreib(st);
+    if (n > 0 && !erst) $('ergText').textContent += ' · Schon einmal gewonnen: halber Lohn.';
+    if (n > 0 && SCHLACHT.nr < SCHLACHTEN.length && erst) $('ergText').textContent += ` · Neue Schlacht frei: ${SCHLACHTEN[SCHLACHT.nr].name}.`;
+    const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
   else if (app.dorf && !app.verbucht && !SPIELER) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()); app.beute = mehrBeute(st, r.beute, app.beuteFaktor ?? 1);
     const da = verbucheBeute(st, app.beute); app.verbucht = true;
     meldeRaubzug(st, Date.now(), { dorf: DORF_NR, runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
@@ -665,20 +731,22 @@ function bild() {
 
 async function init() {
   brauche(truppeJetzt()); zeigeAufstellung();
-  app.r = new Raubzug(1, neuesFeind()); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
+  app.r = neuerKampf(1); if (SCHLACHT) lichtDerSchlacht(); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
   VK.bereit = true; if (Q.has('start')) starte();
 }
-const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
+  info: () => { const r = app.r; return { schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 if (GEGNER && SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Überfall auf ' + GEGNER.name;
   const p = document.querySelector('#start p'); if (p) p.textContent = `Das Dorf eines anderen Wikingers (Ruhm ${GEGNER.ruhm ?? 0}). Er ist nicht da, seine Wachen und Türme verteidigen. Du kannst bis zu einem Fünftel seines Lagers rauben.`; }
 else if (SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Probe-Überfall';
   const p = document.querySelector('#start p'); if (p) p.innerHTML = '<b>So sehen andere Wikinger dein Dorf.</b> Greif es selbst an und schau, wo es schwach ist. Beute und Runen zählen hier nicht.'; }
+else if (SCHLACHT) { const h = document.querySelector('#start h1'); if (h) h.textContent = SCHLACHT.name;
+  const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Feldschlacht ${SCHLACHT.nr} von ${SCHLACHTEN.length}${SCHNEE ? ' im Schnee' : ''}.</b> Kein Dorf, keine Türme: der Gegner schickt sein Heer in Wellen über das Feld. Setze deine Krieger in deiner Hälfte ab und besiege alle Gegner.`; }
 else if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
   const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Dorf ${DORF_NR} von ${DOERFER.length}.</b> ` + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, ''); }
 init().catch(e => { console.error(e); $('meldung').textContent = 'Fehler beim Start: ' + e.message; });
