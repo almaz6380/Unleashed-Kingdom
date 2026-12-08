@@ -296,8 +296,12 @@ Runen, Feld **je nach Schlacht Wiese mit Wald und Felsen oder Schnee**.
   `schlacht`, `gelaende`, `feindeUebrig`, `sieg`. Grafikspeicher 142 MB.
 - **Prüfungen:** `sim.test.mjs` und `wirtschaft.test.mjs` Abschnitt „Feldschlachten“, `raubzug.test.cjs` Abschnitt
   „Feldschlachten“ (Bilder 36-schlachten-karte, 37-schlacht-wiese, 38-schlacht-ergebnis, 39-schlacht-schnee).
-- Offen: eine gesperrte Schlacht lässt sich über die Adresse trotzdem öffnen (wie die Dörfer); eigene Gegner-Figuren
-  für Feldschlachten (Draugr, Frostriese) wären möglich.
+- **Gesperrt bleibt gesperrt (seit 8.12., Wunsch des Users „abdichten“):** `gesperrt()` in `js/spiel.js` – mit eigenem
+  Dorf samt Vorratshaus lassen sich eine gesperrte Schlacht (`schlachtFrei`) oder ein gesperrtes Dorf (`dorfFrei`) nicht
+  über die Adresse spielen: Startfenster „Noch gesperrt: hol zuerst eine Rune in <Vorgänger>.“, `#los` versteckt, Knopf
+  `#gesperrtZurueck` → `dorf.html`, `starte()` bricht ab (auch bei `?start`/`?auto`), `app.gesperrt`. Ohne Dorf bleibt es
+  der Probekampf (nichts wird verbucht). Prüfung im `raubzug.test.cjs` (Dorf 3, Schlacht 5; Bilder 40, 41).
+- Offen: eigene Gegner-Figuren für Feldschlachten (Draugr, Frostriese) wären möglich.
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und

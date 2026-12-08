@@ -276,6 +276,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 > Bogenschützin (Standing Draw Arrow), Berserker, Speerträger, Schildmaid, feindlicher Bogenschütze. Seherin, Fürst und
 > Hauptmann (neu) scheitern im Mixamo-Auto-Rigger („Unknown error“); Hauptmann ging am 4.12. mit derselben Datei, also
 > vermutlich Störung bei Mixamo. Seherin: Skelett der Schildmaid übernehmen, er lädt ihre Bewegungen auf der Schildmaid.
+> **Abends am 8.12.:** Gesperrte Schlachten und Dörfer ließen sich über die Adresse öffnen. Er wählte **abdichten**:
+> mit eigenem Dorf zeigt das Startfenster dann „Noch gesperrt: hol zuerst eine Rune in …“ und „Zurück ins Dorf“.
 > **Nachmittags am 8.12.:** „Was jetzt?“ → er wählte **Feldschlachten**: Gegner schickt auch los, Sieg wenn alle
 > Gegner besiegt, eigene Reihe von 10 Schlachten auf der Karte, Feld je nach Schlacht Wiese oder Schnee. Gebaut (siehe
 > `vikings/CLAUDE.md`). Nur im nachgespielten Handy und mit dem Computer-Spieler geprüft.

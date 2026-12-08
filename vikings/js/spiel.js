@@ -14,8 +14,8 @@ import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen } from './wirtschaft.js';
-import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
+import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
+import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
@@ -611,7 +611,16 @@ function raeumeAuf() { for (const s of app.figBild?.values() ?? []) scene.remove
 // Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
 const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
   schreib(st) { try { st.gespeichert = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(st)); } catch (e) {} } };
+// Gesperrt (seit 8.12., Wunsch des Users „abdichten“): eine auf der Karte noch gesperrte Schlacht oder ein gesperrtes Dorf
+// lässt sich nicht über die Adresse spielen. Nur mit eigenem Dorf samt Vorratshaus; ohne bleibt es der Probekampf.
+function gesperrt() {
+  const d = dorfSpeicher.lies(); if (!d || !raubzugFrei(d)) return null;
+  if (SCHLACHT) return schlachtFrei(d, SCHLACHT.nr) ? null : SCHLACHTEN[SCHLACHT.nr - 2]?.name ?? 'der vorigen Schlacht';
+  if (!SPIELER && !dorfFrei(d, DORF_NR)) return DOERFER[dorfVorher(DORF_NR) - 1]?.name ?? 'dem vorigen Dorf';
+  return null;
+}
 function starte(opt = {}) {
+  if (gesperrt()) return;
   raeumeAuf();
   const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
   app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
@@ -680,7 +689,7 @@ $('los').addEventListener('click', losGehts); $('nochmal').addEventListener('cli
 // Truppe aufstellen (seit 8.12., Wunsch des Users): im Startfenster je Krieger − / Anzahl / +, bis die Plätze voll sind
 function zeigeAufstellung() {
   const el = $('aufstellung'), d = dorfSpeicher.lies(); if (!el) return;
-  if (!d || !raubzugFrei(d)) { el.innerHTML = ''; el.style.display = 'none'; el.closest('.karte').classList.remove('breit'); return; }
+  if (!d || !raubzugFrei(d) || app.gesperrt) { el.innerHTML = ''; el.style.display = 'none'; el.closest('.karte').classList.remove('breit'); return; }
   const t = aufstellung(d), max = plaetze(d), frei = freieKrieger(d), belegt = plaetzeVon(t);
   let h = `<div class="aKopf"><b>Deine Truppe</b><span>Plätze ${belegt} / ${max}</span><button class="klein" id="aStandard">Wie vorgeschlagen</button></div><div class="aListe">`;
   for (const k of KARTEN) { if (k === 'anfuehrer') continue; const e = EINHEITEN[k], ok = frei.includes(k), n = t[k] ?? 0;
@@ -749,4 +758,7 @@ else if (SCHLACHT) { const h = document.querySelector('#start h1'); if (h) h.tex
   const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Feldschlacht ${SCHLACHT.nr} von ${SCHLACHTEN.length}${SCHNEE ? ' im Schnee' : ''}.</b> Kein Dorf, keine Türme: der Gegner schickt sein Heer in Wellen über das Feld. Setze deine Krieger in deiner Hälfte ab und besiege alle Gegner.`; }
 else if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
   const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Dorf ${DORF_NR} von ${DOERFER.length}.</b> ` + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, ''); }
+{ const vor = gesperrt(); if (vor) { const p = $('startText'); p.innerHTML = `<b>Noch gesperrt:</b> hol zuerst eine Rune in ${vor}.`;
+  $('los').style.display = 'none'; const a = document.createElement('a'); a.id = 'gesperrtZurueck'; a.className = 'gross'; a.href = 'dorf.html';
+  a.textContent = 'Zurück ins Dorf'; a.style.cssText = 'display:inline-block;text-decoration:none'; $('los').after(a); app.gesperrt = vor; } }
 init().catch(e => { console.error(e); $('meldung').textContent = 'Fehler beim Start: ' + e.message; });
