@@ -15,7 +15,7 @@ import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
 import { ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
-import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
+import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 // Bild seit 30.11. (vom User übernommen): schräge Kamera, größere Häuser, Kleinkram aus seinen Modellen, wärmeres Licht.
@@ -31,7 +31,8 @@ const ZIEL_STAND = GEGNER?.dorf?.orte ? { ...GEGNER.dorf, roh: GEGNER.lager ?? {
 const SPIELER = !!ZIEL_STAND, PROBE_UEBERFALL = SPIELER && !GEGNER;
 // Feldschlacht (seit 8.12.): ?schlacht=<1…10>, offenes Feld ohne Dorf, der Gegner schickt sein Heer (js/sim.js Feldschlacht)
 const SCHLACHT = !SPIELER && Q.has('schlacht') ? schlachtNr(Math.round(+Q.get('schlacht')) || 1) : null;
-const SCHNEE = SCHLACHT?.gelaende === 'schnee';
+// Schnee: Schlachten im Schnee und seit 9.12. die Dörfer von Kapitel 2 („Eisküste“, js/sim.js DOERFER gelaende)
+const SCHNEE = (SCHLACHT ? SCHLACHT.gelaende : !SPIELER && DOERFER[DORF_NR - 1]?.gelaende) === 'schnee';
 const neuesFeind = () => SCHLACHT ? { name: SCHLACHT.name, bauten: [], wachen: [], deko: [], mauer: null, mauerStufe: 1, turmStufe: 1, faktor: 1, plan: 'normal' }
   : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : 'Dein Dorf') : dorfNr(DORF_NR);
 const neuerKampf = (seed, truppe = TRUPPE, b = null) => SCHLACHT ? new Feldschlacht(seed, SCHLACHT, truppe, b) : new Raubzug(seed, neuesFeind(), truppe, b);
@@ -107,12 +108,12 @@ function maleBoden(bauten) {
     if (b === haupt || Math.abs(b.x - mitte(b.z)) < 2) continue;
     const z = b.z + 0.5; weg(1.0, [[mitte(z), z], [b.x - Math.sign(b.x - mitte(z)) * b.radius * 0.7, z]]); }
   const maske = maskeAus(c, BW, BT);
-  const { material, uniforms } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 16], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4 });
+  const { material, uniforms } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 16], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4, schnee: SCHNEE });
   const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden); bodenUniforms = uniforms;
-  const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(0x4c6638)); weit.position.y = -0.05; scene.add(weit);
+  const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(SCHNEE ? 0xc9d2dc : 0x4c6638)); weit.position.y = -0.05; scene.add(weit);
   // Grasbüschel, Blumen und Steine auf der Wiese, nicht in Häusern und nicht auf Wegen
   const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ] ? GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross * 0.45 : 0.5) : b.radius * 1.2) ** 2);
-  Object.assign(bodenStand, streue(scene, { buesche: sparsam ? 500 : 1500, blumen: sparsam ? 40 : 110, steine: sparsam ? 40 : 120,
+  Object.assign(bodenStand, streue(scene, { buesche: SCHNEE ? 0 : sparsam ? 500 : 1500, blumen: SCHNEE ? 0 : sparsam ? 40 : 110, steine: sparsam ? 40 : 120,
     bereich: [-HX - 6, HX + 6, -HZ - 6, STRAND_Z], istGras: frei }));
 }
 
@@ -146,6 +147,11 @@ function lichtDerSchlacht() {
   scene.fog = new THREE.Fog(SCHNEE ? 0xc4ccd6 : L.nebel, L.n0, L.n1); scene.background = new THREE.Color(SCHNEE ? 0xc4ccd6 : L.nebel);
 }
 
+// Dörfer der Eisküste (seit 9.12.): kühles Licht, heller Dunst wie in den Schnee-Schlachten
+function lichtImSchnee() {
+  sonne.color.setHex(0xfff0e0); sonne.intensity *= 0.9; himmel.color.setHex(0xf2f4ff); himmel.groundColor.setHex(0xb8c4d0); himmel.intensity *= 1.1;
+  scene.fog = new THREE.Fog(0xc4ccd6, 60, 140); scene.background = new THREE.Color(0xc4ccd6);
+}
 // Absetz-Grenze: zeigt, wo man nicht absetzen darf
 // Absetz-Grenze: ein leuchtendes Band um die Palisade (innerhalb darf man nicht absetzen), rot bei einem Tipp daneben
 const zone = (() => { if (SCHLACHT) { // Feldschlacht: leuchtendes Band an der Front, davor (zur Kamera hin) darf man absetzen
@@ -205,6 +211,7 @@ function modell(g, mass = {}) {
   const k = mass.hoehe ? mass.hoehe / gr.y : (mass.breite ?? g.breite) / Math.max(gr.x, gr.z); o.scale.setScalar(k);
   if (g.hoch) o.scale.y = g.hoch / gr.y;   // z. B. Palisaden-Stück: schmal, aber mannshoch
   o.rotation.y = (g.r ?? 0) * Math.PI / 180; o.position.y = -(g.senk ?? 0);
+  if (SCHNEE && /kiefer/.test(g.datei)) o.traverse(m => { if (m.isMesh && m.material?.emissive) { m.material = m.material.clone(); m.material.emissive.setHex(0x6f7c8c); m.material.emissiveIntensity = 0.55; } });   // Raureif
   stilFuer(o, { umriss: !/kiefer/.test(g.datei) }); const grp = new THREE.Group(); grp.add(o); return { grp, hoehe: (g.hoch ?? gr.y * k) - (g.senk ?? 0) };
 }
 
@@ -237,7 +244,6 @@ function baueEckpfosten() { const holz = new THREE.MeshStandardMaterial({ color:
 function baueSchlachtKulisse() {
   const rnd = mulberry32(70 + SCHLACHT.nr);
   const baum = (x, z) => { const kf = modell(KULISSE.kiefer, { hoehe: 3.8 + rnd() * 2.4 }); if (!kf) return;
-    if (SCHNEE) kf.grp.traverse(o => { if (o.isMesh && o.material?.emissive) { o.material = o.material.clone(); o.material.emissive.setHex(0x6f7c8c); o.material.emissiveIntensity = 0.55; } });   // Raureif
     kf.grp.position.set(x, 0, z); kf.grp.rotation.y = rnd() * 6.3; scene.add(kf.grp); stand.baeume = (stand.baeume || 0) + 1; };
   for (let i = 0; i < 22; i++) baum(-HX - 1 - rnd() * 5, -HZ - 2 + rnd() * (2 * HZ + 4));
   for (let i = 0; i < 22; i++) baum(HX + 1 + rnd() * 5, -HZ - 2 + rnd() * (2 * HZ + 4));
@@ -630,7 +636,7 @@ const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER)
 // lässt sich nicht über die Adresse spielen. Nur mit eigenem Dorf samt Vorratshaus; ohne bleibt es der Probekampf.
 function gesperrt() {
   const d = dorfSpeicher.lies(); if (!d || !raubzugFrei(d)) return null;
-  if (SCHLACHT) return schlachtFrei(d, SCHLACHT.nr) ? null : SCHLACHTEN[SCHLACHT.nr - 2]?.name ?? 'der vorigen Schlacht';
+  if (SCHLACHT) return schlachtFrei(d, SCHLACHT.nr) ? null : (SCHLACHTEN[SCHLACHT.nr - 2]?.kapitel ?? 1) !== (SCHLACHT.kapitel ?? 1) ? DOERFER[KAPITEL[SCHLACHT.kapitel - 1].ab - 1].name : SCHLACHTEN[SCHLACHT.nr - 2]?.name ?? 'der vorigen Schlacht';
   if (!SPIELER && !dorfFrei(d, DORF_NR)) return DOERFER[dorfVorher(DORF_NR) - 1]?.name ?? 'dem vorigen Dorf';
   return null;
 }
@@ -695,12 +701,16 @@ function zeigeErgebnis() {
     const erst = n > 0 && schlachtRunen(st, SCHLACHT.nr) === 0;
     meldeSchlacht(st, Date.now(), { nr: SCHLACHT.nr, runen: n, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz }); dorfSpeicher.schreib(st);
     if (n > 0 && !erst) $('ergText').textContent += ' · Schon einmal gewonnen: halber Lohn.';
-    if (n > 0 && SCHLACHT.nr < SCHLACHTEN.length && erst) $('ergText').textContent += ` · Neue Schlacht frei: ${SCHLACHTEN[SCHLACHT.nr].name}.`;
+    if (n > 0 && SCHLACHT.nr < SCHLACHTEN.length && erst && (SCHLACHTEN[SCHLACHT.nr].kapitel ?? 1) === (SCHLACHT.kapitel ?? 1)) $('ergText').textContent += ` · Neue Schlacht frei: ${SCHLACHTEN[SCHLACHT.nr].name}.`;
     const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
   else if (app.dorf && !app.verbucht && !SPIELER) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()); app.beute = mehrBeute(st, r.beute, app.beuteFaktor ?? 1);
-    const da = verbucheBeute(st, app.beute); app.verbucht = true;
+    const da = verbucheBeute(st, app.beute); app.verbucht = true; const erstRune = n > 0 && !(st.karte?.runen?.[DORF_NR] > 0);
     meldeRaubzug(st, Date.now(), { dorf: DORF_NR, runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
     dorfSpeicher.schreib(st);
+    // Neues frei (seit 9.12.): Nachbardörfer und Kapitel 2
+    if (erstRune) { const neu = DOERFER.filter((_, i) => dorfVorher(i + 1) === DORF_NR && kapitelVon(i + 1) === kapitelVon(DORF_NR)).map(x => x.name);
+      if (neu.length) $('ergText').textContent += ` · Neu frei: ${neu.join(', ')}.`;
+      if (KAPITEL.some(k => k.ab === DORF_NR)) { $('ergText').textContent += ' · ❄️ Kapitel 2 „Eisküste“ ist frei!'; app.kapitelNeu = 2; } }
     const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
   const zeig = app.dorf && app.beute ? app.beute : r.beute;
   if (GEGNER?.bot === undefined) $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
@@ -769,14 +779,14 @@ function bild() {
 
 async function init() {
   brauche(truppeJetzt()); zeigeAufstellung();
-  app.r = neuerKampf(1); if (SCHLACHT) lichtDerSchlacht(); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
+  app.r = neuerKampf(1); if (SCHLACHT) lichtDerSchlacht(); else if (SCHNEE) lichtImSchnee(); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
   VK.bereit = true; if (Q.has('start')) starte();
 }
 const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+  info: () => { const r = app.r; return { schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, schnee: SCHNEE, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 if (GEGNER && SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Überfall auf ' + GEGNER.name;
@@ -786,7 +796,8 @@ else if (SPIELER) { const h = document.querySelector('#start h1'); if (h) h.text
 else if (SCHLACHT) { const h = document.querySelector('#start h1'); if (h) h.textContent = SCHLACHT.name; $('los').textContent = 'Schlacht starten';
   const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Feldschlacht ${SCHLACHT.nr} von ${SCHLACHTEN.length}${SCHNEE ? ' im Schnee' : ''}.</b> Kein Dorf, keine Türme: der Gegner schickt sein Heer in Wellen über das Feld. Setze deine Krieger in deiner Hälfte ab und besiege alle Gegner.${GEGNER_HINWEIS ? ' ' + GEGNER_HINWEIS : ''}`; }
 else if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
-  const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Dorf ${DORF_NR} von ${DOERFER.length}.</b> ` + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, ''); }
+  const k2 = kapitelVon(DORF_NR) === 2, p = document.querySelector('#start p');
+  if (p) p.innerHTML = (k2 ? `<b>Kapitel 2 · Eisküste, Dorf ${DORF_NR - 12} von 6.</b> ` : `<b>Dorf ${DORF_NR} von 12.</b> `) + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, '') + (k2 && GEGNER_HINWEIS ? ' ' + GEGNER_HINWEIS : ''); }
 { const vor = gesperrt(); if (vor) { const p = $('startText'); p.innerHTML = `<b>Noch gesperrt:</b> hol zuerst eine Rune in ${vor}.`;
   $('los').style.display = 'none'; const a = document.createElement('a'); a.id = 'gesperrtZurueck'; a.className = 'gross'; a.href = 'dorf.html';
   a.textContent = 'Zurück ins Dorf'; a.style.cssText = 'display:inline-block;text-decoration:none'; $('los').after(a); app.gesperrt = vor; } }

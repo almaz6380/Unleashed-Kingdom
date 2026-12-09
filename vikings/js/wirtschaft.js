@@ -12,7 +12,7 @@ export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
 import { startOrte, alteOrte, rasterOrt } from './dorfplan.js';
-import { mulberry32, DOERFER, dorfVorher, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
+import { mulberry32, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -203,6 +203,8 @@ export function wirkung(geb, s, grundTruppe = 13) {
 // karte.runen[n] = beste Runen in Dorf n. Ein Dorf ist frei, wenn im vorigen mindestens 1 Rune geholt wurde.
 export const dorfFrei = (stand, n) => n === 1 || (stand.karte?.runen?.[dorfVorher(n)] ?? 0) >= 1;
 export const freieDoerfer = stand => DOERFER.filter((_, i) => dorfFrei(stand, i + 1)).length;
+// Kapitel (seit 9.12.): Kapitel 2 „Eisküste“ wird mit einer Rune in Fürstenhof (Dorf 6) frei
+export const kapitelFrei = (stand, k) => { const ab = KAPITEL[k - 1]?.ab; return k === 1 || (!!ab && (stand.karte?.runen?.[ab] ?? 0) >= 1); };
 
 // ---------- Tagesaufgaben (seit 5.12.) ----------
 // Jeden Tag 3 Aufgaben, aus der Tagesnummer gewählt (alle Spieler haben am selben Tag dieselben), Lohn 20–40 Gold.
@@ -225,7 +227,36 @@ export function tagesAufgaben(stand, jetzt) {
   return stand.aufgaben.liste.map(a => ({ ...a, text: AUFGABEN[a.id].text(a.ziel), fertig: a.stand >= a.ziel }));
 }
 export function meldeAufgabe(stand, jetzt, id, menge) {
+  if (!(menge > 0)) return;
   tagesAufgaben(stand, jetzt); for (const a of stand.aufgaben.liste) if (a.id === id) a.stand = Math.min(a.ziel, a.stand + menge);
+  wochenAufgaben(stand, jetzt); for (const a of stand.woche.liste) if (a.id === id) a.stand = Math.min(a.ziel, a.stand + menge);
+}
+
+// ---------- Wochenaufgaben (seit 9.12., Store-Plan: mehr Inhalt allein) ----------
+// Jede Woche (ab Montag) 3 größere Aufgaben, aus der Wochennummer gewählt, Lohn 80–150 Gold plus Holz, Lehm und Eisen.
+export const WOCHEN_AUFGABEN = {
+  raubzug: { text: n => `${n} Raubzüge machen`, ziel: [8, 10] },
+  sieg:    { text: n => `${n} Feldschlachten gewinnen`, ziel: [3, 4] },
+  gegner:  { text: n => `${n} Gegner aus „Gegner suchen“ besiegen`, ziel: [3, 5] },
+  bauen:   { text: n => `${n}-mal bauen oder verbessern`, ziel: [4, 6] },
+  holz:    { text: n => `${n} Holz erbeuten`, ziel: [1500, 2500] },
+  turm:    { text: n => `${n} Wachtürme zerstören`, ziel: [8, 12] },
+  runen3:  { text: n => `${n} Dörfer mit 3 Runen überfallen`, ziel: [3, 5] },
+};
+export const WOCHE = 7 * TAG;
+export const wocheNr = jetzt => Math.floor((jetzt + 3 * TAG) / WOCHE);   // 1.1.1970 war ein Donnerstag: so beginnt die Woche am Montag
+export function wochenAufgaben(stand, jetzt) {
+  const w = wocheNr(jetzt);
+  if (stand.woche?.nr !== w) { const rnd = mulberry32(w * 104729 + 7), ids = Object.keys(WOCHEN_AUFGABEN), liste = [];
+    while (liste.length < 3) { const id = ids.splice(Math.floor(rnd() * ids.length), 1)[0], z = WOCHEN_AUFGABEN[id].ziel, gold = 80 + 10 * Math.floor(rnd() * 8);
+      liste.push({ id, ziel: z[Math.floor(rnd() * z.length)], lohn: { gold, holz: gold * 4, lehm: gold * 3, eisen: gold * 2 }, stand: 0, abgeholt: false }); }
+    stand.woche = { nr: w, liste }; }
+  return stand.woche.liste.map(a => ({ ...a, text: WOCHEN_AUFGABEN[a.id].text(a.ziel), fertig: a.stand >= a.ziel }));
+}
+export function holeWochenAufgabe(stand, jetzt, i) {
+  const a = wochenAufgaben(stand, jetzt)[i]; if (!a || !a.fertig || a.abgeholt) return false;
+  for (const [k, n] of Object.entries(a.lohn)) stand.roh[k] = Math.min(Math.max(stand.roh[k], lagerGrenze(stand, k)), stand.roh[k] + n);
+  stand.woche.liste[i].abgeholt = true; return true;
 }
 export function holeAufgabe(stand, jetzt, i) {
   const a = tagesAufgaben(stand, jetzt)[i]; if (!a || !a.fertig || a.abgeholt) return false;
@@ -238,6 +269,7 @@ export function meldeRaubzug(stand, jetzt, { dorf = 1, runen = 0, tuerme = 0, sc
   stand.karte ??= { runen: {} }; stand.karte.runen[dorf] = Math.max(stand.karte.runen[dorf] ?? 0, runen);
   meldeAufgabe(stand, jetzt, 'raubzug', 1); meldeAufgabe(stand, jetzt, 'turm', tuerme); meldeAufgabe(stand, jetzt, 'schrei', schreie);
   meldeAufgabe(stand, jetzt, 'holz', holz); if (runen === 3) meldeAufgabe(stand, jetzt, 'runen3', 1);
+  if (dorf === 'spieler' && runen > 0) meldeAufgabe(stand, jetzt, 'gegner', 1);
 }
 
 // ---------- Feldschlachten (seit 8.12.) ----------
@@ -245,7 +277,9 @@ export function meldeRaubzug(stand, jetzt, { dorf = 1, runen = 0, tuerme = 0, sc
 // weitere mit mindestens 1 Rune in der vorigen. Lohn: beim ersten Sieg ganz, danach halb (wie Missionen im alten Spiel),
 // mit dem Zuschlag der Methalle; Lagergrenze über verbucheBeute.
 export const schlachtRunen = (stand, n) => stand.karte?.schlachten?.[n] ?? 0;
-export const schlachtFrei = (stand, n) => raubzugFrei(stand) && (n === 1 || schlachtRunen(stand, n - 1) >= 1);
+// Die erste Schlacht eines neuen Kapitels ist mit dem Kapitel frei (Schlacht 10 ist dafür zu schwer)
+export const schlachtFrei = (stand, n) => { const k = SCHLACHTEN[n - 1]?.kapitel ?? 1, erste = (SCHLACHTEN[n - 2]?.kapitel ?? 1) !== k;
+  return raubzugFrei(stand) && (n === 1 || (erste ? kapitelFrei(stand, k) : schlachtRunen(stand, n - 1) >= 1)); };
 export function schlachtLohn(stand, beute, nr, runen) {
   if (!(runen > 0)) return Object.fromEntries(ROHSTOFFE.map(r => [r, 0]));
   const erst = schlachtRunen(stand, nr) === 0, voll = mehrBeute(stand, beute);
@@ -254,5 +288,5 @@ export function schlachtLohn(stand, beute, nr, runen) {
 export function meldeSchlacht(stand, jetzt, { nr = 1, runen = 0, schreie = 0, holz = 0 }) {
   stand.karte ??= { runen: {} }; stand.karte.schlachten ??= {};
   stand.karte.schlachten[nr] = Math.max(schlachtRunen(stand, nr), runen);
-  meldeAufgabe(stand, jetzt, 'schrei', schreie); meldeAufgabe(stand, jetzt, 'holz', holz);
+  meldeAufgabe(stand, jetzt, 'schrei', schreie); meldeAufgabe(stand, jetzt, 'holz', holz); if (runen > 0) meldeAufgabe(stand, jetzt, 'sieg', 1);
 }

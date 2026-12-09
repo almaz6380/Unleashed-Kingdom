@@ -99,6 +99,7 @@ export function beispielDorf() {
 // Dorf 1 ist genau das Beispiel-Dorf. faktor: so viel mehr Beute bringt das Dorf.
 export const MAUER_LEBEN = [0, 300, 450, 650], TURM_SCHADEN = [0, 11, 15, 20];
 const W = (x, z, typ) => typ ? { x, z, typ } : { x, z };
+const BOGEN3 = [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen')];
 export const DOERFER = [
   { name: 'Moosbucht',    mauer: 1, turm: 1, faktor: 1,   extra: [] },
   { name: 'Birkenstrand', mauer: 2, turm: 1, faktor: 1.3, extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen')] },
@@ -115,19 +116,29 @@ export const DOERFER = [
   { name: 'Aschenhang',   mauer: 2, turm: 2, faktor: 2.2, nach: 4, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
   { name: 'Frostmark',    mauer: 3, turm: 2, faktor: 2.7, nach: 5, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(0, -8.5, 'hauptmann')], turm3: true },
   { name: 'Goldbucht',    mauer: 3, turm: 3, faktor: 3.3, nach: 6, plan: 'gedreht', extra: [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen'), W(-3, -9, 'hauptmann'), W(0, -8.5, 'fuerst')], turm3: true },
+  // Kapitel 2 „Eisküste“ (seit 9.12., Wunsch des Users: mehr Inhalt allein): frei mit einer Rune in Fürstenhof, verschneit,
+  // Draugr unter den Wachen, in der Jarlsfeste der Frostriese. Nur voll ausgebaut und mit Kriegern aus der Kaserne zu schaffen.
+  { name: 'Reifhafen',    mauer: 3, turm: 2, faktor: 3.6, nach: 6,  kapitel: 2, staerke: 1.1, gelaende: 'schnee', extra: [...BOGEN3, W(0, -8.5, 'hauptmann'), W(-4, -6, 'draugr'), W(4, -6, 'draugr')], turm3: true },
+  { name: 'Kaltwasser',   mauer: 3, turm: 2, faktor: 3.9, nach: 13, kapitel: 2, staerke: 1.15, gelaende: 'schnee', plan: 'gedreht', extra: [...BOGEN3, W(0, -8.5, 'hauptmann'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
+  { name: 'Eisbruch',     mauer: 3, turm: 3, faktor: 4.2, nach: 14, kapitel: 2, staerke: 1.2, gelaende: 'schnee', extra: [...BOGEN3, W(0, -8.5, 'hauptmann'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
+  { name: 'Sturmklippe',  mauer: 3, turm: 3, faktor: 4.5, nach: 15, kapitel: 2, staerke: 1.2, gelaende: 'schnee', plan: 'gedreht', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(3, -9, 'hauptmann'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
+  { name: 'Weißfjord',    mauer: 3, turm: 3, faktor: 4.8, nach: 16, kapitel: 2, staerke: 1.25, gelaende: 'schnee', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(0, -8.5, 'fuerst'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
+  { name: 'Jarlsfeste',   mauer: 3, turm: 3, faktor: 5.2, nach: 17, kapitel: 2, staerke: 1, gelaende: 'schnee', plan: 'gedreht', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(0, -8.5, 'frostriese'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
 ];
+export const KAPITEL = [{ nr: 1, name: 'Kapitel 1' }, { nr: 2, name: 'Eisküste', ab: 6 }];   // ab: Rune in diesem Dorf macht das Kapitel frei
+export const kapitelVon = n => DOERFER[n - 1]?.kapitel ?? 1;
 // Lage im gedrehten Dorf: um die Mitte der Palisade (x 0, z −5) um 180° gedreht; die Palisade liegt danach auf sich selbst
 export const drehePunkt = (x, z) => ({ x: -x, z: -10 - z });
 // Welches Dorf muss eine Rune haben, damit Dorf n frei ist (Dorf 1 ist immer frei)
 export const dorfVorher = n => n <= 1 ? 0 : DOERFER[n - 1]?.nach ?? n - 1;
-// Das Dorf Nummer n (1…12) für den Raubzug
+// Das Dorf Nummer n (1…18) für den Raubzug
 export function dorfNr(n) {
   const d = DOERFER[Math.max(1, Math.min(DOERFER.length, n)) - 1], b = beispielDorf();
   if (d.turm3) b.bauten.splice(b.bauten.findIndex(x => x.typ === 'palisade'), 0, { typ: 'turm', x: d.plan === 'gedreht' ? -7.8 : 7.8, z: -12.6 });   // gedreht: landet vorn rechts, wie im Partner weit weg vom linken Angriff
-  for (const x of b.bauten) { if (x.typ === 'palisade') x.leben = MAUER_LEBEN[d.mauer]; if (x.typ === 'turm') x.schaden = TURM_SCHADEN[d.turm]; }
+  for (const x of b.bauten) { if (x.typ === 'palisade') x.leben = Math.round(MAUER_LEBEN[d.mauer] * (d.staerke ?? 1)); if (x.typ === 'turm') x.schaden = Math.round(TURM_SCHADEN[d.turm] * (d.staerke ?? 1)); }
   let wachen = [...b.wachen, ...d.extra];
   if (d.plan === 'gedreht') { for (const x of b.bauten) Object.assign(x, drehePunkt(x.x, x.z)); wachen = wachen.map(w => ({ ...w, ...drehePunkt(w.x, w.z) })); }
-  return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, plan: d.plan ?? 'normal', wachen };
+  return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, plan: d.plan ?? 'normal', staerke: d.staerke, kapitel: d.kapitel ?? 1, gelaende: d.gelaende ?? 'wiese', wachen };
 }
 
 export function mulberry32(a) {
@@ -159,7 +170,8 @@ export class Raubzug {
     this.bauten = dorf.bauten.map((b, i) => { const t = BAUTEN[b.typ];
       const leben = b.leben ?? t.leben; return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: b.radius ?? t.radius, leben, maxLeben: leben, schaden: b.schaden ?? t.schaden,
         beute: b.beute ?? t.beute ?? {}, art: b.art, si: b.si, zerstoert: false, takt: 0.5 + i * 0.13 }; });
-    for (const w of dorf.wachen) this.neueFigur(w.typ ?? 'wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
+    for (const w of dorf.wachen) { const f = this.neueFigur(w.typ ?? 'wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
+      if (dorf.staerke) { f.staerke = dorf.staerke; f.leben = f.maxLeben = Math.round(f.leben * dorf.staerke); } }   // Kapitel 2: stärkere Wachen
   }
 
   neueFigur(typ, team, x, z, mehr = {}) {
@@ -409,6 +421,12 @@ export const SCHLACHTEN = [
   { name: 'Frostebene',     gelaende: 'schnee', licht: 'nebel',  staerke: 1.1,  wellen: [WL(0, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3 }), WL(30, { draugr: 4, feindbogen: 2, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 }, RIESE_VORN)] },
   { name: 'Nebelmoor',      gelaende: 'wiese',  licht: 'nebel',  staerke: 1.2,  wellen: [WL(0, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
   { name: 'Winterschlacht', gelaende: 'schnee', licht: 'abend',  staerke: 1.2,  wellen: [WL(0, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 3 }, RIESE_VORN)] },
+  // Kapitel 2 „Eisküste“ (seit 9.12.): frei mit dem Kapitel (Rune in Fürstenhof), danach wie gehabt eine Rune in der vorigen
+  { name: 'Eiswacht',       gelaende: 'schnee', licht: 'morgen', staerke: 1.2,  kapitel: 2, wellen: [WL(0, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 2, hauptmann: 2 })] },
+  { name: 'Rabenhöhe',      gelaende: 'wiese',  licht: 'abend',  staerke: 1.25, kapitel: 2, wellen: [WL(0, { wache: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, fuerst: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+  { name: 'Nordlichtfeld',  gelaende: 'schnee', licht: 'nebel',  staerke: 1.2,  kapitel: 2, wellen: [WL(0, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 4 }, RIESE_VORN)] },
+  { name: 'Jarlswiese',     gelaende: 'wiese',  licht: 'tag',    staerke: 1.25, kapitel: 2, wellen: [WL(0, { wache: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 2, wache: 3 })] },
+  { name: 'Eisthron',       gelaende: 'schnee', licht: 'abend',  staerke: 1.2,  kapitel: 2, wellen: [WL(0, { draugr: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { frostriese: 1, draugr: 3 }, RIESE_VORN), WL(45, { frostriese: 1, draugr: 4 }, RIESE_VORN)] },
 ];
 for (const [i, s] of SCHLACHTEN.entries()) { const f = 1 + 0.3 * i; s.nr = i + 1; s.beute = { holz: Math.round(220 * f), lehm: Math.round(180 * f), eisen: Math.round(80 * f), gold: Math.round(15 * f) }; }
 export const SCHLACHT_HINTEN = -22;   // hier stellt sich das gegnerische Heer auf

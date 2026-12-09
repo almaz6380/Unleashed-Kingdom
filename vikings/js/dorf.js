@@ -17,9 +17,9 @@ import * as konto from './konto.js';
 import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
-  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
+  kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
-import { TRUPPE, DOERFER, SCHLACHTEN } from './sim.js';
+import { TRUPPE, DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
 import { botGegner, alsGegner, botAngriffFaellig, planeBotAngriff, botUeberfall } from './bots.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
@@ -689,17 +689,24 @@ function zeigeSchritte() {
       (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">${rohBild('gold')} ${a.lohn} abholen</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}${rohBild('gold')} ${a.lohn}</small>`) }))
     : L.map(s => ({ fertig: s.fertig, offen: s.fertig && !s.abgeholt, html: `${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
       (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">${rohBild('gold')} ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') }));
-  const titel = alles ? 'Aufgaben heute' : 'Erste Schritte', fertig = zeilen.filter(z => z.fertig).length;
-  const naechste = zeilen.find(z => z.offen) ?? zeilen.find(z => !z.fertig);
+  // Wochenaufgaben (seit 9.12.): drei größere je Woche, Lohn Gold und Rohstoffe
+  const woche = alles ? wochenAufgaben(dorf, jetzt()).map((a, i) => ({ fertig: a.fertig, offen: a.fertig && !a.abgeholt, woche: true, html: `${a.fertig ? '✅' : '⬜'} ${a.text}` +
+      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-woche="${i}">${rohBild('gold')} ${a.lohn.gold} ${rohBild('holz')}${rohBild('lehm')}${rohBild('eisen')} abholen</button>`
+        : ` <small>${a.stand}/${a.ziel} · ${rohBild('gold')} ${a.lohn.gold} ${rohBild('holz')}${rohBild('lehm')}${rohBild('eisen')}</small>`) })) : [];
+  const alle = [...zeilen, ...woche];
+  const titel = alles ? 'Aufgaben heute' : 'Erste Schritte', fertig = alle.filter(z => z.fertig).length;
+  const naechste = alle.find(z => z.offen) ?? zeilen.find(z => !z.fertig) ?? woche.find(z => !z.fertig);
+  const zeile = z => `<div class="${z.fertig ? 'fertig' : ''}">${z.html}</div>`;
   const h = schritteAuf
-    ? `<b data-klapp>📜 ${titel} ▾</b>` + zeilen.map(z => `<div class="${z.fertig ? 'fertig' : ''}">${z.html}</div>`).join('')
-    : `<span data-klapp>📜 ${fertig}/${zeilen.length}</span>` + (naechste ? ` <span class="naechst">${naechste.html.replace(/^(✅|⬜) /, '')}</span>` : ' <small>alles erledigt ✓</small>') + ' <span data-klapp class="pfeil">›</span>';
+    ? `<b data-klapp>📜 ${titel} ▾</b>` + zeilen.map(zeile).join('') + (woche.length ? '<b class="woche">🗓️ Diese Woche</b>' + woche.map(zeile).join('') : '')
+    : `<span data-klapp>📜 ${fertig}/${alle.length}</span>` + (naechste ? ` <span class="naechst">${naechste.html.replace(/^(✅|⬜) /, '')}</span>` : ' <small>alles erledigt ✓</small>') + ' <span data-klapp class="pfeil">›</span>';
   const el = $('schritte'); if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; el.style.display = h && !Q.has('ohneui') ? 'block' : 'none';
     el.classList.toggle('klein', !schritteAuf);
     for (const k of el.querySelectorAll('[data-klapp], .naechst')) k.onclick = e => { if (e.target.closest('button')) return; schritteAuf = !schritteAuf;
       try { localStorage.setItem('vk_schritteAuf', schritteAuf ? '1' : ''); } catch (_) {} zeigeSchritte(); };
     for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
-    for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
+    for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
+    for (const k of el.querySelectorAll('[data-woche]')) k.onclick = () => { if (holeWochenAufgabe(dorf, jetzt(), +k.dataset.woche)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
   $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
 }
 // Karte (seit 5.12., vom User gewählt): 12 Dörfer an der Küste, jedes wird frei, wenn im vorigen (bei 7–12: im Partner-Dorf)
@@ -707,6 +714,11 @@ function zeigeSchritte() {
 // Lage der Dörfer in Prozent des Kartenbilds (bilder/karte.webp, seit 6.12.): grüne Bucht, Birkenufer, Felseninsel,
 // dunkler Wald, verschneite Berge oben rechts, Felder rechts; seit 6.12. dazu die Nachbardörfer 7–12 (je ein zweiter Ort)
 const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55], [8, 60], [40, 16], [58, 15], [69, 54], [79, 33], [93, 39]];
+// Kapitel 2 „Eisküste“ (seit 9.12.): Dorf 13–18 auf bilder/karte2.webp. Das ist vorläufig Karte 1 gespiegelt und vereist
+// (Platzhalter); kommt das Gemini-Bild des Users (Prompt K2 in FIGUREN.md), die Orte hier nachstellen und FASSUNG in sw.js hochzählen.
+const KARTE_ORTE2 = [[90, 32], [69, 38], [51, 50], [35, 34], [12, 15], [17, 55]];
+const ortAufKarte = i => i < 12 ? KARTE_ORTE[i] : KARTE_ORTE2[i - 12];
+let kapitelWahl = (() => { try { return +localStorage.getItem('vk_kapitel') || 0; } catch (_) { return 0; } })();
 // Gegner suchen (seit 6.12.): erst anmelden, dann einmal einen Namen wählen; „Nächster“ überspringt einen Gegner
 const uebersprungen = [];
 // Seit 9.12.: findet der Server keinen echten Spieler (oder ohne Konto), kommt ein Computer-Dorf (js/bots.js).
@@ -774,15 +786,26 @@ function zeigeName(meldung = '', danachSuchen = true) {
     if (!a.ok) { $('nMeld').textContent = a.fehler; return; }
     await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };
 }
-function zeigeKarte() {
-  const runen = dorf.karte?.runen ?? {};
-  let h = '<h2>Raubzug</h2><p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune in einem Dorf macht neue Dörfer frei.</p><div id="landkarte">';
-  DOERFER.forEach((d, i) => { const n = i + 1, frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = KARTE_ORTE[i];
+function zeigeKarte(kap) {
+  const runen = dorf.karte?.runen ?? {}, frei2 = kapitelFrei(dorf, 2);
+  // Kapitel (seit 9.12.): Reiter oben; wird Kapitel 2 frei, öffnet die Karte einmal von selbst dort
+  let neu2 = false; if (frei2 && !dorf.kapitel2Gesehen) { dorf.kapitel2Gesehen = true; neu2 = true; kap = 2; speicher.schreib(); }
+  kap = kap ?? (kapitelWahl && (kapitelWahl === 1 || frei2) ? kapitelWahl : frei2 ? 2 : 1);
+  if (kap === 2 && !frei2) kap = 1;
+  kapitelWahl = kap; try { localStorage.setItem('vk_kapitel', String(kap)); } catch (_) {}
+  let h = '<h2>Raubzug</h2><div id="kapitelReiter">' + KAPITEL.map(k => { const f = kapitelFrei(dorf, k.nr);
+    return `<button data-kap="${k.nr}" class="${k.nr === kap ? 'an' : ''}${f ? '' : ' zu'}">${f ? '' : '🔒 '}Kapitel ${k.nr}${k.nr > 1 ? ' · ' + k.name : ''}</button>`; }).join('') + '</div>'
+    + (neu2 ? '<p class="neuKapitel">❄️ <b>Kapitel 2 ist frei!</b> Die Eisküste: verschneite Dörfer mit Draugr unter den Wachen, in der Jarlsfeste wartet der Frostriese. Hier helfen nur ein voll ausgebautes Dorf und Krieger aus der Kaserne.</p>'
+      : kap === 2 ? '<p>Die Eisküste: Draugr unter den Wachen, starke Mauern und Türme, viel Beute. Eine Rune macht das nächste Dorf frei.</p>'
+      : '<p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune in einem Dorf macht neue Dörfer frei.</p>')
+    + `<p id="kapitelZu" class="grund" style="display:none">Kapitel 2 wird frei, sobald du eine Rune in ${DOERFER[KAPITEL[1].ab - 1].name} holst.</p>`
+    + `<div id="landkarte" class="${kap === 2 ? 'k2' : ''}">`;
+  DOERFER.forEach((d, i) => { const n = i + 1; if (kapitelVon(n) !== kap) return; const frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = ortAufKarte(i), stufe = kap === 2 ? n - 12 : d.nach ?? n;
     h += `<button class="ort${frei ? '' : ' zu'}" data-dorf="${n}" style="left:${x}%;top:${y}%" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>` +
-      `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil((d.nach ?? n) / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
+      `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil(stufe / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
   // Feldschlachten (seit 8.12.): eigene Reihe unter der Karte, jede braucht eine Rune in der vorigen
   h += '</div><h3 class="slKopf">Feldschlachten</h3><div id="schlachten">';
-  SCHLACHTEN.forEach((s, i) => { const n = i + 1, frei = schlachtFrei(dorf, n), r = schlachtRunen(dorf, n);
+  SCHLACHTEN.forEach((s, i) => { const n = i + 1; if ((s.kapitel ?? 1) !== kap) return; const frei = schlachtFrei(dorf, n), r = schlachtRunen(dorf, n);
     h += `<button class="sl${frei ? '' : ' zu'}${s.gelaende === 'schnee' ? ' schnee' : ''}" data-schlacht="${n}" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>`
       + `<b>${s.name}</b><small>${s.gelaende === 'schnee' ? '❄️' : '🌲'}${s.wellen.some(w => w[1].frostriese) ? '🧊' : ''} ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
   h += '</div><p class="slText">Offene Schlacht ohne Dorf: der Gegner schickt sein Heer, besiege alle Krieger. Eine Rune macht die nächste Schlacht frei.</p>';
@@ -795,6 +818,8 @@ function zeigeKarte() {
   $('fZu').onclick = schliesse; $('fProbe').onclick = () => { speicher.schreib(); location.href = 'index.html?ziel=probe'; };
   for (const k of document.querySelectorAll('[data-dorf]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?dorf=${k.dataset.dorf}`; };
   for (const k of document.querySelectorAll('[data-schlacht]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?schlacht=${k.dataset.schlacht}`; };
+  for (const k of document.querySelectorAll('[data-kap]')) k.onclick = () => { const n = +k.dataset.kap;
+    if (!kapitelFrei(dorf, n)) { $('kapitelZu').style.display = 'block'; return; } zeigeKarte(n); };
 }
 $('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });

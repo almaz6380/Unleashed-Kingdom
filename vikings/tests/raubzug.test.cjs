@@ -572,6 +572,50 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(ra.includes('Rache') && ra.includes(ba.b.name), 'Rache zeigt genau diesen Angreifer');
     await bild(dp, '46-bot-rache'); ohneFehler(dp, 'keine Fehler bei Bot-Angriff und Rache'); await ctx.close(); }
 
+  console.log('Kapitel 2 „Eisküste“ und Wochenaufgaben (seit 9.12.)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ v: 3, zeit: Date.now(), roh: { holz: 3000, lehm: 3000, eisen: 2000, gold: 300 },
+      stufe: { langhaus: 3, holzfaeller: 3, lehmgrube: 3, eisenmine: 3, vorratshaus: 3, schmiede: 3, trainingsplatz: 3, wachturm: 3, palisade: 3, werft: 3, methalle: 3, kaserne: 3 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 9,
+      karte: { runen: { 1: 3, 2: 3, 3: 2, 4: 2, 5: 2, 6: 1 }, schlachten: { 1: 3 } } })); } });
+    let kp = await dorfSeite(ctx, '?grafik=sparsam'); await kp.waitForTimeout(1000);
+    await kp.click('#schritte [data-klapp]'); await kp.waitForTimeout(200);
+    const sch = await kp.evaluate(() => ({ text: document.getElementById('schritte').textContent, zeilen: document.querySelectorAll('#schritte div').length }));
+    ok(sch.text.includes('Aufgaben heute') && sch.text.includes('Diese Woche') && sch.zeilen === 6, `oben links 3 Tages- und 3 Wochenaufgaben (${sch.zeilen} Zeilen)`);
+    await bild(kp, '47-wochenaufgaben');
+    await kp.click('#raubzug'); await kp.waitForTimeout(400);
+    const k2 = await kp.evaluate(() => ({ neu: !!document.querySelector('.neuKapitel'), reiter: [...document.querySelectorAll('#kapitelReiter button')].map(b => b.className),
+      orte: [...document.querySelectorAll('#landkarte .ort')].map(b => ({ n: +b.dataset.dorf, frei: !b.disabled })), sl: [...document.querySelectorAll('[data-schlacht]')].map(b => ({ n: +b.dataset.schlacht, frei: !b.disabled })),
+      k2: document.getElementById('landkarte').classList.contains('k2') }));
+    ok(k2.neu && k2.k2 && k2.reiter[1].includes('an') && k2.orte.length === 6 && k2.orte[0].n === 13 && k2.orte[0].frei && !k2.orte[1].frei,
+      'Rune in Fürstenhof: die Karte öffnet einmal von selbst „Kapitel 2 ist frei“, 6 Dörfer, Dorf 13 frei, Dorf 14 gesperrt');
+    ok(k2.sl.length === 5 && k2.sl[0].n === 11 && k2.sl[0].frei && !k2.sl[1].frei, 'Kapitel 2 hat 5 eigene Schlachten, Schlacht 11 ist frei (ohne Schlacht 10)');
+    await bild(kp, '48-kapitel2-karte');
+    await kp.click('[data-kap="1"]'); await kp.waitForTimeout(200);
+    ok((await kp.$$('#landkarte .ort')).length === 12 && (await kp.$$('[data-schlacht]')).length === 10 && !(await kp.$('.neuKapitel')), 'Reiter „Kapitel 1“ zeigt wieder die 12 Dörfer und 10 Schlachten');
+    await kp.click('[data-kap="2"]'); await kp.waitForTimeout(200);
+    await Promise.all([kp.waitForURL(/index\.html\?dorf=13/), kp.click('[data-dorf="13"]')]);
+    await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const i13 = await kp.evaluate(() => ({ ...VK.info(), h1: document.querySelector('#start h1').textContent, text: document.querySelector('#start p').textContent }));
+    ok(i13.dorfNr === 13 && i13.h1 === 'Reifhafen' && i13.schnee && i13.typen.includes('draugr') && i13.text.includes('Kapitel 2'), `Dorf 13 „Reifhafen“ im Schnee mit Draugr („${i13.text.slice(0, 60)}…“)`);
+    ohneFehler(kp, 'keine Fehler auf der Karte von Kapitel 2 und in Dorf 13');
+    await kp.goto(URL + '?grafik=sparsam&dorf=13&auto&tempo=2&seed=3'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    await kp.click('#los'); await kp.waitForTimeout(9000); await kp.evaluate(() => { VK.zoome(0.1); VK.schiebe(-VK.kam.x - 9, -VK.kam.s - 5); }); await kp.waitForTimeout(500);
+    const t13 = await kp.evaluate(() => VK.info().texturMB); ok(t13 < 300, `Dorf 13 im Kampf: ${t13} MB Grafikspeicher (unter 300)`);
+    await bild(kp, '49-dorf13-schnee'); ohneFehler(kp, 'keine Fehler im Raubzug auf Dorf 13');
+    // Schlacht 11 ist frei, Dorf 14 noch gesperrt; Jarlsfeste (Dorf 18) mit dem Frostriesen
+    await kp.goto(URL + '?grafik=sparsam&schlacht=11'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    ok((await kp.textContent('#start h1')) === 'Eiswacht' && await kp.isVisible('#los'), 'Schlacht 11 „Eiswacht“ lässt sich starten');
+    await kp.goto(URL + '?grafik=sparsam&dorf=14'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 }); await kp.waitForTimeout(300);
+    const g14 = await kp.textContent('#startText'); ok(g14.includes('Noch gesperrt') && g14.includes('Reifhafen'), `Dorf 14 über die Adresse gesperrt: „${g14}“`);
+    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); for (let n = 13; n <= 17; n++) d.karte.runen[n] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
+    await kp.goto(URL + '?grafik=sparsam&dorf=18&auto&tempo=2&seed=5'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const i18 = await kp.evaluate(() => VK.info());
+    ok(i18.dorfName === 'Jarlsfeste' && i18.typen.includes('frostriese') && i18.schnee && (await kp.textContent('#start')).includes('Frostriese'), 'Dorf 18 „Jarlsfeste“: der Frostriese steht unter den Wachen, Hinweis im Startfenster');
+    await kp.click('#los'); await kp.waitForTimeout(6000);
+    const t18 = await kp.evaluate(() => VK.info().texturMB); ok(t18 < 300, `Jarlsfeste im Kampf: ${t18} MB Grafikspeicher (unter 300)`);
+    await kp.evaluate(() => { VK.zoome(0.1); VK.schiebe(-VK.kam.x - 4, -VK.kam.s - 8); }); await kp.waitForTimeout(500);
+    await bild(kp, '50-jarlsfeste'); ohneFehler(kp, 'keine Fehler in der Jarlsfeste'); await ctx.close(); }
+
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
   process.exit(fehler ? 1 : 0);

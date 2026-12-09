@@ -135,4 +135,28 @@ console.log('Feldschlachten (seit 8.12.)');
   d.stufe.methalle = 3; ok(schlachtLohn(neuerSpielstand(0), b, 1, 1).holz < schlachtLohn(d, b, 5, 1).holz, 'die Methalle gibt mehr Lohn');
   const alt = ergaenze({ ...neuerSpielstand(0), karte: { runen: { 1: 3 } } }); alt.stufe.vorratshaus = 1;
   ok(schlachtRunen(alt, 1) === 0 && schlachtFrei(alt, 1) && !schlachtFrei(alt, 2), 'alte Spielstände ohne Schlachten gehen'); }
+console.log('Kapitel 2 und Wochenaufgaben (seit 9.12.)');
+{ const { kapitelFrei, schlachtFrei, meldeSchlacht, wochenAufgaben, holeWochenAufgabe, wocheNr, WOCHE } = await import('../js/wirtschaft.js');
+  const d = neuerSpielstand(0); d.stufe.vorratshaus = 1;
+  ok(kapitelFrei(d, 1) && !kapitelFrei(d, 2) && !dorfFrei(d, 13) && !schlachtFrei(d, 11), 'neu: Kapitel 2 gesperrt, Dorf 13 und Schlacht 11 auch');
+  meldeRaubzug(d, 0, { dorf: 6, runen: 1 });
+  ok(kapitelFrei(d, 2) && dorfFrei(d, 13) && !dorfFrei(d, 14) && schlachtFrei(d, 11) && !schlachtFrei(d, 12), 'eine Rune in Fürstenhof: Kapitel 2, Dorf 13 und Schlacht 11 frei (ohne Schlacht 10)');
+  meldeRaubzug(d, 0, { dorf: 13, runen: 1 }); meldeSchlacht(d, 0, { nr: 11, runen: 1 });
+  ok(dorfFrei(d, 14) && !dorfFrei(d, 15) && schlachtFrei(d, 12) && !schlachtFrei(d, 13), 'danach der Reihe nach');
+  ok(schlachtFrei(d, 1) && !schlachtFrei(d, 2), 'Kapitel 1 bleibt wie es war');
+  // Wochenaufgaben
+  const T = 3000 * WOCHE + 5 * TAG, W = wochenAufgaben(d, T);
+  ok(W.length === 3 && new Set(W.map(a => a.id)).size === 3 && W.every(a => a.lohn.gold >= 80 && a.lohn.gold <= 150 && a.lohn.holz > 0 && !a.fertig), '3 verschiedene Wochenaufgaben mit Gold und Rohstoffen');
+  ok(wocheNr(T) === wocheNr(T + TAG) || wocheNr(T) + 1 === wocheNr(T + TAG), 'Wochennummer zählt hoch');
+  ok(JSON.stringify(wochenAufgaben(neuerSpielstand(0), T + TAG).map(a => a.id)) === JSON.stringify(W.map(a => a.id)) || wocheNr(T) !== wocheNr(T + TAG), 'in derselben Woche dieselben Aufgaben');
+  let anders = false; for (let w = 1; w < 6 && !anders; w++) anders = JSON.stringify(wochenAufgaben(neuerSpielstand(0), T + w * WOCHE).map(a => a.id + a.ziel)) !== JSON.stringify(W.map(a => a.id + a.ziel));
+  ok(anders, 'in anderen Wochen andere Aufgaben');
+  ok(new Date(wocheNr(Date.UTC(2026, 11, 7)) * WOCHE - 3 * TAG).getUTCDay() === 1 && wocheNr(Date.UTC(2026, 11, 13, 23)) === wocheNr(Date.UTC(2026, 11, 7)) && wocheNr(Date.UTC(2026, 11, 14)) === wocheNr(Date.UTC(2026, 11, 13)) + 1, 'die Woche beginnt am Montag');
+  const e = neuerSpielstand(0); wochenAufgaben(e, T);
+  e.woche.liste = [{ id: 'sieg', ziel: 2, lohn: { gold: 100, holz: 400, lehm: 300, eisen: 200 }, stand: 0 }, { id: 'gegner', ziel: 1, lohn: { gold: 90, holz: 1, lehm: 1, eisen: 1 }, stand: 0 }, { id: 'raubzug', ziel: 2, lohn: { gold: 80, holz: 1, lehm: 1, eisen: 1 }, stand: 0 }];
+  meldeSchlacht(e, T, { nr: 1, runen: 2 }); meldeSchlacht(e, T, { nr: 1, runen: 0 }); meldeRaubzug(e, T, { dorf: 'spieler', runen: 1 }); meldeRaubzug(e, T, { dorf: 3, runen: 0 });
+  const L = wochenAufgaben(e, T);
+  ok(L[0].stand === 1 && L[1].fertig && L[2].fertig, 'gezählt: gewonnene Schlachten (nicht verlorene), besiegte Gegner aus „Gegner suchen“, Raubzüge');
+  const g = e.roh.gold, h = e.roh.holz; ok(!holeWochenAufgabe(e, T, 0) && holeWochenAufgabe(e, T, 1) && e.roh.gold === g + 90 && e.roh.holz === h + 1 && !holeWochenAufgabe(e, T, 1), 'Lohn nur für fertige Aufgaben und nur einmal');
+  wochenAufgaben(e, T + WOCHE); ok(e.woche.liste.every(a => a.stand === 0 && !a.abgeholt), 'in der nächsten Woche beginnt alles neu'); }
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün'); process.exit(fehler ? 1 : 0);
