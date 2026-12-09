@@ -9,6 +9,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { umgebung } from './licht.js';
+import { entsperren, spiele as klang, musik, setzeMusik, setzeGeraeusch, musikAn, geraeuschAn, tonInfo } from './ton.js';
+// Ton (seit 9.12.): ruhige Wikinger-Musik in Schleife ab dem ersten Tippen, Holzklick auf Knöpfen
+entsperren(); if (!new URLSearchParams(location.search).has('still')) musik('dorf');
+addEventListener('click', e => { if (e.target.closest?.('button')) klang('klick'); }, { capture: true });
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
@@ -357,6 +361,7 @@ function zeigeEinstellungen() {
     : '<p>Mit einem Konto ist dein Dorf gesichert und auf jedem Handy da.</p><div class="knoepfe"><button id="kNeu">Konto anlegen</button><button class="zwei" id="kAn">Anmelden</button></div>';
   const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
+    '<h3>Ton</h3><div class="wahl">' + knopf('musik', musikAn() ? 'aus' : 'an', ['Musik', musikAn() ? 'an' : 'aus'], musikAn()) + knopf('geraeusch', geraeuschAn() ? 'aus' : 'an', ['Geräusche', geraeuschAn() ? 'an' : 'aus'], geraeuschAn()) + '</div>' +
     '<h3>Ansicht</h3><div class="wahl">' + knopf('art', '3d', ['3D', 'dein Dorf zum Bauen'], anzeige.art === '3d') + knopf('art', 'bild', ['Gemälde', 'das gemalte Dorf'], anzeige.art === 'bild') + '</div>' +
     '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>' + RECHTLICHES;
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); $('fZu').onclick = schliesse;
@@ -364,6 +369,8 @@ function zeigeEinstellungen() {
   for (const b of $('fensterInhalt').querySelectorAll('[data-grafik]')) b.onclick = () => { if (b.dataset.grafik === grafikWahl()) return;
     try { if (b.dataset.grafik === 'auto') localStorage.removeItem('vk_grafik'); else localStorage.setItem('vk_grafik', b.dataset.grafik); } catch (_) {}
     const u = new URL(location.href); u.searchParams.delete('grafik'); location.href = u.href; };
+  for (const b of $('fensterInhalt').querySelectorAll('[data-musik]')) b.onclick = () => { setzeMusik(b.dataset.musik === 'an'); zeigeEinstellungen(); };
+  for (const b of $('fensterInhalt').querySelectorAll('[data-geraeusch]')) b.onclick = () => { setzeGeraeusch(b.dataset.geraeusch === 'an'); zeigeEinstellungen(); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
   if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
@@ -586,8 +593,8 @@ function zeigeFenster(id) {
   $('fZu').onclick = schliesse;
   $('fVerschieben').onclick = () => { schliesse(); starteSetzen(o.art, id); };
   if ($('fWeg')) $('fWeg').onclick = () => { dorf.orte = dorf.orte.filter(q => q.id !== id); entferneOrt(id); schliesse(); orteGeaendert(); };
-  if ($('fSammeln')) $('fSammeln').onclick = () => { aktualisiere(dorf, jetzt()); sammle(dorf, geb); neu(); };
-  if ($('fBauen')) $('fBauen').onclick = () => { if (verbessere(dorf, geb, jetzt())) neu(); };
+  if ($('fSammeln')) $('fSammeln').onclick = () => { aktualisiere(dorf, jetzt()); sammle(dorf, geb); klang('muenzen'); neu(); };
+  if ($('fBauen')) $('fBauen').onclick = () => { if (verbessere(dorf, geb, jetzt())) { klang('bauen'); neu(); } };
   if ($('fSofort')) $('fSofort').onclick = () => { if (sofort(dorf, jetzt())) neu(); };
 }
 function schliesse() { offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
@@ -673,7 +680,7 @@ function setzFertig() {
   const { art, ort } = setz, b = BAUARTEN[art];
   if (setz.neu) {
     let bezahlt = true;
-    if (b.geb && dorf.stufe[b.geb] === 0) bezahlt = verbessere(dorf, b.geb, jetzt());   // erster Bau: Kosten und Bauzeit
+    if (b.geb && dorf.stufe[b.geb] === 0) bezahlt = verbessere(dorf, b.geb, jetzt()); if (bezahlt) klang('bauen');   // erster Bau: Kosten und Bauzeit
     else if (b.stueck) bezahlt = bezahle(dorf, b.stueck);                                // weiteres Mauerstück, Turm, Tor
     if (!bezahlt) { setzAbbrechen(); return false; }
     dorf.orte.push({ id: ort.id, art, x: ort.x, z: ort.z, r: ort.r });
@@ -717,9 +724,9 @@ function zeigeSchritte() {
     el.classList.toggle('klein', !schritteAuf);
     for (const k of el.querySelectorAll('[data-klapp], .naechst')) k.onclick = e => { if (e.target.closest('button')) return; schritteAuf = !schritteAuf;
       try { localStorage.setItem('vk_schritteAuf', schritteAuf ? '1' : ''); } catch (_) {} zeigeSchritte(); };
-    for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
-    for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
-    for (const k of el.querySelectorAll('[data-woche]')) k.onclick = () => { if (holeWochenAufgabe(dorf, jetzt(), +k.dataset.woche)) { speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
+    for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { klang('muenzen'); speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
+    for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { klang('muenzen'); speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
+    for (const k of el.querySelectorAll('[data-woche]')) k.onclick = () => { if (holeWochenAufgabe(dorf, jetzt(), +k.dataset.woche)) { klang('muenzen'); speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
   $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
 }
 // Karte (seit 5.12., vom User gewählt): 12 Dörfer an der Küste, jedes wird frei, wenn im vorigen (bei 7–12: im Partner-Dorf)
@@ -856,6 +863,6 @@ function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m)
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
 const VD = window.VD = { clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

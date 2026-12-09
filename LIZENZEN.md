@@ -22,3 +22,9 @@ Arena-Boden, Steine, Feuerschein, Effekte und Töne entstehen im Code.
 - `vikings/bilder/roh/` (Holz, Lehm, Eisen, Gold): Rohstoff-Bilder, vom User mit Gemini gemalt (9.12.2026, Prompts R.1–R.4 in `vikings/FIGUREN.md`), von uns freigestellt und verkleinert. Gehören dem User.
 - `vikings-app/` (seit 9.12.2026): Capacitor 9 (`@capacitor/core`, `cli`, `android`, `ios`) von Ionic, MIT-Lizenz; nur das App-Gerüst, wird mit npm geholt. `vikings/bilder/karte2.webp`: vorläufig aus der Karte des Users gespiegelt und eingefärbt.
 - `vikings/eingang/anfuehrer-master.glb`, `vikings/modelle/anfuehrer-*.glb`, `vikings/eingang/anfuehrer-fuer-mixamo.zip`: der Anführer des Wikinger-Spiels, vom User aus seinem eigenen Bild mit Tripo erzeugt (27.11.2026). Gehört dem User.
+
+## Musik und Geräusche des Wikinger-Spiels (`vikings/ton/`, seit 9.12.2026)
+Vom User über sein bezahltes kie.ai-Konto erzeugt (Musik: Suno über `ai-music-api/generate`, Geräusche: Suno Sounds über
+`ai-music-api/sounds`), eigene Beschreibungen ohne Namen von Bands, Spielen oder Serien, ohne Gesang. Die
+Nutzungsbedingungen von kie.ai (kie.ai/terms-of-use, gelesen am 9.12.2026) regeln die Rechte an erzeugten Ergebnissen nicht
+ausdrücklich; vor dem Store-Start beim Anbieter nachfragen, ob kommerzielle Nutzung erlaubt ist.

@@ -2,8 +2,8 @@
 // Seiten und Code: zuerst aus dem Netz (Neuerungen kommen sofort an), ohne Netz aus dem Speicher.
 // Modelle, Bilder, three.js: beim ersten Laden gespeichert, danach aus dem Speicher (schneller, spart Daten).
 // Neue FASSUNG löscht die alten Speicher.
-const FASSUNG = 'vikings-6';   // 6: Kartenbild Kapitel 2, neue Seiten (9.12.); 5: Rohstoff-Bilder gemalt vom User (Gemini, 9.12.); 4: Kartenbilder gemalt vom User (Gemini, 7.12.); 2: Holzfällerlager Stufe 2 ohne Erdplatte (2.12.); 3: Hauptmann mit Schwert-Hieben neu gebaut (5.12.)
-const SCHWER = /\.(glb|webp|png|jpg|jpeg)$|\/lib\//;
+const FASSUNG = 'vikings-7';   // 7: Musik und Geräusche (kie.ai, 9.12.); 6: Kartenbild Kapitel 2, neue Seiten (9.12.); 5: Rohstoff-Bilder gemalt vom User (Gemini, 9.12.); 4: Kartenbilder gemalt vom User (Gemini, 7.12.); 2: Holzfällerlager Stufe 2 ohne Erdplatte (2.12.); 3: Hauptmann mit Schwert-Hieben neu gebaut (5.12.)
+const SCHWER = /\.(glb|webp|png|jpg|jpeg|mp3)$|\/lib\//;
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(FASSUNG).then(c => c.addAll(['dorf.html', 'index.html', 'manifest.webmanifest']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== FASSUNG).map(k => caches.delete(k)))).then(() => self.clients.claim())));
