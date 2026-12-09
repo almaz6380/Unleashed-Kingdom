@@ -376,7 +376,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       x = (await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').pop().x)) + 6.3; }
     const mauer = await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').map(o => [o.x, o.z]));
     ok(mauer.length === 5 && mauer.every((m, k) => k === 0 || (m[0] - mauer[k - 1][0] === 6 && m[1] === mauer[k - 1][1])), `fünf Mauerstücke grob gesetzt, sie liegen auf den Feldern bündig ohne Lücke (${mauer.map(m => m[0]).join(', ')})`);
-    ok((await page.evaluate(() => VD.dorf.roh.holz)) === 790 - 5 * 25, 'jedes Mauerstück kostet 25 Holz');
+    { const h = await page.evaluate(() => VD.dorf.roh.holz); ok(h === 790 - 5 * 25, `jedes Mauerstück kostet 25 Holz (Holz jetzt ${h}, erwartet ${790 - 5 * 25})`); }
     // Langhaus verschieben
     { const o = await page.evaluate(() => { const o = VD.dorf.orte.find(o => o.art === 'langhaus'); return VD.weltZuBild(o.x, 3, o.z); }); await page.mouse.click(o.x, o.y); }
     await page.click('#fVerschieben'); ok(/Hier hin/.test(await page.textContent('#setzOk')), 'Langhaus: „Verschieben“ führt in den Setz-Modus');
