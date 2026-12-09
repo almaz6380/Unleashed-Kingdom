@@ -23,6 +23,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   Altersfreigabe. Er selbst: Google-Play-Konto 25 $, Apple Developer 99 $/Jahr, Android Studio und Xcode auf dem Mac,
 >   App-Name („Vikings“ allein geht nicht), bei Google 12 Tester über 14 Tage. Details in `vikings/CLAUDE.md`,
 >   Abschnitt „Computer-Dörfer“. **Offen beim User:** `vikings/supabase/bots.sql` im SQL Editor ausführen.
+>   **9.12. später:** Seine vier Rohstoff-Bilder (Holz, Lehm, Eisen, Gold) sind eingebaut (Leiste, Fenster, Kosten,
+>   Beute, Berichte, Schilder über Gebäuden, schwebende Beute). Nächster Schritt laut Plan: Kapitel 2 und Wochenaufgaben.
 > - **Offen beim User:** Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
