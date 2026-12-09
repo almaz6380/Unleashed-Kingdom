@@ -441,7 +441,7 @@ Seine Wahl: **Musik + Geräusche**, Musik läuft **im Dorf leise weiter**.
   (`ton()` in `spiel.js`) klingen nur noch, wenn keine Ton-Datei geladen ist.
 - Raubzug: Startfenster Dorfmusik, `starte()` → Kampfmusik und Horn, Ergebnis → Musik aus, Fanfare/Horn, nach 5 s
   wieder Dorfmusik. Knopf „Ton: an/aus“ im Startfenster schaltet beides. Dorf: Einstellungen → Ton → Musik / Geräusche.
-- `sw.js` speichert `.mp3` wie Bilder (`FASSUNG` 'vikings-7'). Neue Ton-Datei unter gleichem Namen → `FASSUNG` hochzählen.
+- `sw.js` speichert `.mp3` wie Bilder (`FASSUNG` 'vikings-8'; Dorfmusik = zweite Suno-Fassung, vom User gewählt). Neue Ton-Datei unter gleichem Namen → `FASSUNG` hochzählen.
 - Prüfung: `konto.test.cjs` Abschnitt „Ton“ (still vor dem ersten Tippen, danach Musik und 17 Dateien, Schalter gemerkt),
   `VD.info().ton` / `VK.info().ton`. Gemessen im nachgespielten Handy: ein Kampf spielt etwa 60 Geräusche in 25 s.
 - Rechte: kie.ai-Bedingungen regeln die Rechte an erzeugten Stücken nicht ausdrücklich (Stand 9.12.); siehe `LIZENZEN.md`.
