@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
+import { entsperren, spiele as klang, musik, setzeMusik, setzeGeraeusch, musikAn, geraeuschAn, tonInfo } from './ton.js';
 import { tempoRegler } from './tempo.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
@@ -46,7 +47,9 @@ const speicher = {
   lies: (k, d) => { try { const v = localStorage.getItem('vk_' + k); return v === null ? d : v; } catch (e) { return d; } },
   schreib: (k, v) => { try { localStorage.setItem('vk_' + k, v); } catch (e) {} },
 };
-const stand = { ton: speicher.lies('ton', '1') === '1' };
+const stand = { get ton() { return musikAn() || geraeuschAn(); } };
+// Ton (seit 9.12.): Musik und Geräusche aus js/ton.js; vor dem Kampf die ruhige Musik, im Kampf die Kampfmusik
+entsperren(); musik('dorf');
 const app = { r: null, läuft: false, rest: 0, tempo: +(Q.get('tempo') || 1), karte: KARTEN[0], gesetzt: 0, bot: null, seed: 0 };
 
 // =====================================================================
@@ -478,7 +481,7 @@ function weltZuBild(x, z, y = 0) { _p.set(x, y, z).project(camera); return { x: 
 function schweb(x, z, y, text, html = false) { const p = weltZuBild(x, z, y), el = document.createElement('div'); el.className = 'schweb'; if (html) el.innerHTML = text; else el.textContent = text;   // html nur für eigenen Inhalt (Beute-Bilder)
   el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; document.body.appendChild(el); setTimeout(() => el.remove(), 1450); }
 let ac = null, letzterSchlag = 0;
-function ton(freq, dauer, art = 'square', laut = 0.07, ziel = freq) { if (!stand.ton || !app.läuft) return;
+function ton(freq, dauer, art = 'square', laut = 0.07, ziel = freq) { if (!geraeuschAn() || !app.läuft || tonInfo().geladen.length) return;
   try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = art; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, ziel), t + dauer); g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dauer); } catch (e) {} }
@@ -490,20 +493,20 @@ const BEUTE_BILD = Object.fromEntries(Object.keys(ROH_BILD).map(k => [k, rohBild
 const _bogen = new THREE.Vector3(), _hand = new THREE.Vector3();
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
-  if (e.art === 'gesetzt') { funken(e.x, 0.2, e.z, 0xe8d8a8, 5, 1.6, true); ton(520, 0.08, 'sine', 0.05, 320);
-    if (e.typ === 'frostriese') { banner('Der Frostriese kommt!', 1600); wackel = Math.max(wackel, 0.4); ton(70, 0.9, 'sawtooth', 0.12, 40); } }
+  if (e.art === 'gesetzt') { funken(e.x, 0.2, e.z, 0xe8d8a8, 5, 1.6, true); if (e.team !== 1) klang('absetzen') || ton(520, 0.08, 'sine', 0.05, 320);
+    if (e.typ === 'frostriese') { banner('Der Frostriese kommt!', 1600); wackel = Math.max(wackel, 0.4); klang('riese', { tonhoehe: 0 }) || ton(70, 0.9, 'sawtooth', 0.12, 40); setTimeout(() => klang('horn', { laut: 0.6, tonhoehe: 0 }), 500); } }
   // Keule des Frostriesen: eisblaue Welle um den Getroffenen, der Boden bebt
-  else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); wackel = Math.max(wackel, 0.28); ton(75, 0.3, 'sawtooth', 0.09, 35); }
+  else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); wackel = Math.max(wackel, 0.28); klang('riese', { laut: 0.8 }) || ton(75, 0.3, 'sawtooth', 0.09, 35); }
   else if (e.art === 'pfeil') { const s = e.id !== undefined && app.figBild.get(e.id);   // Pfeil der Bogenschützin fliegt vom Bogen los
     if (s?.links) { s.links.getWorldPosition(_bogen); e = { ...e, vx: _bogen.x, vy: _bogen.y, vz: _bogen.z }; }
-    pfeil(e); if (e.turm !== undefined) ton(900, 0.05, 'triangle', 0.02, 500); }
+    pfeil(e); klang('pfeil', { laut: e.turm !== undefined ? 0.7 : 1 }) || (e.turm !== undefined && ton(900, 0.05, 'triangle', 0.02, 500)); }
   else if (e.art === 'treffer') { if (e.bau !== undefined) { app.bauBild[e.bau].wackel = 0.18; funken(e.x + (Math.random() - 0.5), 0.9, e.z + 0.8, 0xd8b070, 2, 2); } else funken(e.x, 1.2, e.z, 0xffe8c0, 3, 2.4);
-    if (zeit - letzterSchlag > 0.07) { letzterSchlag = zeit; ton(e.bau !== undefined ? 130 : 180, 0.09, 'sawtooth', 0.035, 60); } }
-  else if (e.art === 'tod') { funken(e.x, 1, e.z, e.team === 0 ? 0xffb090 : 0xffe0a0, 8, 3); ton(e.team === 0 ? 150 : 240, 0.25, 'sawtooth', 0.06, 50); }
-  else if (e.art === 'einsturz') { const b = r.bauten[e.bau]; funken(e.x, 1, e.z, 0x9a8a78, 16, 2.6, true); funken(e.x, 1.2, e.z, 0xffb060, 10, 4); wackel = Math.max(wackel, BAUTEN[e.typ].haupt ? 0.7 : 0.35); ton(90, 0.5, 'sawtooth', 0.11, 30);
+    if (zeit - letzterSchlag > 0.07) { letzterSchlag = zeit; klang(e.bau !== undefined ? 'axt' : (e.id & 1 ? 'schwert' : 'axt')) || ton(e.bau !== undefined ? 130 : 180, 0.09, 'sawtooth', 0.035, 60); } }
+  else if (e.art === 'tod') { funken(e.x, 1, e.z, e.team === 0 ? 0xffb090 : 0xffe0a0, 8, 3); klang('fall', { tonhoehe: 0.12 }) || ton(e.team === 0 ? 150 : 240, 0.25, 'sawtooth', 0.06, 50); }
+  else if (e.art === 'einsturz') { const b = r.bauten[e.bau]; funken(e.x, 1, e.z, 0x9a8a78, 16, 2.6, true); funken(e.x, 1.2, e.z, 0xffb060, 10, 4); wackel = Math.max(wackel, BAUTEN[e.typ].haupt ? 0.7 : 0.35); klang('einsturz', { laut: BAUTEN[e.typ].haupt ? 1 : BAUTEN[e.typ].mauer ? 0.45 : 0.75 }) || ton(90, 0.5, 'sawtooth', 0.11, 30);
     const lohn = BEUTE.filter(k => e.beute[k]).map(k => `${BEUTE_BILD[k]} +${e.beute[k]}`).join('  '); schweb(e.x, e.z, 2.5, lohn || `${BAUTEN[b.typ].name} zerstört`, !!lohn); if (BAUTEN[e.typ].haupt) banner('Langhaus gefallen!'); }
-  else if (e.art === 'schrei') { welle(e.x, e.z); rufe(app.figBild.get(r.anfuehrer()?.id)); banner('Kriegsschrei!', 900); wackel = Math.max(wackel, 0.3); ton(180, 0.6, 'sawtooth', 0.1, 520); setTimeout(() => ton(260, 0.5, 'square', 0.06, 640), 90); if (navigator.vibrate) try { navigator.vibrate([40, 30, 90]); } catch (x) {} }
-  else if (e.art === 'heil') { app.heilungen++; welle(e.x, e.z, 0x8affb0, EINHEITEN.seherin.reichweite); for (const id of e.ziele) { const g = r.figuren[id]; funken(g.x, 1.3, g.z, 0x9affc0, 3, 1.2); } ton(780, 0.18, 'sine', 0.03, 1040); }
+  else if (e.art === 'schrei') { welle(e.x, e.z); rufe(app.figBild.get(r.anfuehrer()?.id)); banner('Kriegsschrei!', 900); wackel = Math.max(wackel, 0.3); if (!klang('schrei', { tonhoehe: 0 })) { ton(180, 0.6, 'sawtooth', 0.1, 520); setTimeout(() => ton(260, 0.5, 'square', 0.06, 640), 90); } if (navigator.vibrate) try { navigator.vibrate([40, 30, 90]); } catch (x) {} }
+  else if (e.art === 'heil') { app.heilungen++; welle(e.x, e.z, 0x8affb0, EINHEITEN.seherin.reichweite); for (const id of e.ziele) { const g = r.figuren[id]; funken(g.x, 1.3, g.z, 0x9affc0, 3, 1.2); } klang('heil') || ton(780, 0.18, 'sine', 0.03, 1040); }
   else if (e.art === 'ende') setTimeout(zeigeErgebnis, 1300);
 }
 
@@ -597,7 +600,7 @@ function zeichneKarten() {
     b.className = 'kk' + (app.karte === typ && n > 0 ? ' an' : ''); b.dataset.karte = typ; b.disabled = n <= 0;
     // Bild der Figur (bilder/figuren/<typ>.webp, seit 7.12.); fehlt es, bleibt das Zeichen
     b.innerHTML = `<span class="bild">${t.bild}</span><img src="bilder/figuren/${typ}.webp" alt="" draggable="false" onerror="this.remove()"><b>${t.name}</b><i>×${n}</i>`;
-    b.addEventListener('click', () => { app.karte = typ; zeichneKarten(); ton(660, 0.05, 'sine', 0.04); }); el.appendChild(b); }
+    b.addEventListener('click', () => { app.karte = typ; zeichneKarten(); klang('klick'); }); el.appendChild(b); }
 }
 // Mögliche Beute: was die noch stehenden Gebäude hergeben, gerechnet wie die Gutschrift im Ergebnis (seit 7.12.)
 function moeglicheBeute() {
@@ -652,6 +655,7 @@ function starte(opt = {}) {
   app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(FEIND) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
   if (SCHLACHT) $('beuteTitel').textContent = 'Lohn für den Sieg';
+  musik('kampf'); klang('horn', { tonhoehe: 0 });
   zeichneKarten(); hinweis(app.bot ? '' : SCHLACHT ? 'Wähle eine Karte und tippe in deiner Hälfte des Feldes, vor der leuchtenden Linie' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
 }
 // Überfall auf einen anderen Spieler: Ergebnis melden, die erlaubte Beute (höchstens 20 % seines Lagers) kommt ins eigene Dorf
@@ -684,6 +688,7 @@ async function meldeBot(r, n) {
 }
 function zeigeErgebnis() {
   const r = app.r; if (!r?.fertig) return; app.läuft = false; eingabe.halten = null; $('karten').style.display = 'none'; $('schrei').style.display = 'none'; hinweis('');
+  { const sieg = r.runen() > 0; musik(null); klang(sieg ? 'sieg' : 'niederlage', { tonhoehe: 0 }); setTimeout(() => { if (!app.läuft) musik('dorf'); }, sieg ? 5500 : 4500); }
   const n = r.runen(), sek = Math.round(r.zeit), gefallen = r.figuren.filter(f => f.team === 0 && f.zustand === 'tot').length, alle = r.figuren.filter(f => f.team === 0).length;
   $('ergTitel').textContent = n === 3 ? 'Großer Sieg!' : n > 0 ? 'Sieg!' : SCHLACHT ? 'Schlacht verloren' : 'Raubzug gescheitert';
   $('ergRunen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n);
@@ -738,11 +743,11 @@ function zeigeAufstellung() {
   el.innerHTML = h + `</div><small class="aFuss">👑 Der Anführer ist immer dabei.${GEGNER_HINWEIS ? ` <span id="aGegner">${GEGNER_HINWEIS}</span>` : ''}</small>`; el.style.display = '';
   el.closest('.karte').classList.add('breit');
   for (const b of el.querySelectorAll('[data-m]')) b.onclick = () => { const st = dorfSpeicher.lies(), k = b.closest('[data-k]').dataset.k, a = aufstellung(st);
-    a[k] = Math.max(0, (a[k] ?? 0) + +b.dataset.m); if (stelleAuf(st, a)) { dorfSpeicher.schreib(st); ton(660, 0.05, 'sine', 0.04); } zeigeAufstellung(); };
+    a[k] = Math.max(0, (a[k] ?? 0) + +b.dataset.m); if (stelleAuf(st, a)) { dorfSpeicher.schreib(st); klang('klick'); } zeigeAufstellung(); };
   $('aStandard').onclick = () => { const st = dorfSpeicher.lies(); delete st.aufstellung; dorfSpeicher.schreib(st); zeigeAufstellung(); };
 }
 const zeichneTon = () => { $('sTon').textContent = 'Ton: ' + (stand.ton ? 'an' : 'aus'); };
-$('sTon').addEventListener('click', () => { stand.ton = !stand.ton; speicher.schreib('ton', stand.ton ? '1' : '0'); zeichneTon(); });
+$('sTon').addEventListener('click', () => { const an = !stand.ton; setzeMusik(an); setzeGeraeusch(an); zeichneTon(); });   // ein Schalter für beides; einzeln im Dorf-Menü
 // Stil wie im Dorf-Menü (seit 2.12.): ein Tipp schaltet weiter Echt → Gemischt → Gezeichnet, gilt auch im Dorf
 $('sStil').textContent = '⚙️ Stil: ' + { echt: 'Echt', gemischt: 'Gemischt', gezeichnet: 'Gezeichnet' }[STIL];
 $('sStil').addEventListener('click', () => waehleStil(STILE[(STILE.indexOf(STIL) + 1) % STILE.length]));
@@ -786,7 +791,7 @@ async function init() {
   VK.bereit = true; if (Q.has('start')) starte();
 }
 const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
-  info: () => { const r = app.r; return { schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, schnee: SCHNEE, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
+  info: () => { const r = app.r; return { ton: tonInfo(), schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, schnee: SCHNEE, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 if (GEGNER && SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Überfall auf ' + GEGNER.name;

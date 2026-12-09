@@ -159,6 +159,17 @@ async function antworte(route) {
       'Konto gelöscht: im Dienst weg, auf dem Handy abgemeldet, das Dorf bleibt');
     ohneFehler(p, 'keine Fehler beim Löschen'); await ctx.close(); }
 
+  console.log('Ton (seit 9.12.): Musik und Geräusche');
+  { const ctx = await kontext(); const p = await seite(ctx, '?neu');
+    const vor = await p.evaluate(() => VD.info().ton); ok(!vor.entsperrt && !vor.laeuft && vor.titel === 'dorf', 'vor dem ersten Tippen still (Browser verlangen ein Tippen), Dorfmusik vorgemerkt');
+    await p.mouse.click(420, 200); await p.waitForFunction(() => VD.info().ton.laeuft, null, { timeout: 60000 }).catch(() => {});
+    const t = await p.evaluate(() => VD.info().ton);
+    ok(t.laeuft && t.titel === 'dorf' && t.geladen.length >= 17, `nach dem ersten Tippen läuft die Wikinger-Musik, ${t.geladen.length} Ton-Dateien geladen`);
+    await tippe(p, '#einst'); ok((await fenster(p)).includes('Musik') && (await fenster(p)).includes('Geräusche'), 'Einstellungen: Musik und Geräusche schaltbar');
+    await tippe(p, '[data-musik]'); const aus = await p.evaluate(() => ({ t: VD.info().ton, s: localStorage.getItem('vk_musik') }));
+    ok(!aus.t.laeuft && aus.s === '0', 'Musik aus: still und gemerkt'); await tippe(p, '[data-musik]');
+    ohneFehler(p, 'keine Fehler mit Ton'); await ctx.close(); }
+
   console.log('Eingetragenes Supabase');
   { const echt = require('fs').readFileSync(path.join(__dirname, '../js/konto-einstellung.js'), 'utf8').match(/adresse: '([^']*)'/)[1];
     const ctx = await kontext(); const p = await seite(ctx, '?neu'); await tippe(p, '#einst'); const t = await fenster(p);

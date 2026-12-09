@@ -34,6 +34,10 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   **Ehrlich:** Die App wurde hier nie gebaut oder auf einem Gerät gestartet (kein Android Studio, kein Xcode).
 >   **Offen beim User:** `bots.sql` und `loeschen.sql` im SQL Editor ausführen; App-Name entscheiden; Konten bei Google
 >   (25 $) und Apple (99 $/Jahr); Bauen und Hochladen am Mac nach `STORE.md`; Kartenbild K2 malen.
+>   **9.12. spät: SQL erledigt** (bots.sql und loeschen.sql vom User ausgeführt, von außen geprüft). **Ton gebaut**
+>   (sein Wunsch, mit kie.ai): Wikinger-Musik im Dorf (ab dem ersten Tippen), Kampfmusik und 16 Geräusche im Raubzug,
+>   Schalter in den Einstellungen; Abschnitt „Ton“ in `vikings/CLAUDE.md`. Klang nur vom User beurteilbar (Hörproben
+>   geschickt). Offen: Rechte an kie.ai-Ergebnissen beim Anbieter nachfragen.
 > - **Offen beim User:** Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).

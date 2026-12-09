@@ -23,7 +23,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 - Ende nach 120 s, wenn alles zerstört ist, wenn alle Krieger gefallen sind oder über „Beenden“.
   Runen: 1 für die Hälfte zerstört, 1 für das Langhaus, 1 für alles. Beute aus Vorratshäusern und Langhaus.
 
-Seit 8.12. gibt es auch Feldschlachten, seit 9.12. Kapitel 2 „Eisküste“ und das App-Paket für die Stores (Abschnitte unten). Noch nicht gebaut: richtiger Ton. Reihenfolge: Etappen in der Analyse.
+Seit 8.12. gibt es auch Feldschlachten, seit 9.12. Kapitel 2 „Eisküste“ und das App-Paket für die Stores (Abschnitte unten). Seit 9.12. abends Musik und Geräusche (Abschnitt „Ton“). Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
 - Kein Build-Tool. Mehrere Dateien sind hier erlaubt (anders als im alten Spiel). three.js kommt aus `../lib/` (r170).
@@ -68,6 +68,7 @@ Seit 8.12. gibt es auch Feldschlachten, seit 9.12. Kapitel 2 „Eisküste“ und
 | `werkzeug/baue-anfuehrer.mjs` | setzt Mixamo-Skelett und Bewegungen mit der feinen Fassung zusammen |
 | `bilder/roh/`, `werkzeug/roh-bilder.py` | **Rohstoff-Bilder** (seit 9.12., vom User in Gemini gemalt, Prompts R.1–R.4 in `FIGUREN.md`): `holz/lehm/eisen/gold-64/128/256.webp` mit durchsichtigem Grund. Das Skript stellt den grünen Grund frei (Saum entfärbt), schneidet auf das Motiv und verkleinert: `python3 werkzeug/roh-bilder.py holz=<bild> …`. Im HTML über `rohBild(k)` (`js/wirtschaft.js`, `<img class="roh">`, alt = Zeichen); `ROH_BILD` (Zeichen) bleibt für reinen Text. Schilder über Gebäuden (Zeichenfläche) malen das Bild (`ROH_IMG`, `schild(text, farbe, roh)` in `js/dorf.js`), schwebende Beute im Raubzug über `schweb(…, html)`. `FASSUNG` 'vikings-6' |
 | `bilder/karte2.webp`, `nutzungsbedingungen.html`, `konto-loeschen.html`, `supabase/loeschen.sql` | Kapitel 2 und Store (Abschnitte unten) |
+| `ton/`, `js/ton.js` | Musik und Geräusche (Abschnitt „Ton“) |
 | `js/bots.js`, `supabase/bots.sql`, `tests/bots.test.mjs` | Computer-Dörfer und Angriffe von Computer-Wikingern (Abschnitt unten) |
 | `tests/sim.test.mjs` | Regeln ohne Browser: Wiederholbarkeit, Absetzen, Ende, Schwierigkeit des Beispiel-Dorfs, neue Krieger |
 | `tests/raubzug.test.cjs` | Simuliertes Handy: laden, absetzen, halten, Kriegsschrei, ganzer Raubzug, Nachrechnen, Handy-Größen, Grafik-Stufen, Ersatzfiguren, Ansichts-Seite, Bilder |
@@ -414,6 +415,36 @@ Vorschlag, nur simuliert geprüft.
   `datenbank.test.sh` prüft es. Seiten `konto-loeschen.html` (Google verlangt eine Seite außerhalb der App) und
   `nutzungsbedingungen.html` (Satz: Gegner können vom Computer gesteuert sein), verlinkt in `RECHTLICHES`, beim
   Konto-Anlegen, in Impressum und Datenschutz (dort neu: Löschen in der App, Abschnitt 8a zur App).
+
+## Ton (seit 9.12. abends, Wunsch des Users: „beim Start der App eine Wikingermusik und im Spiel ein Wikinger-Ton“, mit kie.ai)
+Seine Wahl: **Musik + Geräusche**, Musik läuft **im Dorf leise weiter**.
+- **Erzeugt bei kie.ai** (Schlüssel `KIE_API_KEY` nur in der Umgebung, nie im Repo): Musik mit Suno (`ai-music-api/generate`,
+  `custom_mode`, `instrumental`, V6, 120 s), Geräusche mit Suno Sounds (`ai-music-api/sounds`, V6); Abfrage über
+  `/api/v1/jobs/recordInfo`. Je Auftrag 2 Fassungen, etwa 9 Credits (Musik) bzw. 2,5 Credits (Geräusch); zusammen 64 Credits.
+  Skripte im Scratchpad (`kie.mjs` mit Auftragsliste als JSON, `schneide.py`): Geräusche ausgewählt nach Messung (ein
+  Schlag statt mehrerer, wenig Stille), zugeschnitten, Spitze -1 dB, Mono 96k; Musik 128k mit Ein-/Ausblenden. Gehört
+  habe ich nichts (kein Lautsprecher): **Urteil über den Klang hat nur der User.**
+  | Datei | Wofür | Prompt (gekürzt) |
+  | --- | --- | --- |
+  | `dorf.mp3` | Dorf und Startfenster, Schleife | calm nordic folk instrumental, bowed lyre, frame drum, flute, low cello, wordless humming |
+  | `kampf.mp3` | Raubzug und Schlacht, Schleife | epic nordic battle instrumental, war drums, war horn, low strings, wordless chant |
+  | `horn` | Kampfbeginn, Riese erscheint | deep viking war horn blast |
+  | `absetzen`, `axt`, `schwert`, `pfeil`, `treffer`, `fall` | Absetzen, Treffer (Gebäude = Axt, sonst Axt/Schwert je Figur), Pfeil, Fallen | je ein kurzer Schlag |
+  | `einsturz`, `schrei`, `riese`, `heil` | Gebäude fällt, Kriegsschrei, Riese/Wucht, Seherin | |
+  | `sieg`, `niederlage` | Ergebnis | kurze Fanfare / tiefes Horn |
+  | `klick`, `bauen`, `muenzen` | jeder Knopf im Dorf, Bauen/Verbessern, Einsammeln/Lohn abholen | |
+- **`js/ton.js`**: ein `AudioContext`, `entsperren()` (Ton erst nach dem ersten Tippen, so verlangen es iPhone und
+  Android; Seite im Hintergrund → Ton aus), `spiele(name, {laut, tonhoehe})` (leicht wechselnde Tonhöhe, Mindestabstand
+  je Geräusch `ABSTAND`, Lautstärke `LAUT`), `musik('dorf'|'kampf'|null)` (Schleife, weich überblenden, `MUSIK_LAUT`),
+  `setzeMusik`, `setzeGeraeusch` (`vk_musik`, `vk_geraeusch`; altes `vk_ton` ist die Vorgabe), `tonInfo()`.
+  In `spiel.js` und `dorf.js` als `klang` eingebunden (dort gibt es schon `spiele` für Bewegungen). Die alten Piepser
+  (`ton()` in `spiel.js`) klingen nur noch, wenn keine Ton-Datei geladen ist.
+- Raubzug: Startfenster Dorfmusik, `starte()` → Kampfmusik und Horn, Ergebnis → Musik aus, Fanfare/Horn, nach 5 s
+  wieder Dorfmusik. Knopf „Ton: an/aus“ im Startfenster schaltet beides. Dorf: Einstellungen → Ton → Musik / Geräusche.
+- `sw.js` speichert `.mp3` wie Bilder (`FASSUNG` 'vikings-7'). Neue Ton-Datei unter gleichem Namen → `FASSUNG` hochzählen.
+- Prüfung: `konto.test.cjs` Abschnitt „Ton“ (still vor dem ersten Tippen, danach Musik und 17 Dateien, Schalter gemerkt),
+  `VD.info().ton` / `VK.info().ton`. Gemessen im nachgespielten Handy: ein Kampf spielt etwa 60 Geräusche in 25 s.
+- Rechte: kie.ai-Bedingungen regeln die Rechte an erzeugten Stücken nicht ausdrücklich (Stand 9.12.); siehe `LIZENZEN.md`.
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und
