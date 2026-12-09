@@ -1,5 +1,5 @@
 // Bildschirmfotos für Google Play (1920 × 1080) und den App Store (iPhone 6,9 Zoll quer: 2868 × 1320), seit 9.12.2026.
-// Vorher im Repo-Ordner: python3 -m http.server 8766. Aufruf: NODE_PATH=$(npm root -g) node vikings-app/werkzeug/store-bilder.cjs
+// Vorher im Repo-Ordner: python3 -m http.server 8766. Aufruf: NODE_PATH=$(npm root -g) node vikings-app/werkzeug/store-bilder.cjs  Nur eine Szene: NUR=3 …
 // Ergebnis: vikings-app/store-bilder/google/*.jpg und …/apple/*.jpg (die Stores nehmen JPG).
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -14,7 +14,10 @@ const SZENEN = [
   { name: '1-dorf', seite: 'dorf.html?grafik=hoch&still', vorher: async p => { await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 300000 }); await p.waitForTimeout(3000); } },
   { name: '2-raubzug', seite: 'index.html?grafik=hoch&dorf=4&auto&tempo=1&seed=7', vorher: async p => { await bereit(p); await p.click('#los'); await p.waitForTimeout(26000);
     await p.evaluate(() => { VK.zoome(0.1); VK.schiebe(-VK.kam.x - 8, -VK.kam.s - 4); }); await p.waitForTimeout(800); } },
-  { name: '3-schlacht-schnee', seite: 'index.html?grafik=hoch&schlacht=3&auto&tempo=1&seed=4', vorher: async p => { await bereit(p); await p.click('#los'); await p.waitForTimeout(14000); } },
+  { name: '3-schlacht-schnee', seite: 'index.html?grafik=hoch&schlacht=3&auto&tempo=1&seed=4', vorher: async p => { await bereit(p); await p.click('#los'); await p.waitForTimeout(24000);
+    // ins Getümmel: Kamera auf die Mitte aller Lebenden, nah heran
+    await p.evaluate(() => { const l = VK.app.r.figuren.filter(f => f.leben > 0 && f.abgesetzt !== false); const mx = l.reduce((a, f) => a + f.x, 0) / l.length, mz = l.reduce((a, f) => a + f.z, 0) / l.length;
+      VK.zoome(0.1); VK.schiebe(mx - VK.kam.x, mz - VK.kam.s); }); await p.waitForTimeout(800); } },
   { name: '4-karte', seite: 'dorf.html?grafik=hoch&still', vorher: async p => { await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 300000 }); await p.evaluate(() => VD.zeigeKarte(1)); await p.waitForTimeout(1500); } },
   { name: '5-truppe', seite: 'index.html?grafik=hoch&dorf=5', vorher: async p => { await bereit(p); await p.waitForTimeout(1500); } },
   { name: '6-eiskueste', seite: 'index.html?grafik=hoch&dorf=13&auto&tempo=1&seed=3', vorher: async p => { await bereit(p); await p.click('#los'); await p.waitForTimeout(20000);
@@ -25,7 +28,7 @@ const bereit = p => p.waitForFunction('window.VK && VK.bereit', null, { timeout:
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const [store, vp] of Object.entries(GROESSEN)) {
     fs.mkdirSync(path.join(ZIEL, store), { recursive: true });
-    for (const s of SZENEN) {
+    for (const s of SZENEN.filter(s => !process.env.NUR || s.name.startsWith(process.env.NUR))) {
       const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }); ctx.setDefaultTimeout(300000);
       await ctx.addInitScript(d => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ ...d, zeit: Date.now() }));
         localStorage.setItem('vk_hinweisApp', '1'); localStorage.setItem('vk_kapitel', '1'); } }, { ...VOLL, kapitel2Gesehen: true });
