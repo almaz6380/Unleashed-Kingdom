@@ -680,9 +680,10 @@ function setzFertig() {
   const { art, ort } = setz, b = BAUARTEN[art];
   if (setz.neu) {
     let bezahlt = true;
-    if (b.geb && dorf.stufe[b.geb] === 0) bezahlt = verbessere(dorf, b.geb, jetzt()); if (bezahlt) klang('bauen');   // erster Bau: Kosten und Bauzeit
+    if (b.geb && dorf.stufe[b.geb] === 0) bezahlt = verbessere(dorf, b.geb, jetzt());   // erster Bau: Kosten und Bauzeit
     else if (b.stueck) bezahlt = bezahle(dorf, b.stueck);                                // weiteres Mauerstück, Turm, Tor
     if (!bezahlt) { setzAbbrechen(); return false; }
+    klang('bauen');
     dorf.orte.push({ id: ort.id, art, x: ort.x, z: ort.z, r: ort.r });
   } else Object.assign(dorf.orte.find(o => o.id === ort.id), { x: ort.x, z: ort.z, r: ort.r });
   endeSetzen(); zeigeOrt(dorf.orte.find(o => o.id === ort.id)); zeigeRoh(); orteGeaendert(); return true;
