@@ -421,7 +421,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     page = await dorfSeite(ctx, '?grafik=sparsam'); await page.waitForTimeout(1200);
     await page.click('#schritte [data-klapp]'); await page.waitForTimeout(200);
     const auf = await page.$$eval('#schritte div', d => d.map(x => x.textContent));
-    ok(auf.length === 3 && (await page.textContent('#schritte')).includes('Aufgaben heute'), `nach den Ersten Schritten: 3 Tagesaufgaben oben links (${auf.join(' | ')})`);
+    ok(auf.length === 6 && (await page.textContent('#schritte')).includes('Aufgaben heute') && (await page.textContent('#schritte')).includes('Diese Woche'), `nach den Ersten Schritten: 3 Tagesaufgaben und 3 Wochenaufgaben oben links (${auf.join(' | ')})`);
     const met = await page.evaluate(() => VD.bauListe().find(e => e.art === 'methalle'));
     ok(met && met.ok && met.n === 0, 'die Methalle lässt sich bauen (alter Spielstand bekommt sie nicht geschenkt)');
     await page.click('#raubzug'); await page.waitForTimeout(300);
