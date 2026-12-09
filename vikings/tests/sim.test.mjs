@@ -72,16 +72,33 @@ ok(Raubzug.wiederhole(7, dorfNr(1), TRUPPE, klug).abdruck() === a.abdruck(), 'Do
 { const voll = neuerSpielstand(0); for (const k of Object.keys(voll.stufe)) voll.stufe[k] = 3; const B = bonus(voll), T = truppeMit(TRUPPE, B), kT = botEingaben('klug', T);
   const miss = (n, t, e, b) => { let runen = 0, eins = 0; for (let s = 1; s <= 20; s++) { const x = Raubzug.wiederhole(100 + s, dorfNr(n), t, e, b); runen += x.runen(); if (x.runen() >= 1) eins++; } return { runen: runen / 20, eins: eins / 20 }; };
   const ohne = [], mit = [];
-  for (let n = 1; n <= DOERFER.length; n++) { ohne.push(miss(n, TRUPPE, klug, null)); mit.push(miss(n, T, kT, B));
+  for (let n = 1; n <= 12; n++) { ohne.push(miss(n, TRUPPE, klug, null)); mit.push(miss(n, T, kT, B));
     console.log(`    ${n} ${DOERFER[n - 1].name.padEnd(13)} ohne Ausbau ${ohne[n - 1].runen.toFixed(1)} Runen (${pz(ohne[n - 1].eins)} mit Rune) · voll ausgebaut ${mit[n - 1].runen.toFixed(1)} Runen (${pz(mit[n - 1].eins)} mit Rune)`); }
   // 0,2 Runen Spielraum zwischen Nachbarn (seit 7.12., Tempo ×1,25: Dorf 1 und 2 liegen fast gleich, 2,6 und 2,7)
   ok(ohne.slice(0, 6).every((x, i) => i === 0 || x.runen <= ohne[i - 1].runen + 0.2) && ohne[0].runen >= ohne[3].runen + 1 && ohne[5].runen < 0.5, 'ohne Ausbau wird es Dorf für Dorf schwerer, Dorf 6 ist dann kaum zu schaffen');
   ok(mit.every((x, i) => x.runen >= ohne[i].runen) && mit[5].eins >= 0.5, 'mit voll ausgebautem Dorf schafft der kluge Plan auch Dorf 6 knapp (mindestens 1 Rune)');
-  ok(DOERFER.slice(6).every((d, i) => d.nach === i + 1 && Math.abs(ohne[6 + i].runen - ohne[i].runen) <= 0.8 && Math.abs(mit[6 + i].runen - mit[i].runen) <= 0.8),
+  ok(DOERFER.slice(6, 12).every((d, i) => d.nach === i + 1 && Math.abs(ohne[6 + i].runen - ohne[i].runen) <= 0.8 && Math.abs(mit[6 + i].runen - mit[i].runen) <= 0.8),
     'Nachbardörfer 7–12 sind etwa so schwer wie ihr Partner (höchstens 0,8 Runen Unterschied)'); }
 { const d = dorfNr(7), b = dorfNr(1); const lh = x => x.bauten.find(y => y.typ === 'langhaus');
   ok(d.plan === 'gedreht' && lh(d).z === -10 - lh(b).z && d.bauten.length === b.bauten.length && d.bauten.filter(x => x.typ === 'palisade').every(p => darfAbsetzen(p.x, p.z) === false),
     'Dorf 7 ist gedreht aufgebaut: Langhaus vorn, Palisade an derselben Stelle'); }
+console.log('Kapitel 2 „Eisküste“ (seit 9.12., je 20 Raubzüge, voll ausgebautes Dorf)');
+{ const { KAPITEL, kapitelVon, dorfVorher } = await import('../js/sim.js');
+  ok(DOERFER.length === 18 && DOERFER.slice(12).every((d, i) => d.kapitel === 2 && d.gelaende === 'schnee' && dorfVorher(13 + i) === (i ? 12 + i : 6)) && kapitelVon(12) === 1 && kapitelVon(13) === 2 && KAPITEL[1].ab === 6,
+    'Kapitel 2 hat 6 verschneite Dörfer, Dorf 13 wird mit Fürstenhof frei, danach der Reihe nach');
+  { const d = dorfNr(18), r = new Raubzug(1, d); ok(r.figuren.some(f => f.typ === 'frostriese') && r.figuren.filter(f => f.typ === 'draugr').length >= 3, 'in der Jarlsfeste wartet der Frostriese mit Draugr');
+    const w = new Raubzug(1, dorfNr(15)), dr = w.figuren.find(f => f.typ === 'draugr');
+    ok(dr.maxLeben === Math.round(EINHEITEN.draugr.leben * DOERFER[14].staerke) && dr.staerke === DOERFER[14].staerke && w.bauten.find(b => b.typ === 'palisade').maxLeben > 650, 'Wachen, Mauern und Türme der Eisküste sind stärker');
+    ok(new Raubzug(1, dorfNr(6)).figuren.every(f => f.staerke === undefined), 'Kapitel 1 bleibt unverändert (keine Stärke)'); }
+  const voll = neuerSpielstand(0); for (const k of Object.keys(voll.stufe)) voll.stufe[k] = 3; const B = bonus(voll), T = truppeMit(TRUPPE, B);
+  const tg = { anfuehrer: 1, schild: 2, berserker: 2, speer: 3, seherin: 1, axt: 3, schildmaid: 2, bogen: 2 };
+  const miss = (n, t, b) => { const e = botEingaben('klug', t); let ru = 0, eins = 0; for (let s = 1; s <= 20; s++) { const x = Raubzug.wiederhole(100 + s, dorfNr(n), t, e, b); ru += x.runen(); if (x.runen()) eins++; } return { runen: ru / 20, eins: eins / 20 }; };
+  const ohne = [], std = [], gem = [], best = [];
+  for (let n = 13; n <= 18; n++) { const o = miss(n, TRUPPE, null), a = miss(n, T, B), g = miss(n, tg, B); ohne.push(o); std.push(a); gem.push(g); best.push(Math.max(a.runen, g.runen));
+    console.log(`    ${n} ${DOERFER[n - 1].name.padEnd(12)} ohne Ausbau ${o.runen.toFixed(1)} · voll ausgebaut ${a.runen.toFixed(1)} (${pz(a.eins)} mit Rune) · gemischt ${g.runen.toFixed(1)} (${pz(g.eins)} mit Rune)`); }
+  ok(ohne.every(x => x.runen <= 0.3), 'ohne Ausbau ist die Eisküste nicht zu schaffen');
+  ok(best.every((x, i) => i === 0 || x <= best[i - 1] + 0.2) && best[0] >= 2 && best[5] < best[0] - 1, 'Dorf für Dorf schwerer (bestes aus Standard- und gemischter Truppe)');
+  ok(gem[5].eins >= 0.4 && std[5].eins <= 0.2, 'die Jarlsfeste schafft nur eine Truppe mit Kriegern aus der Kaserne, und dann knapp'); }
 console.log('Neue Krieger aus der Kaserne (seit 8.12.)');
 { const mix = { schild: 2, berserker: 2, speer: 2, seherin: 1, axt: 2, anfuehrer: 1 }, e = botEingaben('klug', mix);
   ok(GRUND_PLAETZE === 14 && plaetzeVon(TRUPPE) === 14 && plaetzeVon(mix) === 14, 'die bisherige Truppe belegt 14 Plätze, der Anführer keinen');
@@ -107,7 +124,7 @@ console.log('Neue Krieger aus der Kaserne (seit 8.12.)');
 console.log('Feldschlachten (seit 8.12.)');
 { const { Feldschlacht, SCHLACHTEN, heerVon, botSchlacht, schlachtNr } = await import('../js/sim.js');
   const { DORF_GEBAEUDE, aufstellung } = await import('../js/wirtschaft.js');
-  ok(SCHLACHTEN.length === 10 && SCHLACHTEN.every((s, i) => s.nr === i + 1 && ['wiese', 'schnee'].includes(s.gelaende) && heerVon(s).length > 0 && s.beute.holz > 0), '10 Schlachten mit Gelände, Heer und Lohn');
+  ok(SCHLACHTEN.length === 15 && SCHLACHTEN.every((s, i) => s.nr === i + 1 && ['wiese', 'schnee'].includes(s.gelaende) && heerVon(s).length > 0 && s.beute.holz > 0), '15 Schlachten mit Gelände, Heer und Lohn');
   ok(SCHLACHTEN.some(s => s.gelaende === 'schnee') && SCHLACHTEN.some(s => s.gelaende === 'wiese'), 'Wiese und Schnee kommen vor');
   ok(SCHLACHTEN.every((s, i) => i === 0 || s.beute.holz > SCHLACHTEN[i - 1].beute.holz), 'jede Schlacht bringt mehr Lohn als die vorige');
   const p = botSchlacht(TRUPPE), x = Feldschlacht.wiederhole(5, schlachtNr(2), TRUPPE, p), y = Feldschlacht.wiederhole(5, schlachtNr(2), TRUPPE, p);
@@ -141,8 +158,8 @@ console.log('Feldschlachten (seit 8.12.)');
   ok(plaetzeVon(tg) <= plaetzeVon(tv), 'die gemischte Truppe passt ins Langschiff');
   ok(neu[9].si === 0 && gm[2].si > 0 && gm[2].ru < 2.5 && vo[9].ru <= gm[2].ru, 'Schlacht 10 nur voll ausgebaut mit gemischter Truppe, und dann knapp');
   // Draugr und Frostriese (seit 8.12. abends)
-  ok(SCHLACHTEN.every(s => (s.gelaende === 'schnee') === heerVon(s).some(h => h.typ === 'draugr')) && SCHLACHTEN.filter(s => heerVon(s).some(h => h.typ === 'frostriese')).map(s => s.nr).join() === '8,10',
-    'Draugr kämpfen in allen Schnee-Schlachten und nur dort, der Frostriese in Schlacht 8 und 10');
+  ok(SCHLACHTEN.every(s => (s.gelaende === 'schnee') === heerVon(s).some(h => h.typ === 'draugr')) && SCHLACHTEN.filter(s => heerVon(s).some(h => h.typ === 'frostriese')).map(s => s.nr).join() === '8,10,13,15',
+    'Draugr kämpfen in allen Schnee-Schlachten und nur dort, der Frostriese in Schlacht 8, 10, 13 und 15 (dort zweimal)');
   ok([8, 10].every(n => heerVon(schlachtNr(n)).filter(h => h.t === 45).every(h => h.z > -10 && h.z < 0)) && heerVon(schlachtNr(7)).every(h => h.z <= -22), 'die Welle mit dem Frostriesen tritt weiter vorn auf (Feldmitte), alle anderen am fernen Rand');
   { const w = new Feldschlacht(3, schlachtNr(8), { axt: 3 }); const [a, b, c] = [w.setze('axt', 0, 5), w.setze('axt', 1, 5), w.setze('axt', 9, 5)];
     const l0 = [a.leben, b.leben, c.leben]; w.trifft({ ziel: { fig: a.id }, schaden: 20, wucht: 1.8 });
@@ -150,7 +167,12 @@ console.log('Feldschlachten (seit 8.12.)');
     const d = w.figuren.find(f => f.typ === 'draugr'), ld = d.leben; w.trifft({ ziel: { fig: d.id }, schaden: 20, pfeil: true });
     ok(ld - d.leben === 10 && EINHEITEN.frostriese.wucht > 0 && !EINHEITEN.frostriese.pfeilfest, 'Draugr sind pfeilfest (halber Schaden durch Pfeile), der Frostriese nicht'); }
   ok(neu.every((m, i) => i === 0 || m.ru <= neu[i - 1].ru + 0.2), 'ohne Ausbau wird jede Schlacht schwerer (0,2 Runen Spielraum)');
-  ok(vo.every((m, i) => m.ru >= neu[i].ru), 'mit Ausbau nirgends schlechter'); }
+  ok(vo.every((m, i) => m.ru >= neu[i].ru), 'mit Ausbau nirgends schlechter');
+  // Kapitel 2 (seit 9.12.): Schlacht 11–15 nur voll ausgebaut mit gemischter Truppe, Schlacht 11 etwa wie Schlacht 8
+  const g2 = [11, 12, 13, 14, 15].map(n => miss(schlachtNr(n), tg, bv));
+  console.log('    Kapitel 2, voll ausgebaut, gemischte Truppe (Schlacht 11–15): ' + g2.map(m => `${m.ru.toFixed(1)} (${pz(m.si)} Sieg)`).join(' / '));
+  ok(SCHLACHTEN.slice(10).every(s => s.kapitel === 2) && neu.slice(10).every(m => m.si === 0), 'Kapitel 2: ohne Ausbau keine Schlacht zu gewinnen');
+  ok(g2.every(m => m.si >= 0.3) && g2[4].ru < g2[0].ru - 0.8 && Math.abs(g2[0].ru - gm[1].ru) <= 0.6, 'Kapitel 2: jede Schlacht mit gemischter Truppe zu gewinnen, Schlacht 15 deutlich schwerer als 11, Schlacht 11 etwa wie 8'); }
 console.log('Angaben stimmen');
 ok(KARTEN.every(k => EINHEITEN[k] && EINHEITEN[k].platz >= 0) && Object.values(BAUTEN).every(t => t.leben > 0 && t.radius > 0), 'jede Karte hat Werte, jedes Gebäude hat Leben');
 ok(Math.abs(1 / DT - 30) < 1e-9, '30 Rechenschritte je Sekunde');
