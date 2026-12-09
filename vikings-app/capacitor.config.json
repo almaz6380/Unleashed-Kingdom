@@ -1,0 +1,8 @@
+{
+  "appId": "at.wellbooked.vikings",
+  "appName": "Unleashed Kingdom: Vikings",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#1b2630" },
+  "ios": { "backgroundColor": "#1b2630", "contentInset": "never" }
+}

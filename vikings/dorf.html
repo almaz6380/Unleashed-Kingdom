@@ -146,6 +146,8 @@
   #landkarte.k2 { background-image: url(bilder/karte2.webp); }   /* vorläufig Karte 1 gespiegelt und vereist (Platzhalter), bis das Gemini-Bild des Users kommt */
   #landkarte .ort { z-index: 1; }
   #schritte b.woche { display: block; margin-top: 4px; }
+  /* Konto löschen (seit 9.12.) */
+  #fenster button.loeschen { background: #8e2f24; color: #fff; } #fenster button.zwei.loeschen { background: none; color: #ffab9e; box-shadow: none; text-decoration: underline; }
   /* Feldschlachten (seit 8.12.): Reihe unter der Karte, quer wischbar */
   .slKopf { margin: 4px 0 4px; font-size: 15px; } .slText { font-size: 12px; opacity: .85; margin: 4px 0 8px; }
   #schlachten { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }
@@ -189,7 +191,7 @@
 <script type="module" src="js/dorf.js"></script>
 <script>
 // Hinweis zum Ablegen: nur am Handy (Finger), nicht schon als App geöffnet, nur bis er ihn wegtippt
-try { const app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+try { const app = navigator.standalone || !!window.Capacitor || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;   // window.Capacitor: in der Store-App
   if (!app && matchMedia('(pointer: coarse)').matches && !localStorage.getItem('vk_hinweisApp')) document.getElementById('alsApp').style.display = 'flex';
   document.getElementById('alsAppZu').onclick = () => { document.getElementById('alsApp').style.display = 'none'; try { localStorage.setItem('vk_hinweisApp', '1'); } catch (_) {} };
 } catch (_) {}
