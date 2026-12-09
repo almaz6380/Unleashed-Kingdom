@@ -16,7 +16,10 @@ export const sitzung = () => lies();
 export const angemeldet = () => !!lies()?.access_token;
 
 // Rücksprung-Adresse für Mails (Bestätigen, Passwort vergessen): diese Seite ohne Zusätze
-const zurueck = () => location.origin + location.pathname;
+// In der App (Capacitor, seit 9.12.) läuft die Seite unter https://localhost bzw. capacitor://localhost: Links aus Mails
+// führen dann auf die Seite im Netz (dort bestätigen; in der App danach einfach anmelden).
+const IM_NETZ = 'https://almaz6380.github.io/Unleashed-Kingdom/vikings/dorf.html';
+const zurueck = () => /^(capacitor:|https?:\/\/localhost$)/.test(location.origin) && window.Capacitor ? IM_NETZ : location.origin + location.pathname;
 
 // Fehlermeldungen von Supabase in einfache Sätze
 function text(status, j) {
@@ -92,6 +95,14 @@ export async function frisch() {
 export async function meldeAb() {
   const s = lies(); merke(null);
   if (s?.access_token) await rufe('/auth/v1/logout', { methode: 'POST', token: s.access_token });
+}
+// Konto löschen (seit 9.12., supabase/loeschen.sql): löscht Konto, Spieler, Spielstand im Netz und meldet ab.
+// Das Dorf auf diesem Handy bleibt (es gehört dann zu keinem Konto mehr).
+export async function loescheKonto() {
+  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  const a = await rufe('/rest/v1/rpc/konto_loeschen', { methode: 'POST', token: s.access_token, daten: {} });
+  if (!a.ok) return { ok: false, fehler: a.fehler };
+  merke(null); return { ok: true };
 }
 export async function vergessen(email) {
   const a = await rufe('/auth/v1/recover?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'POST', daten: { email } });

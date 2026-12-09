@@ -1,0 +1,20 @@
+{
+  "name": "vikings-app",
+  "private": true,
+  "type": "module",
+  "description": "App-Paket für Google Play und den App Store (Capacitor). Das Spiel selbst liegt in ../vikings.",
+  "scripts": {
+    "www": "node baue-www.mjs",
+    "sync": "node baue-www.mjs && npx cap sync",
+    "android": "node baue-www.mjs && npx cap sync android && npx cap open android",
+    "ios": "node baue-www.mjs && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

@@ -1,4 +1,4 @@
-# Übergabe – Stand 9.12.2026
+# Übergabe – Stand 9.12.2026 (abends)
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
@@ -25,6 +25,15 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   Abschnitt „Computer-Dörfer“. **Offen beim User:** `vikings/supabase/bots.sql` im SQL Editor ausführen.
 >   **9.12. später:** Seine vier Rohstoff-Bilder (Holz, Lehm, Eisen, Gold) sind eingebaut (Leiste, Fenster, Kosten,
 >   Beute, Berichte, Schilder über Gebäuden, schwebende Beute). Nächster Schritt laut Plan: Kapitel 2 und Wochenaufgaben.
+>   **9.12. abends („mach einfach alles fertig“): Schritt 4 und 5 gebaut.** Kapitel 2 „Eisküste“ (Dörfer 13–18 im
+>   Schnee, Schlachten 11–15, frei mit einer Rune in Fürstenhof, Reiter auf der Karte), Wochenaufgaben (3 je Woche).
+>   Kartenbild Kapitel 2 ist ein **Platzhalter** (Karte 1 gespiegelt und vereist), Prompt K2 für Gemini in
+>   `vikings/FIGUREN.md`. App-Paket in `vikings-app/` (Capacitor, Android und iOS, Symbole, Startbilder,
+>   Store-Bildschirmfotos), Anleitung und Store-Texte in `vikings-app/STORE.md`. Konto löschen in der App
+>   (`vikings/supabase/loeschen.sql`), Seiten `nutzungsbedingungen.html` und `konto-loeschen.html`.
+>   **Ehrlich:** Die App wurde hier nie gebaut oder auf einem Gerät gestartet (kein Android Studio, kein Xcode).
+>   **Offen beim User:** `bots.sql` und `loeschen.sql` im SQL Editor ausführen; App-Name entscheiden; Konten bei Google
+>   (25 $) und Apple (99 $/Jahr); Bauen und Hochladen am Mac nach `STORE.md`; Kartenbild K2 malen.
 > - **Offen beim User:** Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).

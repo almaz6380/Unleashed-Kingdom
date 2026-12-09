@@ -411,3 +411,13 @@ Painted game icon of three rough dark grey forged iron bars stacked in a small p
 ```
 Painted game icon of a small heap of thick old gold coins with simple stamped knotwork patterns, a few coins standing on edge, bright warm golden shine and sparkle highlights, seen slightly from above at a three-quarter angle, centered, filling about 80 percent of the image. Hand-painted digital illustration with visible brush strokes, rich saturated colors, strong warm rim light from the upper left, soft shadows, chunky readable shape that works at small size. Plain flat pure green background (#00FF00), no shadow on the background, no ground. Square format 1:1. No text, no letters, no frame, no border, no logo.
 ```
+
+## Kartenbild für Kapitel 2 „Eisküste“ (9.12.2026, in Gemini zu malen)
+Bis es da ist, zeigt das Spiel als Platzhalter Karte 1 gespiegelt und vereist (`bilder/karte2.webp`). Gleiche Form wie
+Karte 1 (sehr breit, etwa 1584 × 672). Die sechs Dörfer laufen von rechts (Reifhafen, Dorf 13) nach links (Jarlsfeste,
+Dorf 18). Nach dem Einbau stelle ich die Punkte (`KARTE_ORTE2` in `js/dorf.js`) auf seine Orte und zähle `FASSUNG` hoch.
+
+**K2 Karte der Eisküste**
+```
+Hand-painted fantasy map of a frozen northern Viking coastline seen from directly above, like an illustrated board game map. Very wide panorama format, about 2.36 to 1 (for example 1584 x 672 pixels). Dark icy sea along the bottom edge with drifting ice floes, a long snowy coast running from right to left, dark pine forests dusted with snow, frozen rivers, grey cliffs and white mountains along the top edge. Six small Viking settlements spread evenly along the coast from right to left, each clearly visible as a tiny cluster of wooden longhouses with snowy roofs and a wooden palisade: on the far right a small harbor in a sheltered bay, then a village by a frozen river mouth, then a village next to an ice quarry, then a village on top of stormy sea cliffs, then a village deep inside a narrow white fjord, and on the far left a large dark fortress of a jarl on a rocky hill with stone walls and banners. Leave some open space around each settlement for markers. Hand-painted digital illustration with visible brush strokes, rich colors, cold blue and white tones with warm firelight in the settlements, soft shadows. No text, no letters, no labels, no compass, no frame, no border, no logo.
+```

@@ -349,11 +349,11 @@ const STIL_TEXT = { echt: ['Echt', 'deine Modelle wie sie sind'], gemischt: ['Ge
 const GRAFIK_TEXT = { auto: ['Automatisch', 'misst dein Handy'], hoch: ['Schön', 'beste Grafik'], sparsam: ['Sparsam', 'für ältere Handys'] };
 function grafikWahl() { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q; try { const w = localStorage.getItem('vk_grafik'); return w === 'hoch' || w === 'sparsam' ? w : 'auto'; } catch (_) { return 'auto'; } }
 // Impressum und Datenschutz (seit 7.12., Angaben aus der Mahjong-App des Users)
-const RECHTLICHES = '<p class="recht"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>';
+const RECHTLICHES = '<p class="recht"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="nutzungsbedingungen.html">Nutzungsbedingungen</a></p>';
 function zeigeEinstellungen() {
   const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
   const s = konto.sitzung(), kh = !konto.eingerichtet() ? '<p>Kommt bald: Das Konto ist noch nicht eingerichtet.</p>'
-    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf wird im Konto gesichert.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button></div>`
+    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf wird im Konto gesichert.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button><button class="zwei loeschen" id="kLoesch">Konto löschen</button></div>`
     : '<p>Mit einem Konto ist dein Dorf gesichert und auf jedem Handy da.</p><div class="knoepfe"><button id="kNeu">Konto anlegen</button><button class="zwei" id="kAn">Anmelden</button></div>';
   const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
@@ -367,7 +367,20 @@ function zeigeEinstellungen() {
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
   if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
+  if ($('kLoesch')) $('kLoesch').onclick = zeigeLoeschen;
   if ($('kAb')) $('kAb').onclick = async () => { kontoHoch(true); await konto.meldeAb(); kontoTakt.an = false; Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben(); zeigeEinstellungen(); };
+}
+
+// Konto löschen (seit 9.12., Pflicht für die Stores; supabase/loeschen.sql): zweimal fragen, dann alles im Netz löschen.
+// Das Dorf auf diesem Handy bleibt und spielt ohne Konto weiter.
+function zeigeLoeschen() {
+  zeigeHinweis('Konto löschen?', 'Gelöscht werden dein Konto (E-Mail und Passwort), dein Wikinger-Name, Ruhm, das im Netz gesicherte Dorf, Überfall-Berichte und deine Clan-Nachrichten. <b>Das lässt sich nicht rückgängig machen.</b><br>Dein Dorf auf diesem Handy bleibt, du spielst dann ohne Konto weiter.',
+    '<button class="loeschen" id="kJa">Ja, endgültig löschen</button><button class="zwei" id="fZu">Abbrechen</button>');
+  $('kJa').onclick = async () => { $('kJa').disabled = true; $('kJa').textContent = 'Einen Moment …';
+    const a = await konto.loescheKonto(); if (!$('kJa')) return;
+    if (!a.ok) return zeigeHinweis('Geht gerade nicht', 'Das Konto konnte nicht gelöscht werden: ' + schutz(a.fehler) + '<br>Versuch es später nochmal oder schreib an die Adresse im Impressum.');
+    kontoTakt.an = false; delete dorf.konto; speicher.schreib(); Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben();
+    zeigeHinweis('Konto gelöscht', 'Dein Konto und alle Daten im Netz sind gelöscht. Dein Dorf auf diesem Handy bleibt.'); };
 }
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort, Abgleich des Spielstands ----------
@@ -385,7 +398,7 @@ function zeigeKonto(modus, meldung = '') {
   const unten = modus === 'an' ? '<button class="zwei" id="kWechsel" data-ziel="neu">Neu hier? Konto anlegen</button><button class="zwei" id="kVerg">Passwort vergessen?</button>'
     : modus === 'neu' ? '<button class="zwei" id="kWechsel" data-ziel="an">Schon ein Konto? Anmelden</button>' : '';
   zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'neu' ? '<p>Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.</p>' : '')
-    + (modus === 'neu' ? '<p class="recht">Mit dem Anlegen akzeptierst du die <a href="datenschutz.html">Datenschutzerklärung</a>.</p>' : '')
+    + (modus === 'neu' ? '<p class="recht">Mit dem Anlegen akzeptierst du die <a href="nutzungsbedingungen.html">Nutzungsbedingungen</a> und die <a href="datenschutz.html">Datenschutzerklärung</a>.</p>' : '')
     + (modus === 'vergessen' ? '<p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>' : '')
     + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
     + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button><button type="button" class="zwei" id="fZu">Schließen</button></div></form>`

@@ -41,6 +41,7 @@ async function antworte(route) {
   if (u.pathname === '/rest/v1/spieler') { const n = wer(); if (!n) return json(401, { message: 'JWT' });
     if (m === 'GET') return json(200, n.name ? [{ name: n.name, ruhm: 40, schutz_bis: new Date(0).toISOString() }] : []); return json(204); }
   if (u.pathname === '/rest/v1/ueberfall') return json(200, []);
+  if (u.pathname === '/rest/v1/rpc/konto_loeschen') { const n = wer(); if (!n) return json(401, { message: 'JWT' }); dienst.nutzer.delete(n.email); dienst.zeilen.delete(n.id); dienst.geloescht = n.id; return json(204); }
   if (u.pathname === '/rest/v1/spielstand') { const n = wer(); if (!n) return json(401, { message: 'JWT' });
     if (m === 'GET') { const z = dienst.zeilen.get(n.id); return json(200, z && u.searchParams.get('nutzer') === 'eq.' + n.id ? [z] : []); }
     if (m === 'POST') { if (body.nutzer !== n.id) return json(403, { message: 'row-level security' }); dienst.zeilen.set(n.id, { daten: body.daten, geaendert: body.geaendert }); return json(201); }
@@ -142,6 +143,21 @@ async function antworte(route) {
   await b.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('Keine Verbindung'));
   ok(true, 'ohne Netz: „Keine Verbindung zum Internet“, das Dorf läuft weiter');
   dienst.aus = false; ohneFehler(b, 'keine Fehler'); await ctxB.close();
+
+  console.log('Konto löschen (seit 9.12., Pflicht für die Stores)');
+  { const ctx = await kontext(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1');
+      localStorage.setItem('vk_konto', JSON.stringify({ access_token: 'T-id-1', refresh_token: 'R-id-1', bis: Date.now() + 3600000, user: { id: 'id-1', email: 'wiking@beispiel.de' } })); } });
+    const p = await seite(ctx, '?konto=test'); await p.waitForTimeout(3000);
+    if (await p.evaluate(() => document.getElementById('fenster').classList.contains('an'))) { await p.click('#kNetz').catch(() => {}); await p.waitForTimeout(3000); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); }
+    await p.evaluate(() => document.getElementById('fenster').classList.remove('an'));
+    await tippe(p, '#einst'); const t = await fenster(p);
+    ok(t.includes('Konto löschen') && t.includes('Nutzungsbedingungen'), 'Einstellungen: Knopf „Konto löschen“ und Link zu den Nutzungsbedingungen');
+    await tippe(p, '#kLoesch'); ok((await fenster(p)).includes('nicht rückgängig'), 'Konto löschen fragt nach („lässt sich nicht rückgängig machen“)');
+    await bild(p, '21-konto-loeschen');
+    await p.click('#kJa'); await p.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Konto gelöscht', null, { timeout: 20000 });
+    ok(dienst.geloescht === 'id-1' && !dienst.nutzer.has('wiking@beispiel.de') && !(await p.evaluate(() => localStorage.getItem('vk_konto'))) && !(await p.evaluate(() => VD.dorf.konto)),
+      'Konto gelöscht: im Dienst weg, auf dem Handy abgemeldet, das Dorf bleibt');
+    ohneFehler(p, 'keine Fehler beim Löschen'); await ctx.close(); }
 
   console.log('Eingetragenes Supabase');
   { const echt = require('fs').readFileSync(path.join(__dirname, '../js/konto-einstellung.js'), 'utf8').match(/adresse: '([^']*)'/)[1];

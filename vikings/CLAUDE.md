@@ -23,7 +23,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 - Ende nach 120 s, wenn alles zerstört ist, wenn alle Krieger gefallen sind oder über „Beenden“.
   Runen: 1 für die Hälfte zerstört, 1 für das Langhaus, 1 für alles. Beute aus Vorratshäusern und Langhaus.
 
-Seit 8.12. gibt es auch Feldschlachten (Abschnitt unten). Noch nicht gebaut: richtiger Ton. Reihenfolge: Etappen in der Analyse.
+Seit 8.12. gibt es auch Feldschlachten, seit 9.12. Kapitel 2 „Eisküste“ und das App-Paket für die Stores (Abschnitte unten). Noch nicht gebaut: richtiger Ton. Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
 - Kein Build-Tool. Mehrere Dateien sind hier erlaubt (anders als im alten Spiel). three.js kommt aus `../lib/` (r170).
@@ -66,7 +66,8 @@ Seit 8.12. gibt es auch Feldschlachten (Abschnitt unten). Noch nicht gebaut: ric
 | `werkzeug/figur-stufen.mjs` | macht aus einem großen Tripo-Export die Spiel-Fassungen und die Hilfsfigur für Mixamo (und einen Master, wenn das Original zu groß für GitHub ist); dreht die Figur nach vorn und stellt sie auf den Boden |
 | `werkzeug/figur-bilder.cjs` | Bilder einer neuen Figur zum Prüfen: vorn, Seite, hinten, ganz nah, Hände, Beine, Rücken, Collage für den User |
 | `werkzeug/baue-anfuehrer.mjs` | setzt Mixamo-Skelett und Bewegungen mit der feinen Fassung zusammen |
-| `bilder/roh/`, `werkzeug/roh-bilder.py` | **Rohstoff-Bilder** (seit 9.12., vom User in Gemini gemalt, Prompts R.1–R.4 in `FIGUREN.md`): `holz/lehm/eisen/gold-64/128/256.webp` mit durchsichtigem Grund. Das Skript stellt den grünen Grund frei (Saum entfärbt), schneidet auf das Motiv und verkleinert: `python3 werkzeug/roh-bilder.py holz=<bild> …`. Im HTML über `rohBild(k)` (`js/wirtschaft.js`, `<img class="roh">`, alt = Zeichen); `ROH_BILD` (Zeichen) bleibt für reinen Text. Schilder über Gebäuden (Zeichenfläche) malen das Bild (`ROH_IMG`, `schild(text, farbe, roh)` in `js/dorf.js`), schwebende Beute im Raubzug über `schweb(…, html)`. `FASSUNG` 'vikings-5' |
+| `bilder/roh/`, `werkzeug/roh-bilder.py` | **Rohstoff-Bilder** (seit 9.12., vom User in Gemini gemalt, Prompts R.1–R.4 in `FIGUREN.md`): `holz/lehm/eisen/gold-64/128/256.webp` mit durchsichtigem Grund. Das Skript stellt den grünen Grund frei (Saum entfärbt), schneidet auf das Motiv und verkleinert: `python3 werkzeug/roh-bilder.py holz=<bild> …`. Im HTML über `rohBild(k)` (`js/wirtschaft.js`, `<img class="roh">`, alt = Zeichen); `ROH_BILD` (Zeichen) bleibt für reinen Text. Schilder über Gebäuden (Zeichenfläche) malen das Bild (`ROH_IMG`, `schild(text, farbe, roh)` in `js/dorf.js`), schwebende Beute im Raubzug über `schweb(…, html)`. `FASSUNG` 'vikings-6' |
+| `bilder/karte2.webp`, `nutzungsbedingungen.html`, `konto-loeschen.html`, `supabase/loeschen.sql` | Kapitel 2 und Store (Abschnitte unten) |
 | `js/bots.js`, `supabase/bots.sql`, `tests/bots.test.mjs` | Computer-Dörfer und Angriffe von Computer-Wikingern (Abschnitt unten) |
 | `tests/sim.test.mjs` | Regeln ohne Browser: Wiederholbarkeit, Absetzen, Ende, Schwierigkeit des Beispiel-Dorfs, neue Krieger |
 | `tests/raubzug.test.cjs` | Simuliertes Handy: laden, absetzen, halten, Kriegsschrei, ganzer Raubzug, Nachrechnen, Handy-Größen, Grafik-Stufen, Ersatzfiguren, Ansichts-Seite, Bilder |
@@ -359,6 +360,60 @@ Vorschlag, nur simuliert geprüft.
   Bots chatten nie und treten keinem Clan bei.
 - Prüfung: `tests/bots.test.mjs` (Namen, Level, Lage gültig, Wiederholbarkeit, Suche, Schutz, Angriff, Verlust ≤ 20 %),
   `raubzug.test.cjs` Abschnitt „Computer-Dörfer“ (Bilder 43–46), `datenbank.test.sh` (Ruhm und Tagesgrenze).
+
+## Kapitel 2 „Eisküste“ und Wochenaufgaben (seit 9.12., Store-Plan: „mehr Inhalt allein“, „mach einfach alles fertig“)
+- **Regeln (`js/sim.js`):** `DOERFER` 13–18 (`kapitel: 2`, `gelaende: 'schnee'`, `staerke`), `KAPITEL` (`ab: 6` = Rune in
+  Fürstenhof macht Kapitel 2 frei), `kapitelVon(n)`. `staerke` (nur Kapitel 2) erhöht Leben und Schaden der Wachen sowie
+  Mauer-Leben und Turm-Schaden; ohne `staerke` rechnet alles wie vorher (Kapitel-1-Zahlen unverändert gemessen).
+  Wachen mit Draugr, Hauptmann, Fürst; Dorf 18 „Jarlsfeste“ mit dem Frostriesen als Wache. `SCHLACHTEN` 11–15
+  (`kapitel: 2`), Schlacht 15 „Eisthron“ mit zwei Riesen (t 30 und 45, beide `RIESE_VORN`).
+  | Dorf | Stärke | voll ausgebaut, Standard | voll ausgebaut, gemischt |
+  | --- | --- | --- | --- |
+  | 13 Reifhafen | 1,1 | 2,0 | 2,8 |
+  | 14 Kaltwasser (gedreht) | 1,15 | 2,0 | 2,1 |
+  | 15 Eisbruch | 1,2 | 2,0 | 2,2 |
+  | 16 Sturmklippe (gedreht) | 1,2 | 2,0 | 0,9 |
+  | 17 Weißfjord | 1,25 | 1,2 | 1,1 |
+  | 18 Jarlsfeste (gedreht, Riese) | 1,0 | 0,1 | 0,8 (70 % mit Rune) |
+  Ohne Ausbau überall 0. Gemischt = 2 Schild, 2 Berserker, 3 Speer, 1 Seherin, 3 Axt, 2 Schildmaid, 2 Bogen. Schlachten
+  11–15 voll ausgebaut gemischt: 2,2 / 1,2 / 1,3 / 0,9 / 0,6 Runen (100/90/100/80/50 % Sieg), Standard-Truppe 0,7 / 0 / 0 /
+  0 / 0. Erster Entwurf ohne `staerke` war so leicht wie Fürstenhof; mit 1,3 in der Jarlsfeste war sie unschaffbar.
+  Für Menschen ungeprüft.
+- **Freischalten (`js/wirtschaft.js`):** `kapitelFrei(stand, k)`; `schlachtFrei`: die erste Schlacht eines Kapitels ist
+  mit dem Kapitel frei (nicht mit Schlacht 10, die zu schwer ist), danach wie gehabt.
+- **Wochenaufgaben:** `WOCHEN_AUFGABEN` (raubzug, sieg, gegner, bauen, holz, turm, runen3), `wochenAufgaben` (3 je Woche
+  aus `wocheNr`, Woche beginnt Montag 0 Uhr UTC), Lohn 80–150 Gold plus Holz ×4, Lehm ×3, Eisen ×2, `holeWochenAufgabe`,
+  `stand.woche`. `meldeAufgabe` zählt Tages- und Wochenliste; neu gemeldet: `sieg` (Schlacht gewonnen), `gegner` (Überfall
+  auf Spieler oder Computer-Dorf mit Rune).
+- **Dorf (`js/dorf.js`):** `zeigeKarte(kap)` mit Reitern `#kapitelReiter` (gesperrt: Hinweis `#kapitelZu`), gemerkt in
+  `vk_kapitel`; wird Kapitel 2 frei, öffnet die Karte einmal von selbst dort (`.neuKapitel`, `dorf.kapitel2Gesehen`).
+  `KARTE_ORTE2` (Prozent auf `bilder/karte2.webp`). **`karte2.webp` ist ein Platzhalter** (Karte 1 gespiegelt, entsättigt,
+  bläulich); Gemini-Prompt K2 in `FIGUREN.md`; kommt sein Bild, Orte nachstellen und `FASSUNG` hochzählen.
+  Aufgaben-Leiste: Block „🗓️ Diese Woche“ (`data-woche`).
+- **Raubzug (`js/spiel.js`):** `SCHNEE` gilt auch für Dörfer mit `gelaende: 'schnee'`: Schnee-Boden (Strand und Meer
+  bleiben), keine Büschel, Raureif auf allen Kiefern (in `modell()`), `lichtImSchnee()`. Startfenster „Kapitel 2 ·
+  Eisküste, Dorf n von 6“ samt Gegner-Hinweis, Ergebnis „Neu frei: …“ bzw. „Kapitel 2 ist frei!“, `gesperrt()` nennt für
+  Schlacht 11 Fürstenhof. `VK.info().schnee`.
+- **Prüfungen:** `sim.test.mjs` (Abschnitt Kapitel 2, Schlachten 11–15), `wirtschaft.test.mjs` (Freischalten,
+  Wochenaufgaben), `raubzug.test.cjs` Abschnitt „Kapitel 2“ (Bilder 47–50). Grafikspeicher Dorf 13: 205 MB, Jarlsfeste 209.
+
+## App für die Stores (seit 9.12., Store-Plan Schritt 5)
+- **`../vikings-app/`** (eigener Ordner neben dem Spiel, Anleitung und Store-Texte in `../vikings-app/STORE.md`):
+  Capacitor 9 (braucht Node 24; im Container: Node 24 über `npm i node@24` im Scratchpad), `capacitor.config.json`
+  (Name „Unleashed Kingdom: Vikings“, Kennung `at.wellbooked.vikings`: Vorschläge), `baue-www.mjs` kopiert `vikings/`,
+  `lib/` und `modelle/krieger.glb`, `schurkin.glb` nach `www/` (ohne Tests, Vorlagen, Werkzeuge, 600k, 100k und 250k
+  außer Anführer; 75 MB) und schaltet dort den Service Worker ab. `android/`, `ios/` (Querformat, Vollbild, nur iPhone,
+  `ITSAppUsesNonExemptEncryption` false). `baue-bilder.py` macht Symbole und Startbilder aus `quellbilder/`.
+  `werkzeug/store-bilder.cjs` macht Bildschirmfotos (`store-bilder/google|apple`). Nie gebaut oder auf einem Gerät
+  gestartet (kein Android-SDK, kein Xcode im Container).
+- **In der App:** `window.Capacitor` ist gesetzt; dann kein Hinweis „Als App speichern“ (`dorf.html`) und Links aus Mails
+  zeigen auf die Seite im Netz (`zurueck` in `js/konto.js`).
+- **Konto löschen** (Pflicht in beiden Stores): `supabase/loeschen.sql` (`konto_loeschen()`: verlässt den Clan, löscht
+  eigene Nachrichten, Spielstand, Anmelde-Sperren, Spieler samt Berichten und Siegen, `auth.users`), `konto.loescheKonto()`,
+  Einstellungen → Konto → „Konto löschen“ (`zeigeLoeschen`, zweite Frage). Das Dorf auf dem Handy bleibt.
+  `datenbank.test.sh` prüft es. Seiten `konto-loeschen.html` (Google verlangt eine Seite außerhalb der App) und
+  `nutzungsbedingungen.html` (Satz: Gegner können vom Computer gesteuert sein), verlinkt in `RECHTLICHES`, beim
+  Konto-Anlegen, in Impressum und Datenschutz (dort neu: Löschen in der App, Abschnitt 8a zur App).
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und
