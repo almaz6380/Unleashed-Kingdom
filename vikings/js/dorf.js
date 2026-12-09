@@ -16,7 +16,7 @@ import { tempoRegler } from './tempo.js';
 import * as konto from './konto.js';
 import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
-import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
+import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE, DOERFER, SCHLACHTEN } from './sim.js';
@@ -449,7 +449,7 @@ async function ladeWikinger() {
     const weg = {}; for (const b of neu) for (const [k, n] of Object.entries(b.beute ?? {})) { if (!(k in dorf.roh) || !(n > 0)) continue; dorf.roh[k] = Math.max(0, dorf.roh[k] - n); weg[k] = (weg[k] ?? 0) + n; }
     dorf.berichte = [...(dorf.berichte ?? []), ...neu.map(b => b.id)].slice(-50); speicher.schreib(); zeigeRoh();
     const wer = [...new Set(neu.map(b => b.angreifer_name))].map(schutz).join(', '), runen = neu.reduce((a, b) => a + b.runen, 0);
-    const verlust = Object.entries(weg).filter(([, n]) => n > 0).map(([k, n]) => `${ROH_BILD[k]} ${n} ${ROH_NAME[k]}`).join(', ');
+    const verlust = Object.entries(weg).filter(([, n]) => n > 0).map(([k, n]) => `${rohBild(k)} ${n} ${ROH_NAME[k]}`).join(', ');
     zeigeHinweis(neu.length > 1 ? `${neu.length} Überfälle!` : 'Überfall!', `<b>${wer}</b> ${neu.length > 1 ? 'haben' : 'hat'} dein Dorf überfallen und ${runen} ${runen === 1 ? 'Rune' : 'Runen'} geholt.`
       + (verlust ? `<br>Geraubt: ${verlust}.` : '<br>Geraubt wurde nichts.') + (wik.schutz > Date.now() ? `<br>Dein Dorf ist bis ${uhrzeit(wik.schutz)} geschützt.` : '')
       + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.');
@@ -496,15 +496,20 @@ function zeigeOben() {
 }
 function zeigeRoh() { zeigeOben();
   $('roh').innerHTML = ROHSTOFFE.map(r => { const g = lagerGrenze(dorf, r), v = dorf.roh[r] >= g;
-    return `<span class="${v ? 'voll' : ''}" data-roh="${r}">${ROH_BILD[r]} ${zahl(dorf.roh[r])}<small> / ${zahl(g)}</small></span>`; }).join('');
+    return `<span class="${v ? 'voll' : ''}" data-roh="${r}">${rohBild(r)} ${zahl(dorf.roh[r])}<small> / ${zahl(g)}</small></span>`; }).join('');
   const b = dorf.bau; $('baut').style.display = b ? 'block' : 'none';
   if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 1000)); $('baut').textContent = `🔨 ${DORF_GEBAEUDE[b.geb].name} → Stufe ${b.stufe}: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`; }
 }
 // Schild über einem Gebäude (Stufe, Sammeln); als Canvas-Bild, das immer zur Kamera schaut
-function schild(text, farbe = '#ffd27a') {
+// Rohstoff-Bilder für die Schilder (Zeichenfläche, kein HTML): vorab laden; bis dahin steht das Zeichen da
+const ROH_IMG = Object.fromEntries(ROHSTOFFE.map(k => { const i = new Image(); i.src = `bilder/roh/${k}-128.webp`; return [k, i]; }));
+const rohGeladen = k => ROH_IMG[k]?.complete && ROH_IMG[k].naturalWidth > 0;
+function schild(text, farbe = '#ffd27a', roh = null) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
   g.fillStyle = 'rgba(14,22,30,.85)'; g.beginPath(); g.roundRect(4, 4, 248, 64, 32); g.fill(); g.strokeStyle = farbe; g.lineWidth = 4; g.stroke();
-  g.fillStyle = '#fff'; g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 38);
+  g.fillStyle = '#fff'; g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (roh && rohGeladen(roh)) { g.drawImage(ROH_IMG[roh], 44, 6, 60, 60); g.fillText(text.replace(/^\S+\s*/, ''), 160, 38); }
+  else g.fillText(text, 128, 38);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.scale.set(8, 2.25, 1); sp.renderOrder = 10; return sp;
 }
@@ -516,10 +521,11 @@ function zeigeStufen() {
     const st = dorf.stufe[geb], o = geb === 'palisade' ? null : ersterOrt(geb), ob = o && objekte.get(o.id);
     const prod = DORF_GEBAEUDE[geb].prod, bereit = prod && st > 0 ? Math.floor(dorf.voll[geb]) : 0;
     const text = !ob ? '' : st === 0 ? (dorf.bau?.geb === geb ? 'Im Bau' : '') : prod && bereit >= 10 ? `${ROH_BILD[prod]} ${zahl(bereit)}` : st > 1 ? `Stufe ${st}` : '';
+    const roh = prod && bereit >= 10 ? prod : null, schluessel = text + (roh && rohGeladen(roh) ? '#' : '');   // neu malen, sobald das Bild da ist
     const alt = schilder[geb];
-    if (alt && (alt.userData.text !== text || !ob)) { scene.remove(alt); alt.material.map.dispose(); alt.material.dispose(); delete schilder[geb]; }
+    if (alt && (alt.userData.text !== schluessel || !ob)) { scene.remove(alt); alt.material.map.dispose(); alt.material.dispose(); delete schilder[geb]; }
     if (!text) continue;
-    if (!schilder[geb]) { const sp = schild(text, prod && bereit >= 10 ? '#9be37a' : '#ffd27a'); sp.userData = { text, geb }; scene.add(sp); schilder[geb] = sp; }
+    if (!schilder[geb]) { const sp = schild(text, roh ? '#9be37a' : '#ffd27a', roh); sp.userData = { text: schluessel, geb }; scene.add(sp); schilder[geb] = sp; }
     schilder[geb].position.set(o.x, ob.g.position.y + ob.hoehe + 1.6, o.z); }
   // Baustelle: das Gerüst steht an der Ecke des Gebäudes, das gerade gebaut wird
   const b = dorf.bau, gv = vorlagen['modelle/dorf/geruest.glb'];
@@ -550,11 +556,11 @@ function zeigeFenster(id) {
     if (g.prod && st > 0) h += `<p><b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${ROH_NAME[g.prod]} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})</p>`;
     if (b && b.geb === geb) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)); h += `<p><b>${b.stufe === 1 ? 'Wird gebaut' : 'Wird verbessert auf Stufe ' + b.stufe}</b>, noch etwa ${rest} Minute${rest === 1 ? '' : 'n'}.</p>`; }
     else if (k) { h += `<p><b>Stufe ${ziel}:</b> ${wirkung(geb, ziel, grundTruppe)} · Bauzeit ${g.zeit[ziel]} Minuten</p><div class="kosten">` +
-        ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${ROH_BILD[r]} ${zahl(k[r])}</span>`).join('') + '</div>';
+        ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(k[r])}</span>`).join('') + '</div>';
       if (!kann.ok) h += `<div class="grund">${kann.grund}</div>`; }
     h += '<div class="knoepfe">';
     if (g.prod && st > 0) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>Einsammeln</button>`;
-    if (b && b.geb === geb) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt()) ? 'disabled' : ''}>Sofort fertig (${goldFuerSofort(dorf, jetzt())} 🪙)</button>`;
+    if (b && b.geb === geb) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt()) ? 'disabled' : ''}>Sofort fertig (${goldFuerSofort(dorf, jetzt())} ${rohBild('gold')})</button>`;
     else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>Verbessern</button>`;
     h += `<button class="zwei" id="fVerschieben">${o.art === 'palisade' ? 'Dieses Stück verschieben' : 'Verschieben'}</button>`;
     if (o.art === 'palisade') h += '<button class="zwei" id="fWeg">Wegräumen</button>';
@@ -599,7 +605,7 @@ function bauListe() {
   return L;
 }
 function zeigeBauListe() {
-  const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${ROH_BILD[r]} ${zahl(e.preis[r])}</span>`).join('') : '<span>kostenlos</span>';
+  const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : '<span>kostenlos</span>';
   const gr = { haus: 'Gebäude', mauer: 'Mauer und Türme', schmuck: 'Schmuck' };
   let h = '<h2>Bauen</h2><p>Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.</p>';
   for (const g of Object.keys(gr)) { h += `<h3>${gr[g]}</h3><div class="liste">`;
@@ -680,9 +686,9 @@ function zeigeSchritte() {
   // seit 6.12. (Wunsch des Users: „zu penetrant“): zugeklappt nur eine kleine Zeile mit dem nächsten Schritt; Tippen klappt auf
   const A = alles ? tagesAufgaben(dorf, jetzt()) : null;
   const zeilen = alles ? A.map((a, i) => ({ fertig: a.fertig, offen: a.fertig && !a.abgeholt, html: `${a.fertig ? '✅' : '⬜'} ${a.text}` +
-      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">🪙 ${a.lohn} abholen</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}🪙 ${a.lohn}</small>`) }))
+      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">${rohBild('gold')} ${a.lohn} abholen</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}${rohBild('gold')} ${a.lohn}</small>`) }))
     : L.map(s => ({ fertig: s.fertig, offen: s.fertig && !s.abgeholt, html: `${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
-      (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">🪙 ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') }));
+      (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">${rohBild('gold')} ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') }));
   const titel = alles ? 'Aufgaben heute' : 'Erste Schritte', fertig = zeilen.filter(z => z.fertig).length;
   const naechste = zeilen.find(z => z.offen) ?? zeilen.find(z => !z.fertig);
   const h = schritteAuf
@@ -721,7 +727,7 @@ async function gegnerSuchen() {
 function zeigeGegner(g, rache = false) {
   const hat = art => (g.dorf?.orte ?? []).filter(o => o.art === art).length, lh = g.dorf?.stufe?.langhaus ?? 1, beute = ['holz', 'lehm', 'eisen', 'gold'].map(k => [k, Math.floor((g.lager?.[k] ?? 0) * 0.2)]).filter(([, n]) => n > 0);
   zeigeHinweis(`⚔️ ${schutz(g.name)}`, (rache ? 'Er hat dein Dorf überfallen. Zeit für Rache!<br>' : '') + `🏆 ${g.ruhm ?? 0} Ruhm · Langhaus Stufe ${lh} · ${hat('palisade') ? `Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)}` : 'keine Mauer'} · ${hat('wachturm') ? `${hat('wachturm')} ${hat('wachturm') > 1 ? 'Türme' : 'Turm'} Stufe ${Math.max(1, g.dorf?.stufe?.wachturm ?? 1)}` : 'keine Türme'}`
-    + `<br>Mögliche Beute: ${beute.length ? beute.map(([k, n]) => `${ROH_BILD[k]} ${n}`).join(' ') : 'kaum etwas'}`,
+    + `<br>Mögliche Beute: ${beute.length ? beute.map(([k, n]) => `${rohBild(k)} ${n}`).join(' ') : 'kaum etwas'}`,
     '<button id="gLos">Angreifen</button>' + (rache ? '' : '<button class="zwei" id="gWeiter">Nächster</button>') + '<button class="zwei" id="fZu">Zurück</button>');
   $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} speicher.schreib(); location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
   if ($('gWeiter')) $('gWeiter').onclick = () => gegnerSuchen();
@@ -736,7 +742,7 @@ function pruefeBotAngriff() {
   if (!dorf.botAngriff?.naechster) { if (raubzugFrei(dorf) && (dorf.raubzuege ?? 0) >= 1) { planeBotAngriff(dorf, t, Math.random()); speicher.schreib(); } return; }
   if (!botAngriffFaellig(dorf, t, online)) return;
   const b = botUeberfall(dorf, t, Math.random()); speicher.schreib(); zeigeRoh(); kontoHoch(true);
-  const verlust = Object.entries(b.beute).map(([k, n]) => `${ROH_BILD[k]} ${n} ${ROH_NAME[k]}`).join(', ');
+  const verlust = Object.entries(b.beute).map(([k, n]) => `${rohBild(k)} ${n} ${ROH_NAME[k]}`).join(', ');
   zeigeHinweis(b.runen ? 'Überfall!' : 'Angriff abgewehrt!', b.runen
     ? `<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} ${b.runen === 1 ? 'Rune' : 'Runen'} geholt.` + (verlust ? `<br>Geraubt: ${verlust}.` : '<br>Geraubt wurde nichts.')
       + (dorf.botAngriff.schutz > t ? `<br>Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.'

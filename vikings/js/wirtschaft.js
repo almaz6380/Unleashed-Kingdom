@@ -6,7 +6,9 @@
 
 export const ROHSTOFFE = ['holz', 'lehm', 'eisen', 'gold'];
 export const ROH_NAME = { holz: 'Holz', lehm: 'Lehm', eisen: 'Eisen', gold: 'Gold' };
-export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '🪙' };
+export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '🪙' };   // Ersatz und für reinen Text
+// Gemalte Rohstoff-Bilder des Users (Gemini, 9.12.) als HTML; alt = Zeichen, falls das Bild fehlt
+export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt="${ROH_BILD[k] ?? ''}" draggable="false">`;
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
 import { startOrte, alteOrte, rasterOrt } from './dorfplan.js';

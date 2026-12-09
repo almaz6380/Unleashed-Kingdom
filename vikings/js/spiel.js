@@ -14,7 +14,7 @@ import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
-import { ROH_BILD, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
+import { ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -469,7 +469,7 @@ function bewegeTeile(dt) {
     u.vy -= u.fall * dt; s.position.x += u.vx * dt; s.position.y = Math.max(0.05, s.position.y + u.vy * dt); s.position.z += u.vz * dt; s.scale.setScalar(u.g * (1 + k * (u.fall < 5 ? 1.5 : -0.5))); s.material.opacity = u.o * (1 - k); }
 }
 function weltZuBild(x, z, y = 0) { _p.set(x, y, z).project(camera); return { x: (_p.x * 0.5 + 0.5) * innerWidth, y: (-_p.y * 0.5 + 0.5) * innerHeight }; }
-function schweb(x, z, y, text) { const p = weltZuBild(x, z, y), el = document.createElement('div'); el.className = 'schweb'; el.textContent = text;
+function schweb(x, z, y, text, html = false) { const p = weltZuBild(x, z, y), el = document.createElement('div'); el.className = 'schweb'; if (html) el.innerHTML = text; else el.textContent = text;   // html nur für eigenen Inhalt (Beute-Bilder)
   el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; document.body.appendChild(el); setTimeout(() => el.remove(), 1450); }
 let ac = null, letzterSchlag = 0;
 function ton(freq, dauer, art = 'square', laut = 0.07, ziel = freq) { if (!stand.ton || !app.läuft) return;
@@ -479,7 +479,7 @@ function ton(freq, dauer, art = 'square', laut = 0.07, ziel = freq) { if (!stand
 let wackel = 0, bannerUhr = 0, hinweisUhr = 0;
 function banner(text, ms = 1100) { const el = $('banner'); el.textContent = text; el.classList.add('an'); clearTimeout(bannerUhr); bannerUhr = setTimeout(() => el.classList.remove('an'), ms); }
 function hinweis(text, falsch = false, ms = 0) { const el = $('hinweis'); el.textContent = text; el.classList.toggle('falsch', falsch); el.classList.toggle('an', !!text); clearTimeout(hinweisUhr); if (ms) hinweisUhr = setTimeout(() => el.classList.remove('an'), ms); }
-const BEUTE_BILD = ROH_BILD, BEUTE_NAME = ROH_NAME;   // Holz, Lehm, Eisen, Gold wie im eigenen Dorf
+const BEUTE_BILD = Object.fromEntries(Object.keys(ROH_BILD).map(k => [k, rohBild(k)])), BEUTE_NAME = ROH_NAME;   // gemalte Bilder wie im eigenen Dorf (seit 9.12.)
 
 const _bogen = new THREE.Vector3(), _hand = new THREE.Vector3();
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
@@ -495,7 +495,7 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
     if (zeit - letzterSchlag > 0.07) { letzterSchlag = zeit; ton(e.bau !== undefined ? 130 : 180, 0.09, 'sawtooth', 0.035, 60); } }
   else if (e.art === 'tod') { funken(e.x, 1, e.z, e.team === 0 ? 0xffb090 : 0xffe0a0, 8, 3); ton(e.team === 0 ? 150 : 240, 0.25, 'sawtooth', 0.06, 50); }
   else if (e.art === 'einsturz') { const b = r.bauten[e.bau]; funken(e.x, 1, e.z, 0x9a8a78, 16, 2.6, true); funken(e.x, 1.2, e.z, 0xffb060, 10, 4); wackel = Math.max(wackel, BAUTEN[e.typ].haupt ? 0.7 : 0.35); ton(90, 0.5, 'sawtooth', 0.11, 30);
-    const lohn = BEUTE.filter(k => e.beute[k]).map(k => `${BEUTE_BILD[k]} +${e.beute[k]}`).join('  '); schweb(e.x, e.z, 2.5, lohn || `${BAUTEN[b.typ].name} zerstört`); if (BAUTEN[e.typ].haupt) banner('Langhaus gefallen!'); }
+    const lohn = BEUTE.filter(k => e.beute[k]).map(k => `${BEUTE_BILD[k]} +${e.beute[k]}`).join('  '); schweb(e.x, e.z, 2.5, lohn || `${BAUTEN[b.typ].name} zerstört`, !!lohn); if (BAUTEN[e.typ].haupt) banner('Langhaus gefallen!'); }
   else if (e.art === 'schrei') { welle(e.x, e.z); rufe(app.figBild.get(r.anfuehrer()?.id)); banner('Kriegsschrei!', 900); wackel = Math.max(wackel, 0.3); ton(180, 0.6, 'sawtooth', 0.1, 520); setTimeout(() => ton(260, 0.5, 'square', 0.06, 640), 90); if (navigator.vibrate) try { navigator.vibrate([40, 30, 90]); } catch (x) {} }
   else if (e.art === 'heil') { app.heilungen++; welle(e.x, e.z, 0x8affb0, EINHEITEN.seherin.reichweite); for (const id of e.ziele) { const g = r.figuren[id]; funken(g.x, 1.3, g.z, 0x9affc0, 3, 1.2); } ton(780, 0.18, 'sine', 0.03, 1040); }
   else if (e.art === 'ende') setTimeout(zeigeErgebnis, 1300);

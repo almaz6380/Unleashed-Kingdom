@@ -544,6 +544,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const gs = await dp.evaluate(() => ({ titel: document.querySelector('#fensterInhalt h2')?.textContent ?? '', text: document.getElementById('fensterInhalt').textContent, weiter: !!document.getElementById('gWeiter') }));
     ok(gs.titel.startsWith('⚔️') && gs.text.includes('Mögliche Beute') && gs.weiter && !/bot|computer/i.test(gs.titel), `ohne Konto findet „Gegner suchen“ ein Dorf: „${gs.titel}“`);
     await bild(dp, '43-bot-gegner');
+    { const g = await dp.evaluate((sel) => [...document.querySelectorAll(sel + ' img.roh')].map(i => i.complete && i.naturalWidth > 0), '#roh'), f = await dp.evaluate((sel) => [...document.querySelectorAll(sel + ' img.roh')].map(i => i.complete && i.naturalWidth > 0), '#fensterInhalt');
+      ok(g.length === 4 && g.every(Boolean) && f.length > 0 && f.every(Boolean), `gemalte Rohstoff-Bilder geladen (Leiste ${g.length}, Fenster ${f.length})`); }
     await dp.click('#gWeiter'); await dp.waitForSelector('#gLos'); const t2 = await dp.textContent('#fensterInhalt h2');
     ok(t2 !== gs.titel, `„Nächster“ zeigt einen anderen (${t2})`);
     await Promise.all([dp.waitForURL(/ziel=gegner/, { timeout: 60000 }), dp.click('#gLos')]);
@@ -555,6 +557,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const e = await dp.evaluate(() => ({ runen: VK.app.r.runen(), beute: VK.app.beute, d: JSON.parse(localStorage.getItem('vk_dorf')), gegner: localStorage.getItem('vk_gegner'), name: document.querySelector('#start h1')?.textContent }));
     ok(e.gegner === null && e.d.raubzuege === 3, `Überfall auf ${gegner.name} verbucht (${e.runen} Runen)`);
     ok(e.runen === 0 || (e.d.botSchutz?.[gegner.id] > Date.now() && ['holz', 'lehm', 'eisen', 'gold'].some(k => e.d.roh[k] > roh0[k])), 'Beute im Lager, der Bot hat danach 8 Stunden Ruhe');
+    { const e = await dp.evaluate((sel) => [...document.querySelectorAll(sel + ' img.roh')].map(i => i.complete && i.naturalWidth > 0), '#ergBeute'); ok(e.length > 0 && e.every(Boolean), 'Ergebnis zeigt die Beute mit gemalten Bildern'); }
     await bild(dp, '44-bot-ergebnis'); ohneFehler(dp, 'keine Fehler beim Überfall auf ein Computer-Dorf');
     // Bot greift an (?botangriff erzwingt einen Angriff)
     await dp.goto(URL.replace('index.html', 'dorf.html') + '?grafik=sparsam&botangriff'); await dp.waitForFunction('window.VD && VD.bereit', null, { timeout: 120000 });
