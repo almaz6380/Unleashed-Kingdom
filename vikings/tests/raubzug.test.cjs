@@ -373,7 +373,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok((await page.evaluate(() => VD.dorf.stufe.holzfaeller)) === 2 && /Stufe 2 von 3/.test(await page.textContent('#fenster')), 'nach der Bauzeit hat das Holzfällerlager Stufe 2');
     await page.evaluate(() => document.getElementById('fZu').click());
     // Mauer: fünf Stücke grob nebeneinander getippt, sie rasten bündig an
-    await page.evaluate(() => { VD.dorf.roh.holz = 790; });
+    await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 790 }); VD.server.ersetze(s); VD.nimm(s); });
     for (let k = 0, x = -20; k < 5; k++) { await waehle('palisade'); await klick(x, -27 + (k % 2 ? 0.3 : -0.3)); await page.click('#setzOk');   // je Stück grob getippt
       x = (await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').pop().x)) + 6.3; }
     const mauer = await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').map(o => [o.x, o.z]));
@@ -385,7 +385,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await klick(7, -14); await page.click('#setzOk');
     d = await page.evaluate(() => VD.dorf.orte.find(o => o.art === 'langhaus')); ok(d.x === 7 && d.z === -14, 'das Langhaus steht am neuen Platz');
     // gleicher Platz in jeder Stufe: Langhaus 1 → 2 → 3, längste Seite bleibt 16 m
-    await page.evaluate(() => { Object.assign(VD.dorf.roh, { holz: 5000, lehm: 5000, eisen: 2000, gold: 2000 }); });
+    await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 5000, lehm: 5000, eisen: 2000, gold: 2000 }); VD.server.ersetze(s); VD.nimm(s); });
     const laenge = [];
     for (const ziel of [1, 2, 3]) {
       if (ziel > 1) { const o = await page.evaluate(() => { const o = VD.dorf.orte.find(o => o.art === 'langhaus'); return VD.weltZuBild(o.x, 3, o.z); }); await page.mouse.click(o.x, o.y);
@@ -394,11 +394,11 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       const m = await page.evaluate(() => VD.masse('langhaus1')); laenge.push(Math.max(m.x, m.z)); }
     ok(laenge.every(l => Math.abs(l - 16) < 16 * 0.03), `Langhaus Stufe 1, 2, 3: ${laenge.map(l => l.toFixed(1)).join(' / ')} m lang, der Platz bleibt gleich`);
     // Vorratshaus setzen (letzter Erste Schritt): danach ist der Raubzug frei
-    await page.evaluate(() => { Object.assign(VD.dorf.roh, { holz: 450, lehm: 300, eisen: 100, gold: 20 }); VD.spule(0); });
+    await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 450, lehm: 300, eisen: 100, gold: 20 }); VD.server.ersetze(s); VD.nimm(s); VD.spule(0); });
     await waehle('vorratshaus'); await klick(20, 8); ok((await setz()).ok, 'Vorratshaus: freier Platz gefunden'); await page.click('#setzOk');
     await page.evaluate(() => VD.spule(2 * 60000 + 1000));
     ok(await page.evaluate(() => VD.dorf.stufe.vorratshaus === 1 && !document.getElementById('raubzug').classList.contains('gesperrt')), 'Vorratshaus fertig: „Raubzug“ ist frei');
-    await page.evaluate(() => { Object.assign(VD.dorf.roh, { holz: 300, lehm: 200, eisen: 100, gold: 20 }); VD.spule(0); });   // wieder wenig im Lager, damit die Beute unten Platz hat
+    await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 300, lehm: 200, eisen: 100, gold: 20 }); VD.server.ersetze(s); VD.nimm(s); VD.spule(0); });   // wieder wenig im Lager, damit die Beute unten Platz hat
     await page.waitForTimeout(1500); await bild(page, '10-dorf-3d');
     // neu laden: alles bleibt, wo es gesetzt wurde
     await page.goto(DORF); await page.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
