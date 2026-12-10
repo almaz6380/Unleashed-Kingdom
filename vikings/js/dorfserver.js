@@ -1,0 +1,197 @@
+// Das Dorf auf dem Server (seit 10.12., Wunsch des Users: „Dann machen wir halt alles auf den Server, damit es klappt!“).
+// Reine Rechnung wie sim.js und wirtschaft.js: kein Math.random, kein Date, kein document. Zeit (jetzt) und Zufall
+// (wurf) kommen von außen. Dieselbe Datei läuft
+// - auf dem Server (Supabase Edge Function `supabase/functions/dorf`, lädt sie samt Regeln von GitHub Pages): dort ist
+//   sie die einzige Wahrheit über Rohstoffe, Gebäude, Lage, Aufgaben, Kämpfe und Beute;
+// - auf dem Handy (js/server.js), damit ein Tipp sofort wirkt; die Antwort des Servers ersetzt danach alles;
+// - in den Tests (Node) und im nachgespielten Server der Browser-Tests.
+// Das Handy schickt nur noch Wünsche (Aktionen). Was nicht erlaubt ist, weist fuehreAus ab und ändert nichts.
+import { DORF_GEBAEUDE, ROHSTOFFE, MAX_STUFE, neuerSpielstand, ergaenze, aktualisiere, sammle, kannVerbessern, verbessere, sofort, bezahle,
+  holeLohn, holeAufgabe, holeWochenAufgabe, stelleAuf, aufstellung, bonus, raubzugFrei, dorfFrei, schlachtFrei, mehrBeute,
+  verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, lagerGrenze } from './wirtschaft.js';
+import { BAUARTEN, passt, rasterOrt, anzahl, neueId } from './dorfplan.js';
+import { Raubzug, Feldschlacht, DOERFER, SCHLACHTEN, BEUTE, dorfNr } from './sim.js';
+import { alsZiel } from './ziel.js';
+import { alsGegner, botAngriffFaellig, planeBotAngriff, botUeberfall, SCHUTZ_STUNDEN } from './bots.js';
+import { eingabenGueltig, truppeErlaubt } from './pruefung.js';
+
+// Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
+// ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
+// älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
+export const REGELN = 1;
+export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
+export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
+const H = 3600e3;
+
+const kopie = x => JSON.parse(JSON.stringify(x));
+const zahl = (x, min, max) => Math.max(min, Math.min(max, Number.isFinite(+x) ? +x : min));
+const nein = fehler => ({ ok: false, fehler });
+
+// Neues Dorf auf dem Server
+export const neuesDorf = jetzt => { const s = neuerSpielstand(jetzt); s.server = REGELN; return s; };
+
+// Ein Dorf, das bisher nur auf dem Handy lag, einmal übernehmen (Umzug): Form prüfen, Zahlen begrenzen, Unsinn weg.
+// Ehrlich: Was darin steht, kann der Server nicht nachprüfen; deshalb nur bis UMZUG_BIS und nur einmal je Konto.
+export function bereinige(roh, jetzt) {
+  if (!roh || typeof roh !== 'object' || !roh.stufe || typeof roh.stufe !== 'object' || !roh.roh) return null;
+  let s; try { s = ergaenze(kopie(roh)); } catch (_) { return null; }
+  const neu = neuerSpielstand(jetzt), d = { ...neu, v: 3, server: REGELN, zeit: Math.min(jetzt, zahl(s.zeit, 0, jetzt)) };
+  for (const k of Object.keys(DORF_GEBAEUDE)) d.stufe[k] = Math.floor(zahl(s.stufe[k], k === 'langhaus' || k === 'palisade' ? 1 : 0, MAX_STUFE));
+  for (const k of Object.keys(DORF_GEBAEUDE)) if (k !== 'langhaus' && d.stufe[k] > d.stufe.langhaus + 1) d.stufe[k] = d.stufe.langhaus + 1;
+  for (const r of ROHSTOFFE) d.roh[r] = Math.floor(zahl(s.roh[r], 0, lagerGrenze(d, r)));
+  for (const g of Object.keys(d.voll)) d.voll[g] = zahl(s.voll?.[g], 0, 1e6);
+  // Orte: nur bekannte Arten, nicht mehr als erlaubt, jeder muss passen; Gebäude ohne Stufe fallen weg
+  d.orte = [];
+  for (const o of Array.isArray(s.orte) ? s.orte : []) {
+    const b = BAUARTEN[o?.art]; if (!b || typeof o.id !== 'string' || o.id.length > 40 || d.orte.some(q => q.id === o.id)) continue;
+    if (anzahl(d.orte, o.art) >= b.max || (b.geb && d.stufe[b.geb] === 0 && !(s.bau?.geb === b.geb))) continue;
+    const ort = rasterOrt({ id: o.id, art: o.art, x: zahl(o.x, -100, 100), z: zahl(o.z, -100, 100), r: zahl(o.r, 0, 270) });
+    if (passt(d.orte, ort).ok) d.orte.push(ort);
+  }
+  if (!d.orte.some(o => o.art === 'langhaus')) d.orte.unshift(...neu.orte.filter(o => passt(d.orte, o).ok));
+  if (s.bau && DORF_GEBAEUDE[s.bau.geb] && d.orte.some(o => BAUARTEN[o.art].geb === s.bau.geb)) { const st = d.stufe[s.bau.geb] + 1;
+    if (st <= MAX_STUFE) d.bau = { geb: s.bau.geb, stufe: st, bis: Math.min(zahl(s.bau.bis, 0, jetzt + 48 * H), jetzt + DORF_GEBAEUDE[s.bau.geb].zeit[st] * 60e3) }; }
+  d.raubzuege = Math.floor(zahl(s.raubzuege, 0, 1e6));
+  d.schritte = Object.fromEntries(Object.keys(neu.schritte).map(k => [k, !!s.schritte?.[k]]));
+  d.karte = { runen: {}, schlachten: {} };
+  for (const [n, v] of Object.entries(s.karte?.runen ?? {})) if (n === 'spieler' || DOERFER[+n - 1]) d.karte.runen[n] = Math.floor(zahl(v, 0, 3));
+  for (const [n, v] of Object.entries(s.karte?.schlachten ?? {})) if (SCHLACHTEN[+n - 1]) d.karte.schlachten[n] = Math.floor(zahl(v, 0, 3));
+  if (s.aufstellung) stelleAuf(d, s.aufstellung.truppe);
+  for (const k of ['kapitel2Gesehen', 'kapitel3Gesehen']) if (s[k]) d[k] = true;
+  if (Array.isArray(s.berichte)) d.berichte = s.berichte.filter(x => typeof x === 'string' || Number.isInteger(x)).slice(-50);
+  if (Array.isArray(s.blockiert)) d.blockiert = s.blockiert.filter(x => typeof x === 'string').slice(-100);
+  return d;
+}
+
+// Beute aus dem Dorf eines überfallenen Spielers abziehen (höchstens, was da ist). Gibt zurück, was wirklich fehlt.
+export function zieheAb(stand, beute, jetzt) {
+  aktualisiere(stand, jetzt); const weg = {};
+  for (const r of ROHSTOFFE) { const n = Math.max(0, Math.min(Math.floor(stand.roh[r] ?? 0), Math.floor(+beute?.[r] || 0))); stand.roh[r] -= n; if (n) weg[r] = n; }
+  return weg;
+}
+
+// Dorf und Lager, wie andere Spieler es sehen (spieler.dorf, spieler.lager)
+export const abbild = s => ({ orte: s.orte, stufe: s.stufe, v: s.v });
+export const lagerVon = s => Object.fromEntries(ROHSTOFFE.map(k => [k, Math.floor(s.roh[k] ?? 0)]));
+
+// ---------- Kämpfe ----------
+// kampfStart legt fest, wogegen gekämpft wird, mit welcher Truppe und welcher Startzahl (vom Server, damit niemand eine
+// günstige ausprobieren kann). kampfEnde rechnet den Kampf aus den Eingaben nach und verbucht.
+function feindVon(l) {
+  if (l.art === 'dorf') return dorfNr(l.nr);
+  if (l.art === 'schlacht') return SCHLACHTEN[l.nr - 1];
+  return alsZiel({ ...l.ziel.dorf, roh: l.ziel.lager ?? {} }, l.name);
+}
+const kampfKlasse = l => l.art === 'schlacht' ? Feldschlacht : Raubzug;
+
+function kampfStart(s, d, { jetzt, wurf, gegner }) {
+  if (!raubzugFrei(s)) return nein('Zuerst ein Vorratshaus bauen');
+  const art = d?.art, l = { art, start: jetzt };
+  if (art === 'dorf') { const n = d.nr; if (!Number.isInteger(n) || !DOERFER[n - 1]) return nein('Dieses Dorf gibt es nicht');
+    if (!dorfFrei(s, n)) return nein('Dieses Dorf ist noch gesperrt'); l.nr = n; }
+  else if (art === 'schlacht') { const n = d.nr; if (!Number.isInteger(n) || !SCHLACHTEN[n - 1]) return nein('Diese Schlacht gibt es nicht');
+    if (!schlachtFrei(s, n)) return nein('Diese Schlacht ist noch gesperrt'); l.nr = n; }
+  else if (art === 'bot') { const n = d.bot; if (!Number.isInteger(n) || n < 0 || n >= 400) return nein('Diesen Gegner gibt es nicht');
+    if ((s.botSchutz?.['bot-' + n] ?? 0) > jetzt) return nein('Dieses Dorf ist gerade geschützt');
+    const g = alsGegner(n, jetzt); Object.assign(l, { bot: n, name: g.name, ziel: { dorf: g.dorf, lager: g.lager } }); }
+  else if (art === 'spieler') { if (!gegner?.dorf?.orte) return nein('Dieser Gegner ist nicht mehr frei');   // der Server hat ihn geladen und geprüft
+    Object.assign(l, { opfer: gegner.id, name: gegner.name, ziel: { dorf: gegner.dorf, lager: gegner.lager ?? {} } }); }
+  else return nein('Unbekannter Kampf');
+  l.seed = 1 + Math.floor(wurf() * 0x3fffffff);
+  l.truppe = aufstellung(s); l.bonus = bonus(s);
+  s.laufend = l;
+  return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
+}
+
+function kampfEnde(s, d, { jetzt, erlaubt }) {
+  const l = s.laufend; if (!l) return nein('Kein Kampf begonnen');
+  delete s.laufend;
+  const eingaben = d?.eingaben ?? [];
+  const zuSpaet = jetzt - l.start > KAMPF_MINUTEN * 60e3;
+  if (!zuSpaet && !eingabenGueltig(eingaben)) return { ok: true, antwort: { art: l.art, runen: 0, beute: {}, da: {}, fehler: 'Eingaben ungültig' } };
+  if (!truppeErlaubt({ stufe: s.stufe }, l.truppe)) return nein('Truppe passt nicht');
+  const r = kampfKlasse(l).wiederhole(l.seed, feindVon(l), l.truppe, zuSpaet ? [] : eingaben, l.bonus);
+  const runen = zuSpaet ? 0 : r.runen(), tuerme = r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie = r.schrei.frei ? 0 : 1;
+  const a = { art: l.art, nr: l.nr, runen, prozent: r.prozent(), zuSpaet };
+  if (l.art === 'schlacht') {
+    a.erst = runen > 0 && (s.karte?.schlachten?.[l.nr] ?? 0) === 0;
+    a.beute = schlachtLohn(s, SCHLACHTEN[l.nr - 1].beute, l.nr, runen); a.da = verbucheBeute(s, a.beute);
+    meldeSchlacht(s, jetzt, { nr: l.nr, runen, schreie, holz: a.beute.holz });
+    a.feindeUebrig = r.feindeUebrig?.();
+  } else if (l.art === 'dorf') {
+    a.erst = runen > 0 && !(s.karte?.runen?.[l.nr] > 0);
+    a.beute = zuSpaet ? {} : mehrBeute(s, r.beute, dorfNr(l.nr).faktor ?? 1); a.da = verbucheBeute(s, a.beute);
+    meldeRaubzug(s, jetzt, { dorf: l.nr, runen, tuerme, schreie, holz: a.beute.holz ?? 0 });
+  } else {
+    const roh = Object.fromEntries(BEUTE.map(k => [k, zuSpaet ? 0 : Math.floor(r.beute[k] ?? 0)]));
+    if (l.art === 'spieler' && erlaubt) for (const k of BEUTE) roh[k] = Math.min(roh[k], Math.max(0, Math.floor(+erlaubt[k] || 0)));   // was die Datenbank wirklich abzog
+    a.beute = mehrBeute(s, roh, 1); a.da = verbucheBeute(s, a.beute);
+    meldeRaubzug(s, jetzt, { dorf: 'spieler', runen, tuerme, schreie, holz: a.beute.holz });
+    if (l.art === 'bot') { s.botSchutz = Object.fromEntries(Object.entries(s.botSchutz ?? {}).filter(([, bis]) => bis > jetzt));
+      if (runen > 0) s.botSchutz['bot-' + l.bot] = jetzt + SCHUTZ_STUNDEN * H; a.bot = l.bot; a.name = l.name; }
+    else { a.opfer = l.opfer; a.name = l.name; a.geraubt = roh;   // geraubt: was dem Opfer fehlt (ohne Methalle des Angreifers)
+      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh }; }
+  }
+  return { ok: true, antwort: a };
+}
+
+// ---------- alle Aktionen ----------
+// stand: das Dorf (wird nicht verändert); aktion: { name, daten }; umgebung: { jetzt, wurf: () => 0…1, schutzOnline,
+// gegner, erlaubt }. Ergebnis { ok: true, stand, antwort } oder { ok: false, fehler } (dann bleibt alles, wie es war).
+export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, gegner = null, erlaubt = null } = {}) {
+  if (!Number.isFinite(jetzt)) return nein('Zeit fehlt');
+  const s = stand ? kopie(stand) : neuesDorf(jetzt), d = aktion?.daten ?? {};
+  ergaenze(s); aktualisiere(s, jetzt);
+  const fertig = (ok, antwort = {}) => ok ? { ok: true, stand: s, antwort } : null;
+  let e = null;
+  switch (aktion?.name) {
+    case 'laden': {   // dabei Angriffe von Computer-Wikingern (Zufall vom Server)
+      let bericht = null;
+      if (!s.botAngriff?.naechster) { if (raubzugFrei(s) && (s.raubzuege ?? 0) >= 1) planeBotAngriff(s, jetzt, wurf()); }
+      else if (botAngriffFaellig(s, jetzt, schutzOnline)) bericht = botUeberfall(s, jetzt, wurf());
+      e = fertig(true, { bericht }); break; }
+    case 'setzen': {   // neues Gebäude, Mauerstück, Turm, Tor oder Schmuck
+      const b = BAUARTEN[d.art]; if (!b || d.art === 'langhaus') return nein('Unbekannte Bauart');
+      if (anzahl(s.orte, d.art) >= b.max) return nein(b.max === 1 ? 'Steht schon' : `Alle ${b.max} gesetzt`);
+      const ort = rasterOrt({ id: neueId(s.orte, d.art), art: d.art, x: +d.x, z: +d.z, r: +d.r || 0 });
+      if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein('Ort fehlt');
+      const p = passt(s.orte, ort); if (!p.ok) return nein(p.grund);
+      if (b.geb && s.stufe[b.geb] === 0) { if (anzahl(s.orte, d.art) > 0) return nein('Wird schon gebaut'); const k = kannVerbessern(s, b.geb); if (!k.ok) return nein(k.grund); verbessere(s, b.geb, jetzt); }
+      else if (b.stueck) { if (!bezahle(s, b.stueck)) return nein('Zu wenig Rohstoffe'); }
+      else if (!b.schmuck) return nein('Steht schon');
+      s.orte.push(ort); e = fertig(true, { id: ort.id, ort }); break; }
+    case 'verschieben': {
+      const o = s.orte.find(q => q.id === d.id); if (!o) return nein('Gebäude nicht gefunden');
+      const ort = rasterOrt({ ...o, x: +d.x, z: +d.z, r: +d.r || 0 });
+      if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein('Ort fehlt');
+      const p = passt(s.orte.filter(q => q.id !== o.id), ort); if (!p.ok) return nein(p.grund);
+      Object.assign(o, { x: ort.x, z: ort.z, r: ort.r }); e = fertig(true, { ort: o }); break; }
+    case 'entfernen': {
+      const o = s.orte.find(q => q.id === d.id); if (!o) return nein('Gebäude nicht gefunden');
+      if (!BAUARTEN[o.art].schmuck && o.art !== 'palisade') return nein('Das lässt sich nicht wegräumen');
+      s.orte = s.orte.filter(q => q.id !== o.id); e = fertig(true); break; }
+    case 'verbessern': {
+      const g = d.geb; if (!DORF_GEBAEUDE[g] || s.stufe[g] === 0 || !s.orte.some(o => BAUARTEN[o.art].geb === g)) return nein('Gebäude nicht gefunden');
+      const k = kannVerbessern(s, g); if (!k.ok) return nein(k.grund);
+      verbessere(s, g, jetzt); e = fertig(true); break; }
+    case 'sofort': if (!sofort(s, jetzt)) return nein('Zu wenig Gold'); e = fertig(true); break;
+    case 'sammeln': { const g = d.geb; if (!DORF_GEBAEUDE[g]?.prod || !(g in s.voll) || s.stufe[g] === 0) return nein('Hier gibt es nichts zu sammeln');
+      e = fertig(true, { menge: sammle(s, g) }); break; }
+    case 'lohn': if (!holeLohn(s, d.geb)) return nein('Nichts abzuholen'); e = fertig(true); break;
+    case 'aufgabe': if (!Number.isInteger(d.i) || !holeAufgabe(s, jetzt, d.i)) return nein('Nichts abzuholen'); e = fertig(true); break;
+    case 'woche': if (!Number.isInteger(d.i) || !holeWochenAufgabe(s, jetzt, d.i)) return nein('Nichts abzuholen'); e = fertig(true); break;
+    case 'aufstellung':
+      if (d.truppe == null) delete s.aufstellung; else if (!stelleAuf(s, d.truppe)) return nein('Diese Truppe passt nicht');
+      e = fertig(true); break;
+    case 'gesehen':   // Hinweise, die nur einmal kommen (kein Einfluss auf das Spiel)
+      if (d.kapitel === 2 || d.kapitel === 3) { s.kapitel2Gesehen = true; if (d.kapitel === 3) s.kapitel3Gesehen = true; }
+      if (Array.isArray(d.berichte)) s.berichte = [...(s.berichte ?? []), ...d.berichte.filter(x => typeof x === 'string' || Number.isInteger(x)).slice(0, 50)].slice(-50);
+      if (Array.isArray(d.blockiert)) s.blockiert = d.blockiert.filter(x => typeof x === 'string').slice(-100);
+      e = fertig(true); break;
+    case 'kampfStart': { const a = kampfStart(s, d, { jetzt, wurf, gegner }); if (!a.ok) return a; e = fertig(true, a.antwort); break; }
+    case 'kampfEnde': { const a = kampfEnde(s, d, { jetzt, erlaubt }); if (!a.ok) return a; e = fertig(true, a.antwort); break; }
+    default: return nein('Unbekannte Aktion');
+  }
+  s.server = REGELN;
+  return e;
+}
