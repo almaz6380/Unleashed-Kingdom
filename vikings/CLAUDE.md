@@ -23,7 +23,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 - Ende nach 120 s, wenn alles zerstört ist, wenn alle Krieger gefallen sind oder über „Beenden“.
   Runen: 1 für die Hälfte zerstört, 1 für das Langhaus, 1 für alles. Beute aus Vorratshäusern und Langhaus.
 
-Seit 8.12. gibt es auch Feldschlachten, seit 9.12. Kapitel 2 „Eisküste“ und das App-Paket für die Stores (Abschnitte unten). Seit 9.12. abends Musik und Geräusche (Abschnitt „Ton“). Reihenfolge: Etappen in der Analyse.
+Seit 8.12. gibt es auch Feldschlachten, seit 9.12. Kapitel 2 „Eisküste“ und das App-Paket für die Stores (Abschnitte unten). Seit 9.12. abends Musik und Geräusche (Abschnitt „Ton“), seit 10.12. Kapitel 3 mit Seeschlange und Drache. Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
 - Kein Build-Tool. Mehrere Dateien sind hier erlaubt (anders als im alten Spiel). three.js kommt aus `../lib/` (r170).
@@ -445,6 +445,38 @@ Seine Wahl: **Musik + Geräusche**, Musik läuft **im Dorf leise weiter**.
 - Prüfung: `konto.test.cjs` Abschnitt „Ton“ (still vor dem ersten Tippen, danach Musik und 17 Dateien, Schalter gemerkt),
   `VD.info().ton` / `VK.info().ton`. Gemessen im nachgespielten Handy: ein Kampf spielt etwa 60 Geräusche in 25 s.
 - Rechte: kie.ai-Bedingungen regeln die Rechte an erzeugten Stücken nicht ausdrücklich (Stand 9.12.); siehe `LIZENZEN.md`.
+
+## Kapitel 3 „Drachenküste“ mit Seeschlange und Drache (seit 10.12., vom User gewählt: „Bewegung im Code“, „Kapitel 3“)
+Seine Tripo-Modelle vom 29.11. (Unleashed2 `vorlagen/drache-original.glb`, `seeschlange-master.glb`), gebaut mit
+`figur-stufen.mjs --art=gebaeude --stufen=60000` und `--dreh=-90` (Drache) bzw. `--dreh=90` (Schlange): `modelle/drache-60k.glb`,
+`seeschlange-60k.glb` (je etwa 1 MB, Bilder 1024, Kopf nach +z). Ohne Skelett; Mixamo kann keine Tiere.
+- **Bewegung (`js/tierbewegung.js`, `macheTier(modell, art)` → `bewege(t, zustand)`):** Punkte jedes Bild auf dem Prozessor
+  verschoben (Kopie der Lage, Gewichte je Punkt in Modell-Maßen). Drache: Flügel |x| > 0,17 drehen um den Ansatz (x ±0,17,
+  y 0,12), Ausschlag 0,12 + 0,46 · Flug, (1,1 + 1,1 · Flug) Schläge/s; Schwanz (z < −0,2) wogt, Kopf (z > 0,55) nickt und
+  streckt sich beim Feuer. Schlange: Welle über den flachen Leib (y < −0,15), Hals (z ≈ 0,7) wiegt und schnappt.
+- **Regeln (`js/sim.js`, Kapitel 1–2 rechnen genau wie vorher, 66 Abdrücke verglichen):**
+  | Typ | Leben | Schaden | Takt | Reichweite | Besonderes |
+  | --- | --- | --- | --- | --- | --- |
+  | `seeschlange` | 1600 | 34 | 1,6 | 3,2 | `fest` (liegt vor dem Strand, wird nicht geschoben, dreht in gedrehten Dörfern nicht mit), `wucht` 1,6, `tauchen` [12, 3]: alle 12 s für 3 s unter Wasser (`unten`, nicht treffbar, Ereignis `tauch`) |
+  | `drache` | 3000 | 32 | 1,3 | 1,6 | `flug`: 5 s fliegen (Tempo 6, auf das nächste Ziel bis 3 m), dann Feueratem (Kegel 6 m, ±0,5 rad, 25 Schaden an alle darin, Ereignis `feuer`), landet (`landung`) 4,5 s, hebt ab (`abheben`). Im Flug (`fliegt`) treffen nur Pfeile und Waffen mit Reichweite ≥ 1,5 (Speer), sonst Ereignis `daneben` |
+  `trifftBar(f, g)` gilt beim Zielen beider Seiten. `DOERFER` 19–24 (`kapitel: 3`, Licht abend/nebel, `staerke` 1,25–1,35),
+  Schlangen vor Dorf 20–24 (23 und 24 je zwei). `SCHLACHTEN` 16–20, Schlacht 20 „Drachenhort“: Drache in der letzten Welle
+  (45 s, `RIESE_VORN`). `KAPITEL[2]` = `{ nr: 3, name: 'Drachenküste', ab: 18 }` (Rune in der Jarlsfeste).
+- **Gemessen** (je 10, kluger Computer, voll ausgebaut; Runen Standard-/gemischte Truppe): Dorf 19–24 2,0/1,7, 2,0/0,6,
+  0,2/1,6, 1,4/0,2, 1,2/0,7, 0,8/0,2; ohne Ausbau 0. Schlachten 16–20 gemischt 1,4 / 1,2 / 0,7 / 0,9 / 0,7 Runen (100 / 90 /
+  70 / 60 / 60 % Sieg). Im Drachenhort kämpft der Drache etwa 50 s und speit 5–8-mal Feuer. Für Menschen ungeprüft.
+- **Bild (`js/spiel.js`):** `AUSSEHEN.drache` (4,5 m, orange Glut, Licht, `maul` für den Feuerstrahl) und `.seeschlange`
+  (4,2 m, türkis, `insMeer` 3,2 m seewärts, sinkt beim Tauchen, schaut immer zum Land), `zeigeTier` (Flughöhe `FLUG_HOEHE`
+  5,2 m, Neigen, Umfallen), `feuerStoss` (Strahl aus Leuchtpunkten vom Maul zum Boden), Banner „Der Drache greift an!“,
+  Wellen und Spritzer beim Tauchen, „in der Luft!“ / „abgetaucht!“ bei Fehlschlägen, Abendlicht über `LICHT`.
+  `GEGNER_HINWEIS` für beide. `app.feuerstoesse`, `app.taucher` für Tests.
+- **Karte (`js/dorf.js`):** dritter Reiter, `KARTE_ORTE3`, Hinweis „🐉 Kapitel 3 ist frei!“ (`dorf.kapitel3Gesehen`), 🐉 an
+  Schlachten mit Drache. **`bilder/karte3.webp` ist ein Platzhalter**, Prompt K3 in `FIGUREN.md`.
+- **Ton:** neu bei kie.ai (Suno Sounds, etwa 12 Credits) `drache`, `feuer`, `fluegel`, `platsch`, `zischen` (in `js/ton.js`).
+  `sw.js` `FASSUNG` 'vikings-9'.
+- **Prüfungen:** `sim.test.mjs` Abschnitt „Kapitel 3“ (Schlange bleibt liegen, taucht, Drache: Flug, Feuer, Landung,
+  Wiederholbarkeit, Schwierigkeit), `wirtschaft.test.mjs` (Freischalten), `raubzug.test.cjs` Abschnitt „Kapitel 3“
+  (Bilder 51-kapitel3-karte, 52-seeschlange, 53-drache; Grafikspeicher unter 300 MB).
 
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und

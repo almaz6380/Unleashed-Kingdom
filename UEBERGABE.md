@@ -1,4 +1,4 @@
-# Übergabe – Stand 9.12.2026 (abends)
+# Übergabe – Stand 10.12.2026
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
@@ -38,7 +38,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   (sein Wunsch, mit kie.ai): Wikinger-Musik im Dorf (ab dem ersten Tippen), Kampfmusik und 16 Geräusche im Raubzug,
 >   Schalter in den Einstellungen; Abschnitt „Ton“ in `vikings/CLAUDE.md`. Klang nur vom User beurteilbar (Hörproben
 >   geschickt). Offen: Rechte an kie.ai-Ergebnissen beim Anbieter nachfragen.
-> - **Offen beim User:** Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
+>   **10.12.: Kapitel 3 „Drachenküste“ gebaut** (seine Wahl: Seeschlange und Drache aus seinen Tripo-Modellen, Bewegung
+>   aus dem Code, als Kapitel 3). Dörfer 19–24 mit Seeschlangen vor dem Strand, Schlachten 16–20, Schlacht 20
+>   „Drachenhort“ mit dem fliegenden, Feuer speienden Drachen; 5 neue Geräusche (kie.ai). Kartenbild K3 ist ein
+>   Platzhalter, Prompt in `vikings/FIGUREN.md`. Details: Abschnitt „Kapitel 3“ in `vikings/CLAUDE.md`. Nur simuliert geprüft.
+> - **Offen beim User:** Kartenbilder K2 und K3 in Gemini malen; Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
 > - **Mögliche nächste Schritte (er entscheidet):** richtiger Ton; Server rechnet Überfälle nach; Gebäude-Modelle für

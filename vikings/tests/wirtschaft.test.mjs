@@ -144,6 +144,9 @@ console.log('Kapitel 2 und Wochenaufgaben (seit 9.12.)');
   meldeRaubzug(d, 0, { dorf: 13, runen: 1 }); meldeSchlacht(d, 0, { nr: 11, runen: 1 });
   ok(dorfFrei(d, 14) && !dorfFrei(d, 15) && schlachtFrei(d, 12) && !schlachtFrei(d, 13), 'danach der Reihe nach');
   ok(schlachtFrei(d, 1) && !schlachtFrei(d, 2), 'Kapitel 1 bleibt wie es war');
+  ok(!kapitelFrei(d, 3) && !dorfFrei(d, 19) && !schlachtFrei(d, 16), 'Kapitel 3 noch gesperrt');
+  meldeRaubzug(d, 0, { dorf: 18, runen: 1 });
+  ok(kapitelFrei(d, 3) && dorfFrei(d, 19) && !dorfFrei(d, 20) && schlachtFrei(d, 16) && !schlachtFrei(d, 17), 'eine Rune in der Jarlsfeste: Kapitel 3, Dorf 19 und Schlacht 16 frei');
   // Wochenaufgaben
   const T = 3000 * WOCHE + 5 * TAG, W = wochenAufgaben(d, T);
   ok(W.length === 3 && new Set(W.map(a => a.id)).size === 3 && W.every(a => a.lohn.gold >= 80 && a.lohn.gold <= 150 && a.lohn.holz > 0 && !a.fertig), '3 verschiedene Wochenaufgaben mit Gold und Rohstoffen');

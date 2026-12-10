@@ -84,7 +84,7 @@ ok(Raubzug.wiederhole(7, dorfNr(1), TRUPPE, klug).abdruck() === a.abdruck(), 'Do
     'Dorf 7 ist gedreht aufgebaut: Langhaus vorn, Palisade an derselben Stelle'); }
 console.log('Kapitel 2 „Eisküste“ (seit 9.12., je 20 Raubzüge, voll ausgebautes Dorf)');
 { const { KAPITEL, kapitelVon, dorfVorher } = await import('../js/sim.js');
-  ok(DOERFER.length === 18 && DOERFER.slice(12).every((d, i) => d.kapitel === 2 && d.gelaende === 'schnee' && dorfVorher(13 + i) === (i ? 12 + i : 6)) && kapitelVon(12) === 1 && kapitelVon(13) === 2 && KAPITEL[1].ab === 6,
+  ok(DOERFER.length === 24 && DOERFER.slice(12, 18).every((d, i) => d.kapitel === 2 && d.gelaende === 'schnee' && dorfVorher(13 + i) === (i ? 12 + i : 6)) && kapitelVon(12) === 1 && kapitelVon(13) === 2 && KAPITEL[1].ab === 6,
     'Kapitel 2 hat 6 verschneite Dörfer, Dorf 13 wird mit Fürstenhof frei, danach der Reihe nach');
   { const d = dorfNr(18), r = new Raubzug(1, d); ok(r.figuren.some(f => f.typ === 'frostriese') && r.figuren.filter(f => f.typ === 'draugr').length >= 3, 'in der Jarlsfeste wartet der Frostriese mit Draugr');
     const w = new Raubzug(1, dorfNr(15)), dr = w.figuren.find(f => f.typ === 'draugr');
@@ -124,7 +124,7 @@ console.log('Neue Krieger aus der Kaserne (seit 8.12.)');
 console.log('Feldschlachten (seit 8.12.)');
 { const { Feldschlacht, SCHLACHTEN, heerVon, botSchlacht, schlachtNr } = await import('../js/sim.js');
   const { DORF_GEBAEUDE, aufstellung } = await import('../js/wirtschaft.js');
-  ok(SCHLACHTEN.length === 15 && SCHLACHTEN.every((s, i) => s.nr === i + 1 && ['wiese', 'schnee'].includes(s.gelaende) && heerVon(s).length > 0 && s.beute.holz > 0), '15 Schlachten mit Gelände, Heer und Lohn');
+  ok(SCHLACHTEN.length === 20 && SCHLACHTEN.every((s, i) => s.nr === i + 1 && ['wiese', 'schnee'].includes(s.gelaende) && heerVon(s).length > 0 && s.beute.holz > 0), '20 Schlachten mit Gelände, Heer und Lohn');
   ok(SCHLACHTEN.some(s => s.gelaende === 'schnee') && SCHLACHTEN.some(s => s.gelaende === 'wiese'), 'Wiese und Schnee kommen vor');
   ok(SCHLACHTEN.every((s, i) => i === 0 || s.beute.holz > SCHLACHTEN[i - 1].beute.holz), 'jede Schlacht bringt mehr Lohn als die vorige');
   const p = botSchlacht(TRUPPE), x = Feldschlacht.wiederhole(5, schlachtNr(2), TRUPPE, p), y = Feldschlacht.wiederhole(5, schlachtNr(2), TRUPPE, p);
@@ -158,8 +158,8 @@ console.log('Feldschlachten (seit 8.12.)');
   ok(plaetzeVon(tg) <= plaetzeVon(tv), 'die gemischte Truppe passt ins Langschiff');
   ok(neu[9].si === 0 && gm[2].si > 0 && gm[2].ru < 2.5 && vo[9].ru <= gm[2].ru, 'Schlacht 10 nur voll ausgebaut mit gemischter Truppe, und dann knapp');
   // Draugr und Frostriese (seit 8.12. abends)
-  ok(SCHLACHTEN.every(s => (s.gelaende === 'schnee') === heerVon(s).some(h => h.typ === 'draugr')) && SCHLACHTEN.filter(s => heerVon(s).some(h => h.typ === 'frostriese')).map(s => s.nr).join() === '8,10,13,15',
-    'Draugr kämpfen in allen Schnee-Schlachten und nur dort, der Frostriese in Schlacht 8, 10, 13 und 15 (dort zweimal)');
+  ok(SCHLACHTEN.every(s => (s.gelaende === 'schnee') === heerVon(s).some(h => h.typ === 'draugr')) && SCHLACHTEN.filter(s => heerVon(s).some(h => h.typ === 'frostriese')).map(s => s.nr).join() === '8,10,13,15,18',
+    'Draugr kämpfen in allen Schnee-Schlachten und nur dort, der Frostriese in Schlacht 8, 10, 13, 15 (dort zweimal) und 18');
   ok([8, 10].every(n => heerVon(schlachtNr(n)).filter(h => h.t === 45).every(h => h.z > -10 && h.z < 0)) && heerVon(schlachtNr(7)).every(h => h.z <= -22), 'die Welle mit dem Frostriesen tritt weiter vorn auf (Feldmitte), alle anderen am fernen Rand');
   { const w = new Feldschlacht(3, schlachtNr(8), { axt: 3 }); const [a, b, c] = [w.setze('axt', 0, 5), w.setze('axt', 1, 5), w.setze('axt', 9, 5)];
     const l0 = [a.leben, b.leben, c.leben]; w.trifft({ ziel: { fig: a.id }, schaden: 20, wucht: 1.8 });
@@ -171,8 +171,48 @@ console.log('Feldschlachten (seit 8.12.)');
   // Kapitel 2 (seit 9.12.): Schlacht 11–15 nur voll ausgebaut mit gemischter Truppe, Schlacht 11 etwa wie Schlacht 8
   const g2 = [11, 12, 13, 14, 15].map(n => miss(schlachtNr(n), tg, bv));
   console.log('    Kapitel 2, voll ausgebaut, gemischte Truppe (Schlacht 11–15): ' + g2.map(m => `${m.ru.toFixed(1)} (${pz(m.si)} Sieg)`).join(' / '));
-  ok(SCHLACHTEN.slice(10).every(s => s.kapitel === 2) && neu.slice(10).every(m => m.si === 0), 'Kapitel 2: ohne Ausbau keine Schlacht zu gewinnen');
+  ok(SCHLACHTEN.slice(10, 15).every(s => s.kapitel === 2) && neu.slice(10).every(m => m.si === 0), 'Kapitel 2 und 3: ohne Ausbau keine Schlacht zu gewinnen');
   ok(g2.every(m => m.si >= 0.3) && g2[4].ru < g2[0].ru - 0.8 && Math.abs(g2[0].ru - gm[1].ru) <= 0.6, 'Kapitel 2: jede Schlacht mit gemischter Truppe zu gewinnen, Schlacht 15 deutlich schwerer als 11, Schlacht 11 etwa wie 8'); }
+console.log('Kapitel 3 „Drachenküste“ mit Seeschlange und Drache (seit 10.12.)');
+{ const { KAPITEL, kapitelVon, dorfVorher, Feldschlacht, SCHLACHTEN, heerVon, botSchlacht, schlachtNr } = await import('../js/sim.js');
+  ok(DOERFER.slice(18).every((d, i) => d.kapitel === 3 && dorfVorher(19 + i) === 18 + i) && kapitelVon(19) === 3 && KAPITEL[2].ab === 18 && SCHLACHTEN.slice(15).every(s => s.kapitel === 3),
+    'Kapitel 3 hat 6 Dörfer und 5 Schlachten, Dorf 19 wird mit der Jarlsfeste frei');
+  // Seeschlange: liegt im Meer vor dem Strand, auch im gedrehten Dorf; bewegt sich nicht, taucht unter
+  const d20 = dorfNr(20), w20 = d20.wachen.find(w => w.typ === 'seeschlange');
+  ok(!dorfNr(19).wachen.some(w => w.typ === 'seeschlange') && DOERFER.slice(19).every((_, i) => dorfNr(20 + i).wachen.some(w => w.typ === 'seeschlange')) && d20.plan === 'gedreht' && w20.z > K.TIEFE / 2 - K.STRAND,
+    'ab Dorf 20 liegt eine Seeschlange vor dem Strand, im gedrehten Dorf nicht mitgedreht');
+  { const r = new Raubzug(3, dorfNr(21), { axt: 6, schild: 2 }), s = r.figuren.find(f => f.typ === 'seeschlange'), x0 = s.x, z0 = s.z;
+    for (let k = 0; k < 8; k++) r.setze(k < 2 ? 'schild' : 'axt', 2 + k * 0.8, 21);
+    let tauch = 0, wucht = 0, unten = 0, unterTreffer = 0;
+    while (!r.fertig && r.zeit < 40) { r.step(); for (const e of r.ereignisse) { if (e.art === 'tauch') tauch++; if (e.art === 'wucht') wucht++; if (e.art === 'treffer' && e.id === s.id && s.unten) unterTreffer++; } if (s.unten) unten++; }
+    ok(s.x === x0 && s.z === z0 && s.leben < s.maxLeben && wucht > 0, 'die Seeschlange bleibt liegen, beißt mit Wucht und wird am Strand getroffen');
+    ok(tauch >= 4 && Math.abs(unten * DT / Math.min(r.zeit, 40) - 3 / 12) < 0.08 && unterTreffer === 0, `sie taucht regelmäßig unter (${tauch} Wechsel, ${pz(unten * DT / r.zeit)} der Zeit), dann trifft sie niemand`);
+    ok(r.eigene().length <= 5, `wer vor ihr am Strand absetzt, verliert Krieger (${8 - r.eigene().length} von 8 gefallen)`); }
+  // Drache: fliegt, speit Feuer, landet; in der Luft treffen ihn nur Pfeile und Speere
+  ok(heerVon(schlachtNr(20)).some(h => h.typ === 'drache' && h.t === 45 && h.z > -10) && SCHLACHTEN.every((s, i) => i === 19 || !heerVon(s).some(h => h.typ === 'drache')), 'der Drache kommt nur in Schlacht 20, zuletzt und weiter vorn');
+  { const f = new Feldschlacht(2, schlachtNr(20), { axt: 1, bogen: 1, speer: 1 }), dr = f.neueFigur('drache', 1, 0, -5, { frei: true, posten: { x: 0, z: 12 } });
+    const [ax, bo, sp] = [f.setze('axt', 0, 4), f.setze('bogen', 1, 6), f.setze('speer', -1, 5)];
+    ok(dr.fliegt === undefined && (f.step(), dr.fliegt) && !f.trifftBar(ax, dr) && f.trifftBar(bo, dr) && f.trifftBar(sp, dr), 'der Drache fliegt: Axtkämpfer erreichen ihn nicht, Bogen und Speer schon');
+    for (const g of [ax, bo, sp]) g.leben = g.maxLeben = 5000;   // damit sie die ersten Wellen überstehen
+    const l0 = dr.leben; f.trifft({ ziel: { fig: dr.id }, schaden: 10 }); f.trifft({ ziel: { fig: dr.id }, schaden: 10, pfeil: true }); f.trifft({ ziel: { fig: dr.id }, schaden: 10, lang: true });
+    ok(l0 - dr.leben === 20, 'Schläge gehen in der Luft daneben, Pfeil und Speer treffen');
+    let feuer = null, landung = 0, abheben = 0; for (let k = 0; k < 12 * 30 && !f.fertig; k++) { f.step(); for (const e of f.ereignisse) { if (e.art === 'feuer' && !feuer) feuer = { ...e, t: f.zeit }; if (e.art === 'landung') landung++; if (e.art === 'abheben') abheben++; } }
+    ok(feuer && Math.abs(feuer.t - EINHEITEN.drache.flug.flug) < 0.2 && feuer.ziele.length >= 1 && landung >= 1 && abheben >= 1, `nach ${EINHEITEN.drache.flug.flug} s Flug speit er Feuer (${feuer?.ziele.length} getroffen), landet und hebt wieder ab`); }
+  { const p = botSchlacht({ anfuehrer: 1, bogen: 4, axt: 6 }), x = Feldschlacht.wiederhole(4, schlachtNr(20), { anfuehrer: 1, bogen: 4, axt: 6 }, p), y = Feldschlacht.wiederhole(4, schlachtNr(20), { anfuehrer: 1, bogen: 4, axt: 6 }, p);
+    const z = Raubzug.wiederhole(4, dorfNr(24), TRUPPE, klug), z2 = Raubzug.wiederhole(4, dorfNr(24), TRUPPE, klug);
+    ok(x.abdruck() === y.abdruck() && z.abdruck() === z2.abdruck(), 'mit Drache und Seeschlange: gleiche Startzahl, gleicher Kampf'); }
+  // Schwierigkeit: voll ausgebaut, bestes aus Standard- und gemischter Truppe
+  const { aufstellung } = await import('../js/wirtschaft.js');
+  const voll = neuerSpielstand(0); for (const k of Object.keys(voll.stufe)) voll.stufe[k] = 3; const B = bonus(voll), T = aufstellung(voll);
+  const tg = { anfuehrer: 1, schild: 2, berserker: 2, speer: 3, seherin: 1, axt: 3, schildmaid: 2, bogen: 2 }, N = 10;
+  const dorfMiss = (n, t) => { let ru = 0; for (let s = 1; s <= N; s++) ru += Raubzug.wiederhole(100 + s, dorfNr(n), t, botEingaben('klug', t), B).runen(); return ru / N; };
+  const best = []; for (let n = 19; n <= 24; n++) { const a = dorfMiss(n, T), g = dorfMiss(n, tg), o = dorfMiss(n, TRUPPE); best.push(Math.max(a, g));
+    console.log(`    ${n} ${DOERFER[n - 1].name.padEnd(13)} voll ausgebaut ${a.toFixed(1)} · gemischt ${g.toFixed(1)} · ohne Ausbau ${o.toFixed(1)}`); if (o > 0.3) ok(false, `Dorf ${n} ohne Ausbau zu leicht`); }
+  ok(best.every((x, i) => i === 0 || x <= best[i - 1] + 0.2) && best[0] >= 1.8 && best[5] >= 0.5 && best[5] < best[0] - 0.8, 'Dorf für Dorf schwerer, auch Drachenwacht noch zu schaffen');
+  const sm = n => { let ru = 0, si = 0; for (let k = 0; k < N; k++) { const r = Feldschlacht.wiederhole(100 + k, schlachtNr(n), tg, botSchlacht(tg), B); ru += r.runen(); si += r.sieg ? 1 : 0; } return { ru: ru / N, si: si / N }; };
+  const g3 = [16, 17, 18, 19, 20].map(sm);
+  console.log('    Schlacht 16–20, voll ausgebaut, gemischt: ' + g3.map(m => `${m.ru.toFixed(1)} (${pz(m.si)} Sieg)`).join(' / '));
+  ok(g3.every(m => m.si >= 0.4) && g3[4].ru < g3[0].ru - 0.5 && g3[4].si <= 0.8, 'jede Schlacht des Kapitels zu gewinnen, der Drachenhort deutlich schwerer als die erste'); }
 console.log('Angaben stimmen');
 ok(KARTEN.every(k => EINHEITEN[k] && EINHEITEN[k].platz >= 0) && Object.values(BAUTEN).every(t => t.leben > 0 && t.radius > 0), 'jede Karte hat Werte, jedes Gebäude hat Leben');
 ok(Math.abs(1 / DT - 30) < 1e-9, '30 Rechenschritte je Sekunde');
