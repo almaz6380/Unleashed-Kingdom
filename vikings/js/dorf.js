@@ -740,7 +740,7 @@ const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55], 
 const KARTE_ORTE2 = [[90, 32], [69, 38], [51, 50], [35, 34], [12, 15], [17, 55]];
 // Kapitel 3 „Drachenküste“ (seit 10.12.): Dorf 19–24 auf bilder/karte3.webp, vorläufig Karte 1 abendlich eingefärbt
 // (Platzhalter, Gemini-Prompt K3 in FIGUREN.md); kommt das Bild des Users, Orte nachstellen
-const KARTE_ORTE3 = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55]];
+const KARTE_ORTE3 = [[12, 40], [28, 52], [42, 44], [57, 53], [75, 62], [87, 34]]; // Prozent auf seinem Bild (10.12.)
 const ortAufKarte = i => i < 12 ? KARTE_ORTE[i] : i < 18 ? KARTE_ORTE2[i - 12] : KARTE_ORTE3[i - 18];
 let kapitelWahl = (() => { try { return +localStorage.getItem('vk_kapitel') || 0; } catch (_) { return 0; } })();
 // Gegner suchen (seit 6.12.): erst anmelden, dann einmal einen Namen wählen; „Nächster“ überspringt einen Gegner
