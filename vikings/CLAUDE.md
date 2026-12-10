@@ -471,7 +471,7 @@ Seine Tripo-Modelle vom 29.11. (Unleashed2 `vorlagen/drache-original.glb`, `sees
   Wellen und Spritzer beim Tauchen, „in der Luft!“ / „abgetaucht!“ bei Fehlschlägen, Abendlicht über `LICHT`.
   `GEGNER_HINWEIS` für beide. `app.feuerstoesse`, `app.taucher` für Tests.
 - **Karte (`js/dorf.js`):** dritter Reiter, `KARTE_ORTE3`, Hinweis „🐉 Kapitel 3 ist frei!“ (`dorf.kapitel3Gesehen`), 🐉 an
-  Schlachten mit Drache. **`bilder/karte3.webp` ist ein Platzhalter**, Prompt K3 in `FIGUREN.md`.
+  Schlachten mit Drache. `bilder/karte3.webp` seit 10.12. vom User in Gemini gemalt (Prompt K3 in `FIGUREN.md`, 1584 × 672), `FASSUNG` 'vikings-10'.
 - **Ton:** neu bei kie.ai (Suno Sounds, etwa 12 Credits) `drache`, `feuer`, `fluegel`, `platsch`, `zischen` (in `js/ton.js`).
   `sw.js` `FASSUNG` 'vikings-9'.
 - **Prüfungen:** `sim.test.mjs` Abschnitt „Kapitel 3“ (Schlange bleibt liegen, taucht, Drache: Flug, Feuer, Landung,
