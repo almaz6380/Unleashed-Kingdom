@@ -737,7 +737,7 @@ function zeigeSchritte() {
 const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55], [8, 60], [40, 16], [58, 15], [69, 54], [79, 33], [93, 39]];
 // Kapitel 2 „Eisküste“ (seit 9.12.): Dorf 13–18 auf bilder/karte2.webp. Das ist vorläufig Karte 1 gespiegelt und vereist
 // (Platzhalter); kommt das Gemini-Bild des Users (Prompt K2 in FIGUREN.md), die Orte hier nachstellen und FASSUNG in sw.js hochzählen.
-const KARTE_ORTE2 = [[90, 32], [69, 38], [51, 50], [35, 34], [12, 15], [17, 55]];
+const KARTE_ORTE2 = [[90, 58], [73, 50], [55, 42], [41, 60], [31, 30], [11, 38]]; // Prozent auf seinem Bild (10.12.)
 // Kapitel 3 „Drachenküste“ (seit 10.12.): Dorf 19–24 auf bilder/karte3.webp, vorläufig Karte 1 abendlich eingefärbt
 // (Platzhalter, Gemini-Prompt K3 in FIGUREN.md); kommt das Bild des Users, Orte nachstellen
 const KARTE_ORTE3 = [[12, 40], [28, 52], [42, 44], [57, 53], [75, 62], [87, 34]]; // Prozent auf seinem Bild (10.12.)

@@ -40,9 +40,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   geschickt). Offen: Rechte an kie.ai-Ergebnissen beim Anbieter nachfragen.
 >   **10.12.: Kapitel 3 „Drachenküste“ gebaut** (seine Wahl: Seeschlange und Drache aus seinen Tripo-Modellen, Bewegung
 >   aus dem Code, als Kapitel 3). Dörfer 19–24 mit Seeschlangen vor dem Strand, Schlachten 16–20, Schlacht 20
->   „Drachenhort“ mit dem fliegenden, Feuer speienden Drachen; 5 neue Geräusche (kie.ai). Kartenbild K3 hat er
+>   „Drachenhort“ mit dem fliegenden, Feuer speienden Drachen; 5 neue Geräusche (kie.ai). Kartenbilder K2 und K3 hat er
 >   gleich gemalt (eingebaut). Details: Abschnitt „Kapitel 3“ in `vikings/CLAUDE.md`. Nur simuliert geprüft.
-> - **Offen beim User:** Kartenbild K2 in Gemini malen; Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
+> - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
 > - **Mögliche nächste Schritte (er entscheidet):** richtiger Ton; Server rechnet Überfälle nach; Gebäude-Modelle für

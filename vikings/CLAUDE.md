@@ -388,8 +388,8 @@ Vorschlag, nur simuliert geprüft.
   auf Spieler oder Computer-Dorf mit Rune).
 - **Dorf (`js/dorf.js`):** `zeigeKarte(kap)` mit Reitern `#kapitelReiter` (gesperrt: Hinweis `#kapitelZu`), gemerkt in
   `vk_kapitel`; wird Kapitel 2 frei, öffnet die Karte einmal von selbst dort (`.neuKapitel`, `dorf.kapitel2Gesehen`).
-  `KARTE_ORTE2` (Prozent auf `bilder/karte2.webp`). **`karte2.webp` ist ein Platzhalter** (Karte 1 gespiegelt, entsättigt,
-  bläulich); Gemini-Prompt K2 in `FIGUREN.md`; kommt sein Bild, Orte nachstellen und `FASSUNG` hochzählen.
+  `KARTE_ORTE2` (Prozent auf `bilder/karte2.webp`). `karte2.webp` seit 10.12. vom User in Gemini gemalt (Prompt K2 in
+  `FIGUREN.md`, 1584 × 672), `FASSUNG` 'vikings-11'.
   Aufgaben-Leiste: Block „🗓️ Diese Woche“ (`data-woche`).
 - **Raubzug (`js/spiel.js`):** `SCHNEE` gilt auch für Dörfer mit `gelaende: 'schnee'`: Schnee-Boden (Strand und Meer
   bleiben), keine Büschel, Raureif auf allen Kiefern (in `modell()`), `lichtImSchnee()`. Startfenster „Kapitel 2 ·
