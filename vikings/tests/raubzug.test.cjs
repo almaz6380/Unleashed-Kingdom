@@ -12,7 +12,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   // langsamere Testrechner (9.12.: Klick auf „Bauen“ 35 s, auch ohne Änderung): Wartezeiten 2 Minuten statt 30 s
-  { const neu = browser.newContext.bind(browser); browser.newContext = async o => { const c = await neu(o); c.setDefaultTimeout(120000); c.setDefaultNavigationTimeout(240000); return c; }; }
+  { const neu = browser.newContext.bind(browser); browser.newContext = async o => { const c = await neu(o); c.setDefaultTimeout(120000); c.setDefaultNavigationTimeout(240000);
+    await c.addInitScript(() => { try { localStorage.setItem('vk_server', 'lokal'); } catch (_) {} });   // seit 10.12.: der Server rechnet hier im Handy mit (js/server.js, lokal)
+    return c; }; }
   const neu = async (query, groesse = { width: 844, height: 390 }, dsf = 1) => { const ctx = await browser.newContext({ viewport: groesse, deviceScaleFactor: dsf });
     const page = await ctx.newPage(); page.fehler = []; page.on('pageerror', e => page.fehler.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.fehler.push(m.text()); });
     await page.goto(URL + '?' + query + (/grafik=/.test(query) ? '' : '&grafik=hoch')); await page.waitForFunction('window.VK && VK.bereit', null, { timeout: 90000 }); return page; };

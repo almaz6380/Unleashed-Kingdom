@@ -1,5 +1,5 @@
 // Prüft im simulierten Handy (seit 6.12.): Überfälle auf andere Spieler. Supabase wird nachgespielt (?konto=test),
-// mit denselben Regeln wie supabase/ueberfall.sql (Beute höchstens 20 % des Lagers, Schutz 8 h, Ruhm ±).
+// seit 10.12. mit dem Dorf auf dem Server (tests/hilfe/server.cjs), mit denselben Regeln wie supabase/ueberfall.sql (Beute höchstens 20 % des Lagers, Schutz 8 h, Ruhm ±).
 // Vorher im Repo-Ordner starten:  python3 -m http.server 8766
 // Aufruf:  node vikings/tests/ueberfall.test.cjs
 const { chromium } = require('playwright');
@@ -11,6 +11,19 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 // ---------- nachgespielter Dienst ----------
 const ROH = ['holz', 'lehm', 'eisen', 'gold'];
 const dienst = { staende: new Map(), spieler: new Map(), ueberfaelle: [], aufrufe: [] };
+// seit 10.12.: das Dorf liegt auf dem Server (nachgespielte Edge Function „dorf“ mit js/dorfserver.js). Wie nimm_stand
+// gleicht sie spieler.dorf und spieler.lager mit, und wie melde_ueberfall_geprueft verbucht sie Überfälle.
+const dorf = require('./hilfe/server.cjs')(dienst, {
+  nachSpeichern: (id, s, R) => { const sp = dienst.spieler.get(id); if (sp) Object.assign(sp, { dorf: R.abbild(s), lager: R.lagerVon(s) }); },
+  schutz: id => dienst.spieler.get(id)?.schutz ?? 0,
+  gegner: (ich, opfer) => { const o = dienst.spieler.get(opfer); return o && o.von === ich && o.gesperrt > Date.now() ? { id: o.id, name: o.name, dorf: o.abbild.dorf, lager: o.abbild.lager } : null; },
+  ueberfall: (ich, u) => { const me = dienst.spieler.get(ich), o = dienst.spieler.get(u.opfer); if (!me || !o || o.von !== ich) return null;
+    const runen = Math.max(0, Math.min(3, u.runen)), erlaubt = {};
+    for (const k of ROH) erlaubt[k] = Math.min(Math.max(0, Math.floor(u.beute?.[k] ?? 0)), Math.floor((o.abbild.lager[k] ?? 0) * 0.2));
+    o.ruhm = Math.max(0, o.ruhm - 5 * runen); if (runen) o.schutz = Date.now() + 8 * 3600000; o.gesperrt = 0; o.von = null; me.ruhm += 10 * runen;
+    dienst.ueberfaelle.push({ id: dienst.ueberfaelle.length + 1, angreifer_name: me.name, opfer: o.id, zeit: new Date().toISOString(), runen, beute: erlaubt, gesehen: false, geprueft: true });
+    return { beute: erlaubt, runen }; },
+});
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey, authorization, content-type, prefer', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 async function antworte(route) {
   const r = route.request(), u = new URL(r.url()), m = r.method(), body = r.postData() ? JSON.parse(r.postData()) : null;
@@ -19,16 +32,15 @@ async function antworte(route) {
   const ich = (r.headers()['authorization'] || '').replace('Bearer T-', ''); if (!ich.startsWith('id-')) return json(401, { message: 'JWT' });
   dienst.aufrufe.push(m + ' ' + u.pathname);
   const eq = k => (u.searchParams.get(k) || '').replace(/^eq\./, '');
-  if (u.pathname === '/rest/v1/spielstand') {
-    if (m === 'GET') { const z = dienst.staende.get(ich); return json(200, z ? [z] : []); }
-    dienst.staende.set(ich, { daten: body.daten, geaendert: body.geaendert }); return json(201);
-  }
+  if (u.pathname === '/auth/v1/user') return json(200, { id: ich, email: ich + '@beispiel.de' });
+  if (u.pathname === '/functions/v1/dorf') { const [status, daten] = await dorf(ich, body); return json(status, daten); }
+  if (u.pathname === '/rest/v1/spielstand') return m === 'GET' ? json(200, []) : json(403, { message: 'permission denied' });   // Handys schreiben nicht mehr
   if (u.pathname === '/rest/v1/spieler') {
     if (m === 'GET') { const s = dienst.spieler.get(eq('id')); return json(200, s ? [{ name: s.name, ruhm: s.ruhm, schutz_bis: new Date(s.schutz).toISOString() }] : []); }
-    if (m === 'POST') { if (body.id !== ich) return json(403, { message: 'row-level security' });
+    if (m === 'POST') { if (body.id !== ich || 'dorf' in body || 'lager' in body) return json(403, { message: 'permission denied' });
       if ([...dienst.spieler.values()].some(s => s.name === body.name)) return json(409, { code: '23505', message: 'duplicate key' });
-      dienst.spieler.set(ich, { id: ich, name: body.name, ruhm: 0, dorf: body.dorf, lager: body.lager, schutz: 0, gesperrt: 0, von: null }); return json(201); }
-    if (m === 'PATCH') { if (eq('id') !== ich || 'ruhm' in body) return json(403, { message: 'verboten' }); Object.assign(dienst.spieler.get(ich), { dorf: body.dorf, lager: body.lager }); return json(204); }
+      dienst.spieler.set(ich, { id: ich, name: body.name, ruhm: 0, dorf: null, lager: null, schutz: 0, gesperrt: 0, von: null }); return json(201); }   // Dorf und Lager trägt erst der Server ein
+    if (m === 'PATCH') return json(403, { message: 'permission denied' });
   }
   if (u.pathname === '/rest/v1/rpc/gegner_suchen') {
     const me = dienst.spieler.get(ich); if (!me) return json(400, { message: 'erst einen Namen wählen' });
@@ -36,31 +48,6 @@ async function antworte(route) {
       .sort((a, b) => Math.abs(a.ruhm - me.ruhm) - Math.abs(b.ruhm - me.ruhm))[0];
     if (!g) return json(200, []);
     g.gesperrt = Date.now() + 6 * 60000; g.von = ich; g.abbild = JSON.parse(JSON.stringify({ dorf: g.dorf, lager: g.lager })); return json(200, [{ id: g.id, name: g.name, ruhm: g.ruhm, dorf: g.dorf, lager: g.lager }]);
-  }
-  // Edge Function „pruefe-ueberfall“ (seit 10.12.): rechnet mit js/pruefung.js nach, wie der echte Server
-  if (u.pathname === '/functions/v1/pruefe-ueberfall') {
-    if (dienst.ohneFunktion) return json(404, { message: 'Requested function was not found' });
-    const me = dienst.spieler.get(ich), o = dienst.spieler.get(body.opfer);
-    if (!me || !o || o.von !== ich) return json(400, { message: 'kein laufender Überfall' });
-    const { pruefeUeberfall } = await import('../js/pruefung.js');
-    const p = pruefeUeberfall({ angreifer: me.dorf, ziel: o.abbild, name: o.name, seed: body.seed, eingaben: body.eingaben, truppe: body.truppe });
-    if (!p.ok) return json(400, { message: p.fehler });
-    const runen = p.runen, erlaubt = {};
-    for (const k of ROH) erlaubt[k] = Math.min(p.beute[k], Math.floor((o.abbild.lager[k] ?? 0) * 0.2), o.lager[k] ?? 0);
-    for (const k of ROH) o.lager[k] = Math.max(0, (o.lager[k] ?? 0) - erlaubt[k]);
-    o.ruhm = Math.max(0, o.ruhm - 5 * runen); if (runen) o.schutz = Date.now() + 8 * 3600000; o.gesperrt = 0; o.von = null; me.ruhm += 10 * runen;
-    dienst.ueberfaelle.push({ id: dienst.ueberfaelle.length + 1, angreifer_name: me.name, opfer: o.id, zeit: new Date().toISOString(), runen, beute: erlaubt, gesehen: false, geprueft: true });
-    return json(200, { runen, beute: erlaubt, prozent: p.prozent });
-  }
-  if (u.pathname === '/rest/v1/rpc/melde_ueberfall') {
-    const me = dienst.spieler.get(ich), o = dienst.spieler.get(body.opfer);
-    if (!me || !o || o.von !== ich) return json(400, { message: 'kein laufender Überfall' });
-    const runen = Math.max(0, Math.min(3, body.runen)), erlaubt = {};
-    for (const k of ROH) erlaubt[k] = Math.min(Math.max(0, Math.floor(body.beute?.[k] ?? 0)), Math.floor((o.lager[k] ?? 0) * 0.2));
-    for (const k of ROH) o.lager[k] = Math.max(0, (o.lager[k] ?? 0) - erlaubt[k]);
-    o.ruhm = Math.max(0, o.ruhm - 5 * runen); if (runen) o.schutz = Date.now() + 8 * 3600000; o.gesperrt = 0; o.von = null; me.ruhm += 10 * runen;
-    dienst.ueberfaelle.push({ id: dienst.ueberfaelle.length + 1, angreifer_name: me.name, opfer: o.id, zeit: new Date().toISOString(), runen, beute: erlaubt, gesehen: false, gemeldet: body.beute });
-    return json(200, erlaubt);
   }
   if (u.pathname === '/rest/v1/ueberfall') {
     const meine = dienst.ueberfaelle.filter(x => x.opfer === ich);
@@ -93,12 +80,12 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   const ohneFehler = (p, text) => ok(p.fehler.length === 0, text + (p.fehler.length ? ': ' + p.fehler[0] : ''));
 
   // Astrid (id-2) ist schon dabei: Dorf mit Turm, volles Lager
-  dienst.staende.set('id-2', { daten: stand('id-2', { holz: 2000, lehm: 1000, eisen: 500, gold: 300 }), geaendert: new Date().toISOString() });
+  dienst.staende.set('id-2', { daten: stand('id-2', { holz: 2000, lehm: 1000, eisen: 500, gold: 300 }), version: 1 });   // von vor dem 10.12.: der Server übernimmt es einmal
   dienst.spieler.set('id-2', { id: 'id-2', name: 'Astrid', ruhm: 0, dorf: { orte: stand('id-2').orte, stufe: stand('id-2').stufe, v: 3 }, lager: { holz: 2000, lehm: 1000, eisen: 500, gold: 300 }, schutz: 0, gesperrt: 0, von: null });
 
   console.log('Gegner suchen: erst ein Name');
   const A = await handy('id-1', stand('id-1', { holz: 100, lehm: 100, eisen: 50, gold: 20 }, 2)); const a = A.p;
-  dienst.staende.set('id-1', { daten: { ...stand('id-1', {}), gespeichert: 0 }, geaendert: new Date().toISOString() });
+  dienst.staende.set('id-1', { daten: stand('id-1', { holz: 100, lehm: 100, eisen: 50, gold: 20 }, 2), version: 1 });
   await insDorf(a); await titel(a, 'Wikinger-Name');
   ok(true, 'Konto ohne Namen (von vor dem 6.12.): beim Öffnen gleich die Frage nach dem Namen'); await a.click('#fZu');
   await a.click('#raubzug'); await titel(a, 'Raubzug');
@@ -127,19 +114,21 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   const i0 = await a.evaluate(() => VK.info());
   ok(i0.spieler && i0.dorfName === 'Astrid' && i0.bauten.some(b => b.typ === 'turm') && i0.texturMB < 300, `Astrids Dorf mit ihren Gebäuden (${i0.bauten.length}), Feld ${i0.feld.join(' × ')} m, ${i0.texturMB} MB Grafikspeicher`);
   await a.waitForTimeout(6000); await a.evaluate(() => VK.zoome(0.45)); await a.waitForTimeout(500); await bild(a, '22-ueberfall');
-  await a.waitForFunction(() => VK.info().fertig && /Ruhm|gemeldet|Keine Beute|·/.test(document.getElementById('ergText').textContent) && !document.getElementById('ergText').textContent.includes('Wird gemeldet'), null, { timeout: 1500000, polling: 2000 });
+  await a.waitForFunction(() => VK.info().fertig && VK.app.gemeldet, null, { timeout: 1500000, polling: 2000 });
   await a.waitForTimeout(1000);
   const erg = await a.textContent('#ergText'), x = dienst.ueberfaelle[0];
   ok(x && x.angreifer_name === 'Ragnar', `Überfall gemeldet: ${x?.runen} Runen, Beute ${JSON.stringify(x?.beute)}`);
   const handyRunen = await a.evaluate(() => VK.app.r.runen()), angezeigt = (await a.textContent('#ergRunen')).split('◆').length - 1;
-  ok(x?.geprueft && dienst.aufrufe.includes('POST /functions/v1/pruefe-ueberfall') && !dienst.aufrufe.includes('POST /rest/v1/rpc/melde_ueberfall') && x.runen === handyRunen && angezeigt === x.runen,
-    `der Server hat den Kampf nachgerechnet (Schutz vor Schummeln): ${x?.runen} Runen wie auf dem Handy, angezeigt ${angezeigt}`);
+  ok(x?.geprueft && dienst.aktionen.includes('kampfStart') && dienst.aktionen.includes('kampfEnde') && !dienst.aufrufe.includes('POST /rest/v1/rpc/melde_ueberfall') && x.runen === handyRunen && angezeigt === x.runen,
+    `der Server hat den Kampf begonnen und nachgerechnet: ${x?.runen} Runen wie auf dem Handy, angezeigt ${angezeigt}`);
+  ok(dienst.staende.get('id-1').daten.karte.runen.spieler !== undefined || x.runen === 0, 'der Überfall steht im Dorf auf dem Server');
   ok(x && ROH.every(k => x.beute[k] <= [400, 200, 100, 60][ROH.indexOf(k)]), 'Beute höchstens 20 % von Astrids Lager');
   ok(!(await a.isVisible('#nochmal')), 'kein „Nochmal“: jeder Gegner nur einmal');
   await bild(a, '23-ueberfall-ergebnis');
   const da = await a.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')).roh);
   const lohn = x?.beute ?? {};
-  ok(x && (x.runen === 0 || da.gold > 20), `Beute im eigenen Dorf angekommen (Gold ${da.gold}) · ${erg.slice(0, 90)}`);
+  ok(x && (x.runen === 0 || (da.gold > 20 && dienst.staende.get('id-1').daten.roh.gold > 20)), `Beute im eigenen Dorf auf dem Server angekommen (Gold ${Math.floor(da.gold)}) · ${erg.slice(0, 90)}`);
+  ok(dienst.staende.get('id-2').daten.roh.holz <= 2000 - (x?.beute.holz ?? 0) + 50, `Astrids Dorf auf dem Server hat die Beute verloren (Holz ${Math.floor(dienst.staende.get('id-2').daten.roh.holz)})`);
   ok(x && dienst.spieler.get('id-1').ruhm === 10 * x.runen && (x.runen === 0 || dienst.spieler.get('id-2').schutz > Date.now() + 7 * 3600000), 'Ruhm verteilt, Astrid ist geschützt');
   ohneFehler(a, 'keine Fehler beim Überfall'); await A.ctx.close();
 
@@ -157,9 +146,9 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   console.log('Ohne Konto');
   { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }); await ctx.route('https://konto.test/**', antworte);
     await ctx.addInitScript(d => { if (location.protocol === 'http:' && !sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', d); } }, JSON.stringify(stand(null, { holz: 10 })));
-    const p = await ctx.newPage(); await p.goto(BASIS + 'dorf.html?konto=test'); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
-    await p.click('#raubzug'); await titel(p, 'Raubzug'); await p.click('#fGegner'); await titel(p, '⚔️');
-    ok(await p.isVisible('#gLos'), 'ohne Konto: Gegner suchen findet ein Computer-Dorf (seit 9.12., vorher „Erst anmelden“)'); await ctx.close(); }
+    const p = await ctx.newPage(); await p.goto(BASIS + 'dorf.html?konto=test'); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await p.waitForTimeout(800);
+    await p.evaluate(() => document.getElementById('raubzug').click()); await p.waitForTimeout(400);
+    ok((await fenster(p)).includes('brauchst du deshalb ein Konto') && !(await p.$('#fGegner')), 'ohne Konto (seit 10.12.): kein Raubzug, kein Gegner, nur „Konto anlegen“ oder „Anmelden“'); await ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

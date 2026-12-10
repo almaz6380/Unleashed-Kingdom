@@ -1,7 +1,7 @@
 // Konto über Supabase (seit 6.12., Wunsch des Users: „man soll einen Account anlegen können“, gewählt: E-Mail und
 // Passwort). Ohne Bibliothek, nur fetch auf die Schnittstellen von Supabase:
 //   /auth/v1/signup, /auth/v1/token (Passwort bzw. Verlängern), /auth/v1/recover, /auth/v1/user, /auth/v1/logout,
-//   /rest/v1/spielstand (eine Zeile je Spieler: nutzer, daten, geaendert; Zeilen-Regeln: jeder nur seine eigene).
+//   /functions/v1/dorf (seit 10.12. liegt das Dorf auf dem Server, js/server.js; der Spielstand ist für das Handy nur lesbar).
 // Die Anmeldung liegt in localStorage `vk_konto`. ?konto=test nimmt eine Test-Adresse (tests/raubzug.test.cjs spielt
 // dort den Dienst nach).
 import { SUPABASE } from './konto-einstellung.js';
@@ -127,19 +127,8 @@ export async function ausLink() {
   return { art: h.get('type') || 'signup' };
 }
 
-// Spielstand im Netz: { daten, geaendert } oder null; bei Fehler { fehler }
-export async function ladeStand() {
-  const s = await frisch(); if (!s) return { fehler: 'abgemeldet' };
-  const a = await rufe('/rest/v1/spielstand?select=daten,geaendert&nutzer=eq.' + encodeURIComponent(s.id), { token: s.access_token });
-  if (!a.ok) return { fehler: a.fehler };
-  return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
-}
-export async function speichereStand(daten, { behalten = false } = {}) {
-  const s = await frisch(); if (!s) return { ok: false, fehler: 'abgemeldet' };
-  const a = await rufe('/rest/v1/spielstand?on_conflict=nutzer', { methode: 'POST', token: s.access_token, behalten,
-    kopf: { Prefer: 'resolution=merge-duplicates,return=minimal' }, daten: { nutzer: s.id, daten, geaendert: new Date().toISOString() } });
-  return a.ok ? { ok: true } : { ok: false, fehler: a.fehler };
-}
+// Edge Function aufrufen (seit 10.12.: das Dorf auf dem Server, js/server.js): { ok, status, j, fehler }
+export const rufeFunktion = (name, daten, token) => rufe('/functions/v1/' + name, { methode: 'POST', token, daten });
 
 // ---------- Überfälle auf andere Spieler (seit 6.12., Tabellen und Funktionen in supabase/ueberfall.sql) ----------
 // Eigener Wikinger: { name, ruhm, schutz_bis } oder null (noch kein Name); bei Fehler { fehler }
@@ -149,21 +138,15 @@ export async function ladeSpieler() {
   if (!a.ok) return { fehler: a.status === 404 ? 'Überfälle sind im Netz noch nicht eingerichtet.' : a.fehler };
   return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
 }
-export async function waehleName(name, dorf, lager) {
+export async function waehleName(name) {
   const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
   if (!NAME_REGEL.test(name)) return { ok: false, fehler: '3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.' };
-  const a = await rufe('/rest/v1/spieler', { methode: 'POST', token: s.access_token, kopf: { Prefer: 'return=minimal' }, daten: { id: s.id, name, dorf, lager } });
+  const a = await rufe('/rest/v1/spieler', { methode: 'POST', token: s.access_token, kopf: { Prefer: 'return=minimal' }, daten: { id: s.id, name } });
   if (a.ok) return { ok: true };
   if (a.status === 409 || a.j?.code === '23505') return { ok: false, fehler: 'Diesen Namen hat schon ein anderer Wikinger.' };
   return { ok: false, fehler: a.fehler };
 }
-// eigenes Dorf und Lager hochladen, damit andere es überfallen können
-export async function zeigeDorf(dorf, lager, { behalten = false } = {}) {
-  const s = await frisch(); if (!s) return { ok: false };
-  const a = await rufe('/rest/v1/spieler?id=eq.' + encodeURIComponent(s.id), { methode: 'PATCH', token: s.access_token, behalten,
-    kopf: { Prefer: 'return=minimal' }, daten: { dorf, lager, geaendert: new Date().toISOString() } });
-  return { ok: a.ok };
-}
+// Dorf und Lager, die andere sehen, schreibt seit 10.12. nur noch der Server (supabase/server.sql).
 // ein Gegner { id, name, ruhm, dorf, lager }, null (gerade keiner frei) oder { fehler }
 export async function sucheGegner(ausser = []) {
   const s = await frisch(); if (!s) return { fehler: 'Bitte melde dich neu an.' };
@@ -171,23 +154,7 @@ export async function sucheGegner(ausser = []) {
   if (!a.ok) return { fehler: a.fehler };
   return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
 }
-// Ergebnis melden (seit 10.12. Schutz vor Schummeln): die Edge Function „pruefe-ueberfall“ rechnet den Kampf aus Startzahl,
-// Eingaben und Truppe nach und verbucht ihr eigenes Ergebnis; zurück kommen Runen und erlaubte Beute. Gibt es die Funktion
-// noch nicht (404, vor dem Einrichten), meldet das Handy wie bisher selbst (supabase/pruefung.sql sperrt das danach).
-export async function meldeUeberfall(opfer, seed, eingaben, truppe, runen, beute) {
-  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
-  const g = await rufe('/functions/v1/pruefe-ueberfall', { methode: 'POST', token: s.access_token, daten: { opfer, seed, eingaben, truppe } });
-  if (g.ok) return { ok: true, geprueft: true, runen: g.j?.runen ?? 0, beute: g.j?.beute ?? {} };
-  if (g.status !== 404) return { ok: false, fehler: g.j?.message ?? g.fehler };
-  const a = await rufe('/rest/v1/rpc/melde_ueberfall', { methode: 'POST', token: s.access_token, daten: { opfer, seed, eingaben, runen, beute } });
-  return a.ok ? { ok: true, geprueft: false, runen, beute: a.j ?? {} } : { ok: false, fehler: a.fehler };
-}
-// Sieg gegen ein Computer-Dorf melden (supabase/bots.sql, seit 9.12.): gibt den neuen Ruhm zurück
-export async function meldeBotSieg(bot, runen) {
-  const s = await frisch(); if (!s) return { ok: false };
-  const a = await rufe('/rest/v1/rpc/melde_bot_sieg', { methode: 'POST', token: s.access_token, daten: { bot, runen } });
-  return a.ok ? { ok: true, ruhm: a.j } : { ok: false, fehler: a.fehler };
-}
+// Runen, Beute und Ruhm meldet seit 10.12. nur noch der Server (Aktion kampfEnde, js/server.js).
 // Überfälle auf mich, die ich noch nicht gesehen habe
 export async function neueBerichte() {
   const s = await frisch(); if (!s) return [];

@@ -18,43 +18,34 @@ import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { tempoRegler } from './tempo.js';
 import * as konto from './konto.js';
+import * as server from './server.js';
+import { neuesDorf } from './dorfserver.js';
 import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei } from './wirtschaft.js';
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE, DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
-import { botGegner, alsGegner, botAngriffFaellig, planeBotAngriff, botUeberfall } from './bots.js';
+import { botGegner, alsGegner } from './bots.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
 const zufall = mulberry32(7);
 
 // ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
-let versatz = 0;                                   // Tests spulen die Zeit vor (VD.spule)
+// Seit 10.12. liegt das Dorf auf dem Server (js/server.js, Edge Function „dorf“): `dorf` ist nur die Anzeige. Jede Änderung
+// geht als Aktion an den Server (tu); seine Antwort ersetzt das Dorf (nimm). Ohne Anmeldung geht nichts (Konto Pflicht).
+let versatz = 0;                                   // Tests spulen die Zeit vor (VD.spule, nur lokal)
 const jetzt = () => Date.now() + versatz;
-// Konto (seit 6.12., js/konto.js): ist man angemeldet und dieses Handy mit dem Konto verbunden (dorf.konto), geht der
-// Spielstand nach Änderungen höchstens alle 30 s ins Netz und sofort, wenn die Seite in den Hintergrund geht.
-const kontoTakt = { zuletzt: 0, wartet: null, an: false, weg: false };
+server.setzeUhr(jetzt);
 // Überfälle (seit 6.12., supabase/ueberfall.sql): eigener Wikinger-Name, Ruhm, Schutz. Andere sehen nur Gebäude, Stufen und Lager.
 const wik = { name: null, ruhm: 0, schutz: null, fehler: '', clan: null };   // clan: { name, zeichen } (seit 7.12.)
-const abbild = () => ({ orte: dorf.orte, stufe: dorf.stufe, v: dorf.v });
-const lagerAbbild = () => Object.fromEntries(['holz', 'lehm', 'eisen', 'gold'].map(k => [k, Math.floor(dorf.roh[k] ?? 0)]));   // weg: Stand aus dem Konto übernommen, Seite lädt neu
-function kontoHoch(sofort = false) {
-  if (!kontoTakt.an || !konto.angemeldet() || dorf.konto !== konto.sitzung()?.id) return;
-  const los = () => { kontoTakt.wartet = null; kontoTakt.zuletzt = Date.now(); konto.speichereStand(dorf, { behalten: sofort });
-    if (wik.name) konto.zeigeDorf(abbild(), lagerAbbild(), { behalten: sofort }); };
-  if (sofort) { clearTimeout(kontoTakt.wartet); los(); return; }
-  if (kontoTakt.wartet) return;
-  kontoTakt.wartet = setTimeout(los, Math.max(0, 30000 - (Date.now() - kontoTakt.zuletzt)));
-}
-const speicher = { lies() { if (Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
-  schreib() { if (kontoTakt.weg) return; try { // war inzwischen ein Raubzug (anderer Tab), erst dessen Beute übernehmen, nicht überschreiben
-      const t = localStorage.getItem('vk_dorf'), da = t ? JSON.parse(t) : null; if (da && da.raubzuege > dorf.raubzuege) Object.assign(dorf, da);
-      dorf.gespeichert = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(dorf)); } catch (e) {} kontoHoch(); } };
-const dorf = ergaenze(speicher.lies() ?? neuerSpielstand(jetzt()));   // ältere Spielstände: Orte und neue Gebäude ergänzen
-const zuletztHier = dorf.gespeichert ?? 0;   // wann dieses Handy zuletzt gespeichert hat (für den Abgleich mit dem Konto)
-aktualisiere(dorf, jetzt()); speicher.schreib();
+if (Q.has('neu') && server.LOKAL) try { localStorage.removeItem('vk_dorf'); } catch (_) {}
+const kopie = x => JSON.parse(JSON.stringify(x));
+const dorf = ergaenze(kopie(server.liesStand() ?? neuesDorf(jetzt())));   // ältere Spielstände: Orte und neue Gebäude ergänzen
+aktualisiere(dorf, jetzt());
+// Pflicht-Anmeldung (seit 10.12., Wunsch des Users: „Konto Pflicht ab dem Start“)
+const mussAnmelden = () => !server.LOKAL && !konto.angemeldet();
 
 // ---------- Szene ----------
 const canvas = $('bild'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -357,8 +348,8 @@ const RECHTLICHES = '<p class="recht"><a href="impressum.html">Impressum</a> · 
 function zeigeEinstellungen() {
   const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
   const s = konto.sitzung(), kh = !konto.eingerichtet() ? '<p>Kommt bald: Das Konto ist noch nicht eingerichtet.</p>'
-    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf wird im Konto gesichert.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button><button class="zwei loeschen" id="kLoesch">Konto löschen</button></div>`
-    : '<p>Mit einem Konto ist dein Dorf gesichert und auf jedem Handy da.</p><div class="knoepfe"><button id="kNeu">Konto anlegen</button><button class="zwei" id="kAn">Anmelden</button></div>';
+    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf liegt sicher auf dem Server.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button><button class="zwei loeschen" id="kLoesch">Konto löschen</button></div>`
+    : '<p>Ohne Konto wird nichts gespeichert.</p><div class="knoepfe"><button id="kNeu">Konto anlegen</button><button class="zwei" id="kAn">Anmelden</button></div>';
   const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
     '<h3>Ton</h3><div class="wahl">' + knopf('musik', musikAn() ? 'aus' : 'an', ['Musik', musikAn() ? 'an' : 'aus'], musikAn()) + knopf('geraeusch', geraeuschAn() ? 'aus' : 'an', ['Geräusche', geraeuschAn() ? 'an' : 'aus'], geraeuschAn()) + '</div>' +
@@ -375,22 +366,22 @@ function zeigeEinstellungen() {
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
   if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
   if ($('kLoesch')) $('kLoesch').onclick = zeigeLoeschen;
-  if ($('kAb')) $('kAb').onclick = async () => { kontoHoch(true); await konto.meldeAb(); kontoTakt.an = false; Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben(); zeigeEinstellungen(); };
+  if ($('kAb')) $('kAb').onclick = async () => { await konto.meldeAb(); Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben(); schliesse(); };
 }
 
 // Konto löschen (seit 9.12., Pflicht für die Stores; supabase/loeschen.sql): zweimal fragen, dann alles im Netz löschen.
-// Das Dorf auf diesem Handy bleibt und spielt ohne Konto weiter.
+// Seit 10.12. liegt das Dorf auf dem Server: es ist dann auch weg.
 function zeigeLoeschen() {
-  zeigeHinweis('Konto löschen?', 'Gelöscht werden dein Konto (E-Mail und Passwort), dein Wikinger-Name, Ruhm, das im Netz gesicherte Dorf, Überfall-Berichte und deine Clan-Nachrichten. <b>Das lässt sich nicht rückgängig machen.</b><br>Dein Dorf auf diesem Handy bleibt, du spielst dann ohne Konto weiter.',
+  zeigeHinweis('Konto löschen?', 'Gelöscht werden dein Konto (E-Mail und Passwort), dein Wikinger-Name, Ruhm, <b>dein ganzes Dorf</b>, Überfall-Berichte und deine Clan-Nachrichten. <b>Das lässt sich nicht rückgängig machen.</b>',
     '<button class="loeschen" id="kJa">Ja, endgültig löschen</button><button class="zwei" id="fZu">Abbrechen</button>');
   $('kJa').onclick = async () => { $('kJa').disabled = true; $('kJa').textContent = 'Einen Moment …';
     const a = await konto.loescheKonto(); if (!$('kJa')) return;
     if (!a.ok) return zeigeHinweis('Geht gerade nicht', 'Das Konto konnte nicht gelöscht werden: ' + schutz(a.fehler) + '<br>Versuch es später nochmal oder schreib an die Adresse im Impressum.');
-    kontoTakt.an = false; delete dorf.konto; speicher.schreib(); Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben();
-    zeigeHinweis('Konto gelöscht', 'Dein Konto und alle Daten im Netz sind gelöscht. Dein Dorf auf diesem Handy bleibt.'); };
+    try { localStorage.removeItem('vk_dorf'); } catch (_) {} Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben();
+    zeigeHinweis('Konto gelöscht', 'Dein Konto, dein Dorf und alle Daten im Netz sind gelöscht. Du kannst ein neues Konto anlegen.'); };
 }
 
-// ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort, Abgleich des Spielstands ----------
+// ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort; seit 10.12. Pflicht ----------
 const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
 // modus: 'neu' (Konto anlegen), 'an' (anmelden), 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail)
@@ -404,13 +395,14 @@ function zeigeKonto(modus, meldung = '') {
   const knopf = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Link schicken', passwort: 'Speichern' }[modus];
   const unten = modus === 'an' ? '<button class="zwei" id="kWechsel" data-ziel="neu">Neu hier? Konto anlegen</button><button class="zwei" id="kVerg">Passwort vergessen?</button>'
     : modus === 'neu' ? '<button class="zwei" id="kWechsel" data-ziel="an">Schon ein Konto? Anmelden</button>' : '';
-  zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'neu' ? '<p>Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.</p>' : '')
+  const pflicht = mussAnmelden() && (modus === 'neu' || modus === 'an') ? `<p class="pflicht">Dein Dorf liegt auf dem Server, damit niemand schummeln kann. Zum Spielen brauchst du deshalb ein Konto.${modus === 'neu' && server.liesStand() && !server.liesStand().server ? ' Dein bisheriges Dorf auf diesem Handy kommt beim ersten Anmelden mit.' : ''}</p>` : '';
+  zeigeFensterHtml(`<h2>${titel}</h2>` + pflicht + (modus === 'neu' ? '<p>Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.</p>' : '')
     + (modus === 'neu' ? '<p class="recht">Mit dem Anlegen akzeptierst du die <a href="nutzungsbedingungen.html">Nutzungsbedingungen</a> und die <a href="datenschutz.html">Datenschutzerklärung</a>.</p>' : '')
     + (modus === 'vergessen' ? '<p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>' : '')
     + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
-    + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button><button type="button" class="zwei" id="fZu">Schließen</button></div></form>`
-    + (unten ? `<div class="knoepfe">${unten}</div>` : ''));
-  $('fZu').onclick = schliesse;
+    + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button>${mussAnmelden() && modus !== 'vergessen' ? '' : '<button type="button" class="zwei" id="fZu">Schließen</button>'}</div></form>`
+    + (unten ? `<div class="knoepfe">${unten}</div>` : '') + (pflicht ? RECHTLICHES : ''));
+  if ($('fZu')) $('fZu').onclick = schliesse;
   if ($('kWechsel')) $('kWechsel').onclick = () => zeigeKonto($('kWechsel').dataset.ziel);
   if ($('kVerg')) $('kVerg').onclick = () => zeigeKonto('vergessen');
   $('kForm').onsubmit = async e => { e.preventDefault();
@@ -430,63 +422,49 @@ function zeigeKonto(modus, meldung = '') {
     if (!a.ok) return meld(a.fehler);
     if (modus === 'neu' && a.bestaetigen) return zeigeHinweis('Fast fertig', `Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`);
     if (modus === 'vergessen') return zeigeHinweis('Link verschickt', `Falls es zu <b>${schutz(email)}</b> ein Konto gibt, kommt gleich eine E-Mail mit dem Link.`);
-    if (modus === 'passwort') { zeigeHinweis('Gespeichert', 'Dein neues Passwort gilt ab sofort.', '<button id="kWeiter">Weiter</button>'); $('kWeiter').onclick = () => { schliesse(); abgleich(); }; return; }
-    schliesse(); abgleich();
+    if (modus === 'passwort') { zeigeHinweis('Gespeichert', 'Dein neues Passwort gilt ab sofort.', '<button id="kWeiter">Weiter</button>'); $('kWeiter').onclick = () => { schliesse(); vomServer(); }; return; }
+    schliesse(); vomServer();
   };
 }
 function zeigeHinweis(titel, html, knoepfe = '<button class="zwei" id="fZu">Schließen</button>') {
   zeigeFensterHtml(`<h2>${titel}</h2><p>${html}</p><div class="knoepfe">${knoepfe}</div>`); if ($('fZu')) $('fZu').onclick = schliesse; }
-// Leer: auf diesem Handy wurde noch nichts gebaut und kein Raubzug gemacht
-const istLeer = d => (d.raubzuege ?? 0) === 0 && (d.orte?.length ?? 0) <= 1;
-// Spielstand aus dem Netz übernehmen: speichern und die Seite neu aufbauen
-function uebernimm(daten, id) { kontoTakt.weg = true; clearTimeout(kontoTakt.wartet); daten.konto = id; daten.gespeichert = Date.now(); try { localStorage.setItem('vk_dorf', JSON.stringify(daten)); } catch (_) {} location.reload(); }
-const kurz = d => `${d.raubzuege ?? 0} Raubzüge, ${(d.orte?.length ?? 1)} Gebäude, Langhaus Stufe ${d.stufe?.langhaus ?? 1}`;
-// Nach dem Anmelden und bei jedem Öffnen: Handy und Konto abgleichen
-async function abgleich() {
-  if (!konto.eingerichtet() || !konto.angemeldet()) return;
-  const s = konto.sitzung(), netz = await konto.ladeStand();
-  if (netz?.fehler) { if (netz.fehler === 'abgemeldet') kontoTakt.an = false; return; }   // ohne Netz: weiter nur auf dem Handy
-  kontoTakt.an = true;
-  if (!netz) { dorf.konto = s.id; speicher.schreib(); kontoHoch(true); await ladeWikinger(); return; }          // neues Konto: dieses Dorf hochladen
-  const fremd = ergaenze(netz.daten);
-  if (dorf.konto === s.id) { if ((fremd.gespeichert ?? 0) > zuletztHier + 1000) uebernimm(fremd, s.id); else await ladeWikinger(); return; }   // zuletzt auf einem anderen Handy gespielt
-  if (istLeer(dorf)) return uebernimm(fremd, s.id);
-  // Beide haben ein Dorf: der Spieler entscheidet
-  zeigeHinweis('Welches Dorf?', `Auf diesem Handy: ${kurz(dorf)}.<br>Im Konto: ${kurz(fremd)}.<br>Welches willst du behalten? Das andere geht verloren.`,
-    '<button id="kHier">Dorf auf diesem Handy</button><button class="zwei" id="kNetz">Dorf im Konto</button>');
-  $('kHier').onclick = () => { dorf.konto = s.id; speicher.schreib(); kontoHoch(true); schliesse(); ladeWikinger(); };
-  $('kNetz').onclick = () => uebernimm(fremd, s.id);
+// Stand vom Server holen (beim Öffnen, nach dem Anmelden, jede Minute): dabei rechnet er auch Angriffe von
+// Computer-Wikingern aus. Danach den eigenen Wikinger laden (Name, Ruhm, Schutz, Überfälle auf mich).
+async function vomServer() {
+  if (mussAnmelden()) return zeigeKonto('an');
+  const a = await server.lade(); if (a.ok && a.stand) nimm(a.stand);
+  if (a.ok && a.antwort?.bericht) zeigeBotBericht(a.antwort.bericht);
+  if (!server.LOKAL && a.status !== 0) await ladeWikinger();
+  return a;
 }
-// Eigenen Wikinger laden; wurde man überfallen, Beute vom Lager abziehen und Bericht zeigen (jeden Bericht nur einmal)
+// Eigenen Wikinger laden; wurde man überfallen, Bericht zeigen (die Beute hat der Server schon abgezogen; jeden Bericht nur einmal)
 async function ladeWikinger() {
-  if (dorf.konto !== konto.sitzung()?.id) return;
+  if (server.LOKAL || !konto.angemeldet()) return;
   const w = await konto.ladeSpieler(); if (w?.fehler) { wik.fehler = w.fehler; return; }
   wik.fehler = '';
   if (!w) { if (!$('fenster').classList.contains('an')) zeigeName('', false); return; }   // Konto von vor dem 6.12. ohne Namen
   Object.assign(wik, { name: w.name, ruhm: w.ruhm ?? 0, schutz: w.schutz_bis ? Date.parse(w.schutz_bis) : null }); zeigeOben(); clan.start();
   const neu = (await konto.neueBerichte()).filter(b => !(dorf.berichte ?? []).includes(b.id));
   if (neu.length) {
-    const weg = {}; for (const b of neu) for (const [k, n] of Object.entries(b.beute ?? {})) { if (!(k in dorf.roh) || !(n > 0)) continue; dorf.roh[k] = Math.max(0, dorf.roh[k] - n); weg[k] = (weg[k] ?? 0) + n; }
-    dorf.berichte = [...(dorf.berichte ?? []), ...neu.map(b => b.id)].slice(-50); speicher.schreib(); zeigeRoh();
+    const weg = {}; for (const b of neu) for (const [k, n] of Object.entries(b.beute ?? {})) if (n > 0) weg[k] = (weg[k] ?? 0) + n;
+    tu('gesehen', { berichte: neu.map(b => b.id) });
     const wer = [...new Set(neu.map(b => b.angreifer_name))].map(schutz).join(', '), runen = neu.reduce((a, b) => a + b.runen, 0);
     const verlust = Object.entries(weg).filter(([, n]) => n > 0).map(([k, n]) => `${rohBild(k)} ${n} ${ROH_NAME[k]}`).join(', ');
-    zeigeHinweis(neu.length > 1 ? `${neu.length} Überfälle!` : 'Überfall!', `<b>${wer}</b> ${neu.length > 1 ? 'haben' : 'hat'} dein Dorf überfallen und ${runen} ${runen === 1 ? 'Rune' : 'Runen'} geholt.`
+    if (!$('fenster').classList.contains('an')) zeigeHinweis(neu.length > 1 ? `${neu.length} Überfälle!` : 'Überfall!', `<b>${wer}</b> ${neu.length > 1 ? 'haben' : 'hat'} dein Dorf überfallen und ${runen} ${runen === 1 ? 'Rune' : 'Runen'} geholt.`
       + (verlust ? `<br>Geraubt: ${verlust}.` : '<br>Geraubt wurde nichts.') + (wik.schutz > Date.now() ? `<br>Dein Dorf ist bis ${uhrzeit(wik.schutz)} geschützt.` : '')
       + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.');
     konto.gesehen(neu.map(b => b.id));
   }
-  kontoHoch(true);
 }
 const uhrzeit = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { speicher.schreib(); kontoHoch(true); } });
-// Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), danach abgleichen
-(async () => { if (!konto.eingerichtet()) return; const l = await konto.ausLink();
+// Beim Öffnen: Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), sonst anmelden, dann vom Server laden
+(async () => { if (server.LOKAL) { vomServer(); return; } const l = await konto.ausLink();
   // Direkter Link zum Anmelden (seit 6.12.): dorf.html?konto=neu öffnet gleich „Konto anlegen“
-  if (!l && Q.get('konto') === 'neu' && !konto.angemeldet()) { zeigeKonto('neu'); return; }
+  if (!l && !konto.angemeldet()) { zeigeKonto(Q.get('konto') === 'neu' || !server.liesStand()?.server ? 'neu' : 'an'); return; }
   if (l?.fehler) zeigeHinweis('Link abgelaufen', schutz(l.fehler));
   else if (l?.art === 'recovery') { zeigeKonto('passwort'); return; }   // Abgleich nach dem Speichern
   else if (l?.art) zeigeHinweis('Willkommen', 'Deine E-Mail ist bestätigt, du bist angemeldet.');
-  await abgleich(); })();
+  await vomServer(); })();
 $('einst').onclick = () => { if (!setz) zeigeEinstellungen(); };
 const bildEl = $('gemaeldeBild'); bildEl.onerror = () => { bildEl.style.display = 'none'; $('fehlt').style.display = 'block'; stand.gemaelde = false; };
 bildEl.onload = () => { stand.gemaelde = true; }; if (GEMAELDE.datei) bildEl.src = GEMAELDE.datei; else bildEl.onerror();
@@ -505,11 +483,11 @@ function zeigeGemaeldeFeuer(dt) {
 
 // ---------- Ablauf ----------
 // ===================== Eigenes Dorf: Spielstand, Bauen, Sammeln =====================
-addEventListener('pageshow', () => { speicher.schreib(); zeigeRoh(); });   // zurück aus dem Raubzug: Beute anzeigen
+addEventListener('pageshow', () => { const s = server.liesStand(); if (s) nimm(s); });   // zurück aus dem Raubzug: Beute anzeigen (der Raubzug hat den Stand vom Server geholt)
 const zahl = n => Math.floor(n).toLocaleString('de');
 // Oben links: Wikinger-Name (mit Konto) oder „Dein Dorf“, darunter Level und Ruhm
 function zeigeOben() {
-  const n = wik.name ?? 'Dein Dorf', ohne = konto.eingerichtet() && !konto.angemeldet();
+  const n = wik.name ?? 'Dein Dorf', ohne = mussAnmelden();
   const i = `⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ` · 🏆 ${wik.ruhm} Ruhm` : '') + (wik.clan ? ` · ${schutz(wik.clan.zeichen)} ${schutz(wik.clan.name)}` : '') + (ohne ? ' · <button id="obenAn">Anmelden ›</button>' : '');
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
   if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
@@ -557,7 +535,33 @@ function zeigeStufen() {
   stelleArbeiter();
 }
 // Nach jedem Setzen, Verschieben oder Wegräumen: Boden, Gras, Feuer und Wege folgen den Orten
-function orteGeaendert() { maleMaske(); maske.erneuere(); streueDorf(); setzeFeuer(); neueWege(); zeigeStufen(); speicher.schreib(); }
+function orteGeaendert() { maleMaske(); maske.erneuere(); streueDorf(); setzeFeuer(); neueWege(); zeigeStufen(); }
+// Neuer Stand (vom Server oder gleich auf dem Handy gerechnet): Dorf ersetzen, Häuser nachziehen, Anzeige auffrischen
+let orteVorher = JSON.stringify(dorf.orte);
+function nimm(neu) {
+  for (const k of Object.keys(dorf)) delete dorf[k];
+  Object.assign(dorf, ergaenze(kopie(neu))); aktualisiere(dorf, jetzt());
+  const o = JSON.stringify(dorf.orte);
+  if (o !== orteVorher) { orteVorher = o;
+    for (const id of [...objekte.keys()]) if (!dorf.orte.some(q => q.id === id) && setz?.ort.id !== id) entferneOrt(id);
+    for (const q of dorf.orte) if (setz?.ort.id !== q.id) { const ob = objekte.get(q.id); if (!ob || ob.ort.x !== q.x || ob.ort.z !== q.z || ob.ort.r !== q.r || ob.ort !== q) zeigeOrt(q); }
+    orteGeaendert(); }
+  zeigeRoh(); zeigeStufen(); zeigeSchritte(); if (offen) zeigeFenster(offen.id);
+}
+server.beiStand(nimm);
+// Aktion an den Server (js/server.js): wirkt sofort, die Antwort des Servers gilt. Gibt das Ergebnis oder null (abgewiesen).
+function tu(name, daten = {}) {
+  if (mussAnmelden()) { zeigeKonto('an'); return null; }
+  const e = server.aktion(name, daten);
+  if (!e.ok) { zeigeHinweis('Geht gerade nicht', schutz(e.fehler)); return null; }
+  nimm(e.stand); return e;
+}
+// Verbindung: Hinweis oben, wenn der Server nicht antwortet oder etwas abweist
+const netzZeile = (() => { const d = document.createElement('div'); d.id = 'netz';
+  Object.assign(d.style, { position: 'fixed', top: '6px', left: '50%', transform: 'translateX(-50%)', zIndex: 40, background: 'rgba(120,30,20,.92)', color: '#fff', padding: '5px 12px', borderRadius: '8px', font: '13px system-ui', display: 'none', pointerEvents: 'none' });
+  document.body.appendChild(d); return d; })();
+server.beiFehler((text, status) => { netzZeile.textContent = status === 0 ? '📡 Keine Verbindung: Änderungen gehen erst mit Netz.' : '⚠️ ' + text; netzZeile.style.display = 'block';
+  clearTimeout(netzZeile.zu); netzZeile.zu = setTimeout(() => { netzZeile.style.display = 'none'; }, 6000); });
 
 // ---------- Fenster eines Orts ----------
 let offen = null;   // { id }
@@ -589,15 +593,14 @@ function zeigeFenster(id) {
   // nur neu aufbauen, wenn sich etwas geändert hat (sonst geht ein Tipp auf einen Knopf ins Leere)
   if ($('fensterInhalt').dataset.html === h && $('fenster').classList.contains('an')) return;
   $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
-  const neu = () => { speicher.schreib(); zeigeRoh(); zeigeStufen(); zeigeFenster(id); };
   $('fZu').onclick = schliesse;
   $('fVerschieben').onclick = () => { schliesse(); starteSetzen(o.art, id); };
-  if ($('fWeg')) $('fWeg').onclick = () => { dorf.orte = dorf.orte.filter(q => q.id !== id); entferneOrt(id); schliesse(); orteGeaendert(); };
-  if ($('fSammeln')) $('fSammeln').onclick = () => { aktualisiere(dorf, jetzt()); sammle(dorf, geb); klang('muenzen'); neu(); };
-  if ($('fBauen')) $('fBauen').onclick = () => { if (verbessere(dorf, geb, jetzt())) { klang('bauen'); neu(); } };
-  if ($('fSofort')) $('fSofort').onclick = () => { if (sofort(dorf, jetzt())) neu(); };
+  if ($('fWeg')) $('fWeg').onclick = () => { schliesse(); tu('entfernen', { id }); };
+  if ($('fSammeln')) $('fSammeln').onclick = () => { if (tu('sammeln', { geb })) klang('muenzen'); };
+  if ($('fBauen')) $('fBauen').onclick = () => { if (tu('verbessern', { geb })) klang('bauen'); };
+  if ($('fSofort')) $('fSofort').onclick = () => { tu('sofort'); };
 }
-function schliesse() { offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(server.liesStand()?.server ? 'an' : 'neu'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -677,16 +680,13 @@ function pruefeSetz() {
 function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; gitter.visible = false; document.body.classList.remove('setzt'); }
 function setzFertig() {
   if (!setz?.ok) return false;
-  const { art, ort } = setz, b = BAUARTEN[art];
-  if (setz.neu) {
-    let bezahlt = true;
-    if (b.geb && dorf.stufe[b.geb] === 0) bezahlt = verbessere(dorf, b.geb, jetzt());   // erster Bau: Kosten und Bauzeit
-    else if (b.stueck) bezahlt = bezahle(dorf, b.stueck);                                // weiteres Mauerstück, Turm, Tor
-    if (!bezahlt) { setzAbbrechen(); return false; }
-    klang('bauen');
-    dorf.orte.push({ id: ort.id, art, x: ort.x, z: ort.z, r: ort.r });
-  } else Object.assign(dorf.orte.find(o => o.id === ort.id), { x: ort.x, z: ort.z, r: ort.r });
-  endeSetzen(); zeigeOrt(dorf.orte.find(o => o.id === ort.id)); zeigeRoh(); orteGeaendert(); return true;
+  const { art, ort, neu } = setz;
+  const e = tu(neu ? 'setzen' : 'verschieben', neu ? { art, x: ort.x, z: ort.z, r: ort.r } : { id: ort.id, x: ort.x, z: ort.z, r: ort.r });
+  if (!e) { setzAbbrechen(); return false; }
+  if (neu) klang('bauen');
+  const id = neu ? e.antwort?.id ?? ort.id : ort.id;
+  endeSetzen(); const q = dorf.orte.find(o => o.id === id); if (q) zeigeOrt(q); if (neu && id !== ort.id) entferneOrt(ort.id);
+  zeigeRoh(); orteGeaendert(); return true;
 }
 function setzAbbrechen() { if (!setz) return; const { neu, ort, alt } = setz; endeSetzen(); if (neu) entferneOrt(ort.id); else zeigeOrt(Object.assign(dorf.orte.find(o => o.id === ort.id), alt)); }
 $('setzDreh').onclick = dreheSetz; $('setzOk').onclick = setzFertig; $('setzWeg').onclick = setzAbbrechen;
@@ -696,8 +696,7 @@ function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
   aktualisiere(dorf, jetzt());
   zeigeStufen();
   zeigeRoh(); zeigeSchritte(); if (offen) zeigeFenster(offen.id);
-  if (++gespeichert % 5 === 0) speicher.schreib();
-  if (gespeichert % 10 === 3) pruefeBotAngriff();
+  if (++gespeichert % 60 === 30 && !setz && !$('fenster').classList.contains('an')) vomServer();   // jede Minute: neuer Stand, Angriffe
 }
 // Erste Schritte (seit 2.12.): Liste oben links, Belohnung abholen; „Raubzug“ gesperrt, bis das Vorratshaus steht
 let schritteAuf = (() => { try { return localStorage.getItem('vk_schritteAuf') === '1'; } catch (_) { return false; } })();
@@ -725,9 +724,9 @@ function zeigeSchritte() {
     el.classList.toggle('klein', !schritteAuf);
     for (const k of el.querySelectorAll('[data-klapp], .naechst')) k.onclick = e => { if (e.target.closest('button')) return; schritteAuf = !schritteAuf;
       try { localStorage.setItem('vk_schritteAuf', schritteAuf ? '1' : ''); } catch (_) {} zeigeSchritte(); };
-    for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (holeLohn(dorf, k.dataset.lohn)) { klang('muenzen'); speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
-    for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (holeAufgabe(dorf, jetzt(), +k.dataset.aufgabe)) { klang('muenzen'); speicher.schreib(); zeigeRoh(); zeigeSchritte(); } };
-    for (const k of el.querySelectorAll('[data-woche]')) k.onclick = () => { if (holeWochenAufgabe(dorf, jetzt(), +k.dataset.woche)) { klang('muenzen'); speicher.schreib(); zeigeRoh(); zeigeSchritte(); } }; }
+    for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (tu('lohn', { geb: k.dataset.lohn })) klang('muenzen'); };
+    for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (tu('aufgabe', { i: +k.dataset.aufgabe })) klang('muenzen'); };
+    for (const k of el.querySelectorAll('[data-woche]')) k.onclick = () => { if (tu('woche', { i: +k.dataset.woche })) klang('muenzen'); }; }
   $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
 }
 // Karte (seit 5.12., vom User gewählt): 12 Dörfer an der Küste, jedes wird frei, wenn im vorigen (bei 7–12: im Partner-Dorf)
@@ -748,8 +747,7 @@ const uebersprungen = [];
 // Seit 9.12.: findet der Server keinen echten Spieler (oder ohne Konto), kommt ein Computer-Dorf (js/bots.js).
 async function gegnerSuchen() {
   let g = null;
-  if (konto.eingerichtet() && konto.angemeldet()) {
-    if (dorf.konto !== konto.sitzung()?.id) { await abgleich(); if (dorf.konto !== konto.sitzung()?.id) return zeigeHinweis('Einen Moment', 'Dein Dorf wird gerade mit dem Konto abgeglichen. Versuch es gleich nochmal.'); }
+  if (!server.LOKAL && konto.angemeldet()) {
     if (!wik.name) { await ladeWikinger(); if (!wik.fehler && !wik.name) return zeigeName(); }
     zeigeHinweis('Gegner suchen', 'Einen Moment …', '<button class="zwei" id="fZu">Abbrechen</button>');
     const e = wik.name ? await konto.sucheGegner(uebersprungen.filter(id => !String(id).startsWith('bot-'))) : null;
@@ -765,23 +763,24 @@ function zeigeGegner(g, rache = false) {
   zeigeHinweis(`⚔️ ${schutz(g.name)}`, (rache ? 'Er hat dein Dorf überfallen. Zeit für Rache!<br>' : '') + `🏆 ${g.ruhm ?? 0} Ruhm · Langhaus Stufe ${lh} · ${hat('palisade') ? `Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)}` : 'keine Mauer'} · ${hat('wachturm') ? `${hat('wachturm')} ${hat('wachturm') > 1 ? 'Türme' : 'Turm'} Stufe ${Math.max(1, g.dorf?.stufe?.wachturm ?? 1)}` : 'keine Türme'}`
     + `<br>Mögliche Beute: ${beute.length ? beute.map(([k, n]) => `${rohBild(k)} ${n}`).join(' ') : 'kaum etwas'}`,
     '<button id="gLos">Angreifen</button>' + (rache ? '' : '<button class="zwei" id="gWeiter">Nächster</button>') + '<button class="zwei" id="fZu">Zurück</button>');
-  $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} speicher.schreib(); location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
+  $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
   if ($('gWeiter')) $('gWeiter').onclick = () => gegnerSuchen();
 }
 // Bots greifen an (seit 9.12., Wunsch des Users): höchstens alle 10–20 Stunden, nicht im Schutz, erst nach dem ersten
 // eigenen Raubzug. Ausgang ausgerechnet (js/bots.js), Bericht mit „Rache“. ?botangriff erzwingt einen Angriff (Tests).
+// Seit 10.12. rechnet der Server die Angriffe aus (Aktion „laden“, mit seinem Zufall); hier nur der Bericht.
 let botBerichteGezeigt = 0;
-function pruefeBotAngriff() {
+async function pruefeBotAngriff() {
   if (setz || $('fenster').classList.contains('an')) return;
-  const t = jetzt(), online = wik.schutz ?? 0;
-  if (Q.has('botangriff') && !pruefeBotAngriff.erzwungen && raubzugFrei(dorf)) { pruefeBotAngriff.erzwungen = true; dorf.raubzuege = Math.max(1, dorf.raubzuege ?? 0); dorf.botAngriff = { naechster: 1 }; }
-  if (!dorf.botAngriff?.naechster) { if (raubzugFrei(dorf) && (dorf.raubzuege ?? 0) >= 1) { planeBotAngriff(dorf, t, Math.random()); speicher.schreib(); } return; }
-  if (!botAngriffFaellig(dorf, t, online)) return;
-  const b = botUeberfall(dorf, t, Math.random()); speicher.schreib(); zeigeRoh(); kontoHoch(true);
-  const verlust = Object.entries(b.beute).map(([k, n]) => `${rohBild(k)} ${n} ${ROH_NAME[k]}`).join(', ');
+  if (Q.has('botangriff') && server.LOKAL && !pruefeBotAngriff.erzwungen && raubzugFrei(dorf)) { pruefeBotAngriff.erzwungen = true;   // nur in den Prüfungen
+    const st = server.liesStand(); st.raubzuege = Math.max(1, st.raubzuege ?? 0); st.botAngriff = { naechster: 1 }; server.ersetze(st); }
+  return vomServer();
+}
+function zeigeBotBericht(b) {
+  const t = jetzt(), verlust = Object.entries(b.beute).map(([k, n]) => `${rohBild(k)} ${n} ${ROH_NAME[k]}`).join(', ');
   zeigeHinweis(b.runen ? 'Überfall!' : 'Angriff abgewehrt!', b.runen
     ? `<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} ${b.runen === 1 ? 'Rune' : 'Runen'} geholt.` + (verlust ? `<br>Geraubt: ${verlust}.` : '<br>Geraubt wurde nichts.')
-      + (dorf.botAngriff.schutz > t ? `<br>Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.'
+      + (dorf.botAngriff?.schutz > t ? `<br>Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.'
     : `<b>${schutz(b.name)}</b> hat dein Dorf angegriffen, aber deine Wachen, Mauern und Türme haben gehalten (${b.prozent} % beschädigt).` + (verlust ? `<br>Geraubt: ${verlust}.` : ''),
     '<button id="gRache">⚔️ Rache</button><button class="zwei" id="fZu">Schließen</button>');
   botBerichteGezeigt++;
@@ -789,14 +788,13 @@ function pruefeBotAngriff() {
 }
 // Clans mit Chat (seit 7.12., js/clan.js, supabase/clans.sql): Knopf 🛡️ oben rechts unter ⚙️, mit Zahl neuer Nachrichten
 async function onlineBereit() {
-  if (!konto.angemeldet()) { zeigeHinweis('Erst anmelden', 'Für einen Clan brauchst du ein Konto. Tippe oben rechts auf ⚙️ und dann bei „Konto“ auf „Anmelden“ oder „Konto anlegen“.'); return false; }
-  if (dorf.konto !== konto.sitzung()?.id) { await abgleich(); if (dorf.konto !== konto.sitzung()?.id) { zeigeHinweis('Einen Moment', 'Dein Dorf wird gerade mit dem Konto abgeglichen. Versuch es gleich nochmal.'); return false; } }
+  if (server.LOKAL || !konto.angemeldet()) { zeigeHinweis('Erst anmelden', 'Für einen Clan brauchst du ein Konto.'); return false; }
   if (!wik.name) { await ladeWikinger(); if (wik.fehler) { zeigeHinweis('Geht gerade nicht', schutz(wik.fehler)); return false; } if (!wik.name) { zeigeName('', false); return false; } }
   return true;
 }
 const clan = clanTeil({ fenster: zeigeFensterHtml, hinweis: (t, h, k) => zeigeHinweis(t, h, k), schliesse: () => schliesse(), schutz: t => schutz(t), bereit: onlineBereit,
-  dorf, speichere: () => speicher.schreib(), wik, oben: () => zeigeOben() });
-if (konto.eingerichtet()) $('clanKnopf').style.display = 'block';
+  dorf, speichere: () => tu('gesehen', { blockiert: dorf.blockiert ?? [] }), wik, oben: () => zeigeOben() });
+if (!server.LOKAL) $('clanKnopf').style.display = 'block';
 $('clanKnopf').onclick = () => { if (!setz) clan.oeffne(); };
 function zeigeName(meldung = '', danachSuchen = true) {
   zeigeFensterHtml('<h2>Dein Wikinger-Name</h2><p>Unter diesem Namen sehen dich die anderen Spieler. Er lässt sich später nicht mehr ändern.</p>'
@@ -806,16 +804,16 @@ function zeigeName(meldung = '', danachSuchen = true) {
   $('nForm').onsubmit = async e => { e.preventDefault(); const name = $('nName').value.trim().replace(/\s+/g, ' ');
     if (!konto.NAME_REGEL.test(name)) { $('nMeld').textContent = '3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.'; return; }
     $('nLos').disabled = true; $('nMeld').textContent = 'Einen Moment …';
-    const a = await konto.waehleName(name, abbild(), lagerAbbild()); if (!$('nLos')) return; $('nLos').disabled = false;
+    const a = await konto.waehleName(name); if (!$('nLos')) return; $('nLos').disabled = false;
     if (!a.ok) { $('nMeld').textContent = a.fehler; return; }
-    await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };
+    await server.lade(); await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };   // laden: Dorf und Lager für andere sichtbar
 }
 function zeigeKarte(kap) {
   const runen = dorf.karte?.runen ?? {}, frei2 = kapitelFrei(dorf, 2), frei3 = kapitelFrei(dorf, 3);
   // Kapitel (seit 9.12.): Reiter oben; wird ein Kapitel frei, öffnet die Karte einmal von selbst dort
   let neu2 = false, neu3 = false;
-  if (frei3 && !dorf.kapitel3Gesehen) { dorf.kapitel3Gesehen = dorf.kapitel2Gesehen = true; neu3 = true; kap = 3; speicher.schreib(); }
-  else if (frei2 && !dorf.kapitel2Gesehen) { dorf.kapitel2Gesehen = true; neu2 = true; kap = 2; speicher.schreib(); }
+  if (frei3 && !dorf.kapitel3Gesehen) { tu('gesehen', { kapitel: 3 }); neu3 = true; kap = 3; }
+  else if (frei2 && !dorf.kapitel2Gesehen) { tu('gesehen', { kapitel: 2 }); neu2 = true; kap = 2; }
   kap = kap ?? (kapitelWahl && kapitelFrei(dorf, kapitelWahl) ? kapitelWahl : frei3 ? 3 : frei2 ? 2 : 1);
   if (!kapitelFrei(dorf, kap)) kap = 1;
   kapitelWahl = kap; try { localStorage.setItem('vk_kapitel', String(kap)); } catch (_) {}
@@ -838,18 +836,18 @@ function zeigeKarte(kap) {
       + `<b>${s.name}</b><small>${s.gelaende === 'schnee' ? '❄️' : '🌲'}${s.wellen.some(w => w[1].frostriese) ? '🧊' : ''}${s.wellen.some(w => w[1].drache) ? '🐉' : ''} ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
   h += '</div><p class="slText">Offene Schlacht ohne Dorf: der Gegner schickt sein Heer, besiege alle Krieger. Eine Rune macht die nächste Schlacht frei.</p>';
   // Probe-Überfall (seit 6.12.): so sehen andere Spieler das eigene Dorf, wenn Überfälle online kommen
-  h +=  (konto.eingerichtet() ? `<p id="wikZeile">${wik.name ? `Du: <b>${schutz(wik.name)}</b> · 🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ` · geschützt bis ${uhrzeit(wik.schutz)}` : '') : 'Überfalle auch die Dörfer anderer Spieler.'}</p>` : '')
+  h +=  (!server.LOKAL ? `<p id="wikZeile">${wik.name ? `Du: <b>${schutz(wik.name)}</b> · 🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ` · geschützt bis ${uhrzeit(wik.schutz)}` : '') : 'Überfalle auch die Dörfer anderer Spieler.'}</p>` : '')
     + '<div class="knoepfe"><button id="fGegner">⚔️ Gegner suchen</button>'
     + '<button class="zwei" id="fProbe">🛡️ Eigenes Dorf testen</button><button class="zwei" id="fZu">Schließen</button></div>';
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
   if ($('fGegner')) $('fGegner').onclick = () => gegnerSuchen();
-  $('fZu').onclick = schliesse; $('fProbe').onclick = () => { speicher.schreib(); location.href = 'index.html?ziel=probe'; };
-  for (const k of document.querySelectorAll('[data-dorf]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?dorf=${k.dataset.dorf}`; };
-  for (const k of document.querySelectorAll('[data-schlacht]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?schlacht=${k.dataset.schlacht}`; };
+  $('fZu').onclick = schliesse; $('fProbe').onclick = () => { location.href = 'index.html?ziel=probe'; };
+  for (const k of document.querySelectorAll('[data-dorf]')) k.onclick = () => { location.href = `index.html?dorf=${k.dataset.dorf}`; };
+  for (const k of document.querySelectorAll('[data-schlacht]')) k.onclick = () => { location.href = `index.html?schlacht=${k.dataset.schlacht}`; };
   for (const k of document.querySelectorAll('[data-kap]')) k.onclick = () => { const n = +k.dataset.kap;
     if (!kapitelFrei(dorf, n)) { const z = $('kapitelZu'); z.textContent = `Kapitel ${n} wird frei, sobald du eine Rune in ${DOERFER[KAPITEL[n - 1].ab - 1].name} holst.`; z.style.display = 'block'; return; } zeigeKarte(n); };
 }
-$('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
+$('raubzug').addEventListener('click', e => { if (mussAnmelden()) { e.preventDefault(); zeigeKonto(server.liesStand()?.server ? 'an' : 'neu'); return; } if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });
 setInterval(wirtschaftTakt, 1000); zeigeRoh(); zeigeSchritte();
 
@@ -869,8 +867,8 @@ function bild() {
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
-const VD = window.VD = { clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  spule(ms) { versatz += ms; wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
+  spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });

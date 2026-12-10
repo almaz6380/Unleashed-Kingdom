@@ -15,6 +15,7 @@ import { macheTier } from './tierbewegung.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
+import * as server from './server.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
 import { ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
@@ -36,8 +37,9 @@ const SCHLACHT = !SPIELER && Q.has('schlacht') ? schlachtNr(Math.round(+Q.get('s
 // Schnee: Schlachten im Schnee und seit 9.12. die Dörfer von Kapitel 2 („Eisküste“, js/sim.js DOERFER gelaende)
 const SCHNEE = (SCHLACHT ? SCHLACHT.gelaende : !SPIELER && DOERFER[DORF_NR - 1]?.gelaende) === 'schnee';
 const LICHT = SCHLACHT ? SCHLACHT.licht : !SPIELER ? DOERFER[DORF_NR - 1]?.licht : undefined;   // Kapitel 3 (seit 10.12.): auch Dörfer mit eigenem Licht
+let ZIEL_SERVER = null;   // seit 10.12.: Dorf und Lager des Gegners, wie der Server sie bei kampfStart festgelegt hat
 const neuesFeind = () => SCHLACHT ? { name: SCHLACHT.name, bauten: [], wachen: [], deko: [], mauer: null, mauerStufe: 1, turmStufe: 1, faktor: 1, plan: 'normal' }
-  : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : 'Dein Dorf') : dorfNr(DORF_NR);
+  : ZIEL_SERVER ? alsZiel({ ...ZIEL_SERVER.dorf, roh: ZIEL_SERVER.lager ?? {} }, GEGNER?.name ?? 'Fremdes Dorf') : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : 'Dein Dorf') : dorfNr(DORF_NR);
 const neuerKampf = (seed, truppe = TRUPPE, b = null) => SCHLACHT ? new Feldschlacht(seed, SCHLACHT, truppe, b) : new Raubzug(seed, neuesFeind(), truppe, b);
 const FEIND = neuesFeind(), MAUER = SPIELER ? FEIND.mauer : beispielDorf().mauer;   // Feldschlacht: MAUER bleibt nur für Bildteile, die es dort nicht gibt
 // Querformat (seit 1.12.), die Karten mit den Kriegern unten (vom User so gewählt)
@@ -701,8 +703,9 @@ let zeit = 0;
 function raeumeAuf() { for (const s of app.figBild?.values() ?? []) scene.remove(s.grp); for (const s of app.bauBild ?? []) scene.remove(s.grp); for (const t of teile.splice(0)) scene.remove(t); }
 // Eigenes Dorf (dorf.html, js/wirtschaft.js): gibt es einen Spielstand, bringt er Bonus und mehr Krieger mit, und die
 // Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
-const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER) || Q.has('neu')) return null; try { const t = localStorage.getItem('vk_dorf'); return t ? ergaenze(JSON.parse(t)) : null; } catch (e) { return null; } },
-  schreib(st) { try { st.gespeichert = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(st)); } catch (e) {} } };
+// Seit 10.12. liegt das Dorf auf dem Server (js/server.js): vk_dorf ist nur die Anzeige-Kopie. Ein Kampf mit Dorf beginnt
+// mit kampfStart (Startzahl, Truppe, Bonus vom Server) und endet mit kampfEnde (der Server rechnet nach und verbucht).
+const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER) || Q.has('neu')) return null; const d = server.liesStand(); return d ? ergaenze(d) : null; } };
 // Gesperrt (seit 8.12., Wunsch des Users „abdichten“): eine auf der Karte noch gesperrte Schlacht oder ein gesperrtes Dorf
 // lässt sich nicht über die Adresse spielen. Nur mit eigenem Dorf samt Vorratshaus; ohne bleibt es der Probekampf.
 function gesperrt() {
@@ -711,51 +714,54 @@ function gesperrt() {
   if (!SPIELER && !dorfFrei(d, DORF_NR)) return DOERFER[dorfVorher(DORF_NR) - 1]?.name ?? 'dem vorigen Dorf';
   return null;
 }
-function starte(opt = {}) {
-  if (gesperrt()) return;
-  raeumeAuf();
+async function starte(opt = {}) {
+  if (gesperrt() || app.startet) return;
   const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
   app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
-  const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? aufstellung(app.dorf) : TRUPPE; app.truppe = truppe;
-  app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
+  let b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? aufstellung(app.dorf) : TRUPPE;
+  app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1); app.kampf = null;
+  if (app.dorf && !PROBE_UEBERFALL) {   // Kampf beim Server anmelden (Probe-Überfall aufs eigene Dorf: nichts wird verbucht): er wählt die Startzahl und merkt sich Ziel und Truppe
+    const art = SCHLACHT ? { art: 'schlacht', nr: SCHLACHT.nr } : GEGNER ? (GEGNER.bot !== undefined ? { art: 'bot', bot: GEGNER.bot } : { art: 'spieler', opfer: GEGNER.id }) : { art: 'dorf', nr: DORF_NR };
+    app.startet = true; $('los').disabled = true; $('meldung').textContent = 'Einen Moment …';
+    const e = await server.aktion('kampfStart', art, { sofort: false }).fertig;
+    app.startet = false; $('los').disabled = false; $('meldung').textContent = '';
+    if (!e.ok) { $('meldung').textContent = (e.fehler ?? 'Der Server antwortet nicht.') + (e.status === 0 ? ' Ohne Verbindung zählt kein Kampf.' : ''); $('start').classList.add('an'); return; }
+    const a = e.antwort; app.kampf = a; truppe = a.truppe; b = a.bonus; app.seed = a.seed;
+    if (server.LOKAL && Q.get('seed')) { app.seed = +Q.get('seed'); const st = server.liesStand(); st.laufend.seed = app.seed; server.ersetze(st); }   // nur Prüfungen: feste Startzahl
+    if (a.ziel) ZIEL_SERVER = a.ziel;
+  }
+  raeumeAuf(); app.truppe = truppe;
   app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
   app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.feuerstoesse = 0; app.taucher = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
-  app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(FEIND) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
+  app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(neuesFeind()) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
   if (SCHLACHT) $('beuteTitel').textContent = 'Lohn für den Sieg';
   musik('kampf'); klang('horn', { tonhoehe: 0 });
   zeichneKarten(); hinweis(app.bot ? '' : SCHLACHT ? 'Wähle eine Karte und tippe in deiner Hälfte des Feldes, vor der leuchtenden Linie' : 'Wähle eine Karte und tippe außerhalb der Palisade auf die Wiese oder den Strand'); uhr.getDelta();
 }
-// Überfall auf einen anderen Spieler: Ergebnis melden, die erlaubte Beute (höchstens 20 % seines Lagers) kommt ins eigene Dorf
-async function meldeGegner(r, n) {
-  app.verbucht = true; app.beute = null; const kampf = { seed: app.seed, eingaben: r.eingaben.slice(), beute: { ...r.beute } };
-  try { localStorage.removeItem('vk_gegner'); } catch (e) {}   // ein Gegner, ein Überfall
-  $('ergText').textContent += ' · Wird gemeldet …';
-  { const d = dorfSpeicher.lies(); if (d) await konto.zeigeDorf({ orte: d.orte, stufe: d.stufe, v: d.v }, Object.fromEntries(BEUTE.map(k => [k, Math.floor(d.roh?.[k] ?? 0)]))); }   // Server rechnet mit dem aktuellen Dorf
-  const a = await konto.meldeUeberfall(GEGNER.id, kampf.seed, kampf.eingaben, app.truppe, n, kampf.beute);
+// Kampf beim Server beenden (seit 10.12.): er rechnet ihn aus Startzahl und Eingaben nach und verbucht Runen, Beute,
+// Aufgaben, Ruhm. Angezeigt wird sein Ergebnis; weicht es ab, steht „Nachgerechnet“ dabei.
+async function verbucheAmServer(r, n) {
+  app.verbucht = true; app.beute = null;
+  if (GEGNER) try { localStorage.removeItem('vk_gegner'); } catch (e) {}   // ein Gegner, ein Überfall
+  $('ergText').textContent += ' · Wird gemeldet …'; $('ergBeute').innerHTML = '';
+  const e = await server.aktion('kampfEnde', { eingaben: r.eingaben.slice() }, { sofort: false }).fertig;
   let t = $('ergText').textContent.replace(' · Wird gemeldet …', '');
-  if (!a.ok) { $('ergText').textContent = t + ' · Konnte nicht gemeldet werden (' + a.fehler + '). Keine Beute.'; $('ergBeute').innerHTML = ''; return; }
-  app.gemeldet = a;
-  if (a.runen !== n) { n = a.runen; $('ergTitel').textContent = n === 3 ? 'Großer Sieg!' : n > 0 ? 'Sieg!' : 'Raubzug gescheitert'; $('ergRunen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n); t += ` · Nachgerechnet: ${n} ${n === 1 ? 'Rune' : 'Runen'}`; }
-  const st = dorfSpeicher.lies(); if (!st) { $('ergText').textContent = t; return; }
-  aktualisiere(st, Date.now()); app.beute = mehrBeute(st, a.beute, 1); const da = verbucheBeute(st, app.beute);
-  meldeRaubzug(st, Date.now(), { dorf: 'spieler', runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
-  dorfSpeicher.schreib(st);
-  $('ergText').textContent = t + (n ? ` · +${10 * n} Ruhm` : '') + (BEUTE.some(k => (app.beute[k] ?? 0) > (da[k] ?? 0)) ? ' · Lager voll: nicht alles passte hinein.' : '');
+  if (!e.ok) { $('ergText').textContent = t + ' · Konnte nicht gemeldet werden (' + (e.fehler ?? 'keine Verbindung') + '). Dieser Kampf zählt nicht.'; return; }
+  const a = e.antwort; app.gemeldet = a; app.beute = a.beute ?? {};
+  if (a.runen !== n) { n = a.runen; $('ergTitel').textContent = n === 3 ? 'Großer Sieg!' : n > 0 ? 'Sieg!' : SCHLACHT ? 'Schlacht verloren' : 'Raubzug gescheitert';
+    $('ergRunen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n); t += ` · Nachgerechnet: ${n} ${n === 1 ? 'Rune' : 'Runen'}`; }
+  if (a.zuSpaet) t += ' · Zu spät gemeldet: zählt als verloren.';
+  if (GEGNER && a.art === 'spieler' && a.ruhm) t += ` · +${a.ruhm} Ruhm`;
+  if (GEGNER && a.art === 'bot' && n > 0 && a.ruhmNeu != null) t += ` · +${10 * n} Ruhm`;
+  if (SCHLACHT && n > 0 && !a.erst) t += ' · Schon einmal gewonnen: halber Lohn.';
+  if (SCHLACHT && n > 0 && a.erst && SCHLACHT.nr < SCHLACHTEN.length && (SCHLACHTEN[SCHLACHT.nr].kapitel ?? 1) === (SCHLACHT.kapitel ?? 1)) t += ` · Neue Schlacht frei: ${SCHLACHTEN[SCHLACHT.nr].name}.`;
+  if (!SCHLACHT && !GEGNER && a.erst) { const neu = DOERFER.filter((_, i) => dorfVorher(i + 1) === DORF_NR && kapitelVon(i + 1) === kapitelVon(DORF_NR)).map(x => x.name);
+    if (neu.length) t += ` · Neu frei: ${neu.join(', ')}.`;
+    const kn = KAPITEL.find(k => k.ab === DORF_NR); if (kn) { t += ` · ${kn.nr === 3 ? '🐉' : '❄️'} Kapitel ${kn.nr} „${kn.name}“ ist frei!`; app.kapitelNeu = kn.nr; } }
+  const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (a.da?.[k] ?? 0)); if (voll.length) t += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`;
+  $('ergText').textContent = t;
   $('ergBeute').innerHTML = BEUTE.filter(k => app.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${app.beute[k]} ${BEUTE_NAME[k]}</span>`).join('');
-}
-// Überfall auf ein Computer-Dorf (seit 9.12., js/bots.js): Beute (schon höchstens 20 % seines Lagers) direkt ins eigene
-// Dorf, der Bot hat danach 8 Stunden Ruhe; mit Konto zählt der Ruhm (supabase/bots.sql, höchstens 10 Siege am Tag)
-async function meldeBot(r, n) {
-  app.verbucht = true; try { localStorage.removeItem('vk_gegner'); } catch (e) {}
-  const st = dorfSpeicher.lies(); if (!st) return;
-  const t = Date.now(); aktualisiere(st, t); app.beute = mehrBeute(st, r.beute, 1); const da = verbucheBeute(st, app.beute);
-  st.botSchutz = Object.fromEntries(Object.entries(st.botSchutz ?? {}).filter(([, bis]) => bis > t)); if (n > 0) st.botSchutz[GEGNER.id] = t + 8 * 3600e3;
-  meldeRaubzug(st, t, { dorf: 'spieler', runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
-  dorfSpeicher.schreib(st);
-  if (BEUTE.some(k => (app.beute[k] ?? 0) > (da[k] ?? 0))) $('ergText').textContent += ' · Lager voll: nicht alles passte hinein.';
-  $('ergBeute').innerHTML = BEUTE.filter(k => app.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${app.beute[k]} ${BEUTE_NAME[k]}</span>`).join('');
-  if (n > 0 && konto.angemeldet()) { const a = await konto.meldeBotSieg(GEGNER.bot, n); if (a.ok) $('ergText').textContent += ` · +${10 * n} Ruhm`; }
 }
 function zeigeErgebnis() {
   const r = app.r; if (!r?.fertig) return; app.läuft = false; eingabe.halten = null; $('karten').style.display = 'none'; $('schrei').style.display = 'none'; hinweis('');
@@ -769,27 +775,10 @@ function zeigeErgebnis() {
       + (n === 0 ? '. Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.' : n < 3 ? '. Mehr Runen gibt es, wenn mehr deiner Krieger überleben.' : '')
     : `${FEIND.name}: ${r.prozent()} % zerstört in ${dauer} · ${gefallen} von ${alle} Kriegern gefallen`
       + (n === 0 ? '. Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.' : '');
-  // Beute mit Zuschlag der Methalle ins eigene Dorf (einmal je Raubzug)
-  if (GEGNER?.bot !== undefined && !app.verbucht) meldeBot(r, n);
-  else if (GEGNER && !app.verbucht) meldeGegner(r, n);
-  else if (SCHLACHT && app.dorf && !app.verbucht) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now());
-    app.beute = schlachtLohn(st, SCHLACHT.beute, SCHLACHT.nr, n); const da = verbucheBeute(st, app.beute); app.verbucht = true;
-    const erst = n > 0 && schlachtRunen(st, SCHLACHT.nr) === 0;
-    meldeSchlacht(st, Date.now(), { nr: SCHLACHT.nr, runen: n, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz }); dorfSpeicher.schreib(st);
-    if (n > 0 && !erst) $('ergText').textContent += ' · Schon einmal gewonnen: halber Lohn.';
-    if (n > 0 && SCHLACHT.nr < SCHLACHTEN.length && erst && (SCHLACHTEN[SCHLACHT.nr].kapitel ?? 1) === (SCHLACHT.kapitel ?? 1)) $('ergText').textContent += ` · Neue Schlacht frei: ${SCHLACHTEN[SCHLACHT.nr].name}.`;
-    const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
-  else if (app.dorf && !app.verbucht && !SPIELER) { const st = aktualisiere(dorfSpeicher.lies() ?? app.dorf, Date.now()); app.beute = mehrBeute(st, r.beute, app.beuteFaktor ?? 1);
-    const da = verbucheBeute(st, app.beute); app.verbucht = true; const erstRune = n > 0 && !(st.karte?.runen?.[DORF_NR] > 0);
-    meldeRaubzug(st, Date.now(), { dorf: DORF_NR, runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });
-    dorfSpeicher.schreib(st);
-    // Neues frei (seit 9.12.): Nachbardörfer und Kapitel 2
-    if (erstRune) { const neu = DOERFER.filter((_, i) => dorfVorher(i + 1) === DORF_NR && kapitelVon(i + 1) === kapitelVon(DORF_NR)).map(x => x.name);
-      if (neu.length) $('ergText').textContent += ` · Neu frei: ${neu.join(', ')}.`;
-      const kn = KAPITEL.find(k => k.ab === DORF_NR); if (kn) { $('ergText').textContent += ` · ${kn.nr === 3 ? '🐉' : '❄️'} Kapitel ${kn.nr} „${kn.name}“ ist frei!`; app.kapitelNeu = kn.nr; } }
-    const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
-  const zeig = app.dorf && app.beute ? app.beute : r.beute;
-  if (GEGNER?.bot === undefined) $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
+  // Mit Dorf: der Server rechnet nach und verbucht (einmal je Kampf)
+  if (app.kampf && !app.verbucht) verbucheAmServer(r, n);
+  const zeig = r.beute;
+  if (!app.kampf) $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
   if (PROBE_UEBERFALL) $('ergText').textContent += ' · Probe-Überfall auf dein eigenes Dorf: nichts wird verbucht.';
   if (app.ohneVorrat) $('ergText').textContent += ' · Probekampf: Beute zählt erst, wenn in deinem Dorf ein Vorratshaus steht.';
   $('insDorf').style.display = app.dorf || app.ohneVorrat ? '' : 'none';
@@ -814,8 +803,8 @@ function zeigeAufstellung() {
   el.innerHTML = h + `</div><small class="aFuss">👑 Der Anführer ist immer dabei.${GEGNER_HINWEIS ? ` <span id="aGegner">${GEGNER_HINWEIS}</span>` : ''}</small>`; el.style.display = '';
   el.closest('.karte').classList.add('breit');
   for (const b of el.querySelectorAll('[data-m]')) b.onclick = () => { const st = dorfSpeicher.lies(), k = b.closest('[data-k]').dataset.k, a = aufstellung(st);
-    a[k] = Math.max(0, (a[k] ?? 0) + +b.dataset.m); if (stelleAuf(st, a)) { dorfSpeicher.schreib(st); klang('klick'); } zeigeAufstellung(); };
-  $('aStandard').onclick = () => { const st = dorfSpeicher.lies(); delete st.aufstellung; dorfSpeicher.schreib(st); zeigeAufstellung(); };
+    a[k] = Math.max(0, (a[k] ?? 0) + +b.dataset.m); delete a.anfuehrer; const e = server.aktion('aufstellung', { truppe: a }); if (e.ok) klang('klick'); zeigeAufstellung(); e.fertig.then(zeigeAufstellung); };
+  $('aStandard').onclick = () => { const e = server.aktion('aufstellung', { truppe: null }); zeigeAufstellung(); e.fertig.then(zeigeAufstellung); };
 }
 const zeichneTon = () => { $('sTon').textContent = 'Ton: ' + (stand.ton ? 'an' : 'aus'); };
 $('sTon').addEventListener('click', () => { const an = !stand.ton; setzeMusik(an); setzeGeraeusch(an); zeichneTon(); });   // ein Schalter für beides; einzeln im Dorf-Menü
