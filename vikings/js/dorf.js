@@ -738,7 +738,10 @@ const KARTE_ORTE = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55], 
 // Kapitel 2 „Eisküste“ (seit 9.12.): Dorf 13–18 auf bilder/karte2.webp. Das ist vorläufig Karte 1 gespiegelt und vereist
 // (Platzhalter); kommt das Gemini-Bild des Users (Prompt K2 in FIGUREN.md), die Orte hier nachstellen und FASSUNG in sw.js hochzählen.
 const KARTE_ORTE2 = [[90, 32], [69, 38], [51, 50], [35, 34], [12, 15], [17, 55]];
-const ortAufKarte = i => i < 12 ? KARTE_ORTE[i] : KARTE_ORTE2[i - 12];
+// Kapitel 3 „Drachenküste“ (seit 10.12.): Dorf 19–24 auf bilder/karte3.webp, vorläufig Karte 1 abendlich eingefärbt
+// (Platzhalter, Gemini-Prompt K3 in FIGUREN.md); kommt das Bild des Users, Orte nachstellen
+const KARTE_ORTE3 = [[10, 32], [31, 38], [49, 50], [65, 34], [88, 15], [83, 55]];
+const ortAufKarte = i => i < 12 ? KARTE_ORTE[i] : i < 18 ? KARTE_ORTE2[i - 12] : KARTE_ORTE3[i - 18];
 let kapitelWahl = (() => { try { return +localStorage.getItem('vk_kapitel') || 0; } catch (_) { return 0; } })();
 // Gegner suchen (seit 6.12.): erst anmelden, dann einmal einen Namen wählen; „Nächster“ überspringt einen Gegner
 const uebersprungen = [];
@@ -808,27 +811,31 @@ function zeigeName(meldung = '', danachSuchen = true) {
     await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };
 }
 function zeigeKarte(kap) {
-  const runen = dorf.karte?.runen ?? {}, frei2 = kapitelFrei(dorf, 2);
-  // Kapitel (seit 9.12.): Reiter oben; wird Kapitel 2 frei, öffnet die Karte einmal von selbst dort
-  let neu2 = false; if (frei2 && !dorf.kapitel2Gesehen) { dorf.kapitel2Gesehen = true; neu2 = true; kap = 2; speicher.schreib(); }
-  kap = kap ?? (kapitelWahl && (kapitelWahl === 1 || frei2) ? kapitelWahl : frei2 ? 2 : 1);
-  if (kap === 2 && !frei2) kap = 1;
+  const runen = dorf.karte?.runen ?? {}, frei2 = kapitelFrei(dorf, 2), frei3 = kapitelFrei(dorf, 3);
+  // Kapitel (seit 9.12.): Reiter oben; wird ein Kapitel frei, öffnet die Karte einmal von selbst dort
+  let neu2 = false, neu3 = false;
+  if (frei3 && !dorf.kapitel3Gesehen) { dorf.kapitel3Gesehen = dorf.kapitel2Gesehen = true; neu3 = true; kap = 3; speicher.schreib(); }
+  else if (frei2 && !dorf.kapitel2Gesehen) { dorf.kapitel2Gesehen = true; neu2 = true; kap = 2; speicher.schreib(); }
+  kap = kap ?? (kapitelWahl && kapitelFrei(dorf, kapitelWahl) ? kapitelWahl : frei3 ? 3 : frei2 ? 2 : 1);
+  if (!kapitelFrei(dorf, kap)) kap = 1;
   kapitelWahl = kap; try { localStorage.setItem('vk_kapitel', String(kap)); } catch (_) {}
   let h = '<h2>Raubzug</h2><div id="kapitelReiter">' + KAPITEL.map(k => { const f = kapitelFrei(dorf, k.nr);
     return `<button data-kap="${k.nr}" class="${k.nr === kap ? 'an' : ''}${f ? '' : ' zu'}">${f ? '' : '🔒 '}Kapitel ${k.nr}${k.nr > 1 ? ' · ' + k.name : ''}</button>`; }).join('') + '</div>'
     + (neu2 ? '<p class="neuKapitel">❄️ <b>Kapitel 2 ist frei!</b> Die Eisküste: verschneite Dörfer mit Draugr unter den Wachen, in der Jarlsfeste wartet der Frostriese. Hier helfen nur ein voll ausgebautes Dorf und Krieger aus der Kaserne.</p>'
+      : neu3 ? '<p class="neuKapitel">🐉 <b>Kapitel 3 ist frei!</b> Die Drachenküste: Vor manchen Stränden lauert eine Seeschlange im Wasser, setz dort nicht ab. In der letzten Schlacht wartet der Drache.</p>'
+      : kap === 3 ? '<p>Die Drachenküste: Ab dem zweiten Dorf liegt eine Seeschlange vor dem Strand, greif lieber von der Seite an. Eine Rune macht das nächste Dorf frei.</p>'
       : kap === 2 ? '<p>Die Eisküste: Draugr unter den Wachen, starke Mauern und Türme, viel Beute. Eine Rune macht das nächste Dorf frei.</p>'
       : '<p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune in einem Dorf macht neue Dörfer frei.</p>')
-    + `<p id="kapitelZu" class="grund" style="display:none">Kapitel 2 wird frei, sobald du eine Rune in ${DOERFER[KAPITEL[1].ab - 1].name} holst.</p>`
-    + `<div id="landkarte" class="${kap === 2 ? 'k2' : ''}">`;
-  DOERFER.forEach((d, i) => { const n = i + 1; if (kapitelVon(n) !== kap) return; const frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = ortAufKarte(i), stufe = kap === 2 ? n - 12 : d.nach ?? n;
+    + `<p id="kapitelZu" class="grund" style="display:none"></p>`
+    + `<div id="landkarte" class="${kap > 1 ? 'k' + kap : ''}">`;
+  DOERFER.forEach((d, i) => { const n = i + 1; if (kapitelVon(n) !== kap) return; const frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = ortAufKarte(i), stufe = kap === 3 ? n - 18 : kap === 2 ? n - 12 : d.nach ?? n;
     h += `<button class="ort${frei ? '' : ' zu'}" data-dorf="${n}" style="left:${x}%;top:${y}%" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>` +
       `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil(stufe / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
   // Feldschlachten (seit 8.12.): eigene Reihe unter der Karte, jede braucht eine Rune in der vorigen
   h += '</div><h3 class="slKopf">Feldschlachten</h3><div id="schlachten">';
   SCHLACHTEN.forEach((s, i) => { const n = i + 1; if ((s.kapitel ?? 1) !== kap) return; const frei = schlachtFrei(dorf, n), r = schlachtRunen(dorf, n);
     h += `<button class="sl${frei ? '' : ' zu'}${s.gelaende === 'schnee' ? ' schnee' : ''}" data-schlacht="${n}" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>`
-      + `<b>${s.name}</b><small>${s.gelaende === 'schnee' ? '❄️' : '🌲'}${s.wellen.some(w => w[1].frostriese) ? '🧊' : ''} ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
+      + `<b>${s.name}</b><small>${s.gelaende === 'schnee' ? '❄️' : '🌲'}${s.wellen.some(w => w[1].frostriese) ? '🧊' : ''}${s.wellen.some(w => w[1].drache) ? '🐉' : ''} ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
   h += '</div><p class="slText">Offene Schlacht ohne Dorf: der Gegner schickt sein Heer, besiege alle Krieger. Eine Rune macht die nächste Schlacht frei.</p>';
   // Probe-Überfall (seit 6.12.): so sehen andere Spieler das eigene Dorf, wenn Überfälle online kommen
   h +=  (konto.eingerichtet() ? `<p id="wikZeile">${wik.name ? `Du: <b>${schutz(wik.name)}</b> · 🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ` · geschützt bis ${uhrzeit(wik.schutz)}` : '') : 'Überfalle auch die Dörfer anderer Spieler.'}</p>` : '')
@@ -840,7 +847,7 @@ function zeigeKarte(kap) {
   for (const k of document.querySelectorAll('[data-dorf]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?dorf=${k.dataset.dorf}`; };
   for (const k of document.querySelectorAll('[data-schlacht]')) k.onclick = () => { speicher.schreib(); location.href = `index.html?schlacht=${k.dataset.schlacht}`; };
   for (const k of document.querySelectorAll('[data-kap]')) k.onclick = () => { const n = +k.dataset.kap;
-    if (!kapitelFrei(dorf, n)) { $('kapitelZu').style.display = 'block'; return; } zeigeKarte(n); };
+    if (!kapitelFrei(dorf, n)) { const z = $('kapitelZu'); z.textContent = `Kapitel ${n} wird frei, sobald du eine Rune in ${DOERFER[KAPITEL[n - 1].ab - 1].name} holst.`; z.style.display = 'block'; return; } zeigeKarte(n); };
 }
 $('raubzug').addEventListener('click', e => { if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });

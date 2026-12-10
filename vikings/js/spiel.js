@@ -11,6 +11,7 @@ import { entsperren, spiele as klang, musik, setzeMusik, setzeGeraeusch, musikAn
 import { tempoRegler } from './tempo.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
+import { macheTier } from './tierbewegung.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
@@ -34,6 +35,7 @@ const SPIELER = !!ZIEL_STAND, PROBE_UEBERFALL = SPIELER && !GEGNER;
 const SCHLACHT = !SPIELER && Q.has('schlacht') ? schlachtNr(Math.round(+Q.get('schlacht')) || 1) : null;
 // Schnee: Schlachten im Schnee und seit 9.12. die Dörfer von Kapitel 2 („Eisküste“, js/sim.js DOERFER gelaende)
 const SCHNEE = (SCHLACHT ? SCHLACHT.gelaende : !SPIELER && DOERFER[DORF_NR - 1]?.gelaende) === 'schnee';
+const LICHT = SCHLACHT ? SCHLACHT.licht : !SPIELER ? DOERFER[DORF_NR - 1]?.licht : undefined;   // Kapitel 3 (seit 10.12.): auch Dörfer mit eigenem Licht
 const neuesFeind = () => SCHLACHT ? { name: SCHLACHT.name, bauten: [], wachen: [], deko: [], mauer: null, mauerStufe: 1, turmStufe: 1, faktor: 1, plan: 'normal' }
   : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : 'Dein Dorf') : dorfNr(DORF_NR);
 const neuerKampf = (seed, truppe = TRUPPE, b = null) => SCHLACHT ? new Feldschlacht(seed, SCHLACHT, truppe, b) : new Raubzug(seed, neuesFeind(), truppe, b);
@@ -144,7 +146,7 @@ function lichtDerSchlacht() {
   const L = { morgen: { sonne: 0xffc7a0, st: 2.4, him: 0xffe6d0, hs: 0.95, nebel: 0xc9c4c8, n0: 55, n1: 130, hoch: 9 },
     tag: { sonne: 0xfff0d8, st: 2.9, him: 0xf2f4ff, hs: 0.9, nebel: 0xb4c6d2, n0: 65, n1: 150, hoch: 18 },
     abend: { sonne: 0xff9c5a, st: 2.5, him: 0xffd2b0, hs: 0.8, nebel: 0xc29a86, n0: 55, n1: 130, hoch: 7 },
-    nebel: { sonne: 0xe8ecf0, st: 1.7, him: 0xe0e6ec, hs: 1.05, nebel: 0x9aa6ae, n0: 22, n1: 75, hoch: 14 } }[SCHLACHT.licht] ?? {};
+    nebel: { sonne: 0xe8ecf0, st: 1.7, him: 0xe0e6ec, hs: 1.05, nebel: 0x9aa6ae, n0: 22, n1: 75, hoch: 14 } }[LICHT] ?? {};
   sonne.color.setHex(L.sonne); sonne.intensity = L.st; sonne.position.y = L.hoch; himmel.color.setHex(L.him); himmel.intensity = L.hs;
   if (SCHNEE) { himmel.groundColor.setHex(0xb8c4d0); himmel.intensity *= 1.1; sonne.intensity *= 0.9; }
   scene.fog = new THREE.Fog(SCHNEE ? 0xc4ccd6 : L.nebel, L.n0, L.n1); scene.background = new THREE.Color(SCHNEE ? 0xc4ccd6 : L.nebel);
@@ -349,6 +351,10 @@ const AUSSEHEN = {
   // Gegner der Schnee-Schlachten (seit 8.12. abends): Draugr ohne Waffe (wie im Prompt), Frostriese mit Keule, viel größer als alle anderen
   draugr:    { datei: `modelle/draugr-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.16, lauf: 2.9, tod: 1.3 },
   frostriese: { datei: `modelle/frostriese-${FEINHEIT_AXT}.glb`, hoehe: 4.3, ton: 0xffffff, eigen: true, glut: 0.14, lauf: 2.6, tod: 1.5, waffe: 'keule', riese: true },
+  // Kapitel 3 (seit 10.12.): Tripo-Modelle ohne Skelett, Bewegung aus dem Code (js/tierbewegung.js). leucht/licht/zeigerFarbe:
+  // Farben wie beim Frostriesen, nur rotglühend bzw. meergrün. Seeschlange schaut zum Land, liegt halb im Wasser (senk).
+  drache:    { datei: 'modelle/drache-60k.glb', hoehe: 4.5, maul: [0.95, 0.8], ton: 0xffffff, eigen: true, glut: 0.12, tier: 'drache', riese: true, leucht: 0xff4a12, leuchtStark: 0.22, licht: 0xff8a3a, zeigerFarbe: 0xff9a50, balkenBreite: 3 },
+  seeschlange: { datei: 'modelle/seeschlange-60k.glb', hoehe: 4.2, ton: 0xffffff, eigen: true, glut: 0.14, tier: 'schlange', riese: true, leucht: 0x1fbfa0, leuchtStark: 0.2, licht: 0x6affd8, zeigerFarbe: 0x7affe0, senk: 0.12, insMeer: 3.2, balkenBreite: 2.6 },
   // Neue Krieger aus der Kaserne (seit 8.12.), Einstellungen wie auf figur.html
   berserker: { datei: `modelle/berserker-${FEINHEIT_AXT}.glb`, hoehe: 2.35, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'axtEinfach' },
   speer:     { datei: `modelle/speertraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'speer' },
@@ -361,7 +367,8 @@ const truppeJetzt = () => { const d = dorfSpeicher.lies(); return d && raubzugFr
 const BRAUCHT = new Set(['wache', ...FEIND.wachen.map(w => w.typ ?? 'wache'), ...(SCHLACHT ? heerVon(SCHLACHT).map(h => h.typ) : [])]);
 const brauche = truppe => { for (const [k, n] of Object.entries(truppe)) if (n > 0) BRAUCHT.add(k); };
 // Hinweis im Startfenster, wenn besondere Gegner kommen (seit 8.12. abends)
-const GEGNER_HINWEIS = [BRAUCHT.has('draugr') && '💀 Draugr: Pfeile richten bei ihnen nur halb so viel aus.', BRAUCHT.has('frostriese') && '🧊 Frostriese: Seine Keule trifft alle, die dicht beieinander stehen.'].filter(Boolean).join(' ');
+const GEGNER_HINWEIS = [BRAUCHT.has('draugr') && '💀 Draugr: Pfeile richten bei ihnen nur halb so viel aus.', BRAUCHT.has('frostriese') && '🧊 Frostriese: Seine Keule trifft alle, die dicht beieinander stehen.',
+  BRAUCHT.has('seeschlange') && '🐍 Seeschlange: Sie liegt vor dem Strand. Setz dort nicht ab, greif von der Seite an.', BRAUCHT.has('drache') && '🐉 Drache: Im Flug treffen ihn nur Pfeile und Speere. Sein Feuer trifft alle, die vor ihm stehen.'].filter(Boolean).join(' ');
 const GLUT = 0.38;   // Eigenleuchten: die kleinen Figuren sollen sich von der Wiese abheben
 // Feinheit der Waffen: vorläufig 30k, bis der User gewählt hat (?waffe=10k|30k|100k, ?waffe=ohne lässt sie weg)
 const WAFFE_FEIN = Q.get('waffe') === 'ohne' ? null : WAFFEN_FEINHEIT.includes(Q.get('waffe')) ? Q.get('waffe') : STANDARD_FEINHEIT;
@@ -378,7 +385,7 @@ async function ladeVorlagen() {
     .filter(d => !vorlagen[d] && !fehlend.includes(d));
   await Promise.all(dateien.map(async d => { if (Q.get('ohne') === 'modelle') { fehlend.push(d); return; }
     try { const g = await loader.loadAsync(d), box = new THREE.Box3().setFromObject(g.scene);
-      const held = d === AUSSEHEN.anfuehrer.datei, figur = /modelle\/[a-z-]+-(80k|250k|600k)\.glb$/.test(d);   // sonst eine Waffe
+      const held = d === AUSSEHEN.anfuehrer.datei, figur = /modelle\/[a-z-]+-(60k|80k|250k|600k)\.glb$/.test(d);   // sonst eine Waffe
       g.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) verkleinere(m[k], !figur ? 512 : (held ? 2048 : 1024) / (k === 'map' ? 1 : 2)); });
       vorlagen[d] = { szene: g.scene, clips: g.animations, h: box.max.y - box.min.y, y0: box.min.y }; }
     catch (e) { fehlend.push(d); } }));
@@ -402,6 +409,7 @@ function baueFigur(f) {
       s.links?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
     // Pfeil auf der Sehne (seit 5.12.): liegt beim Spannen von der rechten Hand zum Bogen, fliegt beim Schuss los
     if (a.schuss && s.links) { m.traverse(o => { if (/RightHand$/.test(o.name)) s.rHand = o; }); if (s.rHand) { s.sehne = new THREE.Mesh(pfeilGeo, pfeilMat); s.sehne.visible = false; grp.add(s.sehne); } }
+    if (a.tier) { s.tier = macheTier(m, a.tier); s.tierArt = a.tier; s.hoehe = 0; s.schnapp = 0; s.feuerGlut = 0; s.ab = 0; }   // Drache, Seeschlange: Bewegung aus dem Code
     { const z = stilFuer(m); s.mats = s.mats.map(x => z.get(x) ?? x); }   // Stil: Umrisse, bei „gezeichnet“ Toon (Leuchten bleibt)
   } else { const mat = lambert(new THREE.Color(a.ton).multiplyScalar(0.8)); s.mats.push(mat);
     const k = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, a.hoehe - 1.0, 6, 12), mat); k.position.y = a.hoehe / 2 - 0.1; k.castShadow = true;
@@ -410,12 +418,12 @@ function baueFigur(f) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(f.radius * (gross ? 1.25 : 1.05), f.radius * (gross ? 1.75 : 1.45), 24).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: eigen ? 0xffd27a : 0xff5a4a, transparent: true, opacity: 0.9, depthWrite: false }));
   ring.position.y = 0.04; grp.add(ring); s.ring = ring;
-  s.balken = balken(a.riese ? 2.2 : gross ? 1.5 : 1.0, eigen ? 0x6fd35a : 0xff6a5a); s.balken.position.y = a.hoehe + 0.4; grp.add(s.balken);
+  s.balken = balken(a.balkenBreite ?? (a.riese ? 2.2 : gross ? 1.5 : 1.0), eigen ? 0x6fd35a : 0xff6a5a); s.balken.position.y = a.hoehe + 0.4; grp.add(s.balken);
   // Frostriese auffälliger (seit 9.12., Wunsch des Users): eisblaues Leuchten, eigenes Licht, pulsierender Ring, Zeiger über dem Kopf
-  if (a.riese) { for (const m of s.mats) if (m.emissive) { m.emissive.set(0x3f8cff); m.emissiveIntensity = 0.55; } s.glut = 0.55;
-    ring.material.color.set(0x58b4ff); ring.material.blending = THREE.AdditiveBlending; s.puls = ring;
-    const licht = new THREE.PointLight(0x6ab8ff, 14, 9, 1.6); licht.position.y = a.hoehe * 0.6; grp.add(licht);
-    const zeiger = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0x7cc8ff, depthTest: false, transparent: true, opacity: 0.95 }));
+  if (a.riese) { const st = a.leuchtStark ?? 0.55; for (const m of s.mats) if (m.emissive) { m.emissive.set(a.leucht ?? 0x3f8cff); m.emissiveIntensity = st; } s.glut = st;
+    ring.material.color.set(a.zeigerFarbe ?? 0x58b4ff); ring.material.blending = THREE.AdditiveBlending; s.puls = ring; s.ringFarbe = a.zeigerFarbe ?? null;
+    const licht = new THREE.PointLight(a.licht ?? 0x6ab8ff, 14, 9, 1.6); licht.position.y = a.hoehe * 0.6; grp.add(licht); s.licht = licht;
+    const zeiger = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: a.zeigerFarbe ?? 0x7cc8ff, depthTest: false, transparent: true, opacity: 0.95 }));
     zeiger.renderOrder = 5; zeiger.position.y = a.hoehe + 1.5; grp.add(zeiger); s.zeiger = zeiger; s.zeigerY = a.hoehe + 1.5; s.balken.position.y = a.hoehe + 0.6; }
   grp.position.set(f.x, 0, f.z); koerper.rotation.y = f.r; scene.add(grp); return s;
 }
@@ -436,6 +444,7 @@ function zeigeFigur(s, f, dt, anteil, r) {
   let dr = f.r - s.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); s.r += dr * (1 - Math.exp(-dt * 14)); s.koerper.rotation.y = s.r;
   const a = AUSSEHEN[f.typ];
   if (s.zeiger) { const lebt = f.zustand !== 'tot'; s.zeiger.visible = lebt; s.zeiger.position.y = s.zeigerY + Math.sin(zeit * 4) * 0.25; s.zeiger.rotation.y = zeit * 2; if (lebt) s.puls.scale.setScalar(1 + 0.18 * Math.sin(zeit * 5)); }
+  if (s.tier) { zeigeTier(s, f, dt, a); return; }
   if (s.schreiEnde && (zeit > s.schreiEnde || f.zustand === 'tot')) { s.akt.schrei.fadeOut(0.3); s.schreiEnde = 0; }
   if (f.zustand === 'tot') { if (s.zustand !== 'tot') { spiele(s, 'tod', true, a.tod ?? 0.9); s.ring.visible = false; s.balken.visible = false; if (!s.mixer) s.koerper.rotation.z = 1.4; }
     s.totSeit += dt; if (s.totSeit > 2.2) s.grp.position.y = -Math.min(1.6, (s.totSeit - 2.2) * 0.9); if (s.totSeit > 4.2) s.grp.visible = false; }
@@ -450,6 +459,40 @@ function zeigeFigur(s, f, dt, anteil, r) {
   if (f.zustand !== 'tot') { setzeBalken(s.balken, f.leben / f.maxLeben);
     for (const m of s.mats) if (m.emissiveMap) m.emissiveIntensity = eilig ? s.glut + (s.eigenMat ? 0.22 : 0.4) * (1 + 0.5 * Math.sin(zeit * 14)) : s.glut;
     s.ring.material.color.setHex(eilig ? 0xffffff : s.eigen ? 0xffd27a : 0xff5a4a); }
+}
+
+// Drache und Seeschlange (seit 10.12.): Höhe, Drehung, Tod und die Bewegung des Netzes (js/tierbewegung.js)
+const FLUG_HOEHE = 5.2;
+function zeigeTier(s, f, dt, a) {
+  const lebt = f.zustand !== 'tot', k = 1 - Math.exp(-dt * 3);
+  if (s.zeiger) { s.zeiger.visible = lebt; s.zeiger.position.y = s.zeigerY + s.hoehe + Math.sin(zeit * 4) * 0.25; s.zeiger.rotation.y = zeit * 2; if (lebt) s.puls.scale.setScalar(1 + 0.18 * Math.sin(zeit * 5)); }
+  if (s.schlagNr !== f.schlagNr) { s.schlagNr = f.schlagNr; s.schnapp = 1; }
+  s.schnapp = Math.max(0, s.schnapp - dt * 2.2); s.feuerGlut = Math.max(0, s.feuerGlut - dt * 1.4);
+  if (!lebt) { if (s.zustand !== 'tot') { s.ring.visible = false; s.balken.visible = false; if (s.licht) s.licht.intensity = 0; } s.totSeit += dt; }
+  s.zustand = f.zustand;
+  const tot = lebt ? 0 : Math.min(1, s.totSeit / 1.4);
+  if (s.tierArt === 'drache') {
+    // fliegt: hoch über dem Feld, leicht auf und ab; Boden: landet; tot: stürzt und kippt zur Seite
+    const ziel = lebt && f.fliegt ? FLUG_HOEHE + Math.sin(zeit * 1.3) * 0.4 : 0;
+    s.hoehe += (ziel - s.hoehe) * (lebt ? k : Math.min(1, dt * 4)); s.koerper.position.y = s.hoehe;
+    s.flug = (s.flug ?? 1) + ((f.fliegt && lebt ? 1 : 0) - (s.flug ?? 1)) * (1 - Math.exp(-dt * 4));
+    s.koerper.rotation.x = lebt ? -0.12 * s.flug + 0.15 * s.feuerGlut : 0; s.koerper.rotation.z = 1.2 * tot;
+    s.balken.position.y = a.hoehe + 0.4 + s.hoehe;
+    if (s.licht) s.licht.intensity = lebt ? 14 + 60 * s.feuerGlut : 0;
+    s.tier.bewege(zeit, { flug: Math.max(s.flug, tot), feuer: s.feuerGlut, tot });
+  } else {
+    // Seeschlange: liegt halb im Wasser (a.senk), schaut ungefähr zum Land (−z), taucht unter und wieder auf
+    const unten = !!f.unten || !lebt, ziel = unten ? -a.hoehe * 1.15 : -a.hoehe * (a.senk ?? 0);
+    s.hoehe += (ziel - s.hoehe) * (1 - Math.exp(-dt * (unten ? 2.2 : 3))); s.koerper.position.y = s.hoehe;
+    let w = f.r - Math.PI; w = Math.atan2(Math.sin(w), Math.cos(w)); const blick = Math.PI + Math.max(-0.9, Math.min(0.9, w));
+    let dr = blick - s.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); s.r += dr * (1 - Math.exp(-dt * 3)); s.koerper.rotation.y = s.r;
+    // der Leib liegt hinter dem Kopf im Meer: Körper um insMeer Meter vom Kopf weg verschoben (Ring und Balken bleiben an ihrem Platz)
+    s.koerper.position.x = -Math.sin(s.r) * (a.insMeer ?? 0); s.koerper.position.z = -Math.cos(s.r) * (a.insMeer ?? 0);
+    s.balken.visible = lebt && !f.unten; s.ring.visible = lebt && !f.unten; if (s.zeiger) s.zeiger.visible = lebt && !f.unten;
+    s.tier.bewege(zeit, { schnapp: s.schnapp, tot });
+  }
+  if (lebt) setzeBalken(s.balken, f.leben / f.maxLeben);
+  if (!lebt && s.totSeit > 4.5) s.grp.visible = false;
 }
 
 // =====================================================================
@@ -491,9 +534,28 @@ function hinweis(text, falsch = false, ms = 0) { const el = $('hinweis'); el.tex
 const BEUTE_BILD = Object.fromEntries(Object.keys(ROH_BILD).map(k => [k, rohBild(k)])), BEUTE_NAME = ROH_NAME;   // gemalte Bilder wie im eigenen Dorf (seit 9.12.)
 
 const _bogen = new THREE.Vector3(), _hand = new THREE.Vector3();
+// Feuer des Drachen: Flammen aus dem Maul schräg nach unten in die Richtung des Kegels, über gut eine halbe Sekunde
+function feuerStoss(e) {
+  const s = app.figBild.get(e.id); if (s) s.feuerGlut = 1;
+  const A = AUSSEHEN.drache, dx = Math.sin(e.r), dz = Math.cos(e.r), mx = e.x + dx * A.hoehe * A.maul[0], mz = e.z + dz * A.hoehe * A.maul[0], my = (s?.hoehe ?? FLUG_HOEHE) + A.hoehe * A.maul[1], n = grafik.stufe === 'sparsam' ? 12 : 24;
+  wackel = Math.max(wackel, 0.35); klang('feuer') || ton(90, 0.8, 'sawtooth', 0.08, 40);
+  // Flammen als Strom vom Maul bis auf den Boden vor ihm (e.lang Meter weit): jedes Flämmchen startet irgendwo auf der
+  // Strecke, fliegt weiter in Stromrichtung und wird dabei größer und blasser
+  const vorn = A.hoehe * A.maul[0];
+  for (let b = 0; b < 7; b++) setTimeout(() => { for (let i = 0; i < n; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fleck, color: [0xff4a08, 0xff7a18, 0xffa830][i % 3], blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    const k = Math.random(), w = (Math.random() * 2 - 1) * e.winkel * k, c = Math.cos(w), si = Math.sin(w), d = 0.35 + Math.random() * 0.25;
+    const weit = Math.max(e.lang * 0.5, vorn + 1.5) + Math.random() * 3, gx = e.x + dx * weit, gz = e.z + dz * weit;   // vor dem Maul auf den Boden
+    const tx = mx + ((gx - mx) * c - (gz - mz) * si), tz = mz + ((gz - mz) * c + (gx - mx) * si);   // Ziel am Boden, im Kegel gedreht
+    sp.position.set(mx + (tx - mx) * k, my * (1 - k), mz + (tz - mz) * k);
+    sp.userData = { vx: (tx - mx) / 0.9, vy: -my / 0.9 + 1.5, vz: (tz - mz) / 0.9, t: 0, d, g: 0.5 + k * 1.1, fall: 1, o: 0.55 };
+    scene.add(sp); teile.push(sp); } }, b * 80);
+  setTimeout(() => { for (const id of e.ziele ?? []) { const g = app.r.figuren[id]; if (g) funken(g.x, 0.6, g.z, 0xffa040, 4, 2); } }, 380);
+}
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
   if (e.art === 'gesetzt') { funken(e.x, 0.2, e.z, 0xe8d8a8, 5, 1.6, true); if (e.team !== 1) klang('absetzen') || ton(520, 0.08, 'sine', 0.05, 320);
+    if (e.typ === 'drache') { banner('Der Drache greift an!', 1800); wackel = Math.max(wackel, 0.45); klang('drache', { tonhoehe: 0 }) || klang('riese', { tonhoehe: 0 }) || ton(60, 1.0, 'sawtooth', 0.12, 35); setTimeout(() => klang('horn', { laut: 0.6, tonhoehe: 0 }), 700); }
     if (e.typ === 'frostriese') { banner('Der Frostriese kommt!', 1600); wackel = Math.max(wackel, 0.4); klang('riese', { tonhoehe: 0 }) || ton(70, 0.9, 'sawtooth', 0.12, 40); setTimeout(() => klang('horn', { laut: 0.6, tonhoehe: 0 }), 500); } }
   // Keule des Frostriesen: eisblaue Welle um den Getroffenen, der Boden bebt
   else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); wackel = Math.max(wackel, 0.28); klang('riese', { laut: 0.8 }) || ton(75, 0.3, 'sawtooth', 0.09, 35); }
@@ -507,6 +569,12 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
     const lohn = BEUTE.filter(k => e.beute[k]).map(k => `${BEUTE_BILD[k]} +${e.beute[k]}`).join('  '); schweb(e.x, e.z, 2.5, lohn || `${BAUTEN[b.typ].name} zerstört`, !!lohn); if (BAUTEN[e.typ].haupt) banner('Langhaus gefallen!'); }
   else if (e.art === 'schrei') { welle(e.x, e.z); rufe(app.figBild.get(r.anfuehrer()?.id)); banner('Kriegsschrei!', 900); wackel = Math.max(wackel, 0.3); if (!klang('schrei', { tonhoehe: 0 })) { ton(180, 0.6, 'sawtooth', 0.1, 520); setTimeout(() => ton(260, 0.5, 'square', 0.06, 640), 90); } if (navigator.vibrate) try { navigator.vibrate([40, 30, 90]); } catch (x) {} }
   else if (e.art === 'heil') { app.heilungen++; welle(e.x, e.z, 0x8affb0, EINHEITEN.seherin.reichweite); for (const id of e.ziele) { const g = r.figuren[id]; funken(g.x, 1.3, g.z, 0x9affc0, 3, 1.2); } klang('heil') || ton(780, 0.18, 'sine', 0.03, 1040); }
+  // Drache (seit 10.12.): Feuerstoß in einem Kegel, Landung wirbelt Staub auf; Seeschlange taucht unter und auf
+  else if (e.art === 'feuer') { app.feuerstoesse++; feuerStoss(e); }
+  else if (e.art === 'landung') { funken(e.x, 0.3, e.z, 0x9a8a78, 14, 3, true); wackel = Math.max(wackel, 0.3); klang('riese', { laut: 0.7 }); }
+  else if (e.art === 'abheben') { funken(e.x, 0.3, e.z, 0x9a8a78, 10, 2.5, true); klang('fluegel'); }
+  else if (e.art === 'tauch') { app.taucher++; welle(e.x, e.z, 0xd8fff4, 3.5); funken(e.x, 0.4, e.z - 1, 0xeefcff, 16, 3, true); klang('platsch') || ton(120, 0.3, 'triangle', 0.05, 60); if (!e.unten) klang('zischen', { laut: 0.8 }); }
+  else if (e.art === 'daneben') { if (zeit - (app.danebenUhr ?? 0) > 1.2) { app.danebenUhr = zeit; const g = r.figuren[e.id]; schweb(e.x, e.z, g?.fliegt ? FLUG_HOEHE + 1 : 2.2, g?.fliegt ? 'in der Luft!' : 'abgetaucht!'); } }
   else if (e.art === 'ende') setTimeout(zeigeErgebnis, 1300);
 }
 
@@ -651,7 +719,7 @@ function starte(opt = {}) {
   const b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? aufstellung(app.dorf) : TRUPPE; app.truppe = truppe;
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1);
   app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
-  app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
+  app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.feuerstoesse = 0; app.taucher = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(FEIND) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
   if (SCHLACHT) $('beuteTitel').textContent = 'Lohn für den Sieg';
@@ -715,7 +783,7 @@ function zeigeErgebnis() {
     // Neues frei (seit 9.12.): Nachbardörfer und Kapitel 2
     if (erstRune) { const neu = DOERFER.filter((_, i) => dorfVorher(i + 1) === DORF_NR && kapitelVon(i + 1) === kapitelVon(DORF_NR)).map(x => x.name);
       if (neu.length) $('ergText').textContent += ` · Neu frei: ${neu.join(', ')}.`;
-      if (KAPITEL.some(k => k.ab === DORF_NR)) { $('ergText').textContent += ' · ❄️ Kapitel 2 „Eisküste“ ist frei!'; app.kapitelNeu = 2; } }
+      const kn = KAPITEL.find(k => k.ab === DORF_NR); if (kn) { $('ergText').textContent += ` · ${kn.nr === 3 ? '🐉' : '❄️'} Kapitel ${kn.nr} „${kn.name}“ ist frei!`; app.kapitelNeu = kn.nr; } }
     const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (da[k] ?? 0)); if (voll.length) $('ergText').textContent += ` · Lager voll: nicht alles passte hinein (${voll.map(k => BEUTE_NAME[k]).join(', ')}).`; }
   const zeig = app.dorf && app.beute ? app.beute : r.beute;
   if (GEGNER?.bot === undefined) $('ergBeute').innerHTML = BEUTE.filter(k => zeig[k]).map(k => `<span>${BEUTE_BILD[k]} ${zeig[k]} ${BEUTE_NAME[k]}</span>`).join('');
@@ -784,7 +852,7 @@ function bild() {
 
 async function init() {
   brauche(truppeJetzt()); zeigeAufstellung();
-  app.r = neuerKampf(1); if (SCHLACHT) lichtDerSchlacht(); else if (SCHNEE) lichtImSchnee(); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
+  app.r = neuerKampf(1); if (SCHLACHT || LICHT) lichtDerSchlacht(); else if (SCHNEE) lichtImSchnee(); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
@@ -801,8 +869,8 @@ else if (SPIELER) { const h = document.querySelector('#start h1'); if (h) h.text
 else if (SCHLACHT) { const h = document.querySelector('#start h1'); if (h) h.textContent = SCHLACHT.name; $('los').textContent = 'Schlacht starten';
   const p = document.querySelector('#start p'); if (p) p.innerHTML = `<b>Feldschlacht ${SCHLACHT.nr} von ${SCHLACHTEN.length}${SCHNEE ? ' im Schnee' : ''}.</b> Kein Dorf, keine Türme: der Gegner schickt sein Heer in Wellen über das Feld. Setze deine Krieger in deiner Hälfte ab und besiege alle Gegner.${GEGNER_HINWEIS ? ' ' + GEGNER_HINWEIS : ''}`; }
 else if (DORF_NR > 1 || Q.has('dorf')) { const h = document.querySelector('#start h1'); if (h) h.textContent = `${FEIND.name}`;
-  const k2 = kapitelVon(DORF_NR) === 2, p = document.querySelector('#start p');
-  if (p) p.innerHTML = (k2 ? `<b>Kapitel 2 · Eisküste, Dorf ${DORF_NR - 12} von 6.</b> ` : `<b>Dorf ${DORF_NR} von 12.</b> `) + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, '') + (k2 && GEGNER_HINWEIS ? ' ' + GEGNER_HINWEIS : ''); }
+  const kp = kapitelVon(DORF_NR), p = document.querySelector('#start p');
+  if (p) p.innerHTML = (kp > 1 ? `<b>Kapitel ${kp} · ${KAPITEL[kp - 1].name}, Dorf ${DORF_NR - (kp === 3 ? 18 : 12)} von 6.</b> ` : `<b>Dorf ${DORF_NR} von 12.</b> `) + p.innerHTML.replace(/^<b>Probekampf\.<\/b> /, '') + (kp > 1 && GEGNER_HINWEIS ? ' ' + GEGNER_HINWEIS : ''); }
 { const vor = gesperrt(); if (vor) { const p = $('startText'); p.innerHTML = `<b>Noch gesperrt:</b> hol zuerst eine Rune in ${vor}.`;
   $('los').style.display = 'none'; const a = document.createElement('a'); a.id = 'gesperrtZurueck'; a.className = 'gross'; a.href = 'dorf.html';
   a.textContent = 'Zurück ins Dorf'; a.style.cssText = 'display:inline-block;text-decoration:none'; $('los').after(a); app.gesperrt = vor; } }

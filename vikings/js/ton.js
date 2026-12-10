@@ -5,11 +5,12 @@
 const lies = (k, d) => { try { const v = localStorage.getItem('vk_' + k); return v === null ? d : v; } catch (e) { return d; } };
 const schreib = (k, v) => { try { localStorage.setItem('vk_' + k, v); } catch (e) {} };
 const alt = lies('ton', '1');
-export const GERAEUSCHE = ['absetzen', 'axt', 'bauen', 'einsturz', 'fall', 'heil', 'horn', 'klick', 'muenzen', 'niederlage', 'pfeil', 'riese', 'schrei', 'schwert', 'sieg', 'treffer'];
+export const GERAEUSCHE = ['absetzen', 'axt', 'bauen', 'einsturz', 'fall', 'heil', 'horn', 'klick', 'muenzen', 'niederlage', 'pfeil', 'riese', 'schrei', 'schwert', 'sieg', 'treffer',
+  'drache', 'feuer', 'fluegel', 'platsch', 'zischen'];   // seit 10.12.: Drache und Seeschlange (Kapitel 3)
 // Lautstärke je Geräusch (Spitzen sind beim Zuschneiden auf -1 dB gebracht) und kleinster Abstand in Sekunden,
 // damit es im Getümmel nicht prasselt
-const LAUT = { axt: 0.35, schwert: 0.3, treffer: 0.3, pfeil: 0.25, fall: 0.45, absetzen: 0.35, klick: 0.4, heil: 0.4, muenzen: 0.55, bauen: 0.55 };
-const ABSTAND = { axt: 0.09, schwert: 0.09, treffer: 0.08, pfeil: 0.07, fall: 0.12, absetzen: 0.06, klick: 0.05 };
+const LAUT = { drache: 0.9, feuer: 0.75, fluegel: 0.5, platsch: 0.6, zischen: 0.55, axt: 0.35, schwert: 0.3, treffer: 0.3, pfeil: 0.25, fall: 0.45, absetzen: 0.35, klick: 0.4, heil: 0.4, muenzen: 0.55, bauen: 0.55 };
+const ABSTAND = { platsch: 1, zischen: 2, fluegel: 1, axt: 0.09, schwert: 0.09, treffer: 0.08, pfeil: 0.07, fall: 0.12, absetzen: 0.06, klick: 0.05 };
 const MUSIK_LAUT = { dorf: 0.32, kampf: 0.38 };
 
 let ac = null, haupt = null, musikBus = null, offen = false;

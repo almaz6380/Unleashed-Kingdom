@@ -616,6 +616,52 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await kp.evaluate(() => { VK.zoome(0.1); VK.schiebe(-VK.kam.x - 4, -VK.kam.s - 8); }); await kp.waitForTimeout(500);
     await bild(kp, '50-jarlsfeste'); ohneFehler(kp, 'keine Fehler in der Jarlsfeste'); await ctx.close(); }
 
+  console.log('Kapitel 3 „Drachenküste“ mit Seeschlange und Drache (seit 10.12.)');
+  { const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ v: 3, zeit: Date.now(), roh: { holz: 3000, lehm: 3000, eisen: 2000, gold: 300 },
+      stufe: { langhaus: 3, holzfaeller: 3, lehmgrube: 3, eisenmine: 3, vorratshaus: 3, schmiede: 3, trainingsplatz: 3, wachturm: 3, palisade: 3, werft: 3, methalle: 3, kaserne: 3 }, voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 30, kapitel2Gesehen: true,
+      karte: { runen: Object.fromEntries(Array.from({ length: 18 }, (_, i) => [i + 1, 1])), schlachten: Object.fromEntries(Array.from({ length: 15 }, (_, i) => [i + 1, 1])) },
+      aufstellung: { truppe: { anfuehrer: 1, schild: 2, berserker: 2, speer: 3, seherin: 1, axt: 3, schildmaid: 2, bogen: 2 }, max: 22 } })); } });
+    let kp = await dorfSeite(ctx, '?grafik=sparsam'); await kp.waitForTimeout(1000);
+    await kp.click('#raubzug'); await kp.waitForTimeout(400);
+    const k3 = await kp.evaluate(() => ({ neu: document.querySelector('.neuKapitel')?.textContent ?? '', reiter: [...document.querySelectorAll('#kapitelReiter button')].map(b => b.className),
+      orte: [...document.querySelectorAll('#landkarte .ort')].map(b => ({ n: +b.dataset.dorf, frei: !b.disabled })), sl: [...document.querySelectorAll('[data-schlacht]')].map(b => ({ n: +b.dataset.schlacht, frei: !b.disabled, text: b.textContent })),
+      k3: document.getElementById('landkarte').classList.contains('k3') }));
+    ok(k3.neu.includes('Kapitel 3') && k3.k3 && k3.reiter.length === 3 && k3.reiter[2].includes('an') && k3.orte.length === 6 && k3.orte[0].n === 19 && k3.orte[0].frei && !k3.orte[1].frei,
+      'Rune in der Jarlsfeste: die Karte öffnet einmal von selbst „Kapitel 3 ist frei“, 6 Dörfer, Dorf 19 frei, Dorf 20 gesperrt');
+    ok(k3.sl.length === 5 && k3.sl[0].n === 16 && k3.sl[0].frei && !k3.sl[1].frei && k3.sl[4].text.includes('🐉'), 'Kapitel 3 hat 5 Schlachten, Schlacht 16 frei, Schlacht 20 mit dem Drachen');
+    await bild(kp, '51-kapitel3-karte');
+    await kp.click('[data-kap="2"]'); await kp.waitForTimeout(200);
+    ok((await kp.$$('#landkarte .ort')).length === 6 && (await kp.$eval('#landkarte', e => e.className)) === 'k2', 'Reiter „Kapitel 2“ zeigt wieder die Eisküste');
+    ohneFehler(kp, 'keine Fehler auf der Karte von Kapitel 3');
+    // Seeschlange in Dorf 21 „Glutstrand“
+    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); d.karte.runen[19] = 1; d.karte.runen[20] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
+    await kp.goto(URL + '?grafik=sparsam&dorf=21&tempo=2&seed=3'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const i21 = await kp.evaluate(() => ({ ...VK.info(), text: document.querySelector('#start').textContent }));
+    ok(i21.dorfName === 'Glutstrand' && i21.typen.includes('seeschlange') && i21.text.includes('Kapitel 3') && i21.text.includes('Seeschlange'), 'Dorf 21 „Glutstrand“: Seeschlange vor dem Strand, Hinweis im Startfenster');
+    await kp.click('#los'); await kp.waitForTimeout(500);
+    await kp.evaluate(() => { const s = VK.app.r.figuren.find(f => f.typ === 'seeschlange'); for (let k = 0; k < 5; k++) VK.absetzenWelt('axt', s.x - 2 + k * 0.8, 20.6); });
+    const ta = await warte(kp, 'VK.app.taucher > 0 && VK.app.r.figuren.some(f => f.typ === "seeschlange" && !f.unten)', null, 120000);
+    await kp.evaluate(() => { VK.app.tempo = 1; const s = VK.app.r.figuren.find(f => f.typ === 'seeschlange'); VK.kam.x = s.x; VK.kam.s = s.z - 1; VK.zoome(0.1); }); await kp.waitForTimeout(1500);
+    const s21 = await kp.evaluate(() => ({ tex: VK.info().texturMB, fehlend: VK.fehlend.length, wucht: VK.app.wuchten, tot: VK.app.r.figuren.filter(f => f.team === 0 && f.zustand === 'tot').length }));
+    ok(ta && s21.fehlend === 0 && s21.tex < 300, `sie taucht unter und wieder auf, Modell geladen, ${s21.tex} MB Grafikspeicher (unter 300)`);
+    await bild(kp, '52-seeschlange'); ohneFehler(kp, 'keine Fehler mit der Seeschlange');
+    // Drache in Schlacht 20 „Drachenhort“ (voll ausgebaut, gemischte Truppe; er kommt mit der letzten Welle nach 45 s)
+    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); for (let n = 16; n <= 19; n++) d.karte.schlachten[n] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
+    await kp.goto(URL + '?grafik=sparsam&schlacht=20&auto&dorf&tempo=8&seed=3'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
+    const st20 = await kp.evaluate(() => document.getElementById('aGegner')?.textContent ?? document.getElementById('startText').textContent);
+    ok(st20.includes('Drache') && st20.includes('Pfeile und Speere'), `Startfenster warnt vor dem Drachen: „${st20}“`);
+    await kp.click('#los');
+    const dda = await warte(kp, 'VK.info().typen.includes("drache")', null, 500000), ban = await kp.textContent('#banner');
+    ok(dda && ban.includes('Drache') && (await kp.evaluate(() => VK.fehlend.length)) === 0, `der Drache kommt mit der letzten Welle („${ban}“), Modell geladen`);
+    await kp.evaluate(() => { VK.app.tempo = 2; });
+    const fe = await warte(kp, 'VK.app.feuerstoesse > 0 || VK.app.r.fertig', null, 300000);
+    await kp.evaluate(() => { VK.app.tempo = 1; const f = VK.app.r.figuren.find(f => f.typ === 'drache'); VK.kam.x = f.x; VK.kam.s = f.z - 2; VK.zoome(0.3); }); await kp.waitForTimeout(1200);
+    const d20 = await kp.evaluate(() => ({ feuer: VK.app.feuerstoesse, tex: VK.info().texturMB, fertig: VK.app.r.fertig }));
+    ok(fe && d20.feuer > 0, `er speit Feuer (${d20.feuer}×)`);
+    ok(d20.tex < 300, `Grafikspeicher mit dem Drachen: ${d20.tex} MB (unter 300)`);
+    await bild(kp, '53-drache'); ohneFehler(kp, 'keine Fehler mit dem Drachen'); await ctx.close(); }
+
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
   process.exit(fehler ? 1 : 0);

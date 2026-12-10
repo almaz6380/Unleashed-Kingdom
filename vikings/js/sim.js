@@ -48,6 +48,14 @@ export const EINHEITEN = {
   // trifft mit `wucht` auch alle, die näher als so viele Meter am Getroffenen stehen (halber Schaden)
   draugr:    { name: 'Draugr',       bild: '💀', leben: 100, tempo: 3.0, schaden: 12, takt: 1.1, reichweite: 0.9, radius: 0.4, pfeilfest: true },
   frostriese: { name: 'Frostriese',  bild: '🧊', leben: 1400, tempo: 2.9, schaden: 30, takt: 1.5, reichweite: 1.4, radius: 0.75, wucht: 1.8 },
+  // Kapitel 3 „Drachenküste“ (seit 10.12., Wunsch des Users: Seeschlange und Drache; Werte ein Vorschlag)
+  // Seeschlange: liegt fest im Meer vor dem Strand (fest = bewegt sich nie), Biss mit Schwanz-Wucht, taucht nach
+  // `tauchen` [alle s, für s] unter; dann trifft sie niemand und sie greift nicht an.
+  seeschlange: { name: 'Seeschlange', bild: '🐍', leben: 1600, tempo: 0, schaden: 34, takt: 1.6, reichweite: 3.2, radius: 1.4, wucht: 1.6, fest: true, tauchen: [12, 3] },
+  // Drache: Endgegner der letzten Schlacht. Fliegt `flug.flug` s (dann treffen ihn nur Pfeile und Speere), speit am Ende
+  // Feuer in einem Kegel (`lang` m, halber Öffnungswinkel `winkel`), landet und kämpft `flug.boden` s am Boden.
+  drache:    { name: 'Drache',       bild: '🐉', leben: 3000, tempo: 3.4, schaden: 32, takt: 1.3, reichweite: 1.6, radius: 1.2,
+    flug: { tempo: 6, flug: 5, boden: 4.5, feuer: 25, lang: 6, winkel: 0.5, abstand: 3 } },
 };
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
@@ -99,6 +107,7 @@ export function beispielDorf() {
 // Dorf 1 ist genau das Beispiel-Dorf. faktor: so viel mehr Beute bringt das Dorf.
 export const MAUER_LEBEN = [0, 300, 450, 650], TURM_SCHADEN = [0, 11, 15, 20];
 const W = (x, z, typ) => typ ? { x, z, typ } : { x, z };
+const SEE = 23.6;   // hier liegt eine Seeschlange: im flachen Wasser am Strand (Feld bis z 25)
 const BOGEN3 = [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen')];
 export const DOERFER = [
   { name: 'Moosbucht',    mauer: 1, turm: 1, faktor: 1,   extra: [] },
@@ -124,21 +133,29 @@ export const DOERFER = [
   { name: 'Sturmklippe',  mauer: 3, turm: 3, faktor: 4.5, nach: 15, kapitel: 2, staerke: 1.2, gelaende: 'schnee', plan: 'gedreht', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(3, -9, 'hauptmann'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
   { name: 'Weißfjord',    mauer: 3, turm: 3, faktor: 4.8, nach: 16, kapitel: 2, staerke: 1.25, gelaende: 'schnee', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(0, -8.5, 'fuerst'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
   { name: 'Jarlsfeste',   mauer: 3, turm: 3, faktor: 5.2, nach: 17, kapitel: 2, staerke: 1, gelaende: 'schnee', plan: 'gedreht', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(0, -8.5, 'frostriese'), W(-4, -6, 'draugr'), W(4, -6, 'draugr'), W(0, -12, 'draugr')], turm3: true },
+  // Kapitel 3 „Drachenküste“ (seit 10.12.): frei mit einer Rune in der Jarlsfeste, Abendlicht, ab Dorf 20 liegt eine
+  // Seeschlange im Meer vor dem Strand (am Strand absetzen wird gefährlich). Die Seeschlange dreht im gedrehten Dorf nicht mit.
+  { name: 'Rauchbucht',   mauer: 3, turm: 3, faktor: 5.6, nach: 18, kapitel: 3, staerke: 1.25, licht: 'abend', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(3, -9, 'hauptmann'), W(-4, -6, 'wache'), W(4, -6, 'wache')], turm3: true },
+  { name: 'Schlangenriff', mauer: 3, turm: 3, faktor: 6.0, nach: 19, kapitel: 3, staerke: 1.25, licht: 'abend', plan: 'gedreht', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(3, -9, 'hauptmann'), W(-4, -6, 'wache'), W(4, -6, 'wache'), W(-4, SEE, 'seeschlange')], turm3: true },
+  { name: 'Glutstrand',   mauer: 3, turm: 3, faktor: 6.4, nach: 20, kapitel: 3, staerke: 1.3, licht: 'nebel', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(0, -8.5, 'fuerst'), W(-4, -6, 'wache'), W(4, -6, 'wache'), W(5, SEE, 'seeschlange')], turm3: true },
+  { name: 'Tangfels',     mauer: 3, turm: 3, faktor: 6.8, nach: 21, kapitel: 3, staerke: 1.3, licht: 'abend', plan: 'gedreht', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(3, -9, 'hauptmann'), W(0, -8.5, 'fuerst'), W(-4, -6, 'wache'), W(4, -6, 'wache'), W(-6, SEE, 'seeschlange')], turm3: true },
+  { name: 'Aschenkap',    mauer: 3, turm: 3, faktor: 7.2, nach: 22, kapitel: 3, staerke: 1.3, licht: 'nebel', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(3, -9, 'hauptmann'), W(0, -8.5, 'fuerst'), W(-4, -6, 'wache'), W(4, -6, 'wache'), W(-7, SEE, 'seeschlange'), W(7, SEE, 'seeschlange')], turm3: true },
+  { name: 'Drachenwacht', mauer: 3, turm: 3, faktor: 7.6, nach: 23, kapitel: 3, staerke: 1.35, licht: 'abend', plan: 'gedreht', extra: [...BOGEN3, W(-3, -9, 'hauptmann'), W(3, -9, 'hauptmann'), W(0, -8.5, 'fuerst'), W(-4, -6, 'wache'), W(4, -6, 'wache'), W(0, -12, 'wache'), W(-7, SEE, 'seeschlange'), W(7, SEE, 'seeschlange')], turm3: true },
 ];
-export const KAPITEL = [{ nr: 1, name: 'Kapitel 1' }, { nr: 2, name: 'Eisküste', ab: 6 }];   // ab: Rune in diesem Dorf macht das Kapitel frei
+export const KAPITEL = [{ nr: 1, name: 'Kapitel 1' }, { nr: 2, name: 'Eisküste', ab: 6 }, { nr: 3, name: 'Drachenküste', ab: 18 }];   // ab: Rune in diesem Dorf macht das Kapitel frei
 export const kapitelVon = n => DOERFER[n - 1]?.kapitel ?? 1;
 // Lage im gedrehten Dorf: um die Mitte der Palisade (x 0, z −5) um 180° gedreht; die Palisade liegt danach auf sich selbst
 export const drehePunkt = (x, z) => ({ x: -x, z: -10 - z });
 // Welches Dorf muss eine Rune haben, damit Dorf n frei ist (Dorf 1 ist immer frei)
 export const dorfVorher = n => n <= 1 ? 0 : DOERFER[n - 1]?.nach ?? n - 1;
 // Das Dorf Nummer n (1…18) für den Raubzug
-export function dorfNr(n) {
+export function dorfNr(n) {   // 1…24
   const d = DOERFER[Math.max(1, Math.min(DOERFER.length, n)) - 1], b = beispielDorf();
   if (d.turm3) b.bauten.splice(b.bauten.findIndex(x => x.typ === 'palisade'), 0, { typ: 'turm', x: d.plan === 'gedreht' ? -7.8 : 7.8, z: -12.6 });   // gedreht: landet vorn rechts, wie im Partner weit weg vom linken Angriff
   for (const x of b.bauten) { if (x.typ === 'palisade') x.leben = Math.round(MAUER_LEBEN[d.mauer] * (d.staerke ?? 1)); if (x.typ === 'turm') x.schaden = Math.round(TURM_SCHADEN[d.turm] * (d.staerke ?? 1)); }
   let wachen = [...b.wachen, ...d.extra];
-  if (d.plan === 'gedreht') { for (const x of b.bauten) Object.assign(x, drehePunkt(x.x, x.z)); wachen = wachen.map(w => ({ ...w, ...drehePunkt(w.x, w.z) })); }
-  return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, plan: d.plan ?? 'normal', staerke: d.staerke, kapitel: d.kapitel ?? 1, gelaende: d.gelaende ?? 'wiese', wachen };
+  if (d.plan === 'gedreht') { for (const x of b.bauten) Object.assign(x, drehePunkt(x.x, x.z)); wachen = wachen.map(w => EINHEITEN[w.typ]?.fest ? w : ({ ...w, ...drehePunkt(w.x, w.z) })); }
+  return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, plan: d.plan ?? 'normal', staerke: d.staerke, kapitel: d.kapitel ?? 1, gelaende: d.gelaende ?? 'wiese', licht: d.licht, wachen };
 }
 
 export function mulberry32(a) {
@@ -236,12 +253,15 @@ export class Raubzug {
   abstand(f, z) { return Math.hypot(z.x - f.x, z.z - f.z) - z.radius - f.radius; }       // bis zum Rand des Ziels
   zielVon(f) { const z = f.ziel; if (!z) return null;
     if (z.bau !== undefined) { const b = this.bauten[z.bau]; return b.zerstoert ? null : b; }
-    const g = this.figuren[z.fig]; return g.zustand === 'tot' ? null : g; }
+    const g = this.figuren[z.fig]; return g.zustand === 'tot' || !this.trifftBar(f, g) ? null : g; }
+  // Kann f die Figur g gerade treffen? Nicht, wenn sie untergetaucht ist (Seeschlange) oder fliegt (Drache: dann nur
+  // Schützen und Speere). Für alle Gegner aus Kapitel 1 und 2 immer ja.
+  trifftBar(f, g) { if (g.unten) return false; if (!g.fliegt) return true; const t = EINHEITEN[f.typ]; return !!t.fern || t.reichweite >= 1.5; }
 
   sucheZiel(f) {
     let best = null, bd = Infinity;
     if (f.team === 0) {
-      for (const g of this.figuren) { if (g.team !== 1 || g.zustand === 'tot') continue; const d = this.abstand(f, g); if (d < K.SICHT && d < bd) { bd = d; best = { fig: g.id }; } }
+      for (const g of this.figuren) { if (g.team !== 1 || g.zustand === 'tot' || !this.trifftBar(f, g)) continue; const d = this.abstand(f, g); if (d < K.SICHT && d < bd) { bd = d; best = { fig: g.id }; } }
       if (!best) for (const b of this.bauten) { if (b.zerstoert || BAUTEN[b.typ].mauer) continue; const d = this.abstand(f, b); if (d < bd) { bd = d; best = { bau: b.i }; } }
       if (!best) return null;
       // Steht ein Stück Palisade im Weg, wird zuerst das eingerissen
@@ -268,6 +288,8 @@ export class Raubzug {
     const t = EINHEITEN[f.typ], eilig = f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1;
     if (f.takt > 0) f.takt -= DT * eilig;
     if (t.heilt) return this.heile(f, t, eilig);
+    if (t.tauchen && this.tauche(f, t)) return;
+    if (t.flug && this.fliege(f, t)) return;
     if (!this.zielVon(f) || (this.tick + f.id) % K.NEU_ZIELEN === 0) f.ziel = this.sucheZiel(f);
     const z = this.zielVon(f);
     if (!z) { // Wachen gehen zurück auf ihren Posten, eigene Krieger ohne Ziel bleiben stehen
@@ -282,10 +304,45 @@ export class Raubzug {
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
           this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
-        else this.offen.push({ tick: this.tick + Math.round(K.SCHLAG_VERZUG / DT), ziel, schaden, ...(t.wucht ? { wucht: t.wucht } : null) });
+        else this.offen.push({ tick: this.tick + Math.round(K.SCHLAG_VERZUG / DT), ziel, schaden, ...(t.wucht ? { wucht: t.wucht } : null), ...(t.reichweite >= 1.5 ? { lang: true } : null) });
         this.ereignisse.push({ art: 'schlag', id: f.id });
       }
     } else { f.zustand = 'lauf'; this.laufe(f, z.x, z.z, t.tempo * eilig, z); }
+  }
+
+  // Seeschlange (seit 10.12.): taucht nach festem Takt unter (ohne Zufall, versetzt je Figur). Gibt true zurück, solange
+  // sie unten ist; dann tut sie nichts.
+  tauche(f, t) {
+    const [alle, dauer] = t.tauchen, phase = ((this.tick + f.id * 97) * DT) % alle, unten = phase >= alle - dauer;
+    if (unten !== !!f.unten) { f.unten = unten; this.ereignisse.push({ art: 'tauch', id: f.id, unten, x: f.x, z: f.z }); if (unten) { f.zustand = 'steh'; f.ziel = null; } else f.takt = Math.max(f.takt, 0.4); }
+    return unten;
+  }
+
+  // Drache (seit 10.12.): Flug und Boden wechseln sich ab. Im Flug fliegt er über allem auf den nächsten Gegner zu und
+  // speit am Ende Feuer in einem Kegel auf alle darin; dann landet er und kämpft wie ein Krieger. Gibt true zurück,
+  // solange er fliegt.
+  fliege(f, t) {
+    const F = t.flug;
+    if (f.phase === undefined) { f.phase = 'flug'; f.phaseT = F.flug; f.fliegt = true; }
+    f.phaseT -= DT;
+    if (f.phase === 'boden') { if (f.phaseT > 0) return false;
+      f.phase = 'flug'; f.phaseT = F.flug; f.fliegt = true; f.ziel = null; this.ereignisse.push({ art: 'abheben', id: f.id, x: f.x, z: f.z }); }
+    let best = null, bd = Infinity;
+    for (const g of this.figuren) { if (g.team === f.team || g.zustand === 'tot') continue; const d = Math.hypot(g.x - f.x, g.z - f.z); if (d < bd) { bd = d; best = g; } }
+    if (best) { const dx = best.x - f.x, dz = best.z - f.z; f.r = Math.atan2(dx, dz);
+      if (bd > F.abstand) { const v = Math.min(F.tempo * DT, bd - F.abstand); f.x += dx / bd * v; f.z += dz / bd * v; f.zustand = 'lauf'; } else f.zustand = 'kampf'; }
+    else f.zustand = 'steh';
+    if (f.phaseT > 0) return true;
+    // Feuer: alle Gegner im Kegel vor ihm, ein Zufallswert je Feuerstoß
+    const schaden = Math.round(F.feuer * (f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), sx = Math.sin(f.r), sz = Math.cos(f.r), ziele = [];
+    for (const g of this.figuren) { if (g.team === f.team || g.zustand === 'tot') continue;
+      const dx = g.x - f.x, dz = g.z - f.z, d = Math.hypot(dx, dz); if (d > F.lang + g.radius) continue;
+      if (d > 0.5 && (dx * sx + dz * sz) / d < Math.cos(F.winkel)) continue; ziele.push(g); }
+    this.ereignisse.push({ art: 'feuer', id: f.id, x: f.x, z: f.z, r: f.r, lang: F.lang, winkel: F.winkel, ziele: ziele.map(g => g.id) });
+    for (const g of ziele) this.trifft({ ziel: { fig: g.id }, schaden });
+    f.phase = 'boden'; f.phaseT = F.boden; f.fliegt = false; f.takt = t.takt; f.ziel = null; f.schlagNr++;
+    this.ereignisse.push({ art: 'landung', id: f.id, x: f.x, z: f.z });
+    return true;
   }
 
   // Seherin: geht zum nächsten verwundeten Eigenen (sonst zum nächsten Eigenen) und heilt alle im Umkreis.
@@ -335,6 +392,7 @@ export class Raubzug {
         this.ereignisse.push({ art: 'einsturz', bau: b.i, typ: b.typ, x: b.x, z: b.z, beute: lohn }); }
       return; }
     const g = this.figuren[o.ziel.fig]; if (g.zustand === 'tot') return;
+    if (g.unten || (g.fliegt && !o.pfeil && !o.lang)) { this.ereignisse.push({ art: 'daneben', id: g.id, x: g.x, z: g.z }); return; }   // Seeschlange unten, Drache in der Luft
     if (o.pfeil && EINHEITEN[g.typ].pfeilfest) o.schaden = Math.max(1, Math.round(o.schaden / 2));
     g.leben -= o.schaden; this.ereignisse.push({ art: 'treffer', x: g.x, z: g.z, id: g.id, schaden: o.schaden });
     if (g.leben <= 0) { g.leben = 0; g.zustand = 'tot'; g.ziel = null; this.ereignisse.push({ art: 'tod', id: g.id, team: g.team, x: g.x, z: g.z }); }
@@ -346,10 +404,17 @@ export class Raubzug {
 
   schiebe() {
     const fs = this.figuren, hx = this.feld.b / 2 - 0.3, hz = this.feld.t / 2 - 0.3;
+    // Seit 10.12.: Wer fliegt (Drache), schiebt niemanden und wird nicht geschoben; wer fest liegt (Seeschlange), wird
+    // nicht geschoben, der andere weicht ganz aus. Zwischen allen anderen wie bisher je die Hälfte.
     for (let a = 0; a < fs.length; a++) { const p = fs[a]; if (p.zustand === 'tot') continue;
-      for (let b = a + 1; b < fs.length; b++) { const q = fs[b]; if (q.zustand === 'tot') continue;
+      if (p.fliegt) { p.x = Math.max(-hx, Math.min(hx, p.x)); p.z = Math.max(-hz, Math.min(hz, p.z)); continue; }
+      const pf = !!EINHEITEN[p.typ].fest;
+      for (let b = a + 1; b < fs.length; b++) { const q = fs[b]; if (q.zustand === 'tot' || q.fliegt) continue;
         const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), min = p.radius + q.radius;
-        if (d < min) { const nx = d > 1e-5 ? dx / d : (a % 2 ? 1 : -1), nz = d > 1e-5 ? dz / d : 0, h = (min - d) / 2; p.x -= nx * h; p.z -= nz * h; q.x += nx * h; q.z += nz * h; } }
+        if (d < min) { const nx = d > 1e-5 ? dx / d : (a % 2 ? 1 : -1), nz = d > 1e-5 ? dz / d : 0, h = (min - d) / 2, qf = !!EINHEITEN[q.typ].fest;
+          if (!pf && !qf) { p.x -= nx * h; p.z -= nz * h; q.x += nx * h; q.z += nz * h; }
+          else if (pf && !qf) { q.x += nx * h * 2; q.z += nz * h * 2; } else if (!pf) { p.x -= nx * h * 2; p.z -= nz * h * 2; } } }
+      if (pf) continue;
       for (const b of this.bauten) { if (b.zerstoert) continue;
         const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), min = b.radius + p.radius;
         if (d < min) { const nx = d > 1e-5 ? dx / d : 0, nz = d > 1e-5 ? dz / d : 1; p.x = b.x + nx * min; p.z = b.z + nz * min; } }
@@ -427,6 +492,13 @@ export const SCHLACHTEN = [
   { name: 'Nordlichtfeld',  gelaende: 'schnee', licht: 'nebel',  staerke: 1.2,  kapitel: 2, wellen: [WL(0, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(15, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 4 }, RIESE_VORN)] },
   { name: 'Jarlswiese',     gelaende: 'wiese',  licht: 'tag',    staerke: 1.25, kapitel: 2, wellen: [WL(0, { wache: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 2, wache: 3 })] },
   { name: 'Eisthron',       gelaende: 'schnee', licht: 'abend',  staerke: 1.2,  kapitel: 2, wellen: [WL(0, { draugr: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { frostriese: 1, draugr: 3 }, RIESE_VORN), WL(45, { frostriese: 1, draugr: 4 }, RIESE_VORN)] },
+  // Kapitel 3 „Drachenküste“ (seit 10.12.): frei mit dem Kapitel (Rune in der Jarlsfeste); in Schlacht 20 „Drachenhort“
+  // kommt zuletzt der Drache (tritt wie der Frostriese weiter vorn auf)
+  { name: 'Aschenfeld',     gelaende: 'wiese',  licht: 'abend',  staerke: 1.25,  kapitel: 3, wellen: [WL(0, { wache: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, fuerst: 1 })] },
+  { name: 'Glutwiese',      gelaende: 'wiese',  licht: 'nebel',  staerke: 1.25,  kapitel: 3, wellen: [WL(0, { wache: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+  { name: 'Rabenklippe',    gelaende: 'schnee', licht: 'abend',  staerke: 1.3,  kapitel: 3, wellen: [WL(0, { draugr: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { draugr: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { draugr: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { frostriese: 1, draugr: 4 }, RIESE_VORN)] },
+  { name: 'Feuerhang',      gelaende: 'wiese',  licht: 'abend',  staerke: 1.3,  kapitel: 3, wellen: [WL(0, { wache: 7, feindbogen: 4, hauptmann: 1 }), WL(15, { wache: 6, feindbogen: 4, hauptmann: 1 }), WL(30, { wache: 5, feindbogen: 3, hauptmann: 1 }), WL(45, { fuerst: 1, wache: 3 })] },
+  { name: 'Drachenhort',    gelaende: 'wiese',  licht: 'abend',  staerke: 1.3,  kapitel: 3, wellen: [WL(0, { wache: 6, feindbogen: 4, hauptmann: 1 }), WL(15, { wache: 6, feindbogen: 3, hauptmann: 1 }), WL(30, { wache: 4, feindbogen: 3, hauptmann: 1 }), WL(45, { drache: 1, wache: 2 }, RIESE_VORN)] },
 ];
 for (const [i, s] of SCHLACHTEN.entries()) { const f = 1 + 0.3 * i; s.nr = i + 1; s.beute = { holz: Math.round(220 * f), lehm: Math.round(180 * f), eisen: Math.round(80 * f), gold: Math.round(15 * f) }; }
 export const SCHLACHT_HINTEN = -22;   // hier stellt sich das gegnerische Heer auf
@@ -469,7 +541,7 @@ export class Feldschlacht extends Raubzug {
   // eigene Krieger suchen den nächsten Gegner auf dem ganzen Feld, Gegner den nächsten eigenen Krieger
   sucheZiel(f) {
     let best = null, bd = Infinity;
-    for (const g of this.figuren) { if (g.team === f.team || g.zustand === 'tot') continue; const d = this.abstand(f, g); if (d < bd) { bd = d; best = { fig: g.id }; } }
+    for (const g of this.figuren) { if (g.team === f.team || g.zustand === 'tot' || !this.trifftBar(f, g)) continue; const d = this.abstand(f, g); if (d < bd) { bd = d; best = { fig: g.id }; } }
     return best;
   }
   lebenAnteil(team) {
