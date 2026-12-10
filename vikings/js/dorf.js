@@ -458,7 +458,7 @@ async function ladeWikinger() {
 }
 const uhrzeit = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 // Beim Öffnen: Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), sonst anmelden, dann vom Server laden
-(async () => { if (server.LOKAL) { vomServer(); return; } const l = await konto.ausLink();
+(async () => { if (server.LOKAL) { pruefeBotAngriff(); return; } const l = await konto.ausLink();
   // Direkter Link zum Anmelden (seit 6.12.): dorf.html?konto=neu öffnet gleich „Konto anlegen“
   if (!l && !konto.angemeldet()) { zeigeKonto(Q.get('konto') === 'neu' || !server.liesStand()?.server ? 'neu' : 'an'); return; }
   if (l?.fehler) zeigeHinweis('Link abgelaufen', schutz(l.fehler));
@@ -771,8 +771,7 @@ function zeigeGegner(g, rache = false) {
 // Seit 10.12. rechnet der Server die Angriffe aus (Aktion „laden“, mit seinem Zufall); hier nur der Bericht.
 let botBerichteGezeigt = 0;
 async function pruefeBotAngriff() {
-  if (setz || $('fenster').classList.contains('an')) return;
-  if (Q.has('botangriff') && server.LOKAL && !pruefeBotAngriff.erzwungen && raubzugFrei(dorf)) { pruefeBotAngriff.erzwungen = true;   // nur in den Prüfungen
+  if (Q.has('botangriff') && server.LOKAL && !pruefeBotAngriff.erzwungen && raubzugFrei(server.liesStand() ?? dorf)) { pruefeBotAngriff.erzwungen = true;   // nur in den Prüfungen
     const st = server.liesStand(); st.raubzuege = Math.max(1, st.raubzuege ?? 0); st.botAngriff = { naechster: 1 }; server.ersetze(st); }
   return vomServer();
 }
