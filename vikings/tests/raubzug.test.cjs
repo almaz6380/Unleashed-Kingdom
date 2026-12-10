@@ -411,6 +411,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const rz = await ctx.newPage(); rz.fehler = []; rz.on('pageerror', e => rz.fehler.push(e.message));
     await rz.goto(URL.replace(/index\.html.*$/, 'index.html?auto&dorf&tempo=8&start&grafik=sparsam&seed=101')); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     ok(await warte(rz, () => document.getElementById('ergebnis').classList.contains('an') && getComputedStyle(document.getElementById('insDorf')).display !== 'none', null, 300000), 'nach dem Raubzug: Knopf „Zurück ins Dorf“');
+    ok(await warte(rz, () => !!VK.app.gemeldet, null, 60000), 'der Server hat den Raubzug verbucht: ' + await rz.textContent('#ergText'));
     const nach = await rz.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf'))), beute = await rz.evaluate(() => VK.info().beute);
     ok(nach.raubzuege === vor.raubzuege + 1 && nach.roh.gold > vor.roh.gold && nach.roh.lehm > vor.roh.lehm, `die Beute ist im Dorf angekommen (+${beute.holz} Holz, +${beute.lehm} Lehm, +${beute.eisen} Eisen, +${beute.gold} Gold)`);
     ok(nach.karte?.runen?.[1] === await rz.evaluate(() => VK.info().runen) && nach.aufgaben?.liste?.length === 3, `der Raubzug zählt auf der Karte (${nach.karte?.runen?.[1]} Runen in Dorf 1) und für die Tagesaufgaben`);
