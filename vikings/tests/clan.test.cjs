@@ -10,6 +10,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
 
 // ---------- nachgespielter Dienst ----------
 const d = { spieler: new Map(), clans: new Map(), nachrichten: [], meldungen: [], naechsterClan: 1, naechste: 1 };
+const dorf = require('./hilfe/server.cjs')(d);   // das Dorf auf dem Server (seit 10.12.)
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey, authorization, content-type, prefer', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const sauber = t => t.replace(/(https?:\/\/|www\.)\S*/gi, '★★★').replace(/\+?(\d[ /().-]{0,2}){7,}\d/g, '★★★').replace(/\b(arsch|fuck)\w*/gi, '★★★').trim();
 const fuehrer = c => { const k = d.clans.get(c); const m = [...d.spieler.values()].filter(s => s.clan === c).sort((a, b) => a.seit - b.seit);
@@ -22,7 +23,8 @@ async function antworte(route) {
   if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: KOPF });
   const id = (r.headers()['authorization'] || '').replace('Bearer T-', ''); if (!id.startsWith('id-')) return json(401, { message: 'JWT' });
   const ich = d.spieler.get(id), p = u.pathname;
-  if (p === '/rest/v1/spielstand') return m === 'GET' ? json(200, []) : json(201);
+  if (p === '/rest/v1/spielstand') return m === 'GET' ? json(200, []) : json(403, { message: 'permission denied' });   // seit 10.12. schreibt nur der Server
+  if (p === '/functions/v1/dorf') { const [status, daten] = await dorf(id, body); return json(status, daten); }
   if (p === '/rest/v1/spieler') {
     if (m === 'GET') return json(200, ich ? [{ name: ich.name, ruhm: ich.ruhm, schutz_bis: new Date(0).toISOString() }] : []);
     return json(204);
@@ -165,8 +167,8 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   ohneFehler(a, 'keine Fehler bei Ragnar'); await A.ctx.close();
 
   console.log('Ohne Konto');
-  { const C = await handy('id-3', false); await C.p.click('#clanKnopf'); await titel(C.p, 'Erst anmelden');
-    ok((await C.p.textContent('#fensterInhalt')).includes('⚙️'), 'ohne Konto: Hinweis, wo man sich anmeldet'); await C.ctx.close(); }
+  { const C = await handy('id-3', false); await titel(C.p, 'Konto anlegen');
+    ok((await C.p.textContent('#fensterInhalt')).includes('brauchst du deshalb ein Konto'), 'ohne Konto (seit 10.12.): gleich „Konto anlegen“, kein Clan'); await C.ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

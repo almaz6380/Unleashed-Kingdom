@@ -7,7 +7,7 @@
 cd "$(dirname "$0")/funktion" || exit 1
 DENO=${DENO:-deno}
 node supabase-nachgebaut.mjs > /dev/null 2>&1 & MOCK=$!
-SUPABASE_URL=http://localhost:8799 SUPABASE_SERVICE_ROLE_KEY=dienst $DENO run --allow-net --allow-env --allow-import \
+SUPABASE_URL=http://localhost:8799 SUPABASE_SERVICE_ROLE_KEY=dienst $DENO run --no-lock --allow-net --allow-env --allow-import \
   --import-map=import_map.json --reload=http://localhost:8766 ../../supabase/functions/dorf/index.ts > /dev/null 2>&1 & FN=$!
 for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:8000 && break; sleep 0.5; done
 node anfragen.mjs; ERG=$?

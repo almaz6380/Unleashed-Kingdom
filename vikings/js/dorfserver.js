@@ -26,6 +26,7 @@ const H = 3600e3;
 const kopie = x => JSON.parse(JSON.stringify(x));
 const zahl = (x, min, max) => Math.max(min, Math.min(max, Number.isFinite(+x) ? +x : min));
 const nein = fehler => ({ ok: false, fehler });
+const blockListe = l => Array.isArray(l) ? l.filter(b => b && typeof b.id === 'string').map(b => ({ id: b.id.slice(0, 40), name: String(b.name ?? '').slice(0, 16) })).slice(-100) : [];
 
 // Neues Dorf auf dem Server
 export const neuesDorf = jetzt => { const s = neuerSpielstand(jetzt); s.server = REGELN; return s; };
@@ -52,14 +53,14 @@ export function bereinige(roh, jetzt) {
   if (s.bau && DORF_GEBAEUDE[s.bau.geb] && d.orte.some(o => BAUARTEN[o.art].geb === s.bau.geb)) { const st = d.stufe[s.bau.geb] + 1;
     if (st <= MAX_STUFE) d.bau = { geb: s.bau.geb, stufe: st, bis: Math.min(zahl(s.bau.bis, 0, jetzt + 48 * H), jetzt + DORF_GEBAEUDE[s.bau.geb].zeit[st] * 60e3) }; }
   d.raubzuege = Math.floor(zahl(s.raubzuege, 0, 1e6));
-  d.schritte = Object.fromEntries(Object.keys(neu.schritte).map(k => [k, !!s.schritte?.[k]]));
+  d.schritte = Object.fromEntries(Object.keys(neu.schritte).map(k => [k, s.schritte ? !!s.schritte[k] : d.stufe[k] >= 1]));   // ganz alte Dörfer: Gebautes gilt als abgeholt
   d.karte = { runen: {}, schlachten: {} };
   for (const [n, v] of Object.entries(s.karte?.runen ?? {})) if (n === 'spieler' || DOERFER[+n - 1]) d.karte.runen[n] = Math.floor(zahl(v, 0, 3));
   for (const [n, v] of Object.entries(s.karte?.schlachten ?? {})) if (SCHLACHTEN[+n - 1]) d.karte.schlachten[n] = Math.floor(zahl(v, 0, 3));
   if (s.aufstellung) stelleAuf(d, s.aufstellung.truppe);
   for (const k of ['kapitel2Gesehen', 'kapitel3Gesehen']) if (s[k]) d[k] = true;
   if (Array.isArray(s.berichte)) d.berichte = s.berichte.filter(x => typeof x === 'string' || Number.isInteger(x)).slice(-50);
-  if (Array.isArray(s.blockiert)) d.blockiert = s.blockiert.filter(x => typeof x === 'string').slice(-100);
+  if (Array.isArray(s.blockiert)) d.blockiert = blockListe(s.blockiert);
   return d;
 }
 
@@ -186,7 +187,7 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
     case 'gesehen':   // Hinweise, die nur einmal kommen (kein Einfluss auf das Spiel)
       if (d.kapitel === 2 || d.kapitel === 3) { s.kapitel2Gesehen = true; if (d.kapitel === 3) s.kapitel3Gesehen = true; }
       if (Array.isArray(d.berichte)) s.berichte = [...(s.berichte ?? []), ...d.berichte.filter(x => typeof x === 'string' || Number.isInteger(x)).slice(0, 50)].slice(-50);
-      if (Array.isArray(d.blockiert)) s.blockiert = d.blockiert.filter(x => typeof x === 'string').slice(-100);
+      if (Array.isArray(d.blockiert)) s.blockiert = blockListe(d.blockiert);
       e = fertig(true); break;
     case 'kampfStart': { const a = kampfStart(s, d, { jetzt, wurf, gegner }); if (!a.ok) return a; e = fertig(true, a.antwort); break; }
     case 'kampfEnde': { const a = kampfEnde(s, d, { jetzt, erlaubt }); if (!a.ok) return a; e = fertig(true, a.antwort); break; }

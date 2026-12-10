@@ -165,7 +165,7 @@ Im Spiel: `?dorf=<n>` (`DORF_NR`, `FEIND`), Palisade und Türme mit dem Modell d
 „Kommt bald“, alles läuft ohne Konto. Anmeldung in `vk_konto`. Rückkehr aus Mails (Bestätigen, Passwort vergessen)
 über `#access_token=…&type=…` (`ausLink`, löscht die Daten aus der Adresse); Rücksprung = `dorf.html`.
 Dorf (`js/dorf.js`): Einstellungen → Abschnitt Konto (`zeigeKonto('neu'|'an'|'vergessen'|'passwort')`, `zeigeHinweis`).
-**Abgleich** (`abgleich`, nach Anmelden und bei jedem Öffnen): keine Zeile im Netz → dieses Dorf hochladen; Handy schon
+**Seit 10.12. entfallen** (Dorf auf dem Server, Abschnitt unten), nur noch Vorgeschichte: **Abgleich** (`abgleich`, nach Anmelden und bei jedem Öffnen): keine Zeile im Netz → dieses Dorf hochladen; Handy schon
 verbunden (`dorf.konto` = Nutzer-ID) → Stand aus dem Netz nur, wenn er später gespeichert wurde als zuletzt hier
 (`dorf.gespeichert`, `zuletztHier`); Handy leer → Netz übernehmen; sonst Frage „Welches Dorf?“. Hochladen höchstens
 alle 30 s nach `speicher.schreib` und sofort beim Verlassen (`visibilitychange`, `keepalive`). `uebernimm` sperrt das
@@ -204,26 +204,50 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
   Öffnen gefragt. Oben links: Name (ohne Konto „Dein Dorf“), darunter `⭐ Level` (`dorfLevel`: Summe aller
   Gebäude-Stufen, Vorschlag) und Ruhm. Mit Postgres 16 geprüft. Mails gehen seit 6.12. über Resend (eigene Domain des
   Users, Absender „Unleashed Kingdom: Vikings“), in Supabase vom User eingetragen.
-- **Schutz vor Schummeln (seit 10.12., Wunsch des Users):** Der Server rechnet jeden Überfall nach. `js/pruefung.js`
-  (reine Rechnung) `pruefeUeberfall({ angreifer, ziel, name, seed, eingaben, truppe })`: prüft Truppe (nur freigeschaltete
-  Krieger, Plätze, ein Anführer; `truppeErlaubt`) und Eingaben (höchstens `MAX_EINGABEN` 600), rechnet mit
-  `Raubzug.wiederhole` und dem Bonus aus den hochgeladenen Stufen des Angreifers (`spieler.dorf.stufe`) und gibt Runen
-  und Beute. **Edge Function** `supabase/functions/pruefe-ueberfall/index.ts` (vom User im Dashboard anzulegen, „Verify
-  JWT“ aus, sie prüft die Anmeldung selbst über `/auth/v1/user`) lädt `pruefung.js` samt Regeln von GitHub Pages, liest
-  Angreifer und Opfer mit dem geheimen Schlüssel (stellt Supabase in der Funktion bereit, nie im Repo), ruft
-  `melde_ueberfall_geprueft` (nur `service_role`). **`supabase/pruefung.sql`** (nach der Funktion ausführen): Spalte
-  `spieler.ziel_abbild` (Dorf und Lager im Moment des Sperrens, Trigger `merke_ziel`; so zählt, wogegen wirklich gekämpft
-  wurde), `melde_ueberfall_geprueft`, und `melde_ueberfall` ist für Handys gesperrt. Wer `ueberfall.sql` erneut ausführt,
-  muss danach `clans.sql` und `pruefung.sql` wieder ausführen. Spiel: `konto.meldeUeberfall(opfer, seed, eingaben, truppe,
-  runen, beute)` fragt die Funktion; antwortet sie mit 404 (noch nicht angelegt), meldet es wie früher selbst. Vor dem
-  Melden lädt `spiel.js` das eigene Dorf hoch; weicht das Ergebnis des Servers ab, zeigt das Ergebnis „Nachgerechnet:
-  n Runen“. Gemessen: Nachrechnen etwa 0,1 s; 8 von 8 ehrlich gespielten Überfällen ergeben genau dasselbe (Node, Deno und
-  Chromium rechnen gleich). Prüfungen `tests/pruefung.test.mjs`, `datenbank.test.sh` (Abschnitt „Schutz vor Schummeln“),
-  `ueberfall.test.cjs` (nachgespielte Funktion mit `pruefung.js`).
-- **Ehrlich offen:** Die Stufen des eigenen Dorfs lädt weiterhin das Handy hoch; wer seinen Spielstand fälscht, kann
-  stärker angreifen, als er gebaut hat (dafür müsste der Server die ganze Wirtschaft führen). Siege gegen
-  Computer-Dörfer (`melde_bot_sieg`) rechnet der Server nicht nach (höchstens 10 am Tag). Mit wenigen Spielern findet die
-  Suche oft niemanden.
+- **Schutz vor Schummeln:** seit 10.12. Teil des Abschnitts „Das Dorf auf dem Server“ unten. Der erste Schritt
+  (nur Überfälle nachrechnen, `pruefung.sql`, Funktion `pruefe-ueberfall`) ist dadurch ersetzt und gelöscht;
+  `js/pruefung.js` (`pruefeUeberfall`, `truppeErlaubt`, `MAX_EINGABEN`) nutzt der Server weiter.
+
+## Das Dorf auf dem Server (seit 10.12., Wunsch des Users: „Dann machen wir halt alles auf den server damit es klappt!“)
+Seine Wahl: **Konto ist Pflicht ab dem Start**, und **er kopiert den Server-Text selbst** ins Supabase-Dashboard (kein
+Zugang für mich). Der Server ist die einzige Wahrheit für Rohstoffe, Gebäude, Lage, Aufgaben, Runen, Kämpfe und Beute.
+- **`js/dorfserver.js`** (reine Rechnung, läuft gleich in Node, Browser und Deno): `REGELN` (Fassung, bei jeder
+  Regeländerung hochzählen und die Funktion neu einfügen lassen), `neuesDorf`, `bereinige` (Umzug: Stufen 0–3 und höchstens
+  Langhaus + 1, Rohstoffe bis zur Lager-Grenze, nur passende Orte, ganz alte Dörfer ohne `schritte` haben den Start-Lohn
+  schon), `zieheAb`, `abbild`, `lagerVon`, **`fuehreAus(stand, { name, daten }, { jetzt, wurf, schutzOnline, gegner,
+  erlaubt })`** → `{ ok, stand, antwort }` oder `{ ok: false, fehler }` (verändert die Eingabe nie). Aktionen: `laden`
+  (dabei Angriffe der Computer-Wikinger mit dem Zufall des Servers), `setzen`, `verschieben`, `entfernen` (nur Schmuck und
+  Palisade), `verbessern`, `sofort`, `sammeln`, `lohn`, `aufgabe`, `woche`, `aufstellung`, `gesehen` (Kapitel-Hinweise,
+  Berichte, Blockierte), `kampfStart` (prüft frei/gesperrt/Schutz, **der Server wählt die Startzahl**, merkt Truppe, Bonus,
+  Ziel in `stand.laufend`), `kampfEnde { eingaben }` (rechnet mit `Raubzug.wiederhole`/`Feldschlacht` nach, verbucht
+  Runen, Beute, Freischalten, Aufgaben; nach `KAMPF_MINUTEN` 10 zählt er als verloren; zweites Ende abgewiesen).
+  Gemessen in Node: Dorf 1 67 ms, Schlacht 20 56 ms, Jarlsfeste 129 ms, Drachenwacht 123 ms je Nachrechnen.
+- **Edge Function `supabase/functions/dorf/index.ts`** (ersetzt `pruefe-ueberfall`): Anmeldung über `/auth/v1/user`,
+  Stand laden, Umzug (`erster`: Zeile ohne `server` einmal über `bereinige`; ein Dorf nur auf dem Handy kommt als `alt`
+  mit, nur bis `UMZUG_BIS` 1.1.2027), `fuehreAus`, speichern über `nimm_stand` mit Versionsnummer (bis zu 3 Versuche, wenn
+  ein zweites Gerät schneller war; ein Überfall wird trotzdem nur einmal gemeldet). Überfall: `melde_ueberfall_geprueft`,
+  dann Beute vom Stand des Opfers abziehen. Bot-Sieg: `melde_bot_sieg_geprueft`. Regeln kommen beim Deploy von GitHub
+  Pages (`?v=1` in der Import-Zeile). „Verify JWT“ aus.
+- **`supabase/server.sql`** (nach der Funktion ausführen; ersetzt `pruefung.sql`): `spielstand` für Handys nur noch
+  lesbar, Spalte `version`; `spieler.dorf`/`lager` schreibt nur der Server (Handys: `insert (id, name)`, `update (name,
+  geaendert)`); `ziel_abbild` + Trigger `merke_ziel`; `nimm_stand`, `melde_ueberfall_geprueft`,
+  `melde_bot_sieg_geprueft` nur für `service_role`; `melde_ueberfall` und `melde_bot_sieg` für Handys gesperrt.
+  **Wer `ueberfall.sql`, `bots.sql` oder `clans.sql` erneut ausführt, muss danach `server.sql` wieder ausführen.**
+- **Handy `js/server.js`:** `aktion(name, daten, { sofort })` rechnet sofort mit derselben Regel (fühlt sich flott an),
+  schickt die Aktion an die Funktion, die Antwort ersetzt den Stand (Unbestätigtes wird darüber erneut angewandt; bei
+  Abweisung/Fehler zurück zum letzten Server-Stand, Hinweis `#netz`). `vk_dorf` ist nur noch Anzeige-Kopie.
+  **Lokal** (`localStorage vk_server = 'lokal'` oder ohne eingerichtetes Konto): rechnet alles im Handy, nur für Prüfungen.
+  `js/dorf.js`: alle Änderungen über `tu(name, daten)`, `vomServer()` beim Öffnen, nach dem Anmelden und jede Minute;
+  Anmelde-Fenster ohne Ausweg (`mussAnmelden`), mit Impressum/Datenschutz; Abgleich „Welches Dorf?“ ist weg.
+  `js/spiel.js`: `starte()` holt `kampfStart`, `verbucheAmServer` schickt `kampfEnde` und zeigt Runen und Beute des Servers
+  („Nachgerechnet“). Probekampf und „Eigenes Dorf testen“ bleiben ohne Server.
+- **Prüfungen:** `tests/dorfserver.test.mjs` (jede Aktion erlaubt/unerlaubt, Kampf einmal, ehrliche Kämpfe = Handy,
+  Rechenzeit), `DENO=<deno> bash vikings/tests/funktion.test.sh` (die echte Funktion in Deno gegen nachgebautes Supabase,
+  `tests/funktion/`), `datenbank.test.sh` Abschnitt „Das Dorf auf dem Server“. Browser-Tests nutzen den nachgespielten
+  Server `tests/hilfe/server.cjs` (`konto`, `ueberfall`, `clan`) bzw. den lokalen Modus (`raubzug`).
+- **Ehrlich offen:** alles nur simuliert geprüft, nicht mit echtem Supabase. Ohne Netz geht nichts. Die Rechenzeit der
+  Funktion bei Supabase ist geschätzt (Grenze etwa 2 s, gemessen lokal höchstens 0,13 s je Kampf). Ein Dorf, das nur auf
+  dem Handy lag, wird einmal ungeprüft übernommen (begrenzt durch `bereinige`). Die E-Mail-Bestätigung bremst den Start.
 
 ## Clans mit Chat (seit 7.12., Wunsch des Users: „feste Sätze und freier Chat“)
 - **Online:** `supabase/clans.sql` (braucht `ueberfall.sql` und `namen.sql`; am 8.12. vom User ausgeführt und von außen geprüft; ändert
@@ -799,8 +823,8 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - Vor jedem Commit: `node vikings/tests/sim.test.mjs`, dann im Repo-Ordner `python3 -m http.server 8766` im
   Hintergrund und `node vikings/tests/raubzug.test.cjs` (etwa 40 Minuten, im Hintergrund mit langer Zeitgrenze) sowie
   `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten).
-  `node vikings/tests/ziel.test.mjs`, `node vikings/tests/bots.test.mjs` und `node vikings/tests/pruefung.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
-  `node vikings/tests/clan.test.cjs` (Clans, etwa 4 Minuten), bei Änderungen an `supabase/` `bash vikings/tests/datenbank.test.sh`. Bilder in `tests/screenshots/` ansehen.
+  `node vikings/tests/ziel.test.mjs`, `node vikings/tests/bots.test.mjs`, `node vikings/tests/pruefung.test.mjs` und `node vikings/tests/dorfserver.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
+  `node vikings/tests/clan.test.cjs` (Clans, etwa 4 Minuten), bei Änderungen an `supabase/` `bash vikings/tests/datenbank.test.sh` und `DENO=<deno> bash vikings/tests/funktion.test.sh`. Bilder in `tests/screenshots/` ansehen.
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.
 - Nach jeder größeren Änderung diese Datei und `../UEBERGABE.md` nachführen.

@@ -103,7 +103,7 @@ GEGEN ANDERE WIKINGER
 JEDEN TAG NEUES
 Tages- und Wochenaufgaben mit Gold und Rohstoffen als Lohn.
 
-Kostenlos, ohne Werbung, ohne Käufe im Spiel. Ein Konto ist freiwillig.
+Kostenlos, ohne Werbung, ohne Käufe im Spiel. Zum Spielen braucht es ein kostenloses Konto (dein Dorf liegt auf dem Server, damit niemand schummeln kann).
 ```
 
 **Beschreibung (Englisch, falls du auch englisch anbieten willst; das Spiel selbst ist nur deutsch)**

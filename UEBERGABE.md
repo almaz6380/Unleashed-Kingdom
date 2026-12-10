@@ -1,4 +1,4 @@
-# Übergabe – Stand 10.12.2026
+# Übergabe – Stand 10.12.2026 (spät)
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
@@ -44,7 +44,15 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   gleich gemalt (eingebaut). Details: Abschnitt „Kapitel 3“ in `vikings/CLAUDE.md`. Nur simuliert geprüft.
 >   **10.12. abends: Schutz vor Schummeln gebaut** (seine Wahl): Der Server rechnet Überfälle auf Spieler nach
 >   (`js/pruefung.js`, Edge Function `vikings/supabase/functions/pruefe-ueberfall`, `vikings/supabase/pruefung.sql`).
->   **Offen beim User:** Funktion im Supabase-Dashboard anlegen, danach `pruefung.sql` ausführen; bis dahin läuft alles wie vorher.
+>   (Davon nie eingerichtet; ersetzt durch den nächsten Schritt.)
+>   **10.12. spät: das ganze Dorf auf dem Server** (sein Satz: „Dann machen wir halt alles auf den server damit es
+>   klappt!“; gewählt: **Konto Pflicht ab dem Start**, **er kopiert den Server-Text selbst** ins Dashboard). Rohstoffe,
+>   Bauen, Aufgaben, Kämpfe (Startzahl vom Server, Nachrechnen), Beute und Angriffe der Computer-Wikinger rechnet jetzt der
+>   Server (`vikings/js/dorfserver.js`, Edge Function `vikings/supabase/functions/dorf`, `vikings/supabase/server.sql`).
+>   Alte Dörfer ziehen einmal um (bis 1.1.2027). Abschnitt „Das Dorf auf dem Server“ in `vikings/CLAUDE.md`.
+>   **Offen beim User:** zuerst die Funktion „dorf“ anlegen (Verify JWT aus), dann `server.sql` ausführen. **Bis dahin
+>   kann das Spiel online nichts speichern.** Danach mit einem echten Konto ausprobieren. Bei jeder Regeländerung die
+>   Funktion neu einfügen. Überlegen, ob die E-Mail-Bestätigung in Supabase aus soll (bremst den Start).
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
