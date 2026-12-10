@@ -635,6 +635,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok((await kp.$$('#landkarte .ort')).length === 6 && (await kp.$eval('#landkarte', e => e.className)) === 'k2', 'Reiter „Kapitel 2“ zeigt wieder die Eisküste');
     ohneFehler(kp, 'keine Fehler auf der Karte von Kapitel 3');
     // Seeschlange in Dorf 21 „Glutstrand“
+    await kp.goto(DORF.replace('dorf.html', 'impressum.html')); // Dorf zuerst schließen, sonst schreibt es beim Verlassen den alten Stand zurück
     await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); d.karte.runen[19] = 1; d.karte.runen[20] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
     await kp.goto(URL + '?grafik=sparsam&dorf=21&tempo=2&seed=3'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     const i21 = await kp.evaluate(() => ({ ...VK.info(), text: document.querySelector('#start').textContent }));
