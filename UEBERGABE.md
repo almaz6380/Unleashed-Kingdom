@@ -42,6 +42,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   aus dem Code, als Kapitel 3). Dörfer 19–24 mit Seeschlangen vor dem Strand, Schlachten 16–20, Schlacht 20
 >   „Drachenhort“ mit dem fliegenden, Feuer speienden Drachen; 5 neue Geräusche (kie.ai). Kartenbilder K2 und K3 hat er
 >   gleich gemalt (eingebaut). Details: Abschnitt „Kapitel 3“ in `vikings/CLAUDE.md`. Nur simuliert geprüft.
+>   **10.12. abends: Schutz vor Schummeln gebaut** (seine Wahl): Der Server rechnet Überfälle auf Spieler nach
+>   (`js/pruefung.js`, Edge Function `vikings/supabase/functions/pruefe-ueberfall`, `vikings/supabase/pruefung.sql`).
+>   **Offen beim User:** Funktion im Supabase-Dashboard anlegen, danach `pruefung.sql` ausführen; bis dahin läuft alles wie vorher.
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).

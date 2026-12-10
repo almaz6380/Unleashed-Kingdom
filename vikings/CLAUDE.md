@@ -204,8 +204,26 @@ Direkter Link zum Anlegen: `dorf.html?konto=neu`. Prüfung `tests/konto.test.cjs
   Öffnen gefragt. Oben links: Name (ohne Konto „Dein Dorf“), darunter `⭐ Level` (`dorfLevel`: Summe aller
   Gebäude-Stufen, Vorschlag) und Ruhm. Mit Postgres 16 geprüft. Mails gehen seit 6.12. über Resend (eigene Domain des
   Users, Absender „Unleashed Kingdom: Vikings“), in Supabase vom User eingetragen.
-- **Ehrlich offen:** Das Ergebnis meldet das Handy des Angreifers; wer schummelt, bekommt höchstens 20 % (Server rechnet
-  den Kampf noch nicht nach). Mit wenigen Spielern findet die Suche oft niemanden.
+- **Schutz vor Schummeln (seit 10.12., Wunsch des Users):** Der Server rechnet jeden Überfall nach. `js/pruefung.js`
+  (reine Rechnung) `pruefeUeberfall({ angreifer, ziel, name, seed, eingaben, truppe })`: prüft Truppe (nur freigeschaltete
+  Krieger, Plätze, ein Anführer; `truppeErlaubt`) und Eingaben (höchstens `MAX_EINGABEN` 600), rechnet mit
+  `Raubzug.wiederhole` und dem Bonus aus den hochgeladenen Stufen des Angreifers (`spieler.dorf.stufe`) und gibt Runen
+  und Beute. **Edge Function** `supabase/functions/pruefe-ueberfall/index.ts` (vom User im Dashboard anzulegen, „Verify
+  JWT“ aus, sie prüft die Anmeldung selbst über `/auth/v1/user`) lädt `pruefung.js` samt Regeln von GitHub Pages, liest
+  Angreifer und Opfer mit dem geheimen Schlüssel (stellt Supabase in der Funktion bereit, nie im Repo), ruft
+  `melde_ueberfall_geprueft` (nur `service_role`). **`supabase/pruefung.sql`** (nach der Funktion ausführen): Spalte
+  `spieler.ziel_abbild` (Dorf und Lager im Moment des Sperrens, Trigger `merke_ziel`; so zählt, wogegen wirklich gekämpft
+  wurde), `melde_ueberfall_geprueft`, und `melde_ueberfall` ist für Handys gesperrt. Wer `ueberfall.sql` erneut ausführt,
+  muss danach `clans.sql` und `pruefung.sql` wieder ausführen. Spiel: `konto.meldeUeberfall(opfer, seed, eingaben, truppe,
+  runen, beute)` fragt die Funktion; antwortet sie mit 404 (noch nicht angelegt), meldet es wie früher selbst. Vor dem
+  Melden lädt `spiel.js` das eigene Dorf hoch; weicht das Ergebnis des Servers ab, zeigt das Ergebnis „Nachgerechnet:
+  n Runen“. Gemessen: Nachrechnen etwa 0,1 s; 8 von 8 ehrlich gespielten Überfällen ergeben genau dasselbe (Node, Deno und
+  Chromium rechnen gleich). Prüfungen `tests/pruefung.test.mjs`, `datenbank.test.sh` (Abschnitt „Schutz vor Schummeln“),
+  `ueberfall.test.cjs` (nachgespielte Funktion mit `pruefung.js`).
+- **Ehrlich offen:** Die Stufen des eigenen Dorfs lädt weiterhin das Handy hoch; wer seinen Spielstand fälscht, kann
+  stärker angreifen, als er gebaut hat (dafür müsste der Server die ganze Wirtschaft führen). Siege gegen
+  Computer-Dörfer (`melde_bot_sieg`) rechnet der Server nicht nach (höchstens 10 am Tag). Mit wenigen Spielern findet die
+  Suche oft niemanden.
 
 ## Clans mit Chat (seit 7.12., Wunsch des Users: „feste Sätze und freier Chat“)
 - **Online:** `supabase/clans.sql` (braucht `ueberfall.sql` und `namen.sql`; am 8.12. vom User ausgeführt und von außen geprüft; ändert
@@ -781,7 +799,7 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - Vor jedem Commit: `node vikings/tests/sim.test.mjs`, dann im Repo-Ordner `python3 -m http.server 8766` im
   Hintergrund und `node vikings/tests/raubzug.test.cjs` (etwa 40 Minuten, im Hintergrund mit langer Zeitgrenze) sowie
   `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten).
-  `node vikings/tests/ziel.test.mjs` und `node vikings/tests/bots.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
+  `node vikings/tests/ziel.test.mjs`, `node vikings/tests/bots.test.mjs` und `node vikings/tests/pruefung.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
   `node vikings/tests/clan.test.cjs` (Clans, etwa 4 Minuten), bei Änderungen an `supabase/` `bash vikings/tests/datenbank.test.sh`. Bilder in `tests/screenshots/` ansehen.
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.

@@ -171,11 +171,16 @@ export async function sucheGegner(ausser = []) {
   if (!a.ok) return { fehler: a.fehler };
   return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
 }
-// Ergebnis melden; zurück kommt die erlaubte Beute
-export async function meldeUeberfall(opfer, seed, eingaben, runen, beute) {
+// Ergebnis melden (seit 10.12. Schutz vor Schummeln): die Edge Function „pruefe-ueberfall“ rechnet den Kampf aus Startzahl,
+// Eingaben und Truppe nach und verbucht ihr eigenes Ergebnis; zurück kommen Runen und erlaubte Beute. Gibt es die Funktion
+// noch nicht (404, vor dem Einrichten), meldet das Handy wie bisher selbst (supabase/pruefung.sql sperrt das danach).
+export async function meldeUeberfall(opfer, seed, eingaben, truppe, runen, beute) {
   const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  const g = await rufe('/functions/v1/pruefe-ueberfall', { methode: 'POST', token: s.access_token, daten: { opfer, seed, eingaben, truppe } });
+  if (g.ok) return { ok: true, geprueft: true, runen: g.j?.runen ?? 0, beute: g.j?.beute ?? {} };
+  if (g.status !== 404) return { ok: false, fehler: g.j?.message ?? g.fehler };
   const a = await rufe('/rest/v1/rpc/melde_ueberfall', { methode: 'POST', token: s.access_token, daten: { opfer, seed, eingaben, runen, beute } });
-  return a.ok ? { ok: true, beute: a.j ?? {} } : { ok: false, fehler: a.fehler };
+  return a.ok ? { ok: true, geprueft: false, runen, beute: a.j ?? {} } : { ok: false, fehler: a.fehler };
 }
 // Sieg gegen ein Computer-Dorf melden (supabase/bots.sql, seit 9.12.): gibt den neuen Ruhm zurück
 export async function meldeBotSieg(bot, runen) {

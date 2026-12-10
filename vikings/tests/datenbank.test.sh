@@ -17,15 +17,16 @@ als() { q "set role authenticated; set request.jwt.claim.sub = '$1'; $2"; }
 q "
 do \$\$ begin create role anon nologin; exception when duplicate_object then null; end \$\$;
 do \$\$ begin create role authenticated nologin; exception when duplicate_object then null; end \$\$;
+do \$\$ begin create role service_role nologin; exception when duplicate_object then null; end \$\$;
 create schema auth; create schema extensions; create extension pgcrypto schema extensions;
 create table auth.users (id uuid primary key, email text, encrypted_password text, raw_user_meta_data jsonb);
 create table public.spielstand (nutzer uuid primary key references auth.users on delete cascade, daten jsonb, geaendert timestamptz default now());
 create function auth.uid() returns uuid language sql stable as \$f\$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid \$f\$;
 grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;" >/dev/null
-for f in ueberfall namen clans clans bots bots loeschen loeschen; do   # clans, bots und loeschen zweimal: darf mehrfach laufen
+for f in ueberfall namen clans clans bots bots loeschen loeschen pruefung pruefung; do   # clans, bots, loeschen und pruefung zweimal: darf mehrfach laufen
   cp "supabase/$f.sql" "$SQL"; out=$($P "psql -X -q -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1) || { echo "  ✗ supabase/$f.sql: $out"; exit 1; }
 done
-echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql und loeschen.sql (zweimal) laufen ohne Fehler"
+echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, loeschen.sql und pruefung.sql (zweimal) laufen ohne Fehler"
 
 A=00000000-0000-0000-0000-00000000000a; B=00000000-0000-0000-0000-00000000000b; C=00000000-0000-0000-0000-00000000000c
 q "insert into auth.users (id, email, raw_user_meta_data) values
@@ -90,6 +91,16 @@ ok "$(als $A "select count(*) from public.gegner_suchen('{$C}')")" "0" "Clan-Mit
 q "update public.spieler set gesperrt_bis = now(), gesperrt_von = null" >/dev/null
 als $C "select public.clan_gruenden('Raben', '🦅')" >/dev/null
 ok "$(als $A "select name from public.gegner_suchen('{}')")" "Bjorn" "Spieler anderer Clans schon"
+echo "Schutz vor Schummeln (pruefung.sql)"
+ok "$(q "select ziel_abbild->'lager'->>'gold' from public.spieler where id = '$C'")" "100" "beim Sperren wird Bjorns Dorf und Lager festgehalten"
+q "update public.spieler set lager = '{\"gold\":1000}' where id = '$C'" >/dev/null
+ok "$(als $A "select public.melde_ueberfall('$C', 1, '[]', 3, '{\"gold\":999}')" | grep -c 'denied')" "1" "das Handy darf Runen und Beute nicht mehr selbst melden"
+ok "$(als $A "select public.melde_ueberfall_geprueft('$A', '$C', 1, '[]', 3, '{\"gold\":999}')" | grep -c 'denied')" "1" "das nachgerechnete Melden darf nur der Server"
+RA=$(q "select ruhm from public.spieler where id = '$A'")
+ok "$(q "set role service_role; select public.melde_ueberfall_geprueft('$A', '$C', 1, '[]', 2, '{\"gold\":999}')")" '{"beute": {"gold": 20, "holz": 0, "lehm": 0, "eisen": 0}, "runen": 2}' "der Server meldet 2 Runen: Beute höchstens 20 % des festgehaltenen Lagers"
+ok "$(q "select (lager->>'gold') || ' ' || (ziel_abbild is null) || ' ' || (schutz_bis > now()) from public.spieler where id = '$C'")" "980 true true" "Bjorn verliert 20 Gold, Abbild gelöscht, 8 h Schutz"
+ok "$(q "select ruhm from public.spieler where id = '$A'")" "$((RA + 20))" "Ragnar bekommt 20 Ruhm"
+ok "$(q "set role service_role; select public.melde_ueberfall_geprueft('$A', '$C', 1, '[]', 2, '{}')" | grep -c 'kein laufender')" "1" "derselbe Überfall zählt nur einmal"
 als $A "select public.clan_verlassen()" >/dev/null
 ok "$(als $B "select (public.mein_clan()->>'anfuehrer') = '$B'")" "t" "Anführer geht: Astrid wird Anführerin"
 ok "$(als $B "select count(*) from public.clan_nachricht where art = 'info' and inhalt like '%Anführer%'")" "1" "Hinweis im Chat"
