@@ -398,7 +398,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await waehle('vorratshaus'); await klick(20, 8); ok((await setz()).ok, 'Vorratshaus: freier Platz gefunden'); await page.click('#setzOk');
     await page.evaluate(() => VD.spule(2 * 60000 + 1000));
     ok(await page.evaluate(() => VD.dorf.stufe.vorratshaus === 1 && !document.getElementById('raubzug').classList.contains('gesperrt')), 'Vorratshaus fertig: „Raubzug“ ist frei');
-    await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 300, lehm: 200, eisen: 100, gold: 20 }); VD.server.ersetze(s); VD.nimm(s); VD.spule(0); });   // wieder wenig im Lager, damit die Beute unten Platz hat
+    await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 300, lehm: 200, eisen: 100, gold: 20 }); if (s.bau) { s.stufe[s.bau.geb] = s.bau.stufe; s.bau = null; } VD.server.ersetze(s); VD.nimm(s); VD.spule(0); });   // Uhr nur hier vorgespult: Bau auch für den Raubzug fertig; wieder wenig im Lager, damit die Beute unten Platz hat
     await page.waitForTimeout(1500); await bild(page, '10-dorf-3d');
     // neu laden: alles bleibt, wo es gesetzt wurde
     await page.goto(DORF); await page.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
@@ -565,8 +565,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     { const e = await dp.evaluate((sel) => [...document.querySelectorAll(sel + ' img.roh')].map(i => i.complete && i.naturalWidth > 0), '#ergBeute'); ok(e.length > 0 && e.every(Boolean), 'Ergebnis zeigt die Beute mit gemalten Bildern'); }
     await bild(dp, '44-bot-ergebnis'); ohneFehler(dp, 'keine Fehler beim Überfall auf ein Computer-Dorf');
     // Bot greift an (?botangriff erzwingt einen Angriff)
+    const r0 = await dp.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')).roh);   // vor dem Öffnen: der Angriff kommt gleich beim Laden
     await dp.goto(URL.replace('index.html', 'dorf.html') + '?grafik=sparsam&botangriff'); await dp.waitForFunction('window.VD && VD.bereit', null, { timeout: 120000 });
-    const r0 = await dp.evaluate(() => ({ ...VD.dorf.roh }));
     ok(await warte(dp, 'VD.botBerichte() > 0', null, 40000), 'ein Computer-Wikinger greift das Dorf an, Bericht erscheint');
     const ba = await dp.evaluate(() => ({ text: document.getElementById('fensterInhalt').textContent, rache: !!document.getElementById('gRache'), roh: { ...VD.dorf.roh }, b: VD.dorf.botBerichte?.at(-1), plan: VD.dorf.botAngriff }));
     ok(ba.rache && ba.b && ['holz', 'lehm', 'eisen', 'gold'].every(k => r0[k] - ba.roh[k] === (ba.b.beute[k] ?? 0)) && ba.plan.naechster > Date.now() + 9 * 3600e3, `Bericht: „${ba.text.slice(0, 120)}…“, Verlust vom Lager abgezogen, nächster Angriff geplant`);
