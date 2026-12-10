@@ -22,26 +22,52 @@ create schema auth; create schema extensions; create extension pgcrypto schema e
 create table auth.users (id uuid primary key, email text, encrypted_password text, raw_user_meta_data jsonb);
 create table public.spielstand (nutzer uuid primary key references auth.users on delete cascade, daten jsonb, geaendert timestamptz default now());
 create function auth.uid() returns uuid language sql stable as \$f\$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid \$f\$;
-grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;" >/dev/null
-for f in ueberfall namen clans clans bots bots loeschen loeschen pruefung pruefung; do   # clans, bots, loeschen und pruefung zweimal: darf mehrfach laufen
+grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
+alter table public.spielstand enable row level security;   -- so wie am 6.12. im echten Projekt eingerichtet
+create policy \"eigenen lesen\" on public.spielstand for select to authenticated using (nutzer = auth.uid());
+create policy \"eigenen anlegen\" on public.spielstand for insert to authenticated with check (nutzer = auth.uid());
+create policy \"eigenen aendern\" on public.spielstand for update to authenticated using (nutzer = auth.uid());
+grant select, insert, update on public.spielstand to authenticated; grant all on all tables in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;" >/dev/null
+for f in ueberfall namen clans clans bots bots loeschen loeschen server server; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
   cp "supabase/$f.sql" "$SQL"; out=$($P "psql -X -q -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1) || { echo "  ✗ supabase/$f.sql: $out"; exit 1; }
 done
-echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, loeschen.sql und pruefung.sql (zweimal) laufen ohne Fehler"
+echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, loeschen.sql und server.sql (zweimal) laufen ohne Fehler"
 
 A=00000000-0000-0000-0000-00000000000a; B=00000000-0000-0000-0000-00000000000b; C=00000000-0000-0000-0000-00000000000c
 q "insert into auth.users (id, email, raw_user_meta_data) values
   ('$A', 'a@x.de', '{\"name\":\"Ragnar\"}'), ('$B', 'b@x.de', '{\"name\":\"Astrid\"}'), ('$C', 'c@x.de', '{\"name\":\"Bjorn\"}');
   update public.spieler set dorf = '{}', lager = '{\"gold\":100}';" >/dev/null
 
-echo "Siege gegen Computer-Dörfer (bots.sql)"
+echo "Siege gegen Computer-Dörfer (bots.sql, seit server.sql nur noch über den Server)"
 R0=$(als $C "select ruhm from public.spieler where id = '$C'")
-ok "$(als $C "select public.melde_bot_sieg(7, 2)")" "$((R0 + 20))" "Sieg mit 2 Runen gegen einen Bot: +20 Ruhm"
-ok "$(als $C "select public.melde_bot_sieg(7, 9)")" "$((R0 + 50))" "mehr als 3 Runen zählen als 3"
-for i in 1 2 3 4 5 6 7 8; do als $C "select public.melde_bot_sieg(7, 1)" >/dev/null; done
-ok "$(als $C "select public.melde_bot_sieg(7, 3)")" "$((R0 + 130))" "nach 10 Siegen am Tag gibt es keinen Ruhm mehr"
+D="set role service_role; select public.melde_bot_sieg_geprueft('$C', 7,"
+ok "$(q "$D 2)")" "$((R0 + 20))" "Sieg mit 2 Runen gegen einen Bot: +20 Ruhm"
+ok "$(q "$D 9)")" "$((R0 + 50))" "mehr als 3 Runen zählen als 3"
+for i in 1 2 3 4 5 6 7 8; do q "$D 1)" >/dev/null; done
+ok "$(q "$D 3)")" "$((R0 + 130))" "nach 10 Siegen am Tag gibt es keinen Ruhm mehr"
+ok "$(als $C "select public.melde_bot_sieg(7, 3)" | grep -c 'denied')" "1" "das Handy darf Siege nicht mehr selbst melden"
+ok "$(als $C "select public.melde_bot_sieg_geprueft('$C', 7, 3)" | grep -c 'denied')" "1" "und auch nicht über die Server-Funktion"
 ok "$(q "set role anon; select public.melde_bot_sieg(1, 3)" | grep -c 'denied')" "1" "ohne Anmeldung gesperrt"
 ok "$(als $C "select count(*) from public.bot_sieg" | grep -c 'denied')" "1" "die Liste der Siege kann niemand lesen"
 q "update public.spieler set ruhm = 0 where id = '$C'; delete from public.bot_sieg;" >/dev/null
+
+echo "Das Dorf auf dem Server (server.sql)"
+ok "$(als $A "insert into public.spielstand (nutzer, daten) values ('$A', '{}')" | grep -c 'denied')" "1" "das Handy darf keinen Spielstand anlegen"
+q "insert into public.spielstand (nutzer, daten, version) values ('$B', '{\"roh\":{\"gold\":5}}', 4)" >/dev/null
+ok "$(als $B "update public.spielstand set daten = '{\"roh\":{\"gold\":99999}}'" | grep -c 'denied')" "1" "das Handy darf seinen Spielstand nicht ändern"
+ok "$(als $B "select daten->'roh'->>'gold' from public.spielstand")" "5" "lesen darf es ihn"
+ok "$(als $A "select count(*) from public.spielstand")" "0" "fremde Spielstände sieht niemand"
+ok "$(als $A "update public.spieler set lager = '{\"gold\":99999}' where id = '$A'" | grep -c 'denied')" "1" "Lager im Netz kann das Handy nicht mehr fälschen"
+ok "$(als $A "update public.spieler set dorf = '{}' where id = '$A'" | grep -c 'denied')" "1" "Dorf im Netz auch nicht"
+ok "$(als $A "select public.nimm_stand('$A', 0, '{}', '{}', '{}')" | grep -c 'denied')" "1" "speichern darf nur der Server"
+N="set role service_role; select public.nimm_stand("
+ok "$(q "$N'$A', 0, '{\"roh\":{\"gold\":7}}', '{\"orte\":[]}', '{\"gold\":7}')")" "1" "Server legt Ragnars Spielstand an (Version 1)"
+ok "$(q "$N'$A', 0, '{}', '{}', '{}')")" "" "nochmal mit Version 0: abgewiesen (Zeile gibt es schon)"
+ok "$(q "$N'$B', 3, '{}', '{}', '{}')")" "" "falsche Version: abgewiesen (anderes Gerät war schneller)"
+ok "$(q "$N'$B', 4, '{\"roh\":{\"gold\":6}}', '{\"orte\":[1]}', '{\"gold\":6}')")" "5" "richtige Version: gespeichert, Version 5"
+ok "$(q "select (lager->>'gold') || ' ' || jsonb_array_length(dorf->'orte') from public.spieler where id = '$B'")" "6 1" "Dorf und Lager für andere nachgeführt"
+q "update public.spieler set dorf = '{}', lager = '{\"gold\":100}'" >/dev/null
 
 echo "Gründen und Beitreten"
 ok "$(als $A "select public.mein_clan() is null")" "t" "ohne Clan: mein_clan ist leer"
@@ -91,7 +117,7 @@ ok "$(als $A "select count(*) from public.gegner_suchen('{$C}')")" "0" "Clan-Mit
 q "update public.spieler set gesperrt_bis = now(), gesperrt_von = null" >/dev/null
 als $C "select public.clan_gruenden('Raben', '🦅')" >/dev/null
 ok "$(als $A "select name from public.gegner_suchen('{}')")" "Bjorn" "Spieler anderer Clans schon"
-echo "Schutz vor Schummeln (pruefung.sql)"
+echo "Schutz vor Schummeln (server.sql)"
 ok "$(q "select ziel_abbild->'lager'->>'gold' from public.spieler where id = '$C'")" "100" "beim Sperren wird Bjorns Dorf und Lager festgehalten"
 q "update public.spieler set lager = '{\"gold\":1000}' where id = '$C'" >/dev/null
 ok "$(als $A "select public.melde_ueberfall('$C', 1, '[]', 3, '{\"gold\":999}')" | grep -c 'denied')" "1" "das Handy darf Runen und Beute nicht mehr selbst melden"
@@ -109,14 +135,14 @@ ok "$(q "select count(*) from public.clan where id = $CL")" "0" "die Letzte geht
 ok "$(q "select count(*) from public.clan_nachricht where clan = $CL")" "0" "keine Nachrichten übrig"
 
 echo "Konto löschen (loeschen.sql)"
-q "insert into public.spielstand (nutzer, daten) values ('$C', '{}'), ('$A', '{}')" >/dev/null
+q "insert into public.spielstand (nutzer, daten) values ('$C', '{}'), ('$A', '{}') on conflict do nothing" >/dev/null
 als $C "select public.clan_senden('text', 'Hallo')" >/dev/null
 ok "$(q "set role anon; select public.konto_loeschen()" | grep -c 'denied')" "1" "ohne Anmeldung gesperrt"
 CC=$(q "select clan from public.spieler where id = '$C'")
 als $C "select public.konto_loeschen()" >/dev/null
 ok "$(q "select (select count(*) from auth.users where id = '$C') + (select count(*) from public.spieler where id = '$C') + (select count(*) from public.spielstand where nutzer = '$C') + (select count(*) from public.bot_sieg where spieler = '$C') + (select count(*) from public.clan_nachricht where von = '$C')")" "0" "Bjorn löscht sein Konto: Konto, Spieler, Spielstand, Siege und Nachrichten weg"
 ok "$(q "select count(*) from public.clan where id = $CC")" "0" "er war allein im Clan: Clan samt Chat weg"
-ok "$(q "select count(*) from auth.users")$(q "select count(*) from public.spielstand")" "21" "die anderen Konten und Spielstände bleiben"
+ok "$(q "select count(*) from auth.users")$(q "select count(*) from public.spielstand")" "22" "die anderen Konten und Spielstände bleiben"
 ok "$(als $A "select name from public.gegner_suchen('{}')" | grep -c Bjorn)" "0" "Bjorn wird nicht mehr als Gegner gefunden"
 ok "$(q "select public.name_frei('Bjorn')")" "t" "der Name ist wieder frei"
 

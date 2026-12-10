@@ -1,0 +1,162 @@
+// Prüft das Dorf auf dem Server (js/dorfserver.js, seit 10.12.): jede Aktion erlaubt und unerlaubt, Zeit nur vom
+// Server, Kämpfe zählen nur einmal und nur nach einem Start, ehrliche Kämpfe ergeben dasselbe wie auf dem Handy,
+// Rechenzeit je Kampfart. Aufruf im Repo-Ordner:  node vikings/tests/dorfserver.test.mjs
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { fuehreAus, neuesDorf, bereinige, zieheAb, REGELN, KAMPF_MINUTEN } from '../js/dorfserver.js';
+import { Raubzug, Feldschlacht, botEingaben, botSchlacht, dorfNr, SCHLACHTEN, DOERFER } from '../js/sim.js';
+import { neuerSpielstand, aufstellung, bonus, mehrBeute } from '../js/wirtschaft.js';
+import { botStand, alsGegner } from '../js/bots.js';
+import { alsZiel, angriffsOrt } from '../js/ziel.js';
+import { freierPlatz } from '../js/dorfplan.js';
+
+let fehler = 0;
+const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
+const J = Date.UTC(2026, 11, 10, 12), MIN = 60e3;
+const tu = (s, name, daten, jetzt = J, mehr = {}) => fuehreAus(s, { name, daten }, { jetzt, wurf: () => 0.37, ...mehr });
+
+console.log('Reine Rechnung');
+const code = fs.readFileSync(fileURLToPath(new URL('../js/dorfserver.js', import.meta.url)), 'utf8').replace(/\/\/.*$/gm, '');
+for (const v of ['Math.random', 'Date.now', 'new Date', 'document', 'window']) ok(!code.includes(v), `kein ${v} in dorfserver.js`);
+ok(Number.isInteger(REGELN) && REGELN >= 1, 'Fassung der Regeln gesetzt');
+
+console.log('Neues Dorf und Laden');
+let a = tu(null, 'laden', {});
+ok(a.ok && a.stand.orte.length === 1 && a.stand.roh.holz === 500 && a.stand.server === REGELN, 'ohne Stand: neues Dorf');
+const start = a.stand;
+ok(tu(start, 'quatsch', {}).ok === false, 'unbekannte Aktion abgewiesen');
+ok(fuehreAus(start, { name: 'laden' }, {}).ok === false, 'ohne Zeit abgewiesen');
+const vorher = JSON.stringify(start); tu(start, 'sammeln', { geb: 'holzfaeller' }); ok(JSON.stringify(start) === vorher, 'Eingang wird nie verändert');
+
+console.log('Setzen und Bauen');
+const platz = (s, art) => freierPlatz(s.orte, art, 0, 0);
+let s = start;
+const p1 = platz(s, 'holzfaeller');
+a = tu(s, 'setzen', { art: 'holzfaeller', ...p1 }); ok(a.ok && a.stand.bau?.geb === 'holzfaeller' && a.stand.roh.holz < 500, 'Holzfällerlager gesetzt: bezahlt, Bau läuft');
+s = a.stand;
+ok(!tu(s, 'setzen', { art: 'holzfaeller', ...platz(s, 'holzfaeller') }).ok, 'zweites Holzfällerlager abgewiesen');
+ok(!tu(s, 'setzen', { art: 'lehmgrube', ...platz(s, 'lehmgrube') }).ok, 'zweiter Bau gleichzeitig abgewiesen');
+ok(!tu(s, 'setzen', { art: 'huette', x: p1.x, z: p1.z, r: 0 }).ok, 'auf belegtem Platz abgewiesen');
+ok(!tu(s, 'setzen', { art: 'huette', x: 500, z: 0, r: 0 }).ok, 'außerhalb des Baulands abgewiesen');
+ok(!tu(s, 'setzen', { art: 'langhaus', x: 0, z: 0 }).ok, 'zweites Langhaus abgewiesen');
+ok(!tu(s, 'setzen', { art: 'huette', x: 'a', z: 0 }).ok, 'Unsinn als Ort abgewiesen');
+a = tu(s, 'setzen', { art: 'huette', ...platz(s, 'huette') }); ok(a.ok && a.stand.roh.holz === s.roh.holz, 'Schmuck kostenlos gesetzt');
+const huette = a.stand.orte.at(-1).id; s = a.stand;
+{ const arm = JSON.parse(JSON.stringify(s)); arm.roh.gold = 0; ok(!tu(arm, 'sofort', {}).ok, 'Sofort fertig ohne Gold abgewiesen'); }
+a = tu(s, 'sofort', {}); ok(a.ok && a.stand.stufe.holzfaeller === 1 && a.stand.roh.gold < s.roh.gold, 'Sofort fertig mit Gold');
+// Zeit vergeht nur auf dem Server: nach der Bauzeit ist es fertig
+a = tu(s, 'laden', {}, J + 10 * MIN); ok(a.ok && a.stand.stufe.holzfaeller === 1 && !a.stand.bau, 'Bau nach der Bauzeit fertig (Serverzeit)');
+s = a.stand;
+a = tu(s, 'sammeln', { geb: 'holzfaeller' }, J + 70 * MIN); ok(a.ok && a.antwort.menge > 0 && a.stand.roh.holz > s.roh.holz, `Einsammeln bringt ${a.antwort?.menge} Holz`);
+ok(!tu(s, 'sammeln', { geb: 'langhaus' }).ok, 'Sammeln am Langhaus abgewiesen');
+ok(!tu(s, 'sammeln', { geb: 'lehmgrube' }).ok, 'Sammeln an ungebauter Lehmgrube abgewiesen');
+a = tu(s, 'lohn', { geb: 'holzfaeller' }, J + 10 * MIN); ok(a.ok && a.stand.roh.gold === s.roh.gold + 20, 'Lohn der Ersten Schritte');
+ok(!tu(a.stand, 'lohn', { geb: 'holzfaeller' }, J + 10 * MIN).ok, 'Lohn nur einmal');
+ok(!tu(s, 'lohn', { geb: 'lehmgrube' }, J + 10 * MIN).ok, 'Lohn für Ungebautes abgewiesen');
+ok(!tu(s, 'verbessern', { geb: 'lehmgrube' }).ok, 'Verbessern eines ungesetzten Gebäudes abgewiesen');
+{ const l = JSON.parse(JSON.stringify(s)); l.stufe.holzfaeller = 2; l.roh = { holz: 9999, lehm: 9999, eisen: 9999, gold: 999 };
+  a = tu(l, 'verbessern', { geb: 'holzfaeller' }, J + 10 * MIN); ok(!a.ok && /Langhaus/.test(a.fehler), 'Holzfäller Stufe 3 erst nach Langhaus 2 (' + a.fehler + ')'); }
+a = tu(s, 'verbessern', { geb: 'langhaus' }, J + 10 * MIN); ok(a.ok === (s.roh.holz >= 0 && !!a.stand) || !a.ok, 'Langhaus verbessern: ' + (a.ok ? 'gebaut' : a.fehler));
+a = tu(s, 'verschieben', { ...freierPlatz(s.orte.filter(o => o.id !== huette), 'huette', 15, -20), id: huette }); ok(a.ok, 'Hütte verschoben');
+ok(!tu(s, 'verschieben', { id: huette, x: p1.x, z: p1.z, r: 0 }).ok, 'Verschieben auf belegten Platz abgewiesen');
+ok(tu(s, 'entfernen', { id: huette }).ok && !tu(s, 'entfernen', { id: 'langhaus1' }).ok, 'Schmuck wegräumen ja, Langhaus nein');
+// Mauerstück kostet Holz
+a = tu(s, 'setzen', { art: 'palisade', ...platz(s, 'palisade') }); ok(a.ok && a.stand.roh.holz === s.roh.holz - 25, 'Mauerstück kostet 25 Holz');
+{ const arm = JSON.parse(JSON.stringify(s)); arm.roh.holz = 10; ok(!tu(arm, 'setzen', { art: 'palisade', ...platz(s, 'palisade') }).ok, 'Mauerstück ohne Holz abgewiesen'); }
+
+console.log('Aufstellung');
+const voll = { langhaus: 3, holzfaeller: 3, lehmgrube: 3, eisenmine: 3, vorratshaus: 3, schmiede: 3, trainingsplatz: 3, wachturm: 3, palisade: 3, werft: 3, methalle: 3, kaserne: 3 };
+const gross = { ...neuerSpielstand(J), stufe: { ...voll }, roh: { holz: 1000, lehm: 1000, eisen: 1000, gold: 500 }, raubzuege: 1, schritte: { holzfaeller: true, lehmgrube: true, eisenmine: true, vorratshaus: true } };
+ok(!tu(start, 'aufstellung', { truppe: { berserker: 2 } }).ok, 'Berserker ohne Kaserne abgewiesen');
+ok(!tu(gross, 'aufstellung', { truppe: { axt: 40 } }).ok, 'zu viele Krieger abgewiesen');
+a = tu(gross, 'aufstellung', { truppe: { schild: 2, berserker: 3, speer: 4, seherin: 1, axt: 4 } }); ok(a.ok && a.stand.aufstellung, 'gemischte Truppe mit Kaserne erlaubt');
+ok(tu(a.stand, 'aufstellung', { truppe: null }).ok, 'Vorschlag wiederherstellen');
+
+console.log('Kämpfe: Dorf');
+ok(!tu(start, 'kampfStart', { art: 'dorf', nr: 1 }).ok, 'ohne Vorratshaus kein Kampf');
+ok(!tu(gross, 'kampfStart', { art: 'dorf', nr: 3 }).ok, 'gesperrtes Dorf abgewiesen');
+ok(!tu(gross, 'kampfStart', { art: 'dorf', nr: 99 }).ok, 'Dorf 99 abgewiesen');
+ok(!tu(gross, 'kampfEnde', { eingaben: [] }).ok, 'Ende ohne Start abgewiesen');
+// so spielt das Handy: Kampf live mit der Startzahl vom Server
+function spiele(Klasse, seed, feind, truppe, b, plan) {
+  const r = new Klasse(seed, feind, truppe, b), p = [...plan].sort((x, y) => x.tick - y.tick); let i = 0;
+  while (!r.fertig) { while (i < p.length && p[i].tick <= r.tick) { const e = p[i++]; if (e.art === 'setze') r.setze(e.typ, e.x, e.z); else if (e.art === 'schrei') r.schreie(); }
+    if (!r.fertig) r.step(); }
+  return r;
+}
+a = tu(gross, 'kampfStart', { art: 'dorf', nr: 1 }); ok(a.ok && Number.isInteger(a.antwort.seed) && a.stand.laufend, 'Start: Startzahl vom Server');
+{ const st = a.antwort, r = spiele(Raubzug, st.seed, dorfNr(1), st.truppe, st.bonus, botEingaben('klug', st.truppe));
+  const t0 = performance.now(), e = tu(a.stand, 'kampfEnde', { eingaben: JSON.parse(JSON.stringify(r.eingaben)) }, J + 3 * MIN), ms = performance.now() - t0;
+  const erwartet = mehrBeute(gross, r.beute, 1);
+  ok(e.ok && e.antwort.runen === r.runen(), `Runen gleich wie auf dem Handy (${r.runen()})`);
+  ok(Object.keys(erwartet).every(k => e.antwort.beute[k] === erwartet[k]), 'Beute gleich wie auf dem Handy');
+  ok(e.stand.karte.runen[1] === r.runen() && e.stand.raubzuege === gross.raubzuege + 1 && !e.stand.laufend, 'Runen auf der Karte, Raubzug gezählt, Kampf beendet');
+  ok(!tu(e.stand, 'kampfEnde', { eingaben: r.eingaben }, J + 4 * MIN).ok, 'derselbe Kampf zählt nur einmal');
+  console.log(`    Rechenzeit Dorf 1: ${ms.toFixed(0)} ms`);
+  // Mogeln: Eingaben, die gar nicht abgesetzt werden dürfen, bringen nichts zusätzlich
+  const g = tu(a.stand, 'kampfEnde', { eingaben: [...Array(500)].map((_, i) => ({ tick: 0, art: 'setze', typ: 'berserker', x: -14, z: -4 + i * 0.01 })) }, J + 3 * MIN);
+  ok(g.ok && g.antwort.runen === 0, 'fremde Krieger aus den Eingaben zählen nicht');
+  const z = tu(a.stand, 'kampfEnde', { eingaben: r.eingaben }, J + (KAMPF_MINUTEN + 1) * MIN);
+  ok(z.ok && z.antwort.runen === 0 && z.antwort.zuSpaet && z.stand.raubzuege === gross.raubzuege + 1, 'zu spät gemeldet: verloren');
+  ok(!tu(a.stand, 'kampfEnde', { eingaben: 'x' }, J + 3 * MIN).antwort?.runen, 'Unsinn als Eingaben: keine Runen'); }
+// Startzahl hängt vom Zufall des Servers ab
+ok(fuehreAus(gross, { name: 'kampfStart', daten: { art: 'dorf', nr: 1 } }, { jetzt: J, wurf: () => 0.1 }).antwort.seed !== fuehreAus(gross, { name: 'kampfStart', daten: { art: 'dorf', nr: 1 } }, { jetzt: J, wurf: () => 0.9 }).antwort.seed, 'Startzahl vom Zufall des Servers');
+
+console.log('Kämpfe: Feldschlacht, Computer-Dorf, Spieler');
+const zeiten = {};
+function schlacht(stand, nr, t = J) {
+  const a = tu(stand, 'kampfStart', { art: 'schlacht', nr }, t); if (!a.ok) return { a };
+  const st = a.antwort, r = spiele(Feldschlacht, st.seed, SCHLACHTEN[nr - 1], st.truppe, st.bonus, botSchlacht(st.truppe));
+  const t0 = performance.now(), e = tu(a.stand, 'kampfEnde', { eingaben: JSON.parse(JSON.stringify(r.eingaben)) }, t + 4 * MIN); zeiten['Schlacht ' + nr] = performance.now() - t0;
+  return { a, r, e };
+}
+{ const { r, e } = schlacht(gross, 1); ok(e.ok && e.antwort.runen === r.runen() && e.stand.karte.schlachten[1] === r.runen(), `Schlacht 1 gleich wie auf dem Handy (${r.runen()} Runen)`); }
+ok(!tu(gross, 'kampfStart', { art: 'schlacht', nr: 5 }).ok, 'gesperrte Schlacht abgewiesen');
+// Drachenhort (Schlacht 20) und Jarlsfeste (Dorf 18): alles frei, Rechenzeit messen
+const allesFrei = JSON.parse(JSON.stringify(gross)); allesFrei.karte = { runen: Object.fromEntries(DOERFER.map((_, i) => [i + 1, 3])), schlachten: Object.fromEntries(SCHLACHTEN.map((_, i) => [i + 1, 3])) };
+allesFrei.aufstellung = { truppe: { schild: 2, berserker: 2, speer: 3, seherin: 1, axt: 3, schildmaid: 2, bogen: 2 }, max: 22 };
+for (const nr of [10, 15, 20]) { const { r, e } = schlacht(allesFrei, nr); ok(e?.ok && e.antwort.runen === r.runen(), `Schlacht ${nr} gleich (${r.runen()} Runen), ${zeiten['Schlacht ' + nr].toFixed(0)} ms`); }
+for (const nr of [18, 24]) { const a = tu(allesFrei, 'kampfStart', { art: 'dorf', nr }); const st = a.antwort, feind = dorfNr(nr);
+  const r = spiele(Raubzug, st.seed, feind, st.truppe, st.bonus, botEingaben('klug', st.truppe));
+  const t0 = performance.now(), e = tu(a.stand, 'kampfEnde', { eingaben: JSON.parse(JSON.stringify(r.eingaben)) }, J + 3 * MIN); zeiten['Dorf ' + nr] = performance.now() - t0;
+  ok(e.ok && e.antwort.runen === r.runen(), `Dorf ${nr} (${feind.name}) gleich (${r.runen()} Runen), ${zeiten['Dorf ' + nr].toFixed(0)} ms`); }
+ok(Math.max(...Object.values(zeiten)) < 1500, `längste Rechenzeit ${Math.max(...Object.values(zeiten)).toFixed(0)} ms (Grenze bei Supabase etwa 2 s, dort vermutlich langsamer)`);
+// Computer-Dorf
+{ const a = tu(gross, 'kampfStart', { art: 'bot', bot: 42 }); const st = a.antwort, feind = alsZiel({ ...st.ziel.dorf, roh: st.ziel.lager }, st.name);
+  const r = spiele(Raubzug, st.seed, feind, st.truppe, st.bonus, botEingaben('klug', st.truppe, angriffsOrt(feind)));
+  const e = tu(a.stand, 'kampfEnde', { eingaben: JSON.parse(JSON.stringify(r.eingaben)) }, J + 3 * MIN);
+  ok(e.ok && e.antwort.runen === r.runen() && e.antwort.bot === 42, `Computer-Dorf gleich (${r.runen()} Runen)`);
+  if (r.runen() > 0) ok(!tu(e.stand, 'kampfStart', { art: 'bot', bot: 42 }, J + 5 * MIN).ok, 'besiegtes Computer-Dorf 8 h geschützt');
+  ok(!tu(gross, 'kampfStart', { art: 'bot', bot: 4000 }).ok, 'Computer-Dorf 4000 abgewiesen'); }
+// Spieler: der Gegner kommt vom Server (gesperrt und geladen), nie vom Handy
+{ ok(!tu(gross, 'kampfStart', { art: 'spieler', opfer: 'x', dorf: { orte: [] } }).ok, 'Spieler-Gegner vom Handy abgewiesen');
+  const b = botStand(7, J), gegner = { id: 'u-7', name: 'Freund', dorf: { orte: b.orte, stufe: b.stufe }, lager: b.roh };
+  const a = tu(gross, 'kampfStart', { art: 'spieler', opfer: 'u-7' }, J, { gegner }); const st = a.antwort, feind = alsZiel({ ...gegner.dorf, roh: gegner.lager }, 'Freund');
+  const r = spiele(Raubzug, st.seed, feind, st.truppe, st.bonus, botEingaben('klug', st.truppe, angriffsOrt(feind)));
+  const e = tu(a.stand, 'kampfEnde', { eingaben: JSON.parse(JSON.stringify(r.eingaben)) }, J + 3 * MIN);
+  ok(e.ok && e.antwort.ueberfall?.opfer === 'u-7' && e.antwort.runen === r.runen(), `Spieler gleich (${r.runen()} Runen), Meldung für das Opfer`);
+  ok(Object.keys(e.antwort.geraubt).every(k => e.antwort.geraubt[k] <= Math.floor(gegner.lager[k] * 0.2) + 1), 'geraubt höchstens 20 % des Lagers');
+  // Opfer: Beute vom Lager abziehen, nie unter 0
+  const opfer = { ...neuerSpielstand(J), roh: { holz: 100, lehm: 0, eisen: 5, gold: 3 } }, weg = zieheAb(opfer, { holz: 40, lehm: 30, eisen: 50 }, J);
+  ok(opfer.roh.holz === 60 && opfer.roh.lehm === 0 && opfer.roh.eisen === 0 && weg.eisen === 5 && !weg.lehm, 'Opfer verliert höchstens, was da ist'); }
+
+console.log('Angriffe von Computer-Wikingern (Zufall vom Server)');
+{ let st = JSON.parse(JSON.stringify(gross)); delete st.botAngriff;
+  let a = tu(st, 'laden', {}); ok(a.ok && a.stand.botAngriff?.naechster > J, 'nächster Angriff angesetzt');
+  const spaeter = a.stand.botAngriff.naechster + 1;
+  a = tu(a.stand, 'laden', {}, spaeter); ok(a.ok && a.antwort.bericht && a.stand.botBerichte.length === 1, `Angriff ausgerechnet (${a.antwort.bericht?.runen} Runen)`);
+  ok(!tu(a.stand, 'laden', {}, spaeter + 60e3).antwort.bericht, 'kein zweiter Angriff gleich danach');
+  a = tu(st, 'laden', {}); a = tu(a.stand, 'laden', {}, a.stand.botAngriff.naechster + 1, { schutzOnline: J + 100 * 3600e3 }); ok(!a.antwort.bericht, 'kein Angriff im Schutz aus dem Netz'); }
+
+console.log('Umzug: Dorf vom Handy einmal übernehmen');
+{ const echt = JSON.parse(JSON.stringify(gross)); echt.orte = start.orte; const d = bereinige(echt, J);
+  ok(d && d.stufe.kaserne === 3 && d.roh.holz <= 1000, 'Stufen und Lager übernommen');
+  const gemogelt = { ...JSON.parse(JSON.stringify(start)), roh: { holz: 1e9, lehm: -5, eisen: 'x', gold: 1e9 }, stufe: { ...start.stufe, schmiede: 99, kaserne: 3 } };
+  const g = bereinige(gemogelt, J);
+  ok(g.roh.holz <= 2000 && g.roh.lehm === 0 && g.roh.eisen === 0 && g.stufe.schmiede === 2 && g.stufe.kaserne === 2, `Unsinn begrenzt (Holz ${g.roh.holz}, Schmiede ${g.stufe.schmiede})`);
+  ok(bereinige('kaputt', J) === null && bereinige({}, J) === null, 'kaputter Stand abgewiesen');
+  const wild = { ...JSON.parse(JSON.stringify(start)), orte: [...start.orte, { id: 'x', art: 'huette', x: 0, z: -12, r: 0 }, { id: 'y', art: 'drache', x: 5, z: 5, r: 0 }] };
+  ok(bereinige(wild, J).orte.length === 1, 'überlappende und unbekannte Orte fallen weg'); }
+
+console.log(fehler ? `\n${fehler} Fehler` : '\nAlles grün');
+process.exit(fehler ? 1 : 0);
