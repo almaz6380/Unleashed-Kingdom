@@ -731,9 +731,12 @@ async function meldeGegner(r, n) {
   app.verbucht = true; app.beute = null; const kampf = { seed: app.seed, eingaben: r.eingaben.slice(), beute: { ...r.beute } };
   try { localStorage.removeItem('vk_gegner'); } catch (e) {}   // ein Gegner, ein Überfall
   $('ergText').textContent += ' · Wird gemeldet …';
-  const a = await konto.meldeUeberfall(GEGNER.id, kampf.seed, kampf.eingaben, n, kampf.beute);
-  const t = $('ergText').textContent.replace(' · Wird gemeldet …', '');
+  { const d = dorfSpeicher.lies(); if (d) await konto.zeigeDorf({ orte: d.orte, stufe: d.stufe, v: d.v }, Object.fromEntries(BEUTE.map(k => [k, Math.floor(d.roh?.[k] ?? 0)]))); }   // Server rechnet mit dem aktuellen Dorf
+  const a = await konto.meldeUeberfall(GEGNER.id, kampf.seed, kampf.eingaben, app.truppe, n, kampf.beute);
+  let t = $('ergText').textContent.replace(' · Wird gemeldet …', '');
   if (!a.ok) { $('ergText').textContent = t + ' · Konnte nicht gemeldet werden (' + a.fehler + '). Keine Beute.'; $('ergBeute').innerHTML = ''; return; }
+  app.gemeldet = a;
+  if (a.runen !== n) { n = a.runen; $('ergTitel').textContent = n === 3 ? 'Großer Sieg!' : n > 0 ? 'Sieg!' : 'Raubzug gescheitert'; $('ergRunen').textContent = '◆'.repeat(n) + '◇'.repeat(3 - n); t += ` · Nachgerechnet: ${n} ${n === 1 ? 'Rune' : 'Runen'}`; }
   const st = dorfSpeicher.lies(); if (!st) { $('ergText').textContent = t; return; }
   aktualisiere(st, Date.now()); app.beute = mehrBeute(st, a.beute, 1); const da = verbucheBeute(st, app.beute);
   meldeRaubzug(st, Date.now(), { dorf: 'spieler', runen: n, tuerme: r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie: r.schrei.frei ? 0 : 1, holz: app.beute.holz });

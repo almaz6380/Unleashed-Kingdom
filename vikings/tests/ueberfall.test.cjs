@@ -35,7 +35,22 @@ async function antworte(route) {
     const g = [...dienst.spieler.values()].filter(s => s.id !== ich && s.dorf && s.schutz < Date.now() && s.gesperrt < Date.now() && !(body.ausser || []).includes(s.id))
       .sort((a, b) => Math.abs(a.ruhm - me.ruhm) - Math.abs(b.ruhm - me.ruhm))[0];
     if (!g) return json(200, []);
-    g.gesperrt = Date.now() + 6 * 60000; g.von = ich; return json(200, [{ id: g.id, name: g.name, ruhm: g.ruhm, dorf: g.dorf, lager: g.lager }]);
+    g.gesperrt = Date.now() + 6 * 60000; g.von = ich; g.abbild = JSON.parse(JSON.stringify({ dorf: g.dorf, lager: g.lager })); return json(200, [{ id: g.id, name: g.name, ruhm: g.ruhm, dorf: g.dorf, lager: g.lager }]);
+  }
+  // Edge Function „pruefe-ueberfall“ (seit 10.12.): rechnet mit js/pruefung.js nach, wie der echte Server
+  if (u.pathname === '/functions/v1/pruefe-ueberfall') {
+    if (dienst.ohneFunktion) return json(404, { message: 'Requested function was not found' });
+    const me = dienst.spieler.get(ich), o = dienst.spieler.get(body.opfer);
+    if (!me || !o || o.von !== ich) return json(400, { message: 'kein laufender Überfall' });
+    const { pruefeUeberfall } = await import('../js/pruefung.js');
+    const p = pruefeUeberfall({ angreifer: me.dorf, ziel: o.abbild, name: o.name, seed: body.seed, eingaben: body.eingaben, truppe: body.truppe });
+    if (!p.ok) return json(400, { message: p.fehler });
+    const runen = p.runen, erlaubt = {};
+    for (const k of ROH) erlaubt[k] = Math.min(p.beute[k], Math.floor((o.abbild.lager[k] ?? 0) * 0.2), o.lager[k] ?? 0);
+    for (const k of ROH) o.lager[k] = Math.max(0, (o.lager[k] ?? 0) - erlaubt[k]);
+    o.ruhm = Math.max(0, o.ruhm - 5 * runen); if (runen) o.schutz = Date.now() + 8 * 3600000; o.gesperrt = 0; o.von = null; me.ruhm += 10 * runen;
+    dienst.ueberfaelle.push({ id: dienst.ueberfaelle.length + 1, angreifer_name: me.name, opfer: o.id, zeit: new Date().toISOString(), runen, beute: erlaubt, gesehen: false, geprueft: true });
+    return json(200, { runen, beute: erlaubt, prozent: p.prozent });
   }
   if (u.pathname === '/rest/v1/rpc/melde_ueberfall') {
     const me = dienst.spieler.get(ich), o = dienst.spieler.get(body.opfer);
@@ -116,6 +131,9 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   await a.waitForTimeout(1000);
   const erg = await a.textContent('#ergText'), x = dienst.ueberfaelle[0];
   ok(x && x.angreifer_name === 'Ragnar', `Überfall gemeldet: ${x?.runen} Runen, Beute ${JSON.stringify(x?.beute)}`);
+  const handyRunen = await a.evaluate(() => VK.app.r.runen()), angezeigt = (await a.textContent('#ergRunen')).split('◆').length - 1;
+  ok(x?.geprueft && dienst.aufrufe.includes('POST /functions/v1/pruefe-ueberfall') && !dienst.aufrufe.includes('POST /rest/v1/rpc/melde_ueberfall') && x.runen === handyRunen && angezeigt === x.runen,
+    `der Server hat den Kampf nachgerechnet (Schutz vor Schummeln): ${x?.runen} Runen wie auf dem Handy, angezeigt ${angezeigt}`);
   ok(x && ROH.every(k => x.beute[k] <= [400, 200, 100, 60][ROH.indexOf(k)]), 'Beute höchstens 20 % von Astrids Lager');
   ok(!(await a.isVisible('#nochmal')), 'kein „Nochmal“: jeder Gegner nur einmal');
   await bild(a, '23-ueberfall-ergebnis');
