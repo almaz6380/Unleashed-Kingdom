@@ -34,6 +34,7 @@ Deno.serve(async (req: Request) => {
   const m = await dienst('/rest/v1/rpc/melde_ueberfall_geprueft', { method: 'POST',
     body: JSON.stringify({ angreifer: ich, opfer: b.opfer, seed: b.seed, eingaben: b.eingaben, runen: p.runen, beute: p.beute }) });
   const j = await m.json().catch(() => ({}));
+  if (m.status === 404) return antwort(404, { message: 'pruefung.sql fehlt noch' });   // dann meldet das Handy wie bisher
   if (!m.ok) return antwort(400, { message: j?.message ?? 'Melden fehlgeschlagen' });
   return antwort(200, { runen: j.runen, beute: j.beute, prozent: p.prozent });
 });
