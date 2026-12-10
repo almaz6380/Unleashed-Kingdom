@@ -18,7 +18,8 @@ Gruppe 2 (29.11., dritter Stapel): 2.4 Werft, 2.5 Runenstein, 2.6 Holzfällerlag
 1.6 einfache Axt (29.11., gut: raue, narbige Klinge, heller Holzstiel, Lederwicklung mit loser Schnur).
 3.3 Schildmaid (29.11., sehr gut; nach dem ALTEN Prompt mit blonden Zöpfen und Schuppenweste erzeugt. Darauf
 hingewiesen, der User behält sie: „Nein sie passt so“).
-**Damit sind alle Modelle der Liste da.** Dazu seine Entscheidungen zu Bogen und Hütte.
+**Damit sind alle Modelle der Liste da.** 10.12. (Abo-Ende): S.8 Eisenmine, S.10 Vorratshaus, S.12 Schmiede je Stufe 2 erzeugt und eingebaut; ohne eigenes
+Modell bleiben S.4, S.9, S.11, S.13, S.14, S.15. Dazu seine Entscheidungen zu Bogen und Hütte.
 
 **Kulisse (29.11., Zusatz, im Chat vorgeschlagen):** Kiefer, Felsen, Schatztruhe (gut), Keule des Frostriesen (sehr gut), Birke (schwach: kahl, Vorschlag nur Kiefern; er entscheidet). Alle in Unleashed2. Früher offen: Birke, Schatztruhe,
 Keule des Frostriesen, eventuell Tripo-Rig für Drache und Seeschlange. Prompts dafür stehen im Chat vom 29.11.

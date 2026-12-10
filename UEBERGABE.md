@@ -53,6 +53,12 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   **Offen beim User:** zuerst die Funktion „dorf“ anlegen (Verify JWT aus), dann `server.sql` ausführen. **Bis dahin
 >   kann das Spiel online nichts speichern.** Danach mit einem echten Konto ausprobieren. Bei jeder Regeländerung die
 >   Funktion neu einfügen. Überlegen, ob die E-Mail-Bestätigung in Supabase aus soll (bremst den Start).
+>   **10.12. nachts: letzte Tripo-Modelle** (Abo endet am 11.12., er hatte noch 3): auf meinen Vorschlag Stufe 2 von
+>   Eisenmine (S.8), Vorratshaus (S.10) und Schmiede (S.12). Eingebaut als `eisenmine-s2` (270° gedreht), `vorratshaus-s2`,
+>   `schmiede-s2` (gelten auch für Stufe 3). Jeweils **gleicher Platz wie Stufe 1** (bestehende Dörfer bleiben gültig); die
+>   Eisenmine wirkt dadurch kaum größer, das Schmiededach ist heller als im Bild. Vergleichsbilder
+>   `vikings/tests/screenshots/eisenmine-s2-vergleich.png`, `vorrat-schmiede-s2-vergleich.png`. Vorlagen in Unleashed2 auf
+>   dem Zweig `claude/vibrant-goodall-e5o0x8`. Ihm angeboten: größerer Platz für die Eisenmine.
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
