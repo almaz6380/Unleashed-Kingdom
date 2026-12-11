@@ -16,6 +16,8 @@ import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { alsZiel, angriffsOrt, MASS } from './ziel.js';
 import * as konto from './konto.js';
 import * as server from './server.js';
+import { naechsterTipp } from './einfuehrung.js';
+import { tippAnzeige } from './tipp.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
 import { ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
@@ -714,6 +716,14 @@ function gesperrt() {
   if (!SPIELER && !dorfFrei(d, DORF_NR)) return DOERFER[dorfVorher(DORF_NR) - 1]?.name ?? 'dem vorigen Dorf';
   return null;
 }
+// Einführung für Neue (seit 11.12.): Tipps nur beim ersten Raubzug mit eigenem Dorf (nicht im Probekampf, nicht mit ?auto)
+const tipp = tippAnzeige();
+setInterval(() => {
+  const d = !SPIELER && !Q.has('auto') ? (app.dorf ?? dorfSpeicher.lies()) : null;
+  if (!d || !raubzugFrei(d) || gesperrt()) return tipp.zeige(null);
+  const ort = app.läuft && !app.r?.fertig ? 'raubzug' : $('start').classList.contains('an') ? 'raubzug-start' : 'anderes';
+  tipp.zeige(naechsterTipp(d, ort, tipp.gesehen(), { gesetzt: app.gesetzt, schrei: $('schrei').style.display === 'block' }));
+}, 300);
 async function starte(opt = {}) {
   if (gesperrt() || app.startet) return;
   const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
@@ -850,7 +860,7 @@ async function init() {
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
   VK.bereit = true; if (Q.has('start')) starte();
 }
-const VK = window.VK = { bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
+const VK = window.VK = { tipp: () => tipp.jetzt(), bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
   info: () => { const r = app.r; return { ton: tonInfo(), schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, schnee: SCHNEE, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
