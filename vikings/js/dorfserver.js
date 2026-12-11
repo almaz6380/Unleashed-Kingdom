@@ -18,7 +18,7 @@ import { eingabenGueltig, truppeErlaubt } from './pruefung.js';
 // Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
 // ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
 // älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
-export const REGELN = 1;
+export const REGELN = 2;   // 2: Vorratshaus-Platz 8 m (11.12.)
 export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
 export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
 const H = 3600e3;

@@ -14,7 +14,8 @@ export const BAUARTEN = {
   holzfaeller:    { name: 'Holzfällerlager', geb: 'holzfaeller', groesse: 10, max: 1, stufen: [S('holzfaellerlager', 0.87, 0.98), S('holzfaellerlager-s2', 0.87, 0.85, 270)] },
   lehmgrube:      { name: 'Lehmgrube', geb: 'lehmgrube', groesse: 9, max: 1, stufen: [S('lehmgrube-s1', 0.98, 0.92), S('lehmgrube-s2', 0.98, 0.82), S('lehmgrube-s3', 0.98, 0.82)] },
   eisenmine:      { name: 'Eisenmine', geb: 'eisenmine', groesse: 10, max: 1, stufen: [S('eisenmine', 0.84, 0.98), S('eisenmine-s2', 0.98, 0.84, 270, 9.2)] },
-  vorratshaus:    { name: 'Vorratshaus', geb: 'vorratshaus', groesse: 6, max: 1, stufen: [S('vorratshaus', 0.94, 0.99), S('vorratshaus-s2', 0.94, 0.99)] },
+  // Vorratshaus seit 11.12. auf 8 m (Wunsch des Users: „Größerer Platz“ für das lange Stufe-3-Modell); Stufe 1 und 2 bleiben 6 m
+  vorratshaus:    { name: 'Vorratshaus', geb: 'vorratshaus', groesse: 8, max: 1, stufen: [S('vorratshaus', 0.94, 0.99, 0, 6), S('vorratshaus-s2', 0.94, 0.99, 0, 6), S('vorratshaus-s3', 0.75, 0.99, 90)] },
   schmiede:       { name: 'Schmiede', geb: 'schmiede', groesse: 8.5, max: 1, stufen: [S('schmiede', 0.98, 0.79), S('schmiede-s2', 0.98, 0.79, 0, 8)] },
   trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98), S('trainingsplatz-s2', 0.97, 0.98)] },
   werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54)] },

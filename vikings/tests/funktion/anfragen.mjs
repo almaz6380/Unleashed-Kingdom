@@ -7,7 +7,7 @@ const zustand = async () => (await fetch('http://localhost:8799/zustand')).json(
 const spiele = (seed, feind, truppe, b, plan) => { const r = new Raubzug(seed, feind, truppe, b), p = [...plan].sort((x, y) => x.tick - y.tick); let i = 0;
   while (!r.fertig) { while (i < p.length && p[i].tick <= r.tick) { const e = p[i++]; if (e.art === 'setze') r.setze(e.typ, e.x, e.z); else r.schreie(); } if (!r.fertig) r.step(); } return r; };
 let a = await ruf('laden', {}, 'schlecht'); ok(a.status === 401, 'ohne gültige Anmeldung: 401');
-a = await ruf('laden'); ok(a.status === 200 && a.j.ok && a.j.stand.server === 1 && a.j.version === 4, `Laden: Stand mit Server-Marke, Version ${a.j.version}`);
+a = await ruf('laden'); ok(a.status === 200 && a.j.ok && a.j.stand.server === 2 && a.j.version === 4, `Laden: Stand mit Server-Marke, Version ${a.j.version}`);
 let z = await zustand(); ok(z.spieler[A].dorf?.orte?.length >= 1 && z.spieler[A].lager?.holz >= 0, 'Dorf und Lager für andere sichtbar nachgeführt');
 a = await ruf('sammeln', { geb: 'langhaus' }); ok(a.j.ok === false && a.j.stand, 'Unerlaubtes abgewiesen, Stand kommt mit: ' + a.j.fehler);
 // Raubzug Dorf 1

@@ -3,7 +3,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort, bonus, truppeMit, verbucheBeute,
   lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung, dorfFrei, freieDoerfer, tagesAufgaben, meldeAufgabe, holeAufgabe, meldeRaubzug, TAG, freieKrieger, aufstellung, stelleAuf, plaetze, standardAufstellung } from '../js/wirtschaft.js';
-import { alteOrte } from '../js/dorfplan.js';
+import { alteOrte, passt, grundflaeche } from '../js/dorfplan.js';
 import { Raubzug, TRUPPE, botEingaben, beispielDorf, BEUTE, BAUTEN } from '../js/sim.js';
 
 let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t); if (!b) fehler++; };
@@ -162,4 +162,11 @@ console.log('Kapitel 2 und Wochenaufgaben (seit 9.12.)');
   ok(L[0].stand === 1 && L[1].fertig && L[2].fertig, 'gezählt: gewonnene Schlachten (nicht verlorene), besiegte Gegner aus „Gegner suchen“, Raubzüge');
   const g = e.roh.gold, h = e.roh.holz; ok(!holeWochenAufgabe(e, T, 0) && holeWochenAufgabe(e, T, 1) && e.roh.gold === g + 90 && e.roh.holz === h + 1 && !holeWochenAufgabe(e, T, 1), 'Lohn nur für fertige Aufgaben und nur einmal');
   wochenAufgaben(e, T + WOCHE); ok(e.woche.liste.every(a => a.stand === 0 && !a.abgeholt), 'in der nächsten Woche beginnt alles neu'); }
+console.log('Vorratshaus-Platz 8 m (11.12.)');
+{ const st = neuerSpielstand(0); st.v = 3; st.stufe.vorratshaus = 2;
+  st.orte = [{ id: 'langhaus1', art: 'langhaus', x: 0, z: -12, r: 0 }, { id: 'vorratshaus1', art: 'vorratshaus', x: 12, z: 4, r: 0 }, { id: 'huette1', art: 'huette', x: 18, z: 4, r: 0 }];
+  ok(grundflaeche('vorratshaus').join() === '8,8', 'Platz des Vorratshauses 8 × 8');
+  ergaenze(st); const v = st.orte.find(o => o.id === 'vorratshaus1');
+  ok(v && (v.x !== 12 || v.z !== 4) && passt(st.orte.filter(o => o !== v), v).ok, 'zu dicht an der Hütte: das Vorratshaus rückt auf einen freien Platz');
+  const vorher = JSON.stringify(st.orte); ergaenze(st); ok(JSON.stringify(st.orte) === vorher, 'danach bleibt es stehen'); }
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün'); process.exit(fehler ? 1 : 0);
