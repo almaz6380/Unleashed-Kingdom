@@ -8,7 +8,7 @@
 // Schlüssel braucht es keine: SUPABASE_URL und den geheimen Schlüssel stellt Supabase selbst bereit.
 // Die Regeln kommen beim Deploy von GitHub Pages. Ändern sich die Regeln, muss die Funktion neu eingefügt werden
 // (die Zahl nach ?v= zeigt, welche Fassung drin ist).
-import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS } from 'https://almaz6380.github.io/Unleashed-Kingdom/vikings/js/dorfserver.js?v=1';
+import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS } from 'https://almaz6380.github.io/Unleashed-Kingdom/vikings/js/dorfserver.js?v=2';
 
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
   'access-control-allow-methods': 'POST, OPTIONS', 'content-type': 'application/json' };

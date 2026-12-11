@@ -11,7 +11,7 @@ export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '�
 export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt="${ROH_BILD[k] ?? ''}" draggable="false">`;
 export const MAX_STUFE = 3;
 const MIN = 60 * 1000;
-import { startOrte, alteOrte, rasterOrt } from './dorfplan.js';
+import { startOrte, alteOrte, rasterOrt, passt, freierPlatz } from './dorfplan.js';
 import { mulberry32, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
@@ -68,6 +68,9 @@ export function ergaenze(stand) {
   if (alt) stand.orte = alteOrte();
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);   // seit 2.12. auf Feldern (Drehung 90°)
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 3;
+  // Vorratshaus-Platz seit 11.12. 8 statt 6 m: stößt es jetzt an einen Nachbarn, rückt es auf den nächsten freien Platz
+  stand.orte = stand.orte.map(o => { if (o.art !== 'vorratshaus') return o; const rest = stand.orte.filter(q => q !== o);
+    if (passt(rest, o).ok) return o; const f = freierPlatz(rest, o.art, o.x, o.z, o.r); return f ? { ...f, id: o.id } : o; });
   // Erste Schritte (seit 2.12.): alte Dörfer haben alles schon gebaut, dort gibt es kein Gold geschenkt
   stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, alt]));
   stand.karte ??= { runen: {} }; stand.aufgaben ??= null;   // seit 5.12.
