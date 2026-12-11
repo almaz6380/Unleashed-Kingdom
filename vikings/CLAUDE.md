@@ -469,12 +469,20 @@ Vorschlag, nur simuliert geprüft.
 ## App für die Stores (seit 9.12., Store-Plan Schritt 5)
 - **`../vikings-app/`** (eigener Ordner neben dem Spiel, Anleitung und Store-Texte in `../vikings-app/STORE.md`):
   Capacitor 9 (braucht Node 24; im Container: Node 24 über `npm i node@24` im Scratchpad), `capacitor.config.json`
-  (Name „Unleashed Kingdom: Vikings“, Kennung `at.wellbooked.vikings`: Vorschläge), `baue-www.mjs` kopiert `vikings/`,
+  (Name **„Vikings: Unleashed Kingdom“**, Kennung **`app.wellapps.vikings`**, beides vom User am 11.12. gewählt), `baue-www.mjs` kopiert `vikings/`,
   `lib/` und `modelle/krieger.glb`, `schurkin.glb` nach `www/` (ohne Tests, Vorlagen, Werkzeuge, 600k, 100k und 250k
   außer Anführer; 75 MB) und schaltet dort den Service Worker ab. `android/`, `ios/` (Querformat, Vollbild, nur iPhone,
   `ITSAppUsesNonExemptEncryption` false). `baue-bilder.py` macht Symbole und Startbilder aus `quellbilder/`.
-  `werkzeug/store-bilder.cjs` macht Bildschirmfotos (`store-bilder/google|apple`). Nie gebaut oder auf einem Gerät
-  gestartet (kein Android-SDK, kein Xcode im Container).
+  `werkzeug/store-bilder.cjs` macht Bildschirmfotos (`store-assets/play/de`, `store-assets/ios/de`).
+- **Bauen und Hochladen auf GitHub (seit 11.12., Wunsch des Users: „wie meine Planeten-App“):** vier Abläufe in
+  `../.github/workflows/` (`vikings-android.yml`, `vikings-ios.yml`, `vikings-appstore.yml`, `vikings-play.yml`), nur
+  von Hand gestartet, Vorgabe ohne Hochladen bzw. Trockenlauf; übernommen aus `almaz6380/planeten` ohne Werbung und
+  Kauf. Skripte `scripts/asc.py` (Kategorie Strategie, Altersfreigabe mit Fantasie-Gewalt und Chat, Prüf-Notiz mit
+  Test-Konto aus `VIKINGS_TEST_EMAIL`/`VIKINGS_TEST_PASSWORT`), `scripts/play-upload.py`, `scripts/profil-holen.py`
+  (legt App-ID und Profil „vikings AppStore“ selbst an). Texte `store-assets/texte/de.json`, Vorstellungsgrafik
+  `werkzeug/vorstellungsgrafik.py`. Android signiert aus `android/keystore.properties` (schreibt der Ablauf, nie im
+  Repo), iOS Release manuell (Team JU8STVD4SJ). Ablauf und was nur der User tut: `../vikings-app/STORE.md`.
+  Nie gelaufen, nie auf einem Gerät gestartet.
 - **In der App:** `window.Capacitor` ist gesetzt; dann kein Hinweis „Als App speichern“ (`dorf.html`) und Links aus Mails
   zeigen auf die Seite im Netz (`zurueck` in `js/konto.js`).
 - **Konto löschen** (Pflicht in beiden Stores): `supabase/loeschen.sql` (`konto_loeschen()`: verlässt den Clan, löscht

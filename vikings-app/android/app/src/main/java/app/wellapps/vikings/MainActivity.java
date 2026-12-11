@@ -1,4 +1,4 @@
-package at.wellbooked.vikings;
+package app.wellapps.vikings;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

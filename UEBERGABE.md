@@ -1,4 +1,4 @@
-# Übergabe – Stand 10.12.2026 (spät)
+# Übergabe – Stand 11.12.2026 (abends)
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
@@ -80,6 +80,15 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   **Um 18:02 erledigt:** Funktion „dorf“ angelegt, „Verify JWT“ aus, `server.sql` ohne Fehler. Von außen geprüft:
 >   ohne Anmeldung 401 „Bitte melde dich neu an.“ (also die eigene Prüfung der Funktion), `nimm_stand` mit dem
 >   öffentlichen Schlüssel verweigert. Offen: echtes Spielen mit seinem Konto (er öffnet das Dorf und meldet sich an).
+>   **11.12. abends: Store wie bei Planeten.** Er fragte „was fehlt, um live zu gehen?“ und wollte dann ausdrücklich
+>   **keinen Mac-Weg**: „wieso lädst du die app nicht wie meine anderen apps selbst hoch und baust sie alleine? wie meine
+>   planeten app?!“. Gewählt: Name **„Vikings: Unleashed Kingdom“**, Kennung **`app.wellapps.vikings`** (er schrieb
+>   „wellapps vikings“). Gebaut: vier GitHub-Abläufe (Vikings Android / iOS / App Store / Play-Eintrag) und die Skripte
+>   aus `almaz6380/planeten` ohne Werbung und Kauf, Store-Texte als JSON, Vorstellungsgrafik. Alles in
+>   `vikings-app/STORE.md`. **Nie gelaufen.** Offen bei ihm: Schlüssel über „Schluessel nach …“ in `anigosha` (dort fehlt
+>   ein Eintrag für Unleashed-Kingdom; ich darf `anigosha` nur nach seinem „ja“ ändern), Test-Konto für Apple als
+>   Secrets `VIKINGS_TEST_EMAIL`/`VIKINGS_TEST_PASSWORT`, „+ Neue App“ in App Store Connect, „App erstellen“ in der Play
+>   Console mit Freigabe für das Dienstkonto, App-Datenschutz bei Apple von Hand.
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
