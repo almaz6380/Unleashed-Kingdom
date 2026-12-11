@@ -1,0 +1,22 @@
+{
+  "storeCodes": {
+    "play": [
+      "de-DE"
+    ],
+    "appstore": [
+      "de-DE"
+    ]
+  },
+  "play": {
+    "title": "Vikings: Unleashed Kingdom",
+    "shortDescription": "Baue dein Wikingerdorf, schicke Krieger auf Raubzug und schlage Feldschlachten.",
+    "fullDescription": "Werde Anführer eines Wikingerdorfs auf einer eigenen Insel.\n\nBAUE DEIN DORF\nSetze Langhaus, Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus, Schmiede, Trainingsplatz, Kaserne, Mauern und Wachtürme, wohin du willst. Sammle Holz, Lehm, Eisen und Gold und verbessere jedes Gebäude.\n\nSCHICKE DEINE KRIEGER LOS\nWähle eine Karte und tippe aufs Feld: Jeder Krieger kämpft von selbst. Schildträger, Axtkämpfer, Bogenschützinnen, Berserker, Speerträger, Schildmaiden und die heilende Seherin. Dein Anführer ruft im richtigen Moment den Kriegsschrei.\n\nRAUBZÜGE UND FELDSCHLACHTEN\n24 Dörfer an drei Küsten und 20 Feldschlachten auf Wiese und im Schnee. Draugr, Hauptmänner, Fürsten, der riesige Frostriese, eine Seeschlange und ein feuerspeiender Drache stellen sich dir entgegen.\n\nGEGEN ANDERE WIKINGER\nÜberfalle die Dörfer anderer Wikinger und verteidige dein eigenes. Gründe einen Clan und schreibe mit deinen Clan-Brüdern. Gegner können echte Spieler oder vom Computer gesteuert sein.\n\nJEDEN TAG NEUES\nTages- und Wochenaufgaben mit Gold und Rohstoffen als Lohn.\n\nKostenlos, ohne Werbung, ohne Käufe im Spiel. Zum Spielen braucht es ein kostenloses Konto (dein Dorf liegt auf dem Server, damit niemand schummeln kann)."
+  },
+  "appstore": {
+    "name": "Vikings: Unleashed Kingdom",
+    "subtitle": "Raubzüge, Dorf und Schlachten",
+    "keywords": "wikinger,strategie,dorf,aufbau,raubzug,krieger,clan,schlacht,mittelalter,drache",
+    "promotionalText": "Baue dein Wikingerdorf, schicke deine Krieger einzeln los und stell dich Frostriese, Seeschlange und Drache.",
+    "description": "Werde Anführer eines Wikingerdorfs auf einer eigenen Insel.\n\nBAUE DEIN DORF\nSetze Langhaus, Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus, Schmiede, Trainingsplatz, Kaserne, Mauern und Wachtürme, wohin du willst. Sammle Holz, Lehm, Eisen und Gold und verbessere jedes Gebäude.\n\nSCHICKE DEINE KRIEGER LOS\nWähle eine Karte und tippe aufs Feld: Jeder Krieger kämpft von selbst. Schildträger, Axtkämpfer, Bogenschützinnen, Berserker, Speerträger, Schildmaiden und die heilende Seherin. Dein Anführer ruft im richtigen Moment den Kriegsschrei.\n\nRAUBZÜGE UND FELDSCHLACHTEN\n24 Dörfer an drei Küsten und 20 Feldschlachten auf Wiese und im Schnee. Draugr, Hauptmänner, Fürsten, der riesige Frostriese, eine Seeschlange und ein feuerspeiender Drache stellen sich dir entgegen.\n\nGEGEN ANDERE WIKINGER\nÜberfalle die Dörfer anderer Wikinger und verteidige dein eigenes. Gründe einen Clan und schreibe mit deinen Clan-Brüdern. Gegner können echte Spieler oder vom Computer gesteuert sein.\n\nJEDEN TAG NEUES\nTages- und Wochenaufgaben mit Gold und Rohstoffen als Lohn.\n\nKostenlos, ohne Werbung, ohne Käufe im Spiel. Zum Spielen braucht es ein kostenloses Konto (dein Dorf liegt auf dem Server, damit niemand schummeln kann)."
+  }
+}

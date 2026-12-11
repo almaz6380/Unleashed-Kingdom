@@ -1,0 +1,66 @@
+# Vikings: App Store Connect ueber die API (vikings-app/scripts/asc.py), Vorlage planeten. Laeuft auf Linux — die
+# ASC-API braucht keinen Mac. Nur von Hand, Trockenlauf ist Vorgabe.
+#
+#   status          liest nur
+#   version-anlegen neue Version <nummer> (z. B. 1.1) anlegen, wenn keine offen ist
+#   texte           Name, Untertitel, Beschreibung, Stichworte (Deutsch)
+#   screenshots     iPhone-Bilder je Sprache ersetzen (store-assets/ios/<code>)
+#   build           Build <nummer> der offenen Version zuweisen
+#   pflicht         Exportfrage, Inhaberrechte, Alter, Copyright, Kategorie, Kontakt + Test-Konto, Preis, Laender
+#   einreichen      Version zur Pruefung schicken
+#   aufraeumen      festhaengende Einreichung zurueckziehen
+#   profil          App-ID und Profil „vikings AppStore“ holen (legt sie an, wenn sie fehlen)
+name: Vikings App Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Was getan wird'
+        type: choice
+        options: [status, version-anlegen, profil, texte, screenshots, build, pflicht, einreichen, aufraeumen]
+        default: status
+      nummer:
+        description: 'Build-Nummer (build) bzw. Versionsnummer (version-anlegen, z. B. 1.1)'
+        type: string
+        default: '1'
+      dry_run:
+        description: 'Trockenlauf (nur anzeigen, nichts aendern)'
+        type: boolean
+        default: true
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vikings-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Abhaengigkeiten
+        run: pip3 install --quiet pyjwt cryptography
+
+      - name: App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          MODE: ${{ inputs.mode }}
+          NUMMER: ${{ inputs.nummer }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          DEMO_NAME: ${{ secrets.VIKINGS_TEST_EMAIL }}
+          DEMO_PASSWORT: ${{ secrets.VIKINGS_TEST_PASSWORT }}
+        run: |
+          set -euo pipefail
+          # Der Schluessel bleibt eine Umgebungsvariable, nie eine Datei.
+          export ASC_KEY_P8="$(printf '%s' "$ASC_KEY_P8_BASE64" | tr -cd 'A-Za-z0-9+/=' | base64 -d)"
+          TROCKEN=()
+          [ "$DRY_RUN" = "true" ] && [ "$MODE" != "status" ] && TROCKEN=(--dry-run)
+          case "$MODE" in
+            build)   python3 scripts/asc.py --build "$NUMMER" "${TROCKEN[@]}" ;;
+            version-anlegen) python3 scripts/asc.py --version-anlegen "$NUMMER" "${TROCKEN[@]}" ;;
+            profil)  python3 scripts/profil-holen.py "vikings AppStore" "$RUNNER_TEMP/p.mobileprovision" && rm -f "$RUNNER_TEMP/p.mobileprovision"* ;;
+            pflicht) python3 scripts/asc.py --exportfrage --inhaberrechte --alter-setzen --vervollstaendigen "${TROCKEN[@]}" ;;
+            *)       python3 scripts/asc.py "--$MODE" "${TROCKEN[@]}" ;;
+          esac

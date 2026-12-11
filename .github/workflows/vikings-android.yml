@@ -1,0 +1,127 @@
+# Vikings: Android bauen, signieren und zu Google Play hochladen — auf GitHubs Rechnern.
+# Vorlage: almaz6380/planeten (android-release.yml), ohne Werbung und Kauf.
+#
+# Startet NUR von Hand (Actions -> "Vikings Android" -> Run workflow), nie bei einem Push.
+# Hochladen steht auf aus: dann wird nur gebaut, und das AAB liegt als Artefakt am Lauf.
+# Anleitung: vikings-app/STORE.md.
+# WICHTIG: versionCode in vikings-app/android/app/build.gradle vor jedem weiteren Upload
+# erhoehen — Play lehnt einen schon benutzten versionCode ab.
+name: Vikings Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play-Track'
+        type: choice
+        default: 'internal'
+        options: ['internal', 'production']
+      notes:
+        description: 'Was-ist-neu-Text (de-DE)'
+        type: string
+        default: 'Erste Version.'
+      upload:
+        description: 'Wirklich zu Play hochladen? (aus = nur bauen und als Artefakt ablegen)'
+        type: boolean
+        default: false
+      entwurf:
+        description: 'Nur als Entwurf (Pflicht, solange die App bei Google nie veroeffentlicht war)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: vikings-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'   # Capacitor 9 braucht Node 24
+          cache: 'npm'
+          cache-dependency-path: vikings-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Pruefungen der Spielregeln
+        working-directory: .
+        run: |
+          node vikings/tests/wirtschaft.test.mjs
+          node vikings/tests/dorfserver.test.mjs
+
+      - name: Abhaengigkeiten
+        run: npm ci
+
+      - name: Versionsnummer anzeigen
+        run: |
+          VC=$(grep -m1 versionCode android/app/build.gradle | tr -dc '0-9')
+          VN=$(grep -m1 versionName android/app/build.gradle | cut -d'"' -f2)
+          echo "versionCode $VC · versionName $VN"
+          echo "VC=$VC" >> "$GITHUB_ENV"
+          echo "VN=$VN" >> "$GITHUB_ENV"
+
+      - name: Spiel einpacken + Capacitor-Sync
+        run: |
+          node baue-www.mjs
+          npx cap sync android
+
+      - name: Signaturschluessel bereitstellen
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::Kein ANDROID_KEYSTORE_BASE64 — das AAB bleibt unsigniert. Play nimmt das nicht an."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > android/upload-keystore.jks
+          cat > android/keystore.properties <<EOP
+          storeFile=upload-keystore.jks
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOP
+
+      - name: AAB bauen
+        run: cd android && chmod +x gradlew && ./gradlew --no-daemon bundleRelease
+
+      - name: AAB als Artefakt ablegen
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: vikings-${{ env.VN }}-vc${{ env.VC }}
+          path: vikings-app/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      - name: Zu Google Play hochladen
+        if: ${{ inputs.upload }}
+        env:
+          PLAY_KEY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ inputs.track }}
+          NOTES: ${{ inputs.notes }}
+          ENTWURF: ${{ inputs.entwurf }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          printf '%s' "$PLAY_KEY_JSON" > "$RUNNER_TEMP/play-key.json"
+          E=()
+          [ "$ENTWURF" = "true" ] && E=(--entwurf)
+          PLAY_KEY="$RUNNER_TEMP/play-key.json" "$RUNNER_TEMP/venv/bin/python" scripts/play-upload.py \
+            --aab android/app/build/outputs/bundle/release/app-release.aab \
+            --track "$TRACK" --complete --notes "$NOTES" "${E[@]}"
+
+      - name: Schluessel aufraeumen
+        if: always()
+        run: rm -f android/upload-keystore.jks android/keystore.properties "$RUNNER_TEMP/play-key.json"
