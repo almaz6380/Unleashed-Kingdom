@@ -68,7 +68,7 @@ iPhone „Build“ in Xcode (Target App → General).
 3. In App Store Connect: Texte, Bildschirmfotos aus `store-bilder/apple/`, Datenschutz-Angaben, Altersfreigabe,
    Kategorie „Spiele → Strategie“, Preis „kostenlos“.
 4. **Hinweise für die Prüfung** (App Review Information): ein Test-Konto angeben (eigens anlegen, z. B. mit Name
-   „Pruefer“) und diesen Satz: *„Account is optional. Account deletion: Settings (gear icon, top right) → Konto →
+   „Pruefer“) und diesen Satz: *„An account is required (e-mail and password); please use the test account above. Account deletion: Settings (gear icon, top right) → Konto →
    Konto löschen. Opponents in ‘Gegner suchen’ can be real players or computer-controlled.“*
 5. Zuerst über **TestFlight** selbst auf dem iPhone ausprobieren, dann „Zur Prüfung einreichen“.
 
