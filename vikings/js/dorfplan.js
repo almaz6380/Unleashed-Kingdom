@@ -16,7 +16,7 @@ export const BAUARTEN = {
   eisenmine:      { name: 'Eisenmine', geb: 'eisenmine', groesse: 10, max: 1, stufen: [S('eisenmine', 0.84, 0.98), S('eisenmine-s2', 0.98, 0.84, 270, 9.2)] },
   vorratshaus:    { name: 'Vorratshaus', geb: 'vorratshaus', groesse: 6, max: 1, stufen: [S('vorratshaus', 0.94, 0.99), S('vorratshaus-s2', 0.94, 0.99)] },
   schmiede:       { name: 'Schmiede', geb: 'schmiede', groesse: 8.5, max: 1, stufen: [S('schmiede', 0.98, 0.79), S('schmiede-s2', 0.98, 0.79, 0, 8)] },
-  trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98)] },
+  trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98), S('trainingsplatz-s2', 0.97, 0.98)] },
   werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54)] },
   methalle:       { name: 'Methalle', geb: 'methalle', groesse: 14, max: 1, stufen: [S('methalle', 0.73, 0.98)] },
   // Kaserne (8.12.): Tripo-Modell des Users (nach einem Gemini-Bild), lang entlang z, Vordach nach −x, daher 270°

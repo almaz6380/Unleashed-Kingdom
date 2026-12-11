@@ -64,7 +64,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   penetrant“). Abgelesen aus dem Spielstand, **keine Server-Änderung, Funktion nicht neu einfügen**. Abschnitt
 >   „Einführung für Neue“ in `vikings/CLAUDE.md`. Nur im nachgebauten Handy geprüft; ob die Texte verständlich sind, sagt er.
 >   Seine letzten 2 Tripo-Credits: Trainingsplatz Stufe 2 (S.14) und Vorratshaus Stufe 3 (S.11), Prompts hat er; einbauen
->   wie die Modelle vom 10.12., sobald er sie schickt.
+>   wie die Modelle vom 10.12., sobald er sie schickt. **Trainingsplatz Stufe 2 ist seit 11.12. drin** (`trainingsplatz-s2`,
+>   gleicher Platz, Unterstand hinten; Vergleichsbild `vikings/tests/screenshots/trainingsplatz-s2-vergleich.png`).
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).

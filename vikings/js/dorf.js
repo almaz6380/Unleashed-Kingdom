@@ -169,7 +169,7 @@ KULISSE.push(...BAUM, { m: 'felsen', x: 31, z: -12, groesse: 4, r: 120 }, { m: '
 const baumDa = (x, z) => BAUM.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < 1.44);
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
-const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, 'holzfaellerlager-s2': 0.12, eisenmine: 0.12, 'eisenmine-s2': 0.08, 'vorratshaus-s2': 0.1, 'schmiede-s2': 0.12, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
+const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, 'holzfaellerlager-s2': 0.12, eisenmine: 0.12, 'eisenmine-s2': 0.08, 'vorratshaus-s2': 0.1, 'schmiede-s2': 0.12, 'trainingsplatz-s2': 0.06, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
   feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, wachturm: 0.05, 'wachturm-s2': 0.08, 'wachturm-s3': 0.08, 'palisade-s2': 0.1, 'lehmgrube-s1': 0.05, 'lehmgrube-s2': 0.05, 'lehmgrube-s3': 0.05, 'palisade-s3': 0.1, methalle: 0.05, langhaus: 0.06, 'langhaus-s2': 0.06, 'langhaus-s3': 0.06, kaserne: 0.04 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {};

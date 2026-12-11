@@ -19,7 +19,8 @@ Gruppe 2 (29.11., dritter Stapel): 2.4 Werft, 2.5 Runenstein, 2.6 Holzfällerlag
 3.3 Schildmaid (29.11., sehr gut; nach dem ALTEN Prompt mit blonden Zöpfen und Schuppenweste erzeugt. Darauf
 hingewiesen, der User behält sie: „Nein sie passt so“).
 **Damit sind alle Modelle der Liste da.** 10.12. (Abo-Ende): S.8 Eisenmine, S.10 Vorratshaus, S.12 Schmiede je Stufe 2 erzeugt und eingebaut; ohne eigenes
-Modell bleiben S.4, S.9, S.11, S.13, S.14, S.15. Dazu seine Entscheidungen zu Bogen und Hütte.
+Modell bleiben S.4, S.9, S.11, S.13, S.15. 11.12.: S.14 Trainingsplatz Stufe 2 (`trainingsplatz-s2`, gleicher Platz,
+auch für Stufe 3); S.11 Vorratshaus Stufe 3 kommt noch. Dazu seine Entscheidungen zu Bogen und Hütte.
 
 **Kulisse (29.11., Zusatz, im Chat vorgeschlagen):** Kiefer, Felsen, Schatztruhe (gut), Keule des Frostriesen (sehr gut), Birke (schwach: kahl, Vorschlag nur Kiefern; er entscheidet). Alle in Unleashed2. Früher offen: Birke, Schatztruhe,
 Keule des Frostriesen, eventuell Tripo-Rig für Drache und Seeschlange. Prompts dafür stehen im Chat vom 29.11.
