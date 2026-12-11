@@ -33,7 +33,10 @@ export function maskeAus(canvas, breite, tiefe) {
 // schnee (seit 8.12., Feldschlachten): statt Wiese verschneiter Boden, gerechnet aus der Helligkeit des Gras-Bilds;
 // Erde wird zu zertretenem, matschigem Schnee
 export function bodenMaterial({ maske, blau = 'weg', nass = null, nassHoehe = null, wasser = [0, 1], stand, gras = 4.0, erde = 3.0, sand = 4.2, schnee = false }) {
-  const bild = datei => { const t = lader.load(datei, () => { if (stand) stand.bodenBilder = (stand.bodenBilder || 0) + 1; }, undefined, () => stand?.fehlend?.push(datei));
+  // kommt ein Bild nicht an, nach 1,5 s ein zweiter Versuch (seit 11.12.), erst dann zählt es als fehlend
+  const da = () => { if (stand) stand.bodenBilder = (stand.bodenBilder || 0) + 1; };
+  const bild = datei => { const t = lader.load(datei, da, undefined, () => setTimeout(() => lader.load(datei, n => { t.image = n.image; t.needsUpdate = true; da(); },
+      undefined, () => stand?.fehlend?.push(datei)), 1500));
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const u = { tGras: { value: bild('bilder/boden/gras.webp') }, tErde: { value: bild('bilder/boden/erde.webp') }, tSand: { value: bild('bilder/boden/sand.webp') },
     tMaske: { value: maske.t }, tRausch: { value: maleRauschen() } };

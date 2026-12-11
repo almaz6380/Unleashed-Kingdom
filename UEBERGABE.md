@@ -68,6 +68,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   gleicher Platz, Unterstand hinten; Vergleichsbild `vikings/tests/screenshots/trainingsplatz-s2-vergleich.png`).
 >   **Vorratshaus Stufe 3** (`vorratshaus-s3`): auf seinen Wunsch **Platz 8 × 8 statt 6 × 6**; zu dichte alte Vorratshäuser
 >   rücken beim Laden auf einen freien Platz. `REGELN` 2, Import `?v=2`: **er muss die Funktion „dorf“ neu einfügen.**
+>   **11.12. nachmittags: Klötze statt Hütten.** Er sah in Safari am Mac im Raubzug gelbe Klötze, braune Säulen und
+>   schwarzen Boden (Ersatzformen, weil Dateien nicht ankamen; alles war erreichbar, wahrscheinlich lief gerade eine
+>   Veröffentlichung). Seitdem lädt das Spiel jede Datei ein zweites Mal (`js/nachladen.js`), sonst Hinweis „Einige
+>   Modelle fehlen / Neu laden“. Prüfung `vikings/tests/nachladen.test.cjs`. Ob es bei ihm wieder auftritt: offen.
+>   Gleichzeitig hat er begonnen, die Funktion „dorf“ in Supabase anzulegen (Schritt für Schritt geführt; Text über
+>   `https://raw.githubusercontent.com/almaz6380/Unleashed-Kingdom/main/vikings/supabase/functions/dorf/index.ts`,
+>   danach „Verify JWT“ aus und `server.sql` ausführen). Danach von außen prüfen: ohne Anmeldung muss sie 401 sagen.
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
