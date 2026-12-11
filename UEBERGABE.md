@@ -77,6 +77,9 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   danach „Verify JWT“ aus und `server.sql` ausführen). Danach von außen prüfen: ohne Anmeldung muss sie 401 sagen.
 >   Erster Versuch scheiterte: Supabase lädt beim Deploy nichts von GitHub Pages. Seitdem ist `index.ts` eine einzige
 >   gebündelte Datei (`vikings/werkzeug/funktion-buendeln.mjs`, Quelle `quelle.ts`); gleicher Link zum Kopieren.
+>   **Um 18:02 erledigt:** Funktion „dorf“ angelegt, „Verify JWT“ aus, `server.sql` ohne Fehler. Von außen geprüft:
+>   ohne Anmeldung 401 „Bitte melde dich neu an.“ (also die eigene Prüfung der Funktion), `nimm_stand` mit dem
+>   öffentlichen Schlüssel verweigert. Offen: echtes Spielen mit seinem Konto (er öffnet das Dorf und meldet sich an).
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
