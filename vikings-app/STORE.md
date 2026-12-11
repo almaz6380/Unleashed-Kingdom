@@ -30,7 +30,9 @@ Vor jeder weiteren Fassung die Nummern erhöhen: `versionCode` in `android/app/b
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
 `PLAY_SERVICE_ACCOUNT_JSON`, `IOS_CERT_P12_BASE64`, `IOS_CERT_PASSWORD`, `ASC_KEY_ID`, `ASC_ISSUER_ID`,
 `ASC_KEY_P8_BASE64`; neu für Vikings `VIKINGS_TEST_EMAIL` und `VIKINGS_TEST_PASSWORT` (Test-Konto für Apples Prüfer).
-Sie kommen wie bei Planeten über den Ablauf „Schluessel nach …“ im Repo `anigosha` hierher.
+Sie kommen wie bei Planeten aus dem Repo `anigosha` hierher: dort Ablauf **„Schluessel nach vikings“**
+(`schluessel-nach-vikings.yml`, seit 11.12.), braucht dort das Secret `VIKINGS_TOKEN` (fein granulares Token nur für
+`Unleashed-Kingdom`, Recht „Secrets: Read and write“). Die beiden Test-Konto-Secrets trägt der User direkt hier ein.
 
 **Ehrlich:** Noch nie gelaufen. Ob der Bau auf GitHubs Rechnern durchläuft und ob Apple und Google die App annehmen,
 zeigt erst der erste echte Lauf. Die Abläufe sind aus Planeten übernommen, wo sie funktionieren.
@@ -48,8 +50,9 @@ zeigt erst der erste echte Lauf. Die Abläufe sind aus Planeten übernommen, wo 
 | Datenschutzerklärung | `https://almaz6380.github.io/Unleashed-Kingdom/vikings/datenschutz.html` |
 
 ## Was nur du machen kannst (einmal)
-1. **Schlüssel ins Repo** über den Ablauf „Schluessel nach …“ in `anigosha` (wie bei Planeten).
-2. **Test-Konto für Apple:** im Spiel ein Konto anlegen (z. B. Name „Pruefer“), E-Mail bestätigen, E-Mail und Passwort
+1. **Schlüssel ins Repo:** Token anlegen, als `VIKINGS_TOKEN` in `anigosha` eintragen, dort „Schluessel nach vikings“ starten.
+2. **Test-Konto für Apple:** im Spiel ein Konto anlegen (Name „Pruefer“, E-Mail als Gmail-Zusatzadresse
+   „deinname+vikings-review@gmail.com“, landet im normalen Postfach), E-Mail bestätigen, E-Mail und Passwort
    als Secrets `VIKINGS_TEST_EMAIL` / `VIKINGS_TEST_PASSWORT` eintragen.
 3. **Apple:** appstoreconnect.apple.com → Apps → „+“ → Neue App: iOS, Name „Vikings: Unleashed Kingdom“, Sprache
    Deutsch, Bundle-ID `app.wellapps.vikings` (die legt der Ablauf „Vikings App Store“ mit `profil` vorher selbst an),

@@ -89,6 +89,8 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   ein Eintrag für Unleashed-Kingdom; ich darf `anigosha` nur nach seinem „ja“ ändern), Test-Konto für Apple als
 >   Secrets `VIKINGS_TEST_EMAIL`/`VIKINGS_TEST_PASSWORT`, „+ Neue App“ in App Store Connect, „App erstellen“ in der Play
 >   Console mit Freigabe für das Dienstkonto, App-Datenschutz bei Apple von Hand.
+>   **Danach („ja“):** in `anigosha` liegt jetzt `schluessel-nach-vikings.yml` (auf `main`, Secret `VIKINGS_TOKEN`).
+>   Prüfer-Konto: seine Gmail-Adresse mit „+vikings-review“, Name „Pruefer“ (Adresse nicht ins Repo schreiben).
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
