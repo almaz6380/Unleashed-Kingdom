@@ -249,6 +249,25 @@ Zugang für mich). Der Server ist die einzige Wahrheit für Rohstoffe, Gebäude,
   Funktion bei Supabase ist geschätzt (Grenze etwa 2 s, gemessen lokal höchstens 0,13 s je Kampf). Ein Dorf, das nur auf
   dem Handy lag, wird einmal ungeprüft übernommen (begrenzt durch `bereinige`). Die E-Mail-Bestätigung bremst den Start.
 
+## Einführung für Neue (seit 11.12., vom User gewählt)
+Leicht und nicht blockierend (die Erste-Schritte-Liste fand er am 6.12. „zu penetrant“): eine Sprechblase mit dem Bild
+des Anführers und ein pulsierender Ring um das Ziel. Welcher Tipp dran ist, wird **aus dem Spielstand abgelesen** (keine
+Server-Änderung); nur „gesehen“ merkt sich das Handy (`vk_tippsGesehen`, aus: `vk_tipps = 'aus'`). Wer schon einen
+Raubzug hat und die Einführung nicht mitgemacht hat, sieht nichts.
+- **`js/einfuehrung.js`** (reine Rechnung): `TIPPS` der Reihe nach willkommen (Fenster), lohn, bauen, liste, setzen,
+  bauzeit (nur beim ersten Bau), sammeln, einsammeln, raubzug, karte, start, schrei, halten, geschafft (Fenster, nur wer
+  „karte“ gesehen hat). `naechsterTipp(stand, ort, gesehen, zusatz)` → `{ id, fenster, merkt, titel, text, ziel }` oder
+  null. `ort`: dorf, liste, setzen, karte, `fenster:<geb>`, raubzug-start, raubzug. `merkt` = ids, die beim Erscheinen
+  als erledigt gelten (Fenster mit „Einsammeln“ hakt „sammeln“ ab, die Karte „mitgemacht“).
+- **`js/tipp.js`, `tipp.css`**: `tippAnzeige({ zielPunkt })` legt `#tipp` und `#zeiger` an, Ziel = Knopf (Selektor) oder
+  Gebäude (`zielPunkt` rechnet die Lage im Bild), Blase über bzw. unter dem Ziel. „×“ merkt den Tipp als gesehen.
+  `tippsAn()`, `setzeTipps(an)`. Dorf: `pruefeTipp()` alle 0,3 s, Einstellungen „Tipps für Neue“ (aus / an / nochmal
+  zeigen), Fenster-Tipps über `zeigeHinweis` mit Knopf „Ohne Tipps spielen“. Raubzug (`js/spiel.js`): nur mit Dorf,
+  ohne `?auto`, nicht gesperrt. `VD.tipp()`, `VK.tipp()` für Tests.
+- In Tests aus (`navigator.webdriver`), außer mit `?tipps` oder `localStorage vk_tippsPruefung = '1'`; `?ohneui`, `?still`
+  blenden sie aus. Prüfungen `tests/einfuehrung.test.mjs` (ohne Browser), `tests/einfuehrung.test.cjs` (etwa 5 Minuten,
+  Bilder 54–61). Nur im nachgebauten Handy geprüft; ob die Texte verständlich sind, beurteilt der User.
+
 ## Clans mit Chat (seit 7.12., Wunsch des Users: „feste Sätze und freier Chat“)
 - **Online:** `supabase/clans.sql` (braucht `ueberfall.sql` und `namen.sql`; am 8.12. vom User ausgeführt und von außen geprüft; ändert
   `gegner_suchen`, also nach einem erneuten `ueberfall.sql` auch `clans.sql` wieder ausführen). Tabellen `clan`,
@@ -823,7 +842,7 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - Vor jedem Commit: `node vikings/tests/sim.test.mjs`, dann im Repo-Ordner `python3 -m http.server 8766` im
   Hintergrund und `node vikings/tests/raubzug.test.cjs` (etwa 40 Minuten, im Hintergrund mit langer Zeitgrenze) sowie
   `node vikings/tests/konto.test.cjs` (Konto, Bildschärfe, Dorf 7; etwa 10 Minuten).
-  `node vikings/tests/ziel.test.mjs`, `node vikings/tests/bots.test.mjs`, `node vikings/tests/pruefung.test.mjs` und `node vikings/tests/dorfserver.test.mjs` (ohne Browser) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
+  `node vikings/tests/ziel.test.mjs`, `node vikings/tests/bots.test.mjs`, `node vikings/tests/pruefung.test.mjs` und `node vikings/tests/dorfserver.test.mjs`, `node vikings/tests/einfuehrung.test.mjs` (ohne Browser), `node vikings/tests/einfuehrung.test.cjs` (Tipps, etwa 5 Minuten) und `node vikings/tests/ueberfall.test.cjs` (Überfälle, etwa 15 Minuten).
   `node vikings/tests/clan.test.cjs` (Clans, etwa 4 Minuten), bei Änderungen an `supabase/` `bash vikings/tests/datenbank.test.sh` und `DENO=<deno> bash vikings/tests/funktion.test.sh`. Bilder in `tests/screenshots/` ansehen.
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.

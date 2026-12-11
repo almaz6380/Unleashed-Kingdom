@@ -27,6 +27,8 @@ import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_S
 import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE, DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
 import { botGegner, alsGegner } from './bots.js';
+import { naechsterTipp } from './einfuehrung.js';
+import { tippAnzeige, tippsAn, setzeTipps } from './tipp.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
@@ -353,6 +355,7 @@ function zeigeEinstellungen() {
   const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
     '<h3>Ton</h3><div class="wahl">' + knopf('musik', musikAn() ? 'aus' : 'an', ['Musik', musikAn() ? 'an' : 'aus'], musikAn()) + knopf('geraeusch', geraeuschAn() ? 'aus' : 'an', ['Geräusche', geraeuschAn() ? 'an' : 'aus'], geraeuschAn()) + '</div>' +
+    '<h3>Tipps für Neue</h3><div class="wahl">' + knopf('tipps', tippsAn() ? 'aus' : 'an', ['Tipps', tippsAn() ? 'an' : 'aus'], tippsAn()) + knopf('tipps', 'neu', ['Nochmal zeigen', 'von vorn'], false) + '</div>' +
     '<h3>Ansicht</h3><div class="wahl">' + knopf('art', '3d', ['3D', 'dein Dorf zum Bauen'], anzeige.art === '3d') + knopf('art', 'bild', ['Gemälde', 'das gemalte Dorf'], anzeige.art === 'bild') + '</div>' +
     '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>' + RECHTLICHES;
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); $('fZu').onclick = schliesse;
@@ -362,6 +365,7 @@ function zeigeEinstellungen() {
     const u = new URL(location.href); u.searchParams.delete('grafik'); location.href = u.href; };
   for (const b of $('fensterInhalt').querySelectorAll('[data-musik]')) b.onclick = () => { setzeMusik(b.dataset.musik === 'an'); zeigeEinstellungen(); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-geraeusch]')) b.onclick = () => { setzeGeraeusch(b.dataset.geraeusch === 'an'); zeigeEinstellungen(); };
+  for (const b of $('fensterInhalt').querySelectorAll('[data-tipps]')) b.onclick = () => { setzeTipps(b.dataset.tipps !== 'aus'); if (b.dataset.tipps === 'neu') location.reload(); else zeigeEinstellungen(); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
   if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
@@ -430,9 +434,10 @@ function zeigeHinweis(titel, html, knoepfe = '<button class="zwei" id="fZu">Schl
   zeigeFensterHtml(`<h2>${titel}</h2><p>${html}</p><div class="knoepfe">${knoepfe}</div>`); if ($('fZu')) $('fZu').onclick = schliesse; }
 // Stand vom Server holen (beim Öffnen, nach dem Anmelden, jede Minute): dabei rechnet er auch Angriffe von
 // Computer-Wikingern aus. Danach den eigenen Wikinger laden (Name, Ruhm, Schutz, Überfälle auf mich).
+let geladen = false;   // erst nach dem ersten Stand vom Server Tipps zeigen (sonst sähe ein alter Spieler kurz „Willkommen“)
 async function vomServer() {
   if (mussAnmelden()) return zeigeKonto('an');
-  const a = await server.lade(); if (a.ok && a.stand) nimm(a.stand);
+  const a = await server.lade(); if (a.ok && a.stand) { nimm(a.stand); geladen = true; }
   if (a.ok && a.antwort?.bericht) zeigeBotBericht(a.antwort.bericht);
   if (!server.LOKAL && a.status !== 0) await ladeWikinger();
   return a;
@@ -866,7 +871,31 @@ function bild() {
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
   const gr = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); ob.g.rotation.y = r; ob.g.updateMatrixWorld(true); return { x: gr.x, z: gr.z, y: gr.y }; }
-const VD = window.VD = { server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+// Einführung für Neue (seit 11.12., js/einfuehrung.js + js/tipp.js): alle 0,3 s nachsehen, welcher Tipp dran ist.
+// Der Ort ergibt sich aus dem, was gerade offen ist; Gebäude-Ziele folgen der Kamera.
+const tipp = tippAnzeige({ zielPunkt: z => { const o = z.geb && ersterOrt(z.geb); if (!o || anzeige.art !== '3d') return null;
+  const v = new THREE.Vector3(o.x, 2.5, o.z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, r: 44 }; } });
+function tippOrt() {
+  if (setz) return setz.neu ? 'setzen' : 'anderes';
+  if (!$('fenster').classList.contains('an')) return 'dorf';
+  const f = $('fensterInhalt');
+  if (f.querySelector('[data-bau]')) return 'liste';
+  if (f.querySelector('[data-dorf]')) return 'karte';
+  const o = offen && dorf.orte.find(q => q.id === offen.id), geb = o && BAUARTEN[o.art]?.geb;
+  return geb ? 'fenster:' + geb : 'anderes';
+}
+function pruefeTipp() {
+  if (!geladen || mussAnmelden() || anzeige.art !== '3d') return tipp.zeige(null);
+  const t = naechsterTipp(dorf, tippOrt(), tipp.gesehen());
+  if (!t?.fenster) return tipp.zeige(t);
+  tipp.zeige(null); if (!tipp.erlaubt()) return;
+  tipp.merke(t.id);
+  zeigeHinweis(t.titel, `<img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt="">${t.text}`,
+    t.id === 'willkommen' ? '<button id="fZu">Los geht’s</button><button class="zwei" id="tAus">Ohne Tipps spielen</button>' : '<button id="fZu">Weiter</button>');
+  if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
+}
+setInterval(pruefeTipp, 300);
+const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
