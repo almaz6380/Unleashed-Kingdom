@@ -18,6 +18,7 @@ import * as konto from './konto.js';
 import * as server from './server.js';
 import { naechsterTipp } from './einfuehrung.js';
 import { tippAnzeige } from './tipp.js';
+import { mitWiederholung, zeigeFehlt } from './nachladen.js';
 import { BAUARTEN, laengsteSeite } from './dorfplan.js';
 import { ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
 import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
@@ -207,7 +208,7 @@ async function ladeBauten() {
   // Spieler-Dorf: Gebäude und Schmuck mit den Modellen aus dem eigenen Dorf (nur die, die vorkommen)
   if (SPIELER) for (const b of [...FEIND.bauten, ...FEIND.deko]) if (b.art && !['palisade', 'tor', 'wachturm'].includes(b.art)) deko.push(dorfModell(b.art, b.si ?? 0));
   await Promise.all([...(SCHLACHT ? [KULISSE.kiefer] : [...Object.values(GEBAEUDE), ...Object.values(KULISSE)]), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
-    try { const v = await loader.loadAsync(g.datei); v.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
+    try { const v = await mitWiederholung(() => loader.loadAsync(g.datei)); v.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
     catch (e) { bauVorlagen[g.datei] = null; } }));
 }
 // Modell eines Gebäudes aus dem eigenen Dorf (js/dorfplan.js), im Kampf auf MASS verkleinert
@@ -388,7 +389,7 @@ async function ladeVorlagen() {
   const dateien = [...new Set(Object.entries(AUSSEHEN).filter(([k]) => BRAUCHT.has(k)).map(([, a]) => a).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.links && waffeDatei(a.links)]).filter(Boolean))]
     .filter(d => !vorlagen[d] && !fehlend.includes(d));
   await Promise.all(dateien.map(async d => { if (Q.get('ohne') === 'modelle') { fehlend.push(d); return; }
-    try { const g = await loader.loadAsync(d), box = new THREE.Box3().setFromObject(g.scene);
+    try { const g = await mitWiederholung(() => loader.loadAsync(d)), box = new THREE.Box3().setFromObject(g.scene);
       const held = d === AUSSEHEN.anfuehrer.datei, figur = /modelle\/[a-z-]+-(60k|80k|250k|600k)\.glb$/.test(d);   // sonst eine Waffe
       g.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) verkleinere(m[k], !figur ? 512 : (held ? 2048 : 1024) / (k === 'map' ? 1 : 2)); });
       vorlagen[d] = { szene: g.scene, clips: g.animations, h: box.max.y - box.min.y, y0: box.min.y }; }
@@ -797,7 +798,7 @@ function zeigeErgebnis() {
   $('ergebnis').classList.add('an');
 }
 // Starten: fehlen Figuren der Aufstellung (neu dazu genommen), erst laden
-async function losGehts() { brauche(truppeJetzt()); $('los').disabled = $('nochmal').disabled = true; await ladeVorlagen(); $('los').disabled = $('nochmal').disabled = false; starte(); }
+async function losGehts() { brauche(truppeJetzt()); $('los').disabled = $('nochmal').disabled = true; await ladeVorlagen(); pruefeFehlt(); $('los').disabled = $('nochmal').disabled = false; starte(); }
 $('los').addEventListener('click', losGehts); $('nochmal').addEventListener('click', losGehts);
 
 // Truppe aufstellen (seit 8.12., Wunsch des Users): im Startfenster je Krieger − / Anzahl / +, bis die Plätze voll sind
@@ -858,12 +859,16 @@ async function init() {
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? 'Figuren nicht geladen, es geht mit Ersatzfiguren weiter.' : ''; $('los').disabled = false;
+  pruefeFehlt(); setTimeout(pruefeFehlt, 6000);   // Boden-Bilder melden ihren zweiten Fehlversuch erst später
   VK.bereit = true; if (Q.has('start')) starte();
 }
+// Was trotz zweitem Versuch nicht ankam (seit 11.12.): Figuren, Gebäude, Boden-Bilder. Mit ?ohne=modelle gewollt, kein Hinweis.
+const fehltListe = () => Q.get('ohne') === 'modelle' ? [] : [...fehlend, ...Object.keys(bauVorlagen).filter(d => bauVorlagen[d] === null), ...bodenStand.fehlend];
+function pruefeFehlt() { zeigeFehlt(fehltListe().length); }
 const VK = window.VK = { tipp: () => tipp.jetzt(), bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
   info: () => { const r = app.r; return { ton: tonInfo(), schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, schnee: SCHNEE, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
-    bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
+    bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, fehlt: fehltListe(), gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
 if (GEGNER && SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Überfall auf ' + GEGNER.name;
   const p = document.querySelector('#start p'); if (p) p.textContent = `Das Dorf eines anderen Wikingers (Ruhm ${GEGNER.ruhm ?? 0}). Er ist nicht da, seine Wachen und Türme verteidigen. Du kannst bis zu einem Fünftel seines Lagers rauben.`; }
 else if (SPIELER) { const h = document.querySelector('#start h1'); if (h) h.textContent = 'Probe-Überfall';

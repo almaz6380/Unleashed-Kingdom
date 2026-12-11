@@ -16,6 +16,7 @@ addEventListener('click', e => { if (e.target.closest?.('button')) klang('klick'
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
+import { mitWiederholung, zeigeFehlt } from './nachladen.js';
 import { tempoRegler } from './tempo.js';
 import * as konto from './konto.js';
 import * as server from './server.js';
@@ -132,6 +133,7 @@ function platz() { const f = dorf.orte.find(o => o.art === 'feuerstelle'); if (f
   const l = dorf.orte.find(o => o.art === 'langhaus') ?? { x: 0, z: -12 }; return { x: l.x, z: Math.min(LAND.z1 - 4, l.z + 12) }; }
 const maske = maskeAus(maleMaske(), B, B), grund = maske.grund;
 const { material: bodenMat, uniforms: bodenU } = bodenMaterial({ maske, blau: 'weg', nassHoehe: [WASSER_Y - 0.6, WASSER_Y + 0.35], stand });
+setTimeout(() => zeigeFehlt(stand.fehlend.length), 6000);   // Boden-Bilder melden ihren zweiten Fehlversuch erst später
 const bodenGeo = new THREE.PlaneGeometry(B, B, 200, 200).rotateX(-Math.PI / 2);
 { const p = bodenGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hoehe(p.getX(i), p.getZ(i))); bodenGeo.computeVertexNormals(); }
 const boden = new THREE.Mesh(bodenGeo, bodenMat); boden.receiveShadow = true; scene.add(boden);
@@ -173,7 +175,8 @@ const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, 'ho
   feuerstelle: 0.05, baumaterial: 0.06, runenstein: 0.06, tor: 0.1, palisade: 0.08, wachturm: 0.05, 'wachturm-s2': 0.08, 'wachturm-s3': 0.08, 'palisade-s2': 0.1, 'lehmgrube-s1': 0.05, 'lehmgrube-s2': 0.05, 'lehmgrube-s3': 0.05, 'palisade-s3': 0.1, methalle: 0.05, langhaus: 0.06, 'langhaus-s2': 0.06, 'langhaus-s3': 0.06, kaserne: 0.04 };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {};
-async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = loader.loadAsync(datei).catch(e => { stand.fehlend.push(datei); return null; }); return vorlagen[datei]; }
+// zweiter Versuch nach 1,5 s (seit 11.12.); fehlt danach noch etwas: Hinweis „Seite neu laden“
+async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = mitWiederholung(() => loader.loadAsync(datei)).catch(e => { stand.fehlend.push(datei); zeigeFehlt(stand.fehlend.length); return null; }); return vorlagen[datei]; }
 const bodenY = (x, z) => Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(x + a, z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
 function schatten(o) { o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; }); }
 async function baueKulisse() {
