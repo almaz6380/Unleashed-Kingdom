@@ -158,5 +158,10 @@ console.log('Umzug: Dorf vom Handy einmal übernehmen');
   const wild = { ...JSON.parse(JSON.stringify(start)), orte: [...start.orte, { id: 'x', art: 'huette', x: 0, z: -12, r: 0 }, { id: 'y', art: 'drache', x: 5, z: 5, r: 0 }] };
   ok(bereinige(wild, J).orte.length === 1, 'überlappende und unbekannte Orte fallen weg'); }
 
+console.log('Gebündelte Funktion (supabase/functions/dorf/index.ts)');
+{ const t = fs.readFileSync(new URL('../supabase/functions/dorf/index.ts', import.meta.url), 'utf8');
+  ok(!/^\s*import\s/m.test(t) && !/https:\/\/almaz6380/.test(t), 'eine einzige Datei ohne Abruf von außen (Supabase lädt beim Deploy nichts von fremden Seiten)');
+  ok(t.includes(`Regeln-Fassung ${REGELN}.`) && t.includes(`REGELN = ${REGELN}`), `mit den aktuellen Regeln (Fassung ${REGELN}); sonst: node werkzeug/funktion-buendeln.mjs`); }
+
 console.log(fehler ? `\n${fehler} Fehler` : '\nAlles grün');
 process.exit(fehler ? 1 : 0);

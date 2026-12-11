@@ -227,8 +227,14 @@ Zugang für mich). Der Server ist die einzige Wahrheit für Rohstoffe, Gebäude,
   Stand laden, Umzug (`erster`: Zeile ohne `server` einmal über `bereinige`; ein Dorf nur auf dem Handy kommt als `alt`
   mit, nur bis `UMZUG_BIS` 1.1.2027), `fuehreAus`, speichern über `nimm_stand` mit Versionsnummer (bis zu 3 Versuche, wenn
   ein zweites Gerät schneller war; ein Überfall wird trotzdem nur einmal gemeldet). Überfall: `melde_ueberfall_geprueft`,
-  dann Beute vom Stand des Opfers abziehen. Bot-Sieg: `melde_bot_sieg_geprueft`. Regeln kommen beim Deploy von GitHub
-  Pages (`?v=2` in der Import-Zeile; bei neuer `REGELN`-Fassung hochzählen, damit Supabase die neuen Regeln holt). „Verify JWT“ aus.
+  dann Beute vom Stand des Opfers abziehen. Bot-Sieg: `melde_bot_sieg_geprueft`. „Verify JWT“ aus.
+  **Seit 11.12. eine einzige Datei:** Supabase lädt beim Deploy nichts von fremden Seiten (Fehler „Cannot import from
+  almaz6380.github.io“, als der User sie anlegen wollte). Quelle ist `quelle.ts` (importiert `../../../js/dorfserver.js`);
+  `ESBUILD=<esbuild> node vikings/werkzeug/funktion-buendeln.mjs` packt sie samt allen Regeln in `index.ts` (etwa 100 KB,
+  esbuild im Scratchpad: `npm i esbuild`). **Nach jeder Änderung an `js/dorfserver.js`, `sim.js`, `wirtschaft.js`,
+  `dorfplan.js`, `ziel.js`, `bots.js`, `pruefung.js` neu bündeln** und den User die Funktion neu einfügen lassen
+  (Link zum Kopieren: `https://raw.githubusercontent.com/almaz6380/Unleashed-Kingdom/main/vikings/supabase/functions/dorf/index.ts`).
+  `dorfserver.test.mjs` prüft, dass `index.ts` keinen Abruf von außen hat und die aktuelle `REGELN`-Fassung trägt.
 - **`supabase/server.sql`** (nach der Funktion ausführen; ersetzt `pruefung.sql`): `spielstand` für Handys nur noch
   lesbar, Spalte `version`; `spieler.dorf`/`lager` schreibt nur der Server (Handys: `insert (id, name)`, `update (name,
   geaendert)`); `ziel_abbild` + Trigger `merke_ziel`; `nimm_stand`, `melde_ueberfall_geprueft`,
