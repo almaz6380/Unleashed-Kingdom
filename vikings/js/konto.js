@@ -30,6 +30,7 @@ function text(status, j) {
   if (m.includes('already registered') || code === 'user_already_exists') return 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich an.';
   if (m.includes('password') && (m.includes('6') || m.includes('short') || m.includes('weak'))) return 'Das Passwort ist zu kurz oder zu einfach (mindestens 6 Zeichen).';
   if (m.includes('email') && (m.includes('invalid') || m.includes('format'))) return 'Diese E-Mail-Adresse sieht nicht richtig aus.';
+  if (m.includes('sending') && m.includes('mail')) return 'Die Bestätigungs-Mail ließ sich nicht verschicken. Bitte versuch es später nochmal.';
   if (status === 429 || m.includes('rate limit')) return 'Zu viele Versuche. Bitte warte ein paar Minuten.';
   if (m.includes('same') && m.includes('password')) return 'Das neue Passwort muss anders sein als das alte.';
   return 'Das hat nicht geklappt (' + (status || '?') + '). Versuch es später nochmal.';
@@ -66,7 +67,12 @@ export async function nameFrei(name) {
 export async function registriere(email, passwort, name) {
   if (name !== undefined) { const f = await nameFrei(name); if (!f.ok) return f; }
   const a = await rufe('/auth/v1/signup?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'POST', daten: { email, password: passwort, ...(name ? { data: { name } } : {}) } });
-  if (!a.ok) return { ok: false, fehler: a.status === 500 && name ? 'Diesen Namen hat schon ein anderer Wikinger.' : a.fehler };
+  if (!a.ok) {
+    // 500 heißt nur dann „Name vergeben“, wenn er jetzt wirklich vergeben ist (13.12.: beim User kam die Meldung, obwohl
+    // der Name frei war; der wahre Grund war ein anderer Fehler beim Anlegen)
+    if (a.status === 500 && name) { const f = await nameFrei(name); if (!f.ok) return f; }
+    return { ok: false, fehler: a.fehler };
+  }
   if (nimmSitzung(a.j)) return { ok: true, angemeldet: true };
   return { ok: true, bestaetigen: true };   // Supabase schickt eine Mail mit Bestätigungs-Link
 }
