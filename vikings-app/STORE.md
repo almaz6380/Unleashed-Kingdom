@@ -13,6 +13,11 @@ Studio und kein Xcode. Du startest alles unter **github.com/almaz6380/Unleashed-
 | **Vikings: Unleashed Kingdom** (vom User am 11.12. gewählt) | **`app.wellapps.vikings`** (gewählt: „wellapps vikings“; nach dem ersten Hochladen nicht mehr änderbar) | Spiele → Strategie |
 
 ## Die vier Abläufe (`.github/workflows/`)
+**Starten ohne Klicken:** Ein Push von `vikings-app/auftrag.json` auf `main` startet alle vier Abläufe; jeder nimmt
+seinen Abschnitt (`android`, `ios` als Objekt mit den Eingaben; `appstore`, `play` als Liste von Schritten, die
+nacheinander laufen, z. B. `[{"mode":"texte"},{"mode":"build","nummer":"1"}]`). Bei Aufträgen ist der Trockenlauf aus.
+Fehlt ein Abschnitt, tut der Ablauf nichts. Von Hand starten geht weiter wie unten.
+
 | Ablauf | Was er tut | Vorgabe |
 | --- | --- | --- |
 | **Vikings Android** (`vikings-android.yml`) | prüft die Spielregeln, packt das Spiel ein, baut das AAB, signiert es, lädt es zu Google Play (Track `internal` oder `production`) | nur bauen (`upload` aus), Entwurf an |

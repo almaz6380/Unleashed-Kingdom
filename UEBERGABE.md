@@ -1,4 +1,4 @@
-# Übergabe – Stand 11.12.2026 (abends)
+# Übergabe – Stand 13.12.2026 (abends)
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).
@@ -97,6 +97,13 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   `js/konto.js` meldet „Name vergeben“ jetzt nur noch, wenn `name_frei` es bestätigt, sonst den echten Fehler
 >   (u. a. „Die Bestätigungs-Mail ließ sich nicht verschicken“). Bei solchen Fehlern zuerst die Auth-Logs ansehen lassen.
 >   Tripo-Abo ist abgelaufen (Schmiede Stufe 3 bleibt beim Modell von Stufe 2).
+>   **13.12.: Store-Läufe startet Claude selbst** über `vikings-app/auftrag.json` (Push auf `main` startet die vier
+>   Abläufe mit den Werten daraus; ohne eigenen Abschnitt tut ein Ablauf nichts). „Run workflow“ kann Claude nicht
+>   drücken, Läufe und Protokolle aber über `gh api …/actions/runs` lesen. Auftrag 1 grün: Android-AAB signiert gebaut
+>   (vc1, 82 MB), App-ID `app.wellapps.vikings` und Profil „vikings AppStore“ bei Apple angelegt. Nächste Aufträge:
+>   iOS bauen + hochladen, sobald er die App in App Store Connect angelegt hat; dann texte/screenshots/pflicht/build;
+>   Android hochladen (internal, Entwurf) und Play-Eintrag, sobald die App in der Play Console existiert. Einreichen nur
+>   nach seinem „ja“.
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
