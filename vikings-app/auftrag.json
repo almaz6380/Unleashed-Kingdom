@@ -1,6 +1,7 @@
 {
-  "nr": 1,
-  "zweck": "Android nur bauen (Probe) und im App Store die App-ID samt Profil anlegen",
-  "android": { "upload": false },
-  "appstore": [ { "mode": "profil" } ]
+  "nr": 2,
+  "zweck": "iOS und Android bauen und hochladen (Android: interner Test, Entwurf), App Store: Stand, Texte, Bilder",
+  "ios": { "upload": true },
+  "android": { "upload": true, "track": "internal", "entwurf": true },
+  "appstore": [ { "mode": "status" }, { "mode": "texte" }, { "mode": "screenshots" } ]
 }
