@@ -104,6 +104,11 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   iOS bauen + hochladen, sobald er die App in App Store Connect angelegt hat; dann texte/screenshots/pflicht/build;
 >   Android hochladen (internal, Entwurf) und Play-Eintrag, sobald die App in der Play Console existiert. Einreichen nur
 >   nach seinem „ja“.
+>   **Aufträge 2–5 (13.12., 22:30) grün:** iOS Build 1 bei Apple (VALID, an Version 1.0), Android vc1 im internen Test
+>   (Entwurf). Apple: Hauptsprache auf Deutsch umgestellt (neuer Schritt `hauptsprache`, Apple legt neue Apps mit en-US
+>   an), Texte, 6 Bilder, Exportfrage, Inhaberrechte, Altersfreigabe (offen: datingAndRelationships, sharedLocation u. a.),
+>   Copyright, Kategorie, Prüf-Kontakt + Test-Konto, kostenlos, 175 Länder. Play: Texte, 6 Bilder, Symbol, Titelgrafik.
+>   Matrix mit `fail-fast: false`. **Offen nur beim User:** Apple App-Datenschutz, Play-Fragebögen (Antworten STORE.md).
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
