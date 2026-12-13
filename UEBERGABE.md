@@ -91,6 +91,12 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   Console mit Freigabe für das Dienstkonto, App-Datenschutz bei Apple von Hand.
 >   **Danach („ja“):** in `anigosha` liegt jetzt `schluessel-nach-vikings.yml` (auf `main`, Secret `VIKINGS_TOKEN`).
 >   Prüfer-Konto: seine Gmail-Adresse mit „+vikings-review“, Name „Pruefer“ (Adresse nicht ins Repo schreiben).
+>   **13.12.: Registrieren ging nicht** („Diesen Namen hat schon ein anderer Wikinger“, obwohl frei). Echter Grund aus den
+>   Supabase-Auth-Logs: Resend lehnte die Anmeldung ab (`535 Authentication credentials invalid`). Er hat in Resend einen
+>   neuen API-Schlüssel angelegt und in Supabase → Authentication → SMTP als Passwort eingetragen: **geht wieder**.
+>   `js/konto.js` meldet „Name vergeben“ jetzt nur noch, wenn `name_frei` es bestätigt, sonst den echten Fehler
+>   (u. a. „Die Bestätigungs-Mail ließ sich nicht verschicken“). Bei solchen Fehlern zuerst die Auth-Logs ansehen lassen.
+>   Tripo-Abo ist abgelaufen (Schmiede Stufe 3 bleibt beim Modell von Stufe 2).
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
