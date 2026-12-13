@@ -1,7 +1,5 @@
 {
-  "nr": 2,
-  "zweck": "iOS und Android bauen und hochladen (Android: interner Test, Entwurf), App Store: Stand, Texte, Bilder",
-  "ios": { "upload": true },
-  "android": { "upload": true, "track": "internal", "entwurf": true },
-  "appstore": [ { "mode": "status" }, { "mode": "texte" }, { "mode": "screenshots" } ]
+  "nr": 3,
+  "zweck": "App Store: Hauptsprache Deutsch statt Englisch, leere englische Sprache entfernen",
+  "appstore": [ { "mode": "hauptsprache" }, { "mode": "status" } ]
 }
