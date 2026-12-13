@@ -1,5 +1,6 @@
 {
-  "nr": 3,
-  "zweck": "App Store: Hauptsprache Deutsch statt Englisch, leere englische Sprache entfernen",
-  "appstore": [ { "mode": "hauptsprache" }, { "mode": "status" } ]
+  "nr": 4,
+  "zweck": "Play: Texte, Bilder, Grafiken; App Store: Pflichtangaben und Build 1 an die Version",
+  "play": [ { "mode": "texte" }, { "mode": "screenshots" }, { "mode": "grafiken" } ],
+  "appstore": [ { "mode": "pflicht" }, { "mode": "build", "nummer": "1" }, { "mode": "status" } ]
 }
