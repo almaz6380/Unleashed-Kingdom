@@ -13,6 +13,9 @@
 name: Vikings App Store
 
 on:
+  push:
+    branches: [main]
+    paths: ['vikings-app/auftrag.json']
   workflow_dispatch:
     inputs:
       mode:
@@ -30,7 +33,41 @@ on:
         default: true
 
 jobs:
+  auftrag:
+    # Von Hand: die Eingaben. Bei einem Push von vikings-app/auftrag.json: der Abschnitt „appstore“ daraus
+    # (so kann Claude die Laeufe selbst starten). Fehlt der Abschnitt, passiert nichts.
+    runs-on: ubuntu-latest
+    outputs:
+      machen: ${{ steps.a.outputs.machen }}
+      werte: ${{ steps.a.outputs.werte }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+      - id: a
+        env:
+          EINGABEN: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            W=$(jq -c '(.appstore // []) | map({"nummer":"1","dry_run":false} + .) | if length == 0 then empty else . end' vikings-app/auftrag.json)
+          else
+            W=$(printf '%s' "$EINGABEN" | jq -c '[.]')
+          fi
+          if [ -z "$W" ]; then
+            echo "Kein Auftrag fuer diesen Ablauf."
+            echo "machen=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Auftrag: $W"
+          echo "machen=true" >> "$GITHUB_OUTPUT"
+          echo "werte=$W" >> "$GITHUB_OUTPUT"
+
   asc:
+    needs: auftrag
+    if: needs.auftrag.outputs.machen == 'true'
+    strategy:
+      max-parallel: 1
+      matrix:
+        schritt: ${{ fromJSON(needs.auftrag.outputs.werte) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,9 +83,9 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-          MODE: ${{ inputs.mode }}
-          NUMMER: ${{ inputs.nummer }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          MODE: ${{ matrix.schritt.mode }}
+          NUMMER: ${{ matrix.schritt.nummer }}
+          DRY_RUN: ${{ matrix.schritt.dry_run }}
           DEMO_NAME: ${{ secrets.VIKINGS_TEST_EMAIL }}
           DEMO_PASSWORT: ${{ secrets.VIKINGS_TEST_PASSWORT }}
         run: |
