@@ -9,6 +9,9 @@
 name: Vikings Android
 
 on:
+  push:
+    branches: [main]
+    paths: ['vikings-app/auftrag.json']
   workflow_dispatch:
     inputs:
       track:
@@ -33,7 +36,37 @@ permissions:
   contents: read
 
 jobs:
+  auftrag:
+    # Von Hand: die Eingaben. Bei einem Push von vikings-app/auftrag.json: der Abschnitt „android“ daraus
+    # (so kann Claude die Laeufe selbst starten). Fehlt der Abschnitt, passiert nichts.
+    runs-on: ubuntu-latest
+    outputs:
+      machen: ${{ steps.a.outputs.machen }}
+      werte: ${{ steps.a.outputs.werte }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+      - id: a
+        env:
+          EINGABEN: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            W=$(jq -c 'if .android then {"track":"internal","notes":"Erste Version.","upload":false,"entwurf":true} + .android else empty end' vikings-app/auftrag.json)
+          else
+            W=$(printf '%s' "$EINGABEN" | jq -c .)
+          fi
+          if [ -z "$W" ]; then
+            echo "Kein Auftrag fuer diesen Ablauf."
+            echo "machen=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Auftrag: $W"
+          echo "machen=true" >> "$GITHUB_OUTPUT"
+          echo "werte=$W" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: auftrag
+    if: needs.auftrag.outputs.machen == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -106,12 +139,12 @@ jobs:
           retention-days: 30
 
       - name: Zu Google Play hochladen
-        if: ${{ inputs.upload }}
+        if: ${{ fromJSON(needs.auftrag.outputs.werte).upload }}
         env:
           PLAY_KEY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          TRACK: ${{ inputs.track }}
-          NOTES: ${{ inputs.notes }}
-          ENTWURF: ${{ inputs.entwurf }}
+          TRACK: ${{ fromJSON(needs.auftrag.outputs.werte).track }}
+          NOTES: ${{ fromJSON(needs.auftrag.outputs.werte).notes }}
+          ENTWURF: ${{ fromJSON(needs.auftrag.outputs.werte).entwurf }}
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography

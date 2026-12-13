@@ -11,6 +11,9 @@
 name: Vikings Play-Eintrag
 
 on:
+  push:
+    branches: [main]
+    paths: ['vikings-app/auftrag.json']
   workflow_dispatch:
     inputs:
       mode:
@@ -34,7 +37,41 @@ on:
         default: true
 
 jobs:
+  auftrag:
+    # Von Hand: die Eingaben. Bei einem Push von vikings-app/auftrag.json: der Abschnitt „play“ daraus
+    # (so kann Claude die Laeufe selbst starten). Fehlt der Abschnitt, passiert nichts.
+    runs-on: ubuntu-latest
+    outputs:
+      machen: ${{ steps.a.outputs.machen }}
+      werte: ${{ steps.a.outputs.werte }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+      - id: a
+        env:
+          EINGABEN: ${{ toJSON(inputs) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            W=$(jq -c '(.play // []) | map({"sprache":"alle","version_code":"1","notes":"Erste Version.","dry_run":false} + .) | if length == 0 then empty else . end' vikings-app/auftrag.json)
+          else
+            W=$(printf '%s' "$EINGABEN" | jq -c '[.]')
+          fi
+          if [ -z "$W" ]; then
+            echo "Kein Auftrag fuer diesen Ablauf."
+            echo "machen=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Auftrag: $W"
+          echo "machen=true" >> "$GITHUB_OUTPUT"
+          echo "werte=$W" >> "$GITHUB_OUTPUT"
+
   eintrag:
+    needs: auftrag
+    if: needs.auftrag.outputs.machen == 'true'
+    strategy:
+      max-parallel: 1
+      matrix:
+        schritt: ${{ fromJSON(needs.auftrag.outputs.werte) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -48,11 +85,11 @@ jobs:
       - name: Vikings Play-Eintrag
         env:
           PLAY_KEY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          MODE: ${{ inputs.mode }}
-          SPRACHE: ${{ inputs.sprache }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          VC: ${{ inputs.version_code }}
-          NOTES: ${{ inputs.notes }}
+          MODE: ${{ matrix.schritt.mode }}
+          SPRACHE: ${{ matrix.schritt.sprache }}
+          DRY_RUN: ${{ matrix.schritt.dry_run }}
+          VC: ${{ matrix.schritt.version_code }}
+          NOTES: ${{ matrix.schritt.notes }}
         run: |
           set -euo pipefail
           if [ -z "${PLAY_KEY_JSON:-}" ]; then
