@@ -132,6 +132,38 @@ def bearbeitbares_app_info(tok, aid):
     return infos[0]
 
 
+def hauptsprache(tok, soll='de-DE'):
+    """Hauptsprache auf Deutsch und leere Sprachen entfernen (13.12.: Apple legt neue Apps mit
+    „English (U.S.)“ an; Spiel und Texte gibt es nur auf Deutsch, also muss en-US weg)."""
+    aid = app_id(tok)
+    app = api(tok, f'apps/{aid}')['data']
+    ist = app['attributes'].get('primaryLocale')
+    print(f'  Hauptsprache jetzt: {ist}')
+    if ist != soll:
+        if TROCKEN:
+            print(f'  wuerde auf {soll} umstellen')
+            return
+        r = api(tok, f'apps/{aid}', 'PATCH', {'data': {'type': 'apps', 'id': aid,
+                                                       'attributes': {'primaryLocale': soll}}}, fatal=False)
+        if '_fehler' in r:
+            sys.exit(f'  Umstellen ging nicht: {fehler_text(r)}')
+        print(f'  auf {soll} umgestellt')
+    texte = store_texte()
+    info = bearbeitbares_app_info(tok, aid)
+    v = offene_version(tok, aid)
+    for art, pfad in (('appInfoLocalizations', f'appInfos/{info["id"]}/appInfoLocalizations'),
+                      ('appStoreVersionLocalizations', f'appStoreVersions/{v["id"]}/appStoreVersionLocalizations')):
+        for l in api(tok, pfad).get('data', []):
+            lc = l['attributes']['locale']
+            if lc in texte or lc == soll:
+                continue
+            if TROCKEN:
+                print(f'  wuerde {art} {lc} loeschen')
+                continue
+            r = api(tok, f'{art}/{l["id"]}', 'DELETE', fatal=False)
+            print(f'  {art} {lc} geloescht' if '_fehler' not in r else f'  {art} {lc}: {fehler_text(r)}')
+
+
 # ── Texte ──────────────────────────────────────────────────────────────────
 
 def store_texte():
@@ -673,7 +705,7 @@ def main():
     global TROCKEN
     p = argparse.ArgumentParser()
     for name in ('status', 'texte', 'screenshots', 'exportfrage', 'inhaberrechte',
-                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen'):
+                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen', 'hauptsprache'):
         p.add_argument(f'--{name}', action='store_true')
     p.add_argument('--build', metavar='NUMMER')
     p.add_argument('--version-anlegen', metavar='VERSION')
@@ -685,6 +717,8 @@ def main():
     tok = token()
     if a.status:
         zeige_status(tok)
+    if a.hauptsprache:
+        hauptsprache(tok)
     if a.version_anlegen:
         version_anlegen(tok, a.version_anlegen)
     if a.texte:

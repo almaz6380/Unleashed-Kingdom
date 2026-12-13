@@ -21,7 +21,7 @@ on:
       mode:
         description: 'Was getan wird'
         type: choice
-        options: [status, version-anlegen, profil, texte, screenshots, build, pflicht, einreichen, aufraeumen]
+        options: [status, hauptsprache, version-anlegen, profil, texte, screenshots, build, pflicht, einreichen, aufraeumen]
         default: status
       nummer:
         description: 'Build-Nummer (build) bzw. Versionsnummer (version-anlegen, z. B. 1.1)'
