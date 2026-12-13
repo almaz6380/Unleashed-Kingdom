@@ -1,6 +1,5 @@
 {
-  "nr": 4,
-  "zweck": "Play: Texte, Bilder, Grafiken; App Store: Pflichtangaben und Build 1 an die Version",
-  "play": [ { "mode": "texte" }, { "mode": "screenshots" }, { "mode": "grafiken" } ],
-  "appstore": [ { "mode": "pflicht" }, { "mode": "build", "nummer": "1" }, { "mode": "status" } ]
+  "nr": 5,
+  "zweck": "App Store: Build 1 an die Version, dann Pflichtangaben",
+  "appstore": [ { "mode": "build", "nummer": "1" }, { "mode": "pflicht" }, { "mode": "status" } ]
 }
