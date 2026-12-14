@@ -5,6 +5,7 @@
 // Die Anmeldung liegt in localStorage `vk_konto`. ?konto=test nimmt eine Test-Adresse (tests/raubzug.test.cjs spielt
 // dort den Dienst nach).
 import { SUPABASE } from './konto-einstellung.js';
+import { T } from './sprache.js';
 
 const Q = new URLSearchParams(location.search);
 const ZIEL = Q.get('konto') === 'test' ? { adresse: 'https://konto.test', schluessel: 'test-schluessel' } : SUPABASE;
@@ -24,16 +25,16 @@ const zurueck = () => /^(capacitor:|https?:\/\/localhost$)/.test(location.origin
 // Fehlermeldungen von Supabase in einfache Sätze
 function text(status, j) {
   const m = String(j?.msg || j?.message || j?.error_description || j?.error || '').toLowerCase(), code = String(j?.error_code || j?.code || '');
-  if (status === 0) return 'Keine Verbindung zum Internet. Versuch es gleich nochmal.';
-  if (m.includes('invalid login') || code === 'invalid_credentials') return 'E-Mail oder Passwort stimmt nicht.';
-  if (m.includes('not confirmed') || code === 'email_not_confirmed') return 'Bitte bestätige zuerst deine E-Mail (Link in deinem Postfach).';
-  if (m.includes('already registered') || code === 'user_already_exists') return 'Mit dieser E-Mail gibt es schon ein Konto. Melde dich an.';
-  if (m.includes('password') && (m.includes('6') || m.includes('short') || m.includes('weak'))) return 'Das Passwort ist zu kurz oder zu einfach (mindestens 6 Zeichen).';
-  if (m.includes('email') && (m.includes('invalid') || m.includes('format'))) return 'Diese E-Mail-Adresse sieht nicht richtig aus.';
-  if (m.includes('sending') && m.includes('mail')) return 'Die Bestätigungs-Mail ließ sich nicht verschicken. Bitte versuch es später nochmal.';
-  if (status === 429 || m.includes('rate limit')) return 'Zu viele Versuche. Bitte warte ein paar Minuten.';
-  if (m.includes('same') && m.includes('password')) return 'Das neue Passwort muss anders sein als das alte.';
-  return 'Das hat nicht geklappt (' + (status || '?') + '). Versuch es später nochmal.';
+  if (status === 0) return T('Keine Verbindung zum Internet. Versuch es gleich nochmal.');
+  if (m.includes('invalid login') || code === 'invalid_credentials') return T('E-Mail oder Passwort stimmt nicht.');
+  if (m.includes('not confirmed') || code === 'email_not_confirmed') return T('Bitte bestätige zuerst deine E-Mail (Link in deinem Postfach).');
+  if (m.includes('already registered') || code === 'user_already_exists') return T('Mit dieser E-Mail gibt es schon ein Konto. Melde dich an.');
+  if (m.includes('password') && (m.includes('6') || m.includes('short') || m.includes('weak'))) return T('Das Passwort ist zu kurz oder zu einfach (mindestens 6 Zeichen).');
+  if (m.includes('email') && (m.includes('invalid') || m.includes('format'))) return T('Diese E-Mail-Adresse sieht nicht richtig aus.');
+  if (m.includes('sending') && m.includes('mail')) return T('Die Bestätigungs-Mail ließ sich nicht verschicken. Bitte versuch es später nochmal.');
+  if (status === 429 || m.includes('rate limit')) return T('Zu viele Versuche. Bitte warte ein paar Minuten.');
+  if (m.includes('same') && m.includes('password')) return T('Das neue Passwort muss anders sein als das alte.');
+  return T`Das hat nicht geklappt (${status || '?'}). Versuch es später nochmal.`;
 }
 
 async function rufe(pfad, { methode = 'GET', daten, token, kopf = {}, behalten = false } = {}) {
@@ -57,12 +58,11 @@ function nimmSitzung(j) {
 // Registrieren mit Wikinger-Name (seit 6.12., supabase/namen.sql): der Name wird vorher geprüft und reist mit;
 // in der Datenbank wird daraus der Spieler. Ist er doch vergeben, scheitert das Registrieren.
 export const NAME_REGEL = /^[A-Za-zÄÖÜäöüß0-9 _-]{3,16}$/;
-const NAME_TEXT = 'Name: 3 bis 16 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.';
 export async function nameFrei(name) {
-  if (!NAME_REGEL.test(name)) return { ok: false, fehler: NAME_TEXT };
+  if (!NAME_REGEL.test(name)) return { ok: false, fehler: T('Name: 3 bis 16 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.') };
   const a = await rufe('/rest/v1/rpc/name_frei', { methode: 'POST', daten: { n: name } });
-  if (!a.ok) return { ok: false, fehler: a.status === 404 ? 'Namen sind im Netz noch nicht eingerichtet.' : a.fehler };
-  return a.j === true ? { ok: true } : { ok: false, fehler: 'Diesen Namen hat schon ein anderer Wikinger.' };
+  if (!a.ok) return { ok: false, fehler: a.status === 404 ? T('Namen sind im Netz noch nicht eingerichtet.') : a.fehler };
+  return a.j === true ? { ok: true } : { ok: false, fehler: T('Diesen Namen hat schon ein anderer Wikinger.') };
 }
 export async function registriere(email, passwort, name) {
   if (name !== undefined) { const f = await nameFrei(name); if (!f.ok) return f; }
@@ -81,8 +81,8 @@ export async function meldeAn(kennung, passwort) {
   let email = kennung;
   if (!kennung.includes('@')) {
     const n = await rufe('/rest/v1/rpc/email_fuer_name', { methode: 'POST', daten: { n: kennung, passwort } });
-    if (!n.ok) return { ok: false, fehler: String(n.j?.message ?? '').includes('zu viele') ? 'Zu viele falsche Versuche. Bitte warte 15 Minuten.' : n.fehler };
-    if (!n.j) return { ok: false, fehler: 'Name oder Passwort stimmt nicht.' };
+    if (!n.ok) return { ok: false, fehler: String(n.j?.message ?? '').includes('zu viele') ? T('Zu viele falsche Versuche. Bitte warte 15 Minuten.') : n.fehler };
+    if (!n.j) return { ok: false, fehler: T('Name oder Passwort stimmt nicht.') };
     email = n.j;
   }
   const a = await rufe('/auth/v1/token?grant_type=password', { methode: 'POST', daten: { email, password: passwort } });
@@ -105,7 +105,7 @@ export async function meldeAb() {
 // Konto löschen (seit 9.12., supabase/loeschen.sql): löscht Konto, Spieler, Spielstand im Netz und meldet ab.
 // Das Dorf auf diesem Handy bleibt (es gehört dann zu keinem Konto mehr).
 export async function loescheKonto() {
-  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  const s = await frisch(); if (!s) return { ok: false, fehler: T('Bitte melde dich neu an.') };
   const a = await rufe('/rest/v1/rpc/konto_loeschen', { methode: 'POST', token: s.access_token, daten: {} });
   if (!a.ok) return { ok: false, fehler: a.fehler };
   merke(null); return { ok: true };
@@ -115,7 +115,7 @@ export async function vergessen(email) {
   return a.ok ? { ok: true } : { ok: false, fehler: a.fehler };
 }
 export async function neuesPasswort(passwort) {
-  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  const s = await frisch(); if (!s) return { ok: false, fehler: T('Bitte melde dich neu an.') };
   const a = await rufe('/auth/v1/user', { methode: 'PUT', daten: { password: passwort }, token: s.access_token });
   return a.ok ? { ok: true } : { ok: false, fehler: a.fehler };
 }
@@ -126,7 +126,7 @@ export async function ausLink() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (!h.has('access_token') && !h.has('error') && !h.has('error_description')) return null;
   history.replaceState(null, '', location.pathname + location.search);   // Zugangsdaten aus der Adresse entfernen
-  if (!h.has('access_token')) return { fehler: 'Der Link aus der Mail ist abgelaufen oder schon benutzt. Bitte fordere einen neuen an.' };
+  if (!h.has('access_token')) return { fehler: T('Der Link aus der Mail ist abgelaufen oder schon benutzt. Bitte fordere einen neuen an.') };
   const s = nimmSitzung({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: h.get('expires_in') });
   const u = await rufe('/auth/v1/user', { token: s.access_token });
   if (u.ok && u.j) merke({ ...s, email: u.j.email ?? '', id: u.j.id ?? '' });
@@ -141,21 +141,21 @@ export const rufeFunktion = (name, daten, token) => rufe('/functions/v1/' + name
 export async function ladeSpieler() {
   const s = await frisch(); if (!s) return { fehler: 'abgemeldet' };
   const a = await rufe('/rest/v1/spieler?select=name,ruhm,schutz_bis&id=eq.' + encodeURIComponent(s.id), { token: s.access_token });
-  if (!a.ok) return { fehler: a.status === 404 ? 'Überfälle sind im Netz noch nicht eingerichtet.' : a.fehler };
+  if (!a.ok) return { fehler: a.status === 404 ? T('Überfälle sind im Netz noch nicht eingerichtet.') : a.fehler };
   return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
 }
 export async function waehleName(name) {
-  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
-  if (!NAME_REGEL.test(name)) return { ok: false, fehler: '3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.' };
+  const s = await frisch(); if (!s) return { ok: false, fehler: T('Bitte melde dich neu an.') };
+  if (!NAME_REGEL.test(name)) return { ok: false, fehler: T('3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.') };
   const a = await rufe('/rest/v1/spieler', { methode: 'POST', token: s.access_token, kopf: { Prefer: 'return=minimal' }, daten: { id: s.id, name } });
   if (a.ok) return { ok: true };
-  if (a.status === 409 || a.j?.code === '23505') return { ok: false, fehler: 'Diesen Namen hat schon ein anderer Wikinger.' };
+  if (a.status === 409 || a.j?.code === '23505') return { ok: false, fehler: T('Diesen Namen hat schon ein anderer Wikinger.') };
   return { ok: false, fehler: a.fehler };
 }
 // Dorf und Lager, die andere sehen, schreibt seit 10.12. nur noch der Server (supabase/server.sql).
 // ein Gegner { id, name, ruhm, dorf, lager }, null (gerade keiner frei) oder { fehler }
 export async function sucheGegner(ausser = []) {
-  const s = await frisch(); if (!s) return { fehler: 'Bitte melde dich neu an.' };
+  const s = await frisch(); if (!s) return { fehler: T('Bitte melde dich neu an.') };
   const a = await rufe('/rest/v1/rpc/gegner_suchen', { methode: 'POST', token: s.access_token, daten: { ausser } });
   if (!a.ok) return { fehler: a.fehler };
   return Array.isArray(a.j) && a.j.length ? a.j[0] : null;
@@ -176,15 +176,15 @@ export async function gesehen(ids) {
 // Fehler der Datenbank in einfache Sätze
 function clanText(a) {
   const m = String(a.j?.message ?? '');
-  if (a.status === 404) return 'Clans sind im Netz noch nicht eingerichtet.';
-  for (const [k, t] of [['zu schnell', 'Nicht so schnell, warte einen Moment.'], ['ist voll', 'Dieser Clan ist voll (30 Wikinger).'], ['vergeben', 'Diesen Clan-Namen gibt es schon.'],
-    ['nicht erlaubt', 'Dieser Clan-Name ist nicht erlaubt.'], ['ungültig', 'Clan-Name: 3 bis 20 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.'],
-    ['schon in einem', 'Du bist schon in einem Clan.'], ['nicht mehr', 'Diesen Clan gibt es nicht mehr.'], ['keinem Clan', 'Du bist in keinem Clan mehr.'],
-    ['nur der Anführer', 'Das darf nur der Anführer.'], ['erst einen Namen', 'Wähle zuerst deinen Wikinger-Namen.']]) if (m.includes(k)) return t;
+  if (a.status === 404) return T('Clans sind im Netz noch nicht eingerichtet.');
+  for (const [k, t] of [['zu schnell', T('Nicht so schnell, warte einen Moment.')], ['ist voll', T('Dieser Clan ist voll (30 Wikinger).')], ['vergeben', T('Diesen Clan-Namen gibt es schon.')],
+    ['nicht erlaubt', T('Dieser Clan-Name ist nicht erlaubt.')], ['ungültig', T('Clan-Name: 3 bis 20 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.')],
+    ['schon in einem', T('Du bist schon in einem Clan.')], ['nicht mehr', T('Diesen Clan gibt es nicht mehr.')], ['keinem Clan', T('Du bist in keinem Clan mehr.')],
+    ['nur der Anführer', T('Das darf nur der Anführer.')], ['erst einen Namen', T('Wähle zuerst deinen Wikinger-Namen.')]]) if (m.includes(k)) return t;
   return a.fehler;
 }
 async function clanRuf(fn, daten = {}) {
-  const s = await frisch(); if (!s) return { ok: false, fehler: 'Bitte melde dich neu an.' };
+  const s = await frisch(); if (!s) return { ok: false, fehler: T('Bitte melde dich neu an.') };
   const a = await rufe('/rest/v1/rpc/' + fn, { methode: 'POST', token: s.access_token, daten });
   return a.ok ? { ok: true, j: a.j } : { ok: false, fehler: clanText(a) };
 }

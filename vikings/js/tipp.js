@@ -2,6 +2,8 @@
 // sagt js/einfuehrung.js; hier nur Bild und Speicher. Dorf und Raubzug nutzen beide diese Datei (Aussehen: tipp.css).
 // localStorage: vk_tipps = 'aus' (alle aus), vk_tippsGesehen = Liste der ids. In Prüfungen (navigator.webdriver) aus,
 // außer mit ?tipps oder vk_tippsPruefung = '1'; mit ?ohneui oder ?still immer aus (Bilder ohne Anzeige).
+import { T } from './sprache.js';
+
 const Q = new URLSearchParams(location.search);
 const lies = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const schreib = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) {} };
@@ -13,7 +15,7 @@ export function tippAnzeige({ zielPunkt = () => null } = {}) {
   const gesehen = new Set((() => { try { return JSON.parse(lies('vk_tippsGesehen') ?? '[]'); } catch (_) { return []; } })());
   const erlaubt = () => tippsAn() && (!navigator.webdriver || Q.has('tipps') || lies('vk_tippsPruefung') === '1') && !Q.has('ohneui') && !Q.has('still');
   const blase = document.createElement('div'); blase.id = 'tipp';
-  blase.innerHTML = '<img src="bilder/figuren/anfuehrer.webp" alt=""><div class="tText"></div><button class="tZu" aria-label="Tipp schließen">×</button>';
+  blase.innerHTML = `<img src="bilder/figuren/anfuehrer.webp" alt=""><div class="tText"></div><button class="tZu" aria-label="${T('Tipp schließen')}">×</button>`;
   const zeiger = document.createElement('div'); zeiger.id = 'zeiger';
   document.body.append(blase, zeiger);
   let jetzt = null;

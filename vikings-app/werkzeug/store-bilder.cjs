@@ -1,10 +1,13 @@
 // Bildschirmfotos für Google Play (1920 × 1080) und den App Store (iPhone 6,9 Zoll quer: 2868 × 1320), seit 9.12.2026.
 // Vorher im Repo-Ordner: python3 -m http.server 8766. Aufruf: NODE_PATH=$(npm root -g) node vikings-app/werkzeug/store-bilder.cjs  Nur eine Szene: NUR=3 …
-// Ergebnis: vikings-app/store-assets/play/de/*.jpg und …/ios/de/*.jpg (die Stores nehmen JPG; Aufbau wie bei der Planeten-App).
+// Ergebnis: vikings-app/store-assets/play/<sprache>/*.jpg und …/ios/<sprache>/*.jpg (die Stores nehmen JPG; Aufbau wie bei der Planeten-App).
+// Sprache: SPRACHE=en (Vorgabe de; Name wie die Dateien in store-assets/texte und vikings/sprachen). Braucht Schriften für
+// Chinesisch, Japanisch, Koreanisch, Arabisch, Thai, Hindi (im Container: apt-get install fonts-noto-cjk fonts-noto-core).
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const BASIS = process.env.VK_BASIS || 'http://localhost:8766/vikings/';
-const ZIEL = path.join(__dirname, '..', 'store-assets'), ORDNER = { google: 'play/de', apple: 'ios/de' };
+const SPRACHE = process.env.SPRACHE || 'de';
+const ZIEL = path.join(__dirname, '..', 'store-assets'), ORDNER = { google: `play/${SPRACHE}`, apple: `ios/${SPRACHE}` };
 const GROESSEN = { google: { width: 960, height: 540 }, apple: { width: 1434, height: 660 } };
 const VOLL = { v: 1, zeit: 0, roh: { holz: 2400, lehm: 1900, eisen: 1100, gold: 260 },
   stufe: { langhaus: 3, holzfaeller: 3, lehmgrube: 3, eisenmine: 3, vorratshaus: 3, schmiede: 3, trainingsplatz: 3, wachturm: 3, palisade: 3, werft: 3, methalle: 3, kaserne: 3 },
@@ -32,9 +35,9 @@ const bereit = p => p.waitForFunction('window.VK && VK.bereit', null, { timeout:
       const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }); ctx.setDefaultTimeout(300000);
       await ctx.addInitScript(d => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ ...d, zeit: Date.now() }));
         localStorage.setItem('vk_hinweisApp', '1'); localStorage.setItem('vk_kapitel', '1'); } }, { ...VOLL, kapitel2Gesehen: true });
-      const p = await ctx.newPage(); await p.goto(BASIS + s.seite, { timeout: 300000 }); await s.vorher(p);
+      const p = await ctx.newPage(); await p.goto(BASIS + s.seite + '&sprache=' + SPRACHE, { timeout: 300000 }); await s.vorher(p);
       const datei = path.join(ZIEL, ORDNER[store], s.name + '.jpg'); await p.screenshot({ path: datei, type: 'jpeg', quality: 88, timeout: 120000 });
-      console.log(store, s.name, fs.statSync(datei).size); await ctx.close();
+      console.log(SPRACHE, store, s.name, fs.statSync(datei).size); await ctx.close();
     }
   }
   await browser.close();

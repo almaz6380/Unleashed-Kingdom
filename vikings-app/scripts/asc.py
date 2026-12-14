@@ -177,6 +177,20 @@ def store_texte():
     return aus
 
 
+def sprachdatei(lc):
+    """Name der Sprachdatei (de, en, zh-Hans …) zu einem ASC-Sprachcode; Bilder liegen in store-assets/ios/<name>."""
+    for pfad in sorted(glob.glob(os.path.join(WURZEL, 'store-assets', 'texte', '*.json'))):
+        with open(pfad, encoding='utf-8') as f:
+            if lc in json.load(f)['storeCodes']['appstore']:
+                return os.path.basename(pfad)[:-5]
+    return lc.split('-')[0].lower()
+
+
+def datenschutz_url(lc):
+    """Datenschutz auf Deutsch nur für Deutsch, sonst die englische Fassung."""
+    return DATENSCHUTZ_URL if lc.startswith('de') else DATENSCHUTZ_URL.replace('.html', '-en.html')
+
+
 def _abgleichen(tok, art, vorhanden, soll, beziehung, label):
     """Eine Lokalisierung anlegen oder nur die abweichenden Felder schreiben."""
     if vorhanden is None:
@@ -220,7 +234,7 @@ def setze_texte(tok):
     for lc, t in texte.items():
         _abgleichen(tok, 'appInfoLocalizations', da.get(lc),
                     {'locale': lc, 'name': t['name'], 'subtitle': t['subtitle'],
-                     'privacyPolicyUrl': DATENSCHUTZ_URL},
+                     'privacyPolicyUrl': datenschutz_url(lc)},
                     {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}, lc)
 
     print('\n── Version ──')
@@ -303,7 +317,7 @@ def setze_screenshots(tok):
         sys.exit('  Version ist in Pruefung — erst --aufraeumen, dann Bilder, dann --einreichen.')
     for loc in api(tok, f'appStoreVersions/{v["id"]}/appStoreVersionLocalizations').get('data', []):
         lc = loc['attributes']['locale']
-        code = lc.split('-')[0].lower()
+        code = sprachdatei(lc)
         ordner = os.path.join(WURZEL, 'store-assets', 'ios', code)
         if not os.path.isdir(ordner):
             ordner = os.path.join(WURZEL, 'store-assets', 'ios', 'en')
