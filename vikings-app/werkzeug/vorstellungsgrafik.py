@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HIER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B, H = 1024, 500
 # Zeile unter dem Namen je Sprache
+# Arabisch, Hindi und Thai: die Schriften haben keinen Mittelpunkt, deshalb andere Trenner
 ZEILE = {
     'de': 'Dorf bauen · Raubzüge · Feldschlachten', 'en': 'Build a village · Raids · Field battles',
     'es': 'Construye tu aldea · Saqueos · Batallas', 'fr': 'Bâtis ton village · Raids · Batailles',
@@ -17,8 +18,8 @@ ZEILE = {
     'nl': 'Bouw je dorp · Plundertochten · Veldslagen', 'pl': 'Buduj wioskę · Najazdy · Bitwy',
     'sv': 'Bygg din by · Plundringar · Fältslag', 'tr': 'Köyünü kur · Yağmalar · Meydan savaşları',
     'ru': 'Строй деревню · Набеги · Сражения', 'uk': 'Будуй село · Набіги · Битви',
-    'ar': 'ابنِ قريتك · غارات · معارك', 'hi': 'गाँव बनाओ · छापे · युद्ध', 'id': 'Bangun desa · Penyerbuan · Pertempuran',
-    'vi': 'Xây làng · Đột kích · Trận chiến', 'th': 'สร้างหมู่บ้าน · บุกปล้น · สนามรบ', 'ja': '村づくり · 略奪 · 野戦',
+    'ar': 'ابنِ قريتك ، غارات ، معارك', 'hi': 'गाँव बनाओ | छापे | युद्ध', 'id': 'Bangun desa · Penyerbuan · Pertempuran',
+    'vi': 'Xây làng · Đột kích · Trận chiến', 'th': 'สร้างหมู่บ้าน   บุกปล้น   สนามรบ', 'ja': '村づくり · 略奪 · 野戦',
     'ko': '마을 건설 · 약탈 · 전투', 'zh-Hans': '建设村庄 · 劫掠 · 野战', 'zh-Hant': '建設村莊 · 劫掠 · 野戰',
 }
 NOTO = '/usr/share/fonts/truetype/noto/'
