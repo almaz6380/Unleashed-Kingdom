@@ -8,6 +8,7 @@
 // alles selbst mit derselben Datei, nichts geht ins Netz. Online zählt davon nichts.
 import * as konto from './konto.js';
 import { fuehreAus, REGELN } from './dorfserver.js';
+import { T } from './sprache.js';
 
 const liesLS = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 export const LOKAL = liesLS('vk_server') === 'lokal' || !konto.eingerichtet();
@@ -34,10 +35,10 @@ const offen = [];            // Aktionen, die der Server noch nicht bestätigt h
 let kette = Promise.resolve();
 
 async function frage(name, daten) {
-  const s = await konto.frisch(); if (!s) return { ok: false, status: 401, fehler: 'Bitte melde dich an.' };
+  const s = await konto.frisch(); if (!s) return { ok: false, status: 401, fehler: T('Bitte melde dich an.') };
   const alt = (() => { const d = liesStand(); return d && !d.server ? d : undefined; })();   // Umzug: Dorf von vor dem Server einmal mitschicken
   const a = await konto.rufeFunktion('dorf', { aktion: name, daten, regeln: REGELN, alt }, s.access_token);
-  if (!a.ok) return { ok: false, status: a.status, fehler: a.status === 0 ? 'Keine Verbindung zum Server.' : a.status === 404 ? 'Der Server ist noch nicht eingerichtet.' : (a.j?.message ?? a.fehler) };
+  if (!a.ok) return { ok: false, status: a.status, fehler: a.status === 0 ? T('Keine Verbindung zum Server.') : a.status === 404 ? T('Der Server ist noch nicht eingerichtet.') : (a.j?.message ?? a.fehler) };
   return { ...a.j, status: 200 };
 }
 

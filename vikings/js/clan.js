@@ -3,10 +3,20 @@
 // zwei Meldungen blenden aus. Hier nur die Fenster: Clan suchen/gründen, Chat mit festen Sätzen, Mitglieder.
 // Blockierte Spieler stehen im Spielstand (dorf.blockiert) und werden nur auf diesem Konto ausgeblendet.
 import * as konto from './konto.js';
+import { T, uhrzeitText, datumText } from './sprache.js';
+// Meldungen der Datenbank (clans.sql, clan_info) kommen deutsch mit dem Spielernamen vorn: hier übersetzen
+const INFO = [
+  [/^(.*) hat den Clan gegründet\.$/, n => T`${n} hat den Clan gegründet.`],
+  [/^(.*) ist dem Clan beigetreten\.$/, n => T`${n} ist dem Clan beigetreten.`],
+  [/^(.*) hat den Clan verlassen\.$/, n => T`${n} hat den Clan verlassen.`],
+  [/^(.*) ist jetzt Anführer\.$/, n => T`${n} ist jetzt Anführer.`],
+  [/^(.*) wurde aus dem Clan geworfen\.$/, n => T`${n} wurde aus dem Clan geworfen.`],
+];
+const infoText = t => { for (const [re, f] of INFO) { const m = re.exec(t ?? ''); if (m) return f(m[1]); } return t; };
 
 // Feste Sätze: die Datenbank speichert nur die Nummer. Nur hinten anfügen, nie umstellen (alte Nachrichten!), höchstens 30.
-export const SAETZE = ['Hallo, Clan! 👋', 'Gut gemacht! 💪', 'Danke! 🙏', 'Viel Glück beim Raubzug! ⚔️', 'Wer hilft mir?', 'Ich wurde überfallen! 😠',
-  'Rache! 🔥', 'Bin gleich zurück.', 'Gute Nacht! 🌙', 'Skål! 🍺', 'Ja 👍', 'Nein 👎'];
+export const SAETZE = [T('Hallo, Clan! 👋'), T('Gut gemacht! 💪'), T('Danke! 🙏'), T('Viel Glück beim Raubzug! ⚔️'), T('Wer hilft mir?'), T('Ich wurde überfallen! 😠'),
+  T('Rache! 🔥'), T('Bin gleich zurück.'), T('Gute Nacht! 🌙'), T('Skål! 🍺'), T('Ja 👍'), T('Nein 👎')];
 export const ZEICHEN = ['🐺', '🦅', '🐻', '🐉', '⚓', '🪓', '🛡️', '🔥', '🐗', '🌊'];
 const MAX = 30, TAKT_CHAT = 4000, TAKT_ZAHL = 60000;
 const NAME_REGEL = /^[A-Za-zÄÖÜäöüß0-9 _-]{3,20}$/;
@@ -41,31 +51,31 @@ export function clanTeil(h) {
   // ---------- Fenster ----------
   async function oeffne() {
     if (!(await h.bereit())) return;
-    h.hinweis('Clan', 'Einen Moment …', '<button class="zwei" id="fZu">Schließen</button>');
+    h.hinweis(T('Clan'), T('Einen Moment …'), `<button class="zwei" id="fZu">${T('Schließen')}</button>`);
     const c = await konto.meinClan();
     if (!$('fZu')) return;
-    if (c?.fehler) return h.hinweis('Geht gerade nicht', S(c.fehler));
+    if (c?.fehler) return h.hinweis(T('Geht gerade nicht'), S(c.fehler));
     setzeClan(c);
     if (c) zeigeClan(); else zeigeSuche();
   }
 
   // Ohne Clan: Liste zum Beitreten, Suche, Gründen
   async function zeigeSuche(suche = '', meldung = '') {
-    h.fenster('<h2>Clans</h2><p>Schließ dich einem Clan an: zusammen chatten und Ruhm sammeln. Clan-Mitglieder überfallen sich nicht gegenseitig.</p>'
-      + `<form id="clanSuche" class="zeile"><input id="clanSuchText" maxlength="20" placeholder="Clan suchen" value="${S(suche)}"><button class="zwei">🔍</button></form>`
-      + `<p class="grund" id="clanMeld">${S(meldung)}</p><div id="clanListe" class="liste"><p>Einen Moment …</p></div>`
-      + '<div class="knoepfe"><button id="clanGruenden">➕ Clan gründen</button><button class="zwei" id="fZu">Schließen</button></div>');
+    h.fenster(`<h2>${T('Clans')}</h2><p>${T('Schließ dich einem Clan an: zusammen chatten und Ruhm sammeln. Clan-Mitglieder überfallen sich nicht gegenseitig.')}</p>`
+      + `<form id="clanSuche" class="zeile"><input id="clanSuchText" maxlength="20" placeholder="${T('Clan suchen')}" value="${S(suche)}"><button class="zwei">🔍</button></form>`
+      + `<p class="grund" id="clanMeld">${S(meldung)}</p><div id="clanListe" class="liste"><p>${T('Einen Moment …')}</p></div>`
+      + `<div class="knoepfe"><button id="clanGruenden">${T('➕ Clan gründen')}</button><button class="zwei" id="fZu">${T('Schließen')}</button></div>`);
     $('fZu').onclick = h.schliesse; $('clanGruenden').onclick = () => zeigeGruenden();
     $('clanSuche').onsubmit = e => { e.preventDefault(); zeigeSuche($('clanSuchText').value.trim()); };
     const l = await konto.clanListe(suche); if (!$('clanListe')) return;
     if (l?.fehler) { $('clanListe').innerHTML = `<p class="grund">${S(l.fehler)}</p>`; return; }
     $('clanListe').innerHTML = l.length ? l.map(c => `<button class="eintrag" data-clan="${+c.id}" ${c.mitglieder >= MAX ? 'disabled' : ''}>${S(c.zeichen)} <b>${S(c.name)}</b>`
-      + `<br><small>👥 ${c.mitglieder}/${MAX} · 🏆 ${c.ruhm} Ruhm${c.mitglieder >= MAX ? ' · voll' : ''}</small></button>`).join('')
-      : `<p>${suche ? 'Kein Clan mit diesem Namen.' : 'Noch gibt es keinen Clan. Gründe den ersten!'}</p>`;
+      + `<br><small>👥 ${c.mitglieder}/${MAX} · 🏆 ${T`${c.ruhm} Ruhm`}${c.mitglieder >= MAX ? T(' · voll') : ''}</small></button>`).join('')
+      : `<p>${suche ? T('Kein Clan mit diesem Namen.') : T('Noch gibt es keinen Clan. Gründe den ersten!')}</p>`;
     for (const b of $('clanListe').querySelectorAll('[data-clan]')) b.onclick = () => {
       const c = l.find(x => x.id == b.dataset.clan);
-      h.hinweis(`${S(c.zeichen)} ${S(c.name)}`, `👥 ${c.mitglieder}/${MAX} Wikinger · 🏆 ${c.ruhm} Ruhm<br>Willst du diesem Clan beitreten?`,
-        '<button id="clanJa">Beitreten</button><button class="zwei" id="clanZurueck">Zurück</button>');
+      h.hinweis(`${S(c.zeichen)} ${S(c.name)}`, T`👥 ${c.mitglieder}/${MAX} Wikinger · 🏆 ${c.ruhm} Ruhm` + '<br>' + T('Willst du diesem Clan beitreten?'),
+        `<button id="clanJa">${T('Beitreten')}</button><button class="zwei" id="clanZurueck">${T('Zurück')}</button>`);
       $('clanZurueck').onclick = () => zeigeSuche(suche);
       $('clanJa').onclick = async () => { $('clanJa').disabled = true; const a = await konto.clanBeitreten(c.id);
         if (!a.ok) return zeigeSuche(suche, a.fehler); merke('vk_clanGelesen', 0); oeffne(); };
@@ -73,16 +83,16 @@ export function clanTeil(h) {
   }
 
   function zeigeGruenden(meldung = '', name = '', zeichen = ZEICHEN[0]) {
-    h.fenster('<h2>Clan gründen</h2><p>Du wirst Anführer: Du darfst Wikinger aus dem Clan werfen und Nachrichten löschen.</p>'
-      + `<form id="clanForm" class="konto" novalidate><label>Name des Clans<input id="clanName" maxlength="20" value="${S(name)}" autocapitalize="words"></label>`
+    h.fenster(`<h2>${T('Clan gründen')}</h2><p>${T('Du wirst Anführer: Du darfst Wikinger aus dem Clan werfen und Nachrichten löschen.')}</p>`
+      + `<form id="clanForm" class="konto" novalidate><label>${T('Name des Clans')}<input id="clanName" maxlength="20" value="${S(name)}" autocapitalize="words"></label>`
       + '<div class="zeichen">' + ZEICHEN.map(x => `<button type="button" data-zeichen="${x}" class="${x === zeichen ? 'an' : ''}">${x}</button>`).join('') + '</div>'
-      + `<p id="clanMeld" class="grund">${S(meldung)}</p><div class="knoepfe"><button type="submit" id="clanLos">Gründen</button><button type="button" class="zwei" id="clanZurueck">Zurück</button></div></form>`);
+      + `<p id="clanMeld" class="grund">${S(meldung)}</p><div class="knoepfe"><button type="submit" id="clanLos">${T('Gründen')}</button><button type="button" class="zwei" id="clanZurueck">${T('Zurück')}</button></div></form>`);
     let wahl = zeichen;
     for (const b of document.querySelectorAll('[data-zeichen]')) b.onclick = () => { wahl = b.dataset.zeichen; for (const x of document.querySelectorAll('[data-zeichen]')) x.classList.toggle('an', x === b); };
     $('clanZurueck').onclick = () => zeigeSuche();
     $('clanForm').onsubmit = async e => { e.preventDefault(); const n = $('clanName').value.trim().replace(/\s+/g, ' ');
-      if (!NAME_REGEL.test(n)) { $('clanMeld').textContent = '3 bis 20 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.'; return; }
-      $('clanLos').disabled = true; $('clanMeld').textContent = 'Einen Moment …';
+      if (!NAME_REGEL.test(n)) { $('clanMeld').textContent = T('3 bis 20 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.'); return; }
+      $('clanLos').disabled = true; $('clanMeld').textContent = T('Einen Moment …');
       const a = await konto.clanGruenden(n, wahl); if (!$('clanLos')) return;
       if (!a.ok) return zeigeGruenden(a.fehler, n, wahl);
       merke('vk_clanGelesen', 0); oeffne(); };
@@ -92,7 +102,7 @@ export function clanTeil(h) {
   function kopf() {
     const c = z.clan, ruhm = c.mitglieder.reduce((a, m) => a + (m.ruhm ?? 0), 0);
     return `<h2 class="clanKopf">${S(c.zeichen)} ${S(c.name)} <small>👥 ${c.mitglieder.length}/${MAX} · 🏆 ${ruhm}</small></h2>`
-      + `<div class="reiter"><button data-reiter="chat" class="${z.reiter === 'chat' ? 'an' : ''}">💬 Chat</button><button data-reiter="leute" class="${z.reiter === 'leute' ? 'an' : ''}">👥 Mitglieder</button>`
+      + `<div class="reiter"><button data-reiter="chat" class="${z.reiter === 'chat' ? 'an' : ''}">${T('💬 Chat')}</button><button data-reiter="leute" class="${z.reiter === 'leute' ? 'an' : ''}">${T('👥 Mitglieder')}</button>`
       + '<button class="zwei" id="fZu">✕</button></div>';
   }
   function verbinde() {
@@ -102,7 +112,7 @@ export function clanTeil(h) {
   function zeigeClan() {
     if (z.reiter === 'leute') return zeigeLeute();
     h.fenster(kopf() + '<div id="clanChat"></div><div id="clanSaetze">' + SAETZE.map((t, i) => `<button type="button" data-satz="${i}">${S(t)}</button>`).join('') + '</div>'
-      + '<form id="clanSchreib" class="zeile"><input id="clanText" maxlength="200" placeholder="Nachricht an den Clan …" autocomplete="off" enterkeyhint="send"><button id="clanSenden">Senden</button></form>'
+      + `<form id="clanSchreib" class="zeile"><input id="clanText" maxlength="200" placeholder="${T('Nachricht an den Clan …')}" autocomplete="off" enterkeyhint="send"><button id="clanSenden">${T('Senden')}</button></form>`
       + '<p class="grund" id="clanMeld"></p>');
     document.getElementById('fensterInhalt').classList.add('clanFenster');
     verbinde(); z.nachrichten = []; z.letzte = 0; z.offenId = null; z.meldeId = null;
@@ -114,7 +124,7 @@ export function clanTeil(h) {
     zeigeNachrichten(); hole(); stopp(); z.runde = 0;
     z.takt = setInterval(async () => { if (!chatOffen()) return stopp(); await hole();
       // alle 16 Sekunden: noch im Clan? (wer hinausgeworfen wurde, sieht die Nachricht darüber nicht mehr)
-      if (++z.runde % 4 === 0 && chatOffen()) { const c = await konto.meinClan(); if (c === null && chatOffen()) { stopp(); setzeClan(null); zeigeSuche('', 'Du bist nicht mehr in diesem Clan.'); } } }, TAKT_CHAT);
+      if (++z.runde % 4 === 0 && chatOffen()) { const c = await konto.meinClan(); if (c === null && chatOffen()) { stopp(); setzeClan(null); zeigeSuche('', T('Du bist nicht mehr in diesem Clan.')); } } }, TAKT_CHAT);
   }
   function stopp() { clearInterval(z.takt); z.takt = null; }
   async function hole() {
@@ -123,21 +133,21 @@ export function clanTeil(h) {
     z.nachrichten = [...z.nachrichten, ...neu].slice(-120); z.letzte = Math.max(z.letzte, ...neu.map(m => m.id));
     merke('vk_clanGelesen', Math.max(gelesen(), z.letzte)); zeigeZahl(0);
     // wer gerade beigetreten oder gegangen ist, steht in einer Info: Mitglieder neu holen
-    if (neu.some(m => m.art === 'info')) { const c = await konto.meinClan(); if (c && !c.fehler) { setzeClan(c); const k = document.querySelector('h2.clanKopf'); if (k) k.outerHTML = kopf().split('<div class="reiter">')[0]; } else if (c === null) { stopp(); setzeClan(null); return zeigeSuche('', 'Du bist nicht mehr in diesem Clan.'); } }
+    if (neu.some(m => m.art === 'info')) { const c = await konto.meinClan(); if (c && !c.fehler) { setzeClan(c); const k = document.querySelector('h2.clanKopf'); if (k) k.outerHTML = kopf().split('<div class="reiter">')[0]; } else if (c === null) { stopp(); setzeClan(null); return zeigeSuche('', T('Du bist nicht mehr in diesem Clan.')); } }
     zeigeNachrichten(true);
   }
   const uhr = t => { const d = new Date(t), heute = new Date().toDateString() === d.toDateString();
-    return heute ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }); };
+    return heute ? uhrzeitText(d) : datumText(d, { day: 'numeric', month: 'numeric' }); };
   function zeigeNachrichten(nachUnten = true) {
     const box = $('clanChat'); if (!box) return; const fuehrer = z.clan.anfuehrer === z.clan.ich;
     const unten = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    box.innerHTML = '<div class="msg info">Sei freundlich. Links, Telefonnummern und Schimpfwörter werden ausgeblendet. Gib nie deine Adresse oder Nummer weiter. Tippe auf eine Nachricht, um sie zu melden.</div>'
+    box.innerHTML = `<div class="msg info">${T('Sei freundlich. Links, Telefonnummern und Schimpfwörter werden ausgeblendet. Gib nie deine Adresse oder Nummer weiter. Tippe auf eine Nachricht, um sie zu melden.')}</div>`
       + z.nachrichten.filter(m => !istBlockiert(m.von)).map(m => {
-        if (m.art === 'info') return `<div class="msg info">${S(m.inhalt)}</div>`;
+        if (m.art === 'info') return `<div class="msg info">${S(infoText(m.inhalt))}</div>`;
         const ich = m.von === z.clan.ich, text = m.art === 'satz' ? (SAETZE[+m.inhalt] ?? '…') : m.inhalt;
         let aktion = '';
-        if (z.offenId === m.id && z.meldeId === m.id) aktion = '<div class="aktion">Warum? ' + ['Beleidigung', 'Unangemessen', 'Spam'].map(g => `<button data-grund="${g}">${g}</button>`).join('') + '</div>';
-        else if (z.offenId === m.id) aktion = '<div class="aktion">' + (ich ? '' : '<button data-melde>⚠️ Melden</button><button data-block>🚫 Blockieren</button>') + (fuehrer ? '<button data-weg>🗑️ Löschen</button>' : '') + '</div>';
+        if (z.offenId === m.id && z.meldeId === m.id) aktion = `<div class="aktion">${T('Warum?')} ` + [['Beleidigung', T('Beleidigung')], ['Unangemessen', T('Unangemessen')], ['Spam', T('Spam')]].map(([g, n]) => `<button data-grund="${g}">${n}</button>`).join('') + '</div>';
+        else if (z.offenId === m.id) aktion = '<div class="aktion">' + (ich ? '' : `<button data-melde>${T('⚠️ Melden')}</button><button data-block>${T('🚫 Blockieren')}</button>`) + (fuehrer ? `<button data-weg>${T('🗑️ Löschen')}</button>` : '') + '</div>';
         return `<div class="msg${ich ? ' ich' : ''}${m.art === 'satz' ? ' satz' : ''}" data-msg="${+m.id}"><b>${S(m.von_name)}</b> ${S(text)} <small>${uhr(m.zeit)}</small>${aktion}</div>`;
       }).join('');
     if (nachUnten && (unten || !box.dataset.gezeigt)) box.scrollTop = box.scrollHeight; box.dataset.gezeigt = '1';
@@ -148,9 +158,9 @@ export function clanTeil(h) {
     for (const b of box.querySelectorAll('[data-melde]')) b.onclick = () => { z.meldeId = z.offenId; zeigeNachrichten(false); };
     for (const b of box.querySelectorAll('[data-grund]')) b.onclick = async () => { const id = z.offenId; z.offenId = z.meldeId = null;
       const a = await konto.clanMelden(id, b.dataset.grund); if (!$('clanChat')) return;
-      $('clanMeld').textContent = a.ok ? 'Danke, die Nachricht ist gemeldet.' : a.fehler; zeigeNachrichten(false); };
+      $('clanMeld').textContent = a.ok ? T('Danke, die Nachricht ist gemeldet.') : a.fehler; zeigeNachrichten(false); };
     for (const b of box.querySelectorAll('[data-block]')) b.onclick = () => { const m = z.nachrichten.find(x => x.id === z.offenId); z.offenId = null; blockiere(m.von, m.von_name);
-      $('clanMeld').textContent = `${m.von_name} ist blockiert. Freigeben unter „Mitglieder“.`; zeigeNachrichten(false); };
+      $('clanMeld').textContent = T`${m.von_name} ist blockiert. Freigeben unter „Mitglieder“.`; zeigeNachrichten(false); };
     for (const b of box.querySelectorAll('[data-weg]')) b.onclick = async () => { const id = z.offenId; z.offenId = null;
       const a = await konto.clanLoeschen(id); if (!$('clanChat')) return;
       if (a.ok) z.nachrichten = z.nachrichten.filter(x => x.id !== id); else $('clanMeld').textContent = a.fehler; zeigeNachrichten(false); };
@@ -161,26 +171,26 @@ export function clanTeil(h) {
   function zeigeLeute(meldung = '') {
     stopp(); const c = z.clan, fuehrer = c.anfuehrer === c.ich;
     const zeile = m => { const ich = m.id === c.ich, b = istBlockiert(m.id);
-      return `<div class="leute"><span>${m.id === c.anfuehrer ? '👑 ' : ''}<b>${S(m.name)}</b>${ich ? ' (du)' : ''} <small>🏆 ${m.ruhm ?? 0}</small></span>`
-        + (ich ? '' : (b ? `<button class="zwei" data-frei="${S(m.id)}">Freigeben</button>` : `<button class="zwei" data-sperr="${S(m.id)}">Blockieren</button>`)
-          + (fuehrer ? `<button class="zwei" data-raus="${S(m.id)}">Rauswerfen</button>` : '')) + '</div>'; };
+      return `<div class="leute"><span>${m.id === c.anfuehrer ? '👑 ' : ''}<b>${S(m.name)}</b>${ich ? T(' (du)') : ''} <small>🏆 ${m.ruhm ?? 0}</small></span>`
+        + (ich ? '' : (b ? `<button class="zwei" data-frei="${S(m.id)}">${T('Freigeben')}</button>` : `<button class="zwei" data-sperr="${S(m.id)}">${T('Blockieren')}</button>`)
+          + (fuehrer ? `<button class="zwei" data-raus="${S(m.id)}">${T('Rauswerfen')}</button>` : '')) + '</div>'; };
     const fremdeBlockiert = blockiert().filter(b => !c.mitglieder.some(m => m.id === b.id));
     h.fenster(kopf() + `<div id="clanLeute">${c.mitglieder.map(zeile).join('')}`
-      + (fremdeBlockiert.length ? '<h3>Blockiert</h3>' + fremdeBlockiert.map(b => `<div class="leute"><span>${S(b.name)}</span><button class="zwei" data-frei="${S(b.id)}">Freigeben</button></div>`).join('') : '')
-      + `</div><p class="grund" id="clanMeld">${S(meldung)}</p><div class="knoepfe"><button class="zwei" id="clanGehen">Clan verlassen</button></div>`
-      + '<p class="recht">Blockierte Wikinger siehst du im Chat nicht mehr. Der Anführer kann Wikinger hinauswerfen.</p>');
+      + (fremdeBlockiert.length ? `<h3>${T('Blockiert')}</h3>` + fremdeBlockiert.map(b => `<div class="leute"><span>${S(b.name)}</span><button class="zwei" data-frei="${S(b.id)}">${T('Freigeben')}</button></div>`).join('') : '')
+      + `</div><p class="grund" id="clanMeld">${S(meldung)}</p><div class="knoepfe"><button class="zwei" id="clanGehen">${T('Clan verlassen')}</button></div>`
+      + `<p class="recht">${T('Blockierte Wikinger siehst du im Chat nicht mehr. Der Anführer kann Wikinger hinauswerfen.')}</p>`);
     document.getElementById('fensterInhalt').classList.add('clanFenster');
     verbinde();
     for (const b of document.querySelectorAll('[data-sperr]')) b.onclick = () => { const m = c.mitglieder.find(x => x.id === b.dataset.sperr); blockiere(m.id, m.name); zeigeLeute(); };
     for (const b of document.querySelectorAll('[data-frei]')) b.onclick = () => { gibFrei(b.dataset.frei); zeigeLeute(); };
     for (const b of document.querySelectorAll('[data-raus]')) b.onclick = () => { const m = c.mitglieder.find(x => x.id === b.dataset.raus);
-      h.hinweis('Rauswerfen?', `<b>${S(m.name)}</b> aus dem Clan werfen?`, '<button id="clanJa">Rauswerfen</button><button class="zwei" id="clanZurueck">Zurück</button>');
+      h.hinweis(T('Rauswerfen?'), T`<b>${S(m.name)}</b> aus dem Clan werfen?`, `<button id="clanJa">${T('Rauswerfen')}</button><button class="zwei" id="clanZurueck">${T('Zurück')}</button>`);
       $('clanZurueck').onclick = () => zeigeLeute();
-      $('clanJa').onclick = async () => { const a = await konto.clanRauswerfen(m.id); const n = await konto.meinClan(); if (n && !n.fehler) setzeClan(n); zeigeLeute(a.ok ? `${m.name} ist nicht mehr im Clan.` : a.fehler); }; };
+      $('clanJa').onclick = async () => { const a = await konto.clanRauswerfen(m.id); const n = await konto.meinClan(); if (n && !n.fehler) setzeClan(n); zeigeLeute(a.ok ? T`${m.name} ist nicht mehr im Clan.` : a.fehler); }; };
     $('clanGehen').onclick = () => {
       const allein = c.mitglieder.length === 1;
-      h.hinweis('Clan verlassen?', allein ? 'Du bist der Letzte: Der Clan wird dann samt Chat gelöscht.' : (fuehrer ? 'Der Wikinger, der am längsten dabei ist, wird Anführer.' : 'Du kannst danach einem anderen Clan beitreten.'),
-        '<button id="clanJa">Verlassen</button><button class="zwei" id="clanZurueck">Zurück</button>');
+      h.hinweis(T('Clan verlassen?'), allein ? T('Du bist der Letzte: Der Clan wird dann samt Chat gelöscht.') : (fuehrer ? T('Der Wikinger, der am längsten dabei ist, wird Anführer.') : T('Du kannst danach einem anderen Clan beitreten.')),
+        `<button id="clanJa">${T('Verlassen')}</button><button class="zwei" id="clanZurueck">${T('Zurück')}</button>`);
       $('clanZurueck').onclick = () => zeigeLeute();
       $('clanJa').onclick = async () => { const a = await konto.clanVerlassen(); if (!a.ok) return zeigeLeute(a.fehler); setzeClan(null); merke('vk_clanGelesen', 0); zeigeSuche(); };
     };
