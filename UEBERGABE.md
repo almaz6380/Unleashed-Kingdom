@@ -9,6 +9,11 @@
 > Alle Übersetzungen von Claude, **kein Muttersprachler hat sie gelesen**. Danach: Build 2 hochladen, Store-Texte/Bilder je
 > Sprache, einreichen (der User hatte schon „ja“ gesagt). Bei Apple fehlen noch die zwei Formulare (Sicherheit, KI-Inhalte),
 > die nur der User ausfüllen kann. Google-Roll-out startet er selbst erst danach.
+> **Stand 14.12. abends (Aufträge 7–9 grün):** Spiel mit 21 Sprachen live. Apple: Build 2 an Version 1.0, Texte und
+> Bilder in 25 Store-Sprachen, Pflichtangaben gesetzt; offen nur `einreichen` (Auftrag mit `{"mode":"einreichen"}`),
+> sobald der User die zwei Formulare ausgefüllt hat. Google: Texte, Bilder, Werbebild in 23 Store-Sprachen, versionCode 2
+> als Entwurf in der Produktion (`"entwurf": true` im Auftrag nötig, solange die App nie veröffentlicht war); den
+> Roll-out startet der User in der Play Console.
 
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
