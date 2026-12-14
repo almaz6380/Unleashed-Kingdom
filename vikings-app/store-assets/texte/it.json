@@ -1,0 +1,22 @@
+{
+  "storeCodes": {
+    "play": [
+      "it-IT"
+    ],
+    "appstore": [
+      "it"
+    ]
+  },
+  "play": {
+    "title": "Vikings: Unleashed Kingdom",
+    "shortDescription": "Costruisci il tuo villaggio vichingo, manda i guerrieri a razziare e combatti.",
+    "fullDescription": "Diventa il capo di un villaggio vichingo sulla tua isola.\n\nCOSTRUISCI IL TUO VILLAGGIO\nPosiziona la casa lunga, il campo dei taglialegna, la cava d'argilla, la miniera di ferro, il magazzino, la fucina, il campo d'addestramento, la caserma, le mura e le torri di guardia dove vuoi. Raccogli legno, argilla, ferro e oro e potenzia ogni edificio.\n\nMANDA I TUOI GUERRIERI\nScegli una carta e tocca il campo: ogni guerriero combatte da solo. Portatori di scudo, guerrieri con l'ascia, arciere, berserker, lancieri, fanciulle guerriere e la veggente guaritrice. Il tuo capo lancia il grido di guerra al momento giusto.\n\nRAZZIE E BATTAGLIE CAMPALI\n24 villaggi su tre coste e 20 battaglie campali tra prati e neve. Draugr, capitani, signori, l'enorme gigante del gelo, un serpente marino e un drago sputafuoco ti sbarrano la strada.\n\nCONTRO ALTRI VICHINGHI\nAssalta i villaggi di altri vichinghi e difendi il tuo. Fonda un clan e chatta con i tuoi fratelli di clan. Gli avversari possono essere giocatori reali o controllati dal computer.\n\nOGNI GIORNO QUALCOSA DI NUOVO\nMissioni giornaliere e settimanali con oro e risorse in premio.\n\nGratis, senza pubblicità e senza acquisti in-app. Per giocare serve un account gratuito (il tuo villaggio è salvato sul server, così nessuno può barare)."
+  },
+  "appstore": {
+    "name": "Vikings: Unleashed Kingdom",
+    "subtitle": "Razzie, villaggio e battaglie",
+    "keywords": "vichinghi,strategia,villaggio,costruire,razzia,guerrieri,clan,battaglia,medievale,drago,guerra",
+    "promotionalText": "Costruisci il tuo villaggio vichingo, manda i tuoi guerrieri uno alla volta e affronta il gigante del gelo, il serpente marino e il drago.",
+    "description": "Diventa il capo di un villaggio vichingo sulla tua isola.\n\nCOSTRUISCI IL TUO VILLAGGIO\nPosiziona la casa lunga, il campo dei taglialegna, la cava d'argilla, la miniera di ferro, il magazzino, la fucina, il campo d'addestramento, la caserma, le mura e le torri di guardia dove vuoi. Raccogli legno, argilla, ferro e oro e potenzia ogni edificio.\n\nMANDA I TUOI GUERRIERI\nScegli una carta e tocca il campo: ogni guerriero combatte da solo. Portatori di scudo, guerrieri con l'ascia, arciere, berserker, lancieri, fanciulle guerriere e la veggente guaritrice. Il tuo capo lancia il grido di guerra al momento giusto.\n\nRAZZIE E BATTAGLIE CAMPALI\n24 villaggi su tre coste e 20 battaglie campali tra prati e neve. Draugr, capitani, signori, l'enorme gigante del gelo, un serpente marino e un drago sputafuoco ti sbarrano la strada.\n\nCONTRO ALTRI VICHINGHI\nAssalta i villaggi di altri vichinghi e difendi il tuo. Fonda un clan e chatta con i tuoi fratelli di clan. Gli avversari possono essere giocatori reali o controllati dal computer.\n\nOGNI GIORNO QUALCOSA DI NUOVO\nMissioni giornaliere e settimanali con oro e risorse in premio.\n\nGratis, senza pubblicità e senza acquisti in-app. Per giocare serve un account gratuito (il tuo villaggio è salvato sul server, così nessuno può barare)."
+  }
+}

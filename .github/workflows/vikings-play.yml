@@ -131,7 +131,7 @@ jobs:
             while read -r LC CODE; do
               echo "── $LC"
               python3 scripts/play-upload.py --icon store-assets/icon/icon-512.png --lang "$LC" "${TROCKEN[@]}"
-              python3 scripts/play-upload.py --feature store-assets/play/feature.png --lang "$LC" "${TROCKEN[@]}"
+              python3 scripts/play-upload.py --feature "$( [ -f store-assets/play/$CODE/feature.png ] && echo store-assets/play/$CODE/feature.png || echo store-assets/play/de/feature.png )" --lang "$LC" "${TROCKEN[@]}"
             done < paare.txt
             exit 0
           fi

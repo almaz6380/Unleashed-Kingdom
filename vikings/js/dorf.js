@@ -30,6 +30,9 @@ import { TRUPPE, DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
 import { botGegner, alsGegner } from './bots.js';
 import { naechsterTipp } from './einfuehrung.js';
 import { tippAnzeige, tippsAn, setzeTipps } from './tipp.js';
+import { T, TF, zahlText, uhrzeitText, SPRACHE, SPRACHEN, waehleSprache, rechtSeite, uebersetzeSeite } from './sprache.js';
+// Sprachen (seit 14.12.): feste Texte von dorf.html übersetzen, bevor etwas angezeigt wird
+uebersetzeSeite();
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
 if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
@@ -345,23 +348,28 @@ const anzeige = { art: Q.get('ansicht') === 'bild' ? 'bild' : '3d' };
 function zeigeArt(art) { anzeige.art = art; for (const b of document.querySelectorAll('[data-art]')) b.classList.toggle('an', b.dataset.art === art);
   $('gemaelde').style.display = art === 'bild' ? 'block' : 'none'; $('hinweis').style.display = art === '3d' ? 'block' : 'none'; }
 // Menü „Einstellungen“ (seit 2.12., Wunsch des Users: „auswählbar im Menü, ob jemand lieber echt, gemischt oder gezeichnet will“)
-const STIL_TEXT = { echt: ['Echt', 'deine Modelle wie sie sind'], gemischt: ['Gemischt', 'kräftigere Farben, feine Umrisse'], gezeichnet: ['Gezeichnet', 'flach wie gemalt, dicke Umrisse'] };
-const GRAFIK_TEXT = { auto: ['Automatisch', 'misst dein Handy'], hoch: ['Schön', 'beste Grafik'], sparsam: ['Sparsam', 'für ältere Handys'] };
+const STIL_TEXT = { echt: [T('Echt'), T('deine Modelle wie sie sind')], gemischt: [T('Gemischt'), T('kräftigere Farben, feine Umrisse')], gezeichnet: [T('Gezeichnet'), T('flach wie gemalt, dicke Umrisse')] };
+const GRAFIK_TEXT = { auto: [T('Automatisch'), T('misst dein Handy')], hoch: [T('Schön'), T('beste Grafik')], sparsam: [T('Sparsam'), T('für ältere Handys')] };
 function grafikWahl() { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q; try { const w = localStorage.getItem('vk_grafik'); return w === 'hoch' || w === 'sparsam' ? w : 'auto'; } catch (_) { return 'auto'; } }
 // Impressum und Datenschutz (seit 7.12., Angaben aus der Mahjong-App des Users)
-const RECHTLICHES = '<p class="recht"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="nutzungsbedingungen.html">Nutzungsbedingungen</a></p>';
+const RECHTLICHES = `<p class="recht"><a href="${rechtSeite('impressum')}">${T('Impressum')}</a> · <a href="${rechtSeite('datenschutz')}">${T('Datenschutz')}</a> · <a href="${rechtSeite('nutzungsbedingungen')}">${T('Nutzungsbedingungen')}</a></p>`;
 function zeigeEinstellungen() {
   const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
-  const s = konto.sitzung(), kh = !konto.eingerichtet() ? '<p>Kommt bald: Das Konto ist noch nicht eingerichtet.</p>'
-    : konto.angemeldet() ? `<p>Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf liegt sicher auf dem Server.</p><div class="knoepfe"><button class="zwei" id="kAb">Abmelden</button><button class="zwei loeschen" id="kLoesch">Konto löschen</button></div>`
-    : '<p>Ohne Konto wird nichts gespeichert.</p><div class="knoepfe"><button id="kNeu">Konto anlegen</button><button class="zwei" id="kAn">Anmelden</button></div>';
-  const h = '<h2>Einstellungen</h2><h3>Konto</h3>' + kh + '<h3>Stil</h3><div class="wahl">' + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
-    '<h3>Grafik</h3><div class="wahl">' + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
-    '<h3>Ton</h3><div class="wahl">' + knopf('musik', musikAn() ? 'aus' : 'an', ['Musik', musikAn() ? 'an' : 'aus'], musikAn()) + knopf('geraeusch', geraeuschAn() ? 'aus' : 'an', ['Geräusche', geraeuschAn() ? 'an' : 'aus'], geraeuschAn()) + '</div>' +
-    '<h3>Tipps für Neue</h3><div class="wahl">' + knopf('tipps', tippsAn() ? 'aus' : 'an', ['Tipps', tippsAn() ? 'an' : 'aus'], tippsAn()) + knopf('tipps', 'neu', ['Nochmal zeigen', 'von vorn'], false) + '</div>' +
-    '<h3>Ansicht</h3><div class="wahl">' + knopf('art', '3d', ['3D', 'dein Dorf zum Bauen'], anzeige.art === '3d') + knopf('art', 'bild', ['Gemälde', 'das gemalte Dorf'], anzeige.art === 'bild') + '</div>' +
-    '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>' + RECHTLICHES;
+  const s = konto.sitzung(), kh = !konto.eingerichtet() ? `<p>${T('Kommt bald: Das Konto ist noch nicht eingerichtet.')}</p>`
+    : konto.angemeldet() ? `<p>${T`Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf liegt sicher auf dem Server.`}</p><div class="knoepfe"><button class="zwei" id="kAb">${T('Abmelden')}</button><button class="zwei loeschen" id="kLoesch">${T('Konto löschen')}</button></div>`
+    : `<p>${T('Ohne Konto wird nichts gespeichert.')}</p><div class="knoepfe"><button id="kNeu">${T('Konto anlegen')}</button><button class="zwei" id="kAn">${T('Anmelden')}</button></div>`;
+  const an = x => x ? T('an') : T('aus');
+  // Sprache (seit 14.12.): Auswahl ganz oben, die Namen der Sprachen bleiben in ihrer eigenen Schrift
+  const sprachWahl = `<h3>${T('Sprache')}</h3><div><select id="eSprache" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1.5px solid #4a5b6a;background:#2e4152;color:#fff;font-size:16px">`
+    + Object.entries(SPRACHEN).map(([c, n]) => `<option value="${c}"${c === SPRACHE ? ' selected' : ''}>${n}</option>`).join('') + '</select></div>';
+  const h = `<h2>${T('Einstellungen')}</h2>` + sprachWahl + `<h3>${T('Konto')}</h3>` + kh + `<h3>${T('Stil')}</h3><div class="wahl">` + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
+    `<h3>${T('Grafik')}</h3><div class="wahl">` + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
+    `<h3>${T('Ton')}</h3><div class="wahl">` + knopf('musik', musikAn() ? 'aus' : 'an', [T('Musik'), an(musikAn())], musikAn()) + knopf('geraeusch', geraeuschAn() ? 'aus' : 'an', [T('Geräusche'), an(geraeuschAn())], geraeuschAn()) + '</div>' +
+    `<h3>${T('Tipps für Neue')}</h3><div class="wahl">` + knopf('tipps', tippsAn() ? 'aus' : 'an', [T('Tipps'), an(tippsAn())], tippsAn()) + knopf('tipps', 'neu', [T('Nochmal zeigen'), T('von vorn')], false) + '</div>' +
+    `<h3>${T('Ansicht')}</h3><div class="wahl">` + knopf('art', '3d', ['3D', T('dein Dorf zum Bauen')], anzeige.art === '3d') + knopf('art', 'bild', [T('Gemälde'), T('das gemalte Dorf')], anzeige.art === 'bild') + '</div>' +
+    `<div class="knoepfe"><button class="zwei" id="fZu">${T('Schließen')}</button></div>` + RECHTLICHES;
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); $('fZu').onclick = schliesse;
+  $('eSprache').onchange = e => { if (e.target.value !== SPRACHE) waehleSprache(e.target.value); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-stil]')) b.onclick = () => { if (b.dataset.stil !== STIL) waehleStil(b.dataset.stil); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-grafik]')) b.onclick = () => { if (b.dataset.grafik === grafikWahl()) return;
     try { if (b.dataset.grafik === 'auto') localStorage.removeItem('vk_grafik'); else localStorage.setItem('vk_grafik', b.dataset.grafik); } catch (_) {}
@@ -379,13 +387,13 @@ function zeigeEinstellungen() {
 // Konto löschen (seit 9.12., Pflicht für die Stores; supabase/loeschen.sql): zweimal fragen, dann alles im Netz löschen.
 // Seit 10.12. liegt das Dorf auf dem Server: es ist dann auch weg.
 function zeigeLoeschen() {
-  zeigeHinweis('Konto löschen?', 'Gelöscht werden dein Konto (E-Mail und Passwort), dein Wikinger-Name, Ruhm, <b>dein ganzes Dorf</b>, Überfall-Berichte und deine Clan-Nachrichten. <b>Das lässt sich nicht rückgängig machen.</b>',
-    '<button class="loeschen" id="kJa">Ja, endgültig löschen</button><button class="zwei" id="fZu">Abbrechen</button>');
-  $('kJa').onclick = async () => { $('kJa').disabled = true; $('kJa').textContent = 'Einen Moment …';
+  zeigeHinweis(T('Konto löschen?'), T('Gelöscht werden dein Konto (E-Mail und Passwort), dein Wikinger-Name, Ruhm, <b>dein ganzes Dorf</b>, Überfall-Berichte und deine Clan-Nachrichten. <b>Das lässt sich nicht rückgängig machen.</b>'),
+    `<button class="loeschen" id="kJa">${T('Ja, endgültig löschen')}</button><button class="zwei" id="fZu">${T('Abbrechen')}</button>`);
+  $('kJa').onclick = async () => { $('kJa').disabled = true; $('kJa').textContent = T('Einen Moment …');
     const a = await konto.loescheKonto(); if (!$('kJa')) return;
-    if (!a.ok) return zeigeHinweis('Geht gerade nicht', 'Das Konto konnte nicht gelöscht werden: ' + schutz(a.fehler) + '<br>Versuch es später nochmal oder schreib an die Adresse im Impressum.');
+    if (!a.ok) return zeigeHinweis(T('Geht gerade nicht'), T`Das Konto konnte nicht gelöscht werden: ${schutz(TF(a.fehler))}<br>Versuch es später nochmal oder schreib an die Adresse im Impressum.`);
     try { localStorage.removeItem('vk_dorf'); } catch (_) {} Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben();
-    zeigeHinweis('Konto gelöscht', 'Dein Konto, dein Dorf und alle Daten im Netz sind gelöscht. Du kannst ein neues Konto anlegen.'); };
+    zeigeHinweis(T('Konto gelöscht'), T('Dein Konto, dein Dorf und alle Daten im Netz sind gelöscht. Du kannst ein neues Konto anlegen.')); };
 }
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort; seit 10.12. Pflicht ----------
@@ -393,21 +401,21 @@ const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
 // modus: 'neu' (Konto anlegen), 'an' (anmelden), 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail)
 function zeigeKonto(modus, meldung = '') {
-  const titel = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Passwort vergessen', passwort: 'Neues Passwort' }[modus];
+  const titel = { neu: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Passwort vergessen'), passwort: T('Neues Passwort') }[modus];
   // Registrieren mit Wikinger-Name (Pflicht), Anmelden mit E-Mail oder Name (seit 6.12., Wunsch des Users)
-  const name = modus === 'neu' ? '<label>Wikinger-Name<input id="kName" maxlength="16" autocomplete="username" autocapitalize="words"></label>' : '';
-  const mail = modus === 'an' ? '<label>E-Mail oder Wikinger-Name<input id="kMail" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>'
-    : modus !== 'passwort' ? '<label>E-Mail<input id="kMail" type="email" autocomplete="email" inputmode="email"></label>' : '';
-  const pw = modus !== 'vergessen' ? `<label>${modus === 'passwort' ? 'Neues Passwort' : 'Passwort'}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
-  const knopf = { neu: 'Konto anlegen', an: 'Anmelden', vergessen: 'Link schicken', passwort: 'Speichern' }[modus];
-  const unten = modus === 'an' ? '<button class="zwei" id="kWechsel" data-ziel="neu">Neu hier? Konto anlegen</button><button class="zwei" id="kVerg">Passwort vergessen?</button>'
-    : modus === 'neu' ? '<button class="zwei" id="kWechsel" data-ziel="an">Schon ein Konto? Anmelden</button>' : '';
-  const pflicht = mussAnmelden() && (modus === 'neu' || modus === 'an') ? `<p class="pflicht">Dein Dorf liegt auf dem Server, damit niemand schummeln kann. Zum Spielen brauchst du deshalb ein Konto.${modus === 'neu' && server.liesStand() && !server.liesStand().server ? ' Dein bisheriges Dorf auf diesem Handy kommt beim ersten Anmelden mit.' : ''}</p>` : '';
-  zeigeFensterHtml(`<h2>${titel}</h2>` + pflicht + (modus === 'neu' ? '<p>Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.</p>' : '')
-    + (modus === 'neu' ? '<p class="recht">Mit dem Anlegen akzeptierst du die <a href="nutzungsbedingungen.html">Nutzungsbedingungen</a> und die <a href="datenschutz.html">Datenschutzerklärung</a>.</p>' : '')
-    + (modus === 'vergessen' ? '<p>Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>' : '')
+  const name = modus === 'neu' ? `<label>${T('Wikinger-Name')}<input id="kName" maxlength="16" autocomplete="username" autocapitalize="words"></label>` : '';
+  const mail = modus === 'an' ? `<label>${T('E-Mail oder Wikinger-Name')}<input id="kMail" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`
+    : modus !== 'passwort' ? `<label>${T('E-Mail')}<input id="kMail" type="email" autocomplete="email" inputmode="email"></label>` : '';
+  const pw = modus !== 'vergessen' ? `<label>${modus === 'passwort' ? T('Neues Passwort') : T('Passwort')}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
+  const knopf = { neu: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Link schicken'), passwort: T('Speichern') }[modus];
+  const unten = modus === 'an' ? `<button class="zwei" id="kWechsel" data-ziel="neu">${T('Neu hier? Konto anlegen')}</button><button class="zwei" id="kVerg">${T('Passwort vergessen?')}</button>`
+    : modus === 'neu' ? `<button class="zwei" id="kWechsel" data-ziel="an">${T('Schon ein Konto? Anmelden')}</button>` : '';
+  const pflicht = mussAnmelden() && (modus === 'neu' || modus === 'an') ? `<p class="pflicht">${T('Dein Dorf liegt auf dem Server, damit niemand schummeln kann. Zum Spielen brauchst du deshalb ein Konto.')}${modus === 'neu' && server.liesStand() && !server.liesStand().server ? ' ' + T('Dein bisheriges Dorf auf diesem Handy kommt beim ersten Anmelden mit.') : ''}</p>` : '';
+  zeigeFensterHtml(`<h2>${titel}</h2>` + pflicht + (modus === 'neu' ? `<p>${T('Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.')}</p>` : '')
+    + (modus === 'neu' ? `<p class="recht">${T`Mit dem Anlegen akzeptierst du die <a href="${rechtSeite('nutzungsbedingungen')}">Nutzungsbedingungen</a> und die <a href="${rechtSeite('datenschutz')}">Datenschutzerklärung</a>.`}</p>` : '')
+    + (modus === 'vergessen' ? `<p>${T('Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.')}</p>` : '')
     + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
-    + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button>${mussAnmelden() && modus !== 'vergessen' ? '' : '<button type="button" class="zwei" id="fZu">Schließen</button>'}</div></form>`
+    + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button>${mussAnmelden() && modus !== 'vergessen' ? '' : `<button type="button" class="zwei" id="fZu">${T('Schließen')}</button>`}</div></form>`
     + (unten ? `<div class="knoepfe">${unten}</div>` : '') + (pflicht ? RECHTLICHES : ''));
   if ($('fZu')) $('fZu').onclick = schliesse;
   if ($('kWechsel')) $('kWechsel').onclick = () => zeigeKonto($('kWechsel').dataset.ziel);
@@ -415,25 +423,25 @@ function zeigeKonto(modus, meldung = '') {
   $('kForm').onsubmit = async e => { e.preventDefault();
     const email = $('kMail')?.value.trim() ?? '', pw = $('kPw')?.value ?? '', meld = t => { $('kMeld').textContent = t; };
     const wname = ($('kName')?.value ?? '').trim().replace(/\s+/g, ' ');
-    if (modus === 'neu' && !konto.NAME_REGEL.test(wname)) return meld(wname ? 'Name: 3 bis 16 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.' : 'Bitte wähle deinen Wikinger-Namen.');
-    if (modus === 'an' && email.length < 3) return meld('Bitte gib deine E-Mail oder deinen Wikinger-Namen ein.');
-    if (modus !== 'passwort' && modus !== 'an' && !email.includes('@')) return meld('Bitte gib deine E-Mail-Adresse ein.');
-    if (modus !== 'vergessen' && pw.length < 6) return meld('Das Passwort braucht mindestens 6 Zeichen.');
-    $('kLos').disabled = true; meld('Einen Moment …');
+    if (modus === 'neu' && !konto.NAME_REGEL.test(wname)) return meld(wname ? T('Name: 3 bis 16 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.') : T('Bitte wähle deinen Wikinger-Namen.'));
+    if (modus === 'an' && email.length < 3) return meld(T('Bitte gib deine E-Mail oder deinen Wikinger-Namen ein.'));
+    if (modus !== 'passwort' && modus !== 'an' && !email.includes('@')) return meld(T('Bitte gib deine E-Mail-Adresse ein.'));
+    if (modus !== 'vergessen' && pw.length < 6) return meld(T('Das Passwort braucht mindestens 6 Zeichen.'));
+    $('kLos').disabled = true; meld(T('Einen Moment …'));
     let a;
     if (modus === 'neu') a = await konto.registriere(email, pw, wname);
     else if (modus === 'an') a = await konto.meldeAn(email, pw);
     else if (modus === 'vergessen') a = await konto.vergessen(email);
     else a = await konto.neuesPasswort(pw);
     if (!$('kLos')) return; $('kLos').disabled = false;
-    if (!a.ok) return meld(a.fehler);
-    if (modus === 'neu' && a.bestaetigen) return zeigeHinweis('Fast fertig', `Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`);
-    if (modus === 'vergessen') return zeigeHinweis('Link verschickt', `Falls es zu <b>${schutz(email)}</b> ein Konto gibt, kommt gleich eine E-Mail mit dem Link.`);
-    if (modus === 'passwort') { zeigeHinweis('Gespeichert', 'Dein neues Passwort gilt ab sofort.', '<button id="kWeiter">Weiter</button>'); $('kWeiter').onclick = () => { schliesse(); vomServer(); }; return; }
+    if (!a.ok) return meld(TF(a.fehler));
+    if (modus === 'neu' && a.bestaetigen) return zeigeHinweis(T('Fast fertig'), T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`);
+    if (modus === 'vergessen') return zeigeHinweis(T('Link verschickt'), T`Falls es zu <b>${schutz(email)}</b> ein Konto gibt, kommt gleich eine E-Mail mit dem Link.`);
+    if (modus === 'passwort') { zeigeHinweis(T('Gespeichert'), T('Dein neues Passwort gilt ab sofort.'), `<button id="kWeiter">${T('Weiter')}</button>`); $('kWeiter').onclick = () => { schliesse(); vomServer(); }; return; }
     schliesse(); vomServer();
   };
 }
-function zeigeHinweis(titel, html, knoepfe = '<button class="zwei" id="fZu">Schließen</button>') {
+function zeigeHinweis(titel, html, knoepfe = `<button class="zwei" id="fZu">${T('Schließen')}</button>`) {
   zeigeFensterHtml(`<h2>${titel}</h2><p>${html}</p><div class="knoepfe">${knoepfe}</div>`); if ($('fZu')) $('fZu').onclick = schliesse; }
 // Stand vom Server holen (beim Öffnen, nach dem Anmelden, jede Minute): dabei rechnet er auch Angriffe von
 // Computer-Wikingern aus. Danach den eigenen Wikinger laden (Name, Ruhm, Schutz, Überfälle auf mich).
@@ -457,21 +465,23 @@ async function ladeWikinger() {
     const weg = {}; for (const b of neu) for (const [k, n] of Object.entries(b.beute ?? {})) if (n > 0) weg[k] = (weg[k] ?? 0) + n;
     tu('gesehen', { berichte: neu.map(b => b.id) });
     const wer = [...new Set(neu.map(b => b.angreifer_name))].map(schutz).join(', '), runen = neu.reduce((a, b) => a + b.runen, 0);
-    const verlust = Object.entries(weg).filter(([, n]) => n > 0).map(([k, n]) => `${rohBild(k)} ${n} ${ROH_NAME[k]}`).join(', ');
-    if (!$('fenster').classList.contains('an')) zeigeHinweis(neu.length > 1 ? `${neu.length} Überfälle!` : 'Überfall!', `<b>${wer}</b> ${neu.length > 1 ? 'haben' : 'hat'} dein Dorf überfallen und ${runen} ${runen === 1 ? 'Rune' : 'Runen'} geholt.`
-      + (verlust ? `<br>Geraubt: ${verlust}.` : '<br>Geraubt wurde nichts.') + (wik.schutz > Date.now() ? `<br>Dein Dorf ist bis ${uhrzeit(wik.schutz)} geschützt.` : '')
-      + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.');
+    const verlust = Object.entries(weg).filter(([, n]) => n > 0).map(([k, n]) => `${rohBild(k)} ${n} ${TF(ROH_NAME[k])}`).join(', ');
+    const satz = neu.length > 1 ? (runen === 1 ? T`<b>${wer}</b> haben dein Dorf überfallen und ${runen} Rune geholt.` : T`<b>${wer}</b> haben dein Dorf überfallen und ${runen} Runen geholt.`)
+      : (runen === 1 ? T`<b>${wer}</b> hat dein Dorf überfallen und ${runen} Rune geholt.` : T`<b>${wer}</b> hat dein Dorf überfallen und ${runen} Runen geholt.`);
+    if (!$('fenster').classList.contains('an')) zeigeHinweis(neu.length > 1 ? T`${neu.length} Überfälle!` : T('Überfall!'), satz
+      + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : '<br>' + T('Geraubt wurde nichts.')) + (wik.schutz > Date.now() ? '<br>' + T`Dein Dorf ist bis ${uhrzeit(wik.schutz)} geschützt.` : '')
+      + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.'));
     konto.gesehen(neu.map(b => b.id));
   }
 }
-const uhrzeit = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const uhrzeit = t => uhrzeitText(t);
 // Beim Öffnen: Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), sonst anmelden, dann vom Server laden
 (async () => { if (server.LOKAL) { pruefeBotAngriff(); return; } const l = await konto.ausLink();
   // Direkter Link zum Anmelden (seit 6.12.): dorf.html?konto=neu öffnet gleich „Konto anlegen“
   if (!l && !konto.angemeldet()) { zeigeKonto(Q.get('konto') === 'neu' || !server.liesStand()?.server ? 'neu' : 'an'); return; }
-  if (l?.fehler) zeigeHinweis('Link abgelaufen', schutz(l.fehler));
+  if (l?.fehler) zeigeHinweis(T('Link abgelaufen'), schutz(TF(l.fehler)));
   else if (l?.art === 'recovery') { zeigeKonto('passwort'); return; }   // Abgleich nach dem Speichern
-  else if (l?.art) zeigeHinweis('Willkommen', 'Deine E-Mail ist bestätigt, du bist angemeldet.');
+  else if (l?.art) zeigeHinweis(T('Willkommen'), T('Deine E-Mail ist bestätigt, du bist angemeldet.'));
   await vomServer(); })();
 $('einst').onclick = () => { if (!setz) zeigeEinstellungen(); };
 const bildEl = $('gemaeldeBild'); bildEl.onerror = () => { bildEl.style.display = 'none'; $('fehlt').style.display = 'block'; stand.gemaelde = false; };
@@ -492,11 +502,11 @@ function zeigeGemaeldeFeuer(dt) {
 // ---------- Ablauf ----------
 // ===================== Eigenes Dorf: Spielstand, Bauen, Sammeln =====================
 addEventListener('pageshow', () => { const s = server.liesStand(); if (s) nimm(s); });   // zurück aus dem Raubzug: Beute anzeigen (der Raubzug hat den Stand vom Server geholt)
-const zahl = n => Math.floor(n).toLocaleString('de');
+const zahl = n => zahlText(n);
 // Oben links: Wikinger-Name (mit Konto) oder „Dein Dorf“, darunter Level und Ruhm
 function zeigeOben() {
-  const n = wik.name ?? 'Dein Dorf', ohne = mussAnmelden();
-  const i = `⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ` · 🏆 ${wik.ruhm} Ruhm` : '') + (wik.clan ? ` · ${schutz(wik.clan.zeichen)} ${schutz(wik.clan.name)}` : '') + (ohne ? ' · <button id="obenAn">Anmelden ›</button>' : '');
+  const n = wik.name ?? T('Dein Dorf'), ohne = mussAnmelden();
+  const i = T`⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ' · ' + T`🏆 ${wik.ruhm} Ruhm` : '') + (wik.clan ? ` · ${schutz(wik.clan.zeichen)} ${schutz(wik.clan.name)}` : '') + (ohne ? ` · <button id="obenAn">${T('Anmelden')} ›</button>` : '');
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
   if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
 }
@@ -504,7 +514,7 @@ function zeigeRoh() { zeigeOben();
   $('roh').innerHTML = ROHSTOFFE.map(r => { const g = lagerGrenze(dorf, r), v = dorf.roh[r] >= g;
     return `<span class="${v ? 'voll' : ''}" data-roh="${r}">${rohBild(r)} ${zahl(dorf.roh[r])}<small> / ${zahl(g)}</small></span>`; }).join('');
   const b = dorf.bau; $('baut').style.display = b ? 'block' : 'none';
-  if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 1000)); $('baut').textContent = `🔨 ${DORF_GEBAEUDE[b.geb].name} → Stufe ${b.stufe}: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`; }
+  if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 1000)); $('baut').textContent = `🔨 ${TF(DORF_GEBAEUDE[b.geb].name)} → ${T`Stufe ${b.stufe}`}: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`; }
 }
 // Schild über einem Gebäude (Stufe, Sammeln); als Canvas-Bild, das immer zur Kamera schaut
 // Rohstoff-Bilder für die Schilder (Zeichenfläche, kein HTML): vorab laden; bis dahin steht das Zeichen da
@@ -526,7 +536,7 @@ function zeigeStufen() {
   for (const geb of Object.keys(DORF_GEBAEUDE)) {   // die Mauer zeigt ihre Stufe nur im Fenster (sonst stehen Schilder an jedem Stück)
     const st = dorf.stufe[geb], o = geb === 'palisade' ? null : ersterOrt(geb), ob = o && objekte.get(o.id);
     const prod = DORF_GEBAEUDE[geb].prod, bereit = prod && st > 0 ? Math.floor(dorf.voll[geb]) : 0;
-    const text = !ob ? '' : st === 0 ? (dorf.bau?.geb === geb ? 'Im Bau' : '') : prod && bereit >= 10 ? `${ROH_BILD[prod]} ${zahl(bereit)}` : st > 1 ? `Stufe ${st}` : '';
+    const text = !ob ? '' : st === 0 ? (dorf.bau?.geb === geb ? T('Im Bau') : '') : prod && bereit >= 10 ? `${ROH_BILD[prod]} ${zahl(bereit)}` : st > 1 ? T`Stufe ${st}` : '';
     const roh = prod && bereit >= 10 ? prod : null, schluessel = text + (roh && rohGeladen(roh) ? '#' : '');   // neu malen, sobald das Bild da ist
     const alt = schilder[geb];
     if (alt && (alt.userData.text !== schluessel || !ob)) { scene.remove(alt); alt.material.map.dispose(); alt.material.dispose(); delete schilder[geb]; }
@@ -561,14 +571,14 @@ server.beiStand(nimm);
 function tu(name, daten = {}) {
   if (mussAnmelden()) { zeigeKonto('an'); return null; }
   const e = server.aktion(name, daten);
-  if (!e.ok) { zeigeHinweis('Geht gerade nicht', schutz(e.fehler)); return null; }
+  if (!e.ok) { zeigeHinweis(T('Geht gerade nicht'), schutz(TF(e.fehler))); return null; }
   nimm(e.stand); return e;
 }
 // Verbindung: Hinweis oben, wenn der Server nicht antwortet oder etwas abweist
 const netzZeile = (() => { const d = document.createElement('div'); d.id = 'netz';
   Object.assign(d.style, { position: 'fixed', top: '6px', left: '50%', transform: 'translateX(-50%)', zIndex: 40, background: 'rgba(120,30,20,.92)', color: '#fff', padding: '5px 12px', borderRadius: '8px', font: '13px system-ui', display: 'none', pointerEvents: 'none' });
   document.body.appendChild(d); return d; })();
-server.beiFehler((text, status) => { netzZeile.textContent = status === 0 ? '📡 Keine Verbindung: Änderungen gehen erst mit Netz.' : '⚠️ ' + text; netzZeile.style.display = 'block';
+server.beiFehler((text, status) => { netzZeile.textContent = status === 0 ? '📡 ' + T('Keine Verbindung: Änderungen gehen erst mit Netz.') : '⚠️ ' + TF(text); netzZeile.style.display = 'block';
   clearTimeout(netzZeile.zu); netzZeile.zu = setTimeout(() => { netzZeile.style.display = 'none'; }, 6000); });
 
 // ---------- Fenster eines Orts ----------
@@ -578,25 +588,26 @@ function zeigeFenster(id) {
   const art = BAUARTEN[o.art], geb = art.geb; offen = { id };
   let h;
   if (!geb) {   // Tor und Schmuck: nur Verschieben (Schmuck auch Wegräumen)
-    h = `<h2>${art.name}</h2><p>${art.schmuck ? 'Schmuck für dein Dorf. Kostenlos, du kannst es jederzeit verschieben oder wegräumen.' : 'Das Tor in deiner Mauer.'}</p><div class="knoepfe">` +
-      `<button id="fVerschieben">Verschieben</button>${art.schmuck ? '<button class="zwei" id="fWeg">Wegräumen</button>' : ''}<button class="zwei" id="fZu">Schließen</button></div>`;
+    h = `<h2>${TF(art.name)}</h2><p>${art.schmuck ? T('Schmuck für dein Dorf. Kostenlos, du kannst es jederzeit verschieben oder wegräumen.') : T('Das Tor in deiner Mauer.')}</p><div class="knoepfe">` +
+      `<button id="fVerschieben">${T('Verschieben')}</button>${art.schmuck ? `<button class="zwei" id="fWeg">${T('Wegräumen')}</button>` : ''}<button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
   } else {
     const g = DORF_GEBAEUDE[geb], st = dorf.stufe[geb], ziel = st + 1, k = st > 0 ? kosten(geb, ziel) : null, kann = kannVerbessern(dorf, geb), b = dorf.bau;
     const grundTruppe = Object.values(TRUPPE).reduce((a, c) => a + c, 0);
-    h = `<h2>${g.name}</h2><div class="stufe">${st === 0 ? 'Wird gebaut' : `Stufe ${st} von ${MAX_STUFE}`}</div><p>${g.was}</p>`;
-    if (st > 0) h += `<p><b>Jetzt:</b> ${wirkung(geb, st, grundTruppe)}</p>`;
-    if (g.prod && st > 0) h += `<p><b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${ROH_NAME[g.prod]} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})</p>`;
-    if (b && b.geb === geb) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)); h += `<p><b>${b.stufe === 1 ? 'Wird gebaut' : 'Wird verbessert auf Stufe ' + b.stufe}</b>, noch etwa ${rest} Minute${rest === 1 ? '' : 'n'}.</p>`; }
-    else if (k) { h += `<p><b>Stufe ${ziel}:</b> ${wirkung(geb, ziel, grundTruppe)} · Bauzeit ${g.zeit[ziel]} Minuten</p><div class="kosten">` +
+    h = `<h2>${TF(g.name)}</h2><div class="stufe">${st === 0 ? T('Wird gebaut') : T`Stufe ${st} von ${MAX_STUFE}`}</div><p>${TF(g.was)}</p>`;
+    if (st > 0) h += `<p>${T`<b>Jetzt:</b> ${TF(wirkung(geb, st, grundTruppe))}`}</p>`;
+    if (g.prod && st > 0) h += `<p>${T`<b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${TF(ROH_NAME[g.prod])} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})`}</p>`;
+    if (b && b.geb === geb) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)), was = b.stufe === 1 ? T('Wird gebaut') : T`Wird verbessert auf Stufe ${b.stufe}`;
+      h += `<p>${rest === 1 ? T`<b>${was}</b>, noch etwa ${rest} Minute.` : T`<b>${was}</b>, noch etwa ${rest} Minuten.`}</p>`; }
+    else if (k) { h += `<p>${T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, grundTruppe))} · Bauzeit ${g.zeit[ziel]} Minuten`}</p><div class="kosten">` +
         ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(k[r])}</span>`).join('') + '</div>';
-      if (!kann.ok) h += `<div class="grund">${kann.grund}</div>`; }
+      if (!kann.ok) h += `<div class="grund">${TF(kann.grund)}</div>`; }
     h += '<div class="knoepfe">';
-    if (g.prod && st > 0) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>Einsammeln</button>`;
-    if (b && b.geb === geb) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt()) ? 'disabled' : ''}>Sofort fertig (${goldFuerSofort(dorf, jetzt())} ${rohBild('gold')})</button>`;
-    else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>Verbessern</button>`;
-    h += `<button class="zwei" id="fVerschieben">${o.art === 'palisade' ? 'Dieses Stück verschieben' : 'Verschieben'}</button>`;
-    if (o.art === 'palisade') h += '<button class="zwei" id="fWeg">Wegräumen</button>';
-    h += '<button class="zwei" id="fZu">Schließen</button></div>';
+    if (g.prod && st > 0) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>${T('Einsammeln')}</button>`;
+    if (b && b.geb === geb) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt()) ? 'disabled' : ''}>${T`Sofort fertig (${goldFuerSofort(dorf, jetzt())} ${rohBild('gold')})`}</button>`;
+    else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>${T('Verbessern')}</button>`;
+    h += `<button class="zwei" id="fVerschieben">${o.art === 'palisade' ? T('Dieses Stück verschieben') : T('Verschieben')}</button>`;
+    if (o.art === 'palisade') h += `<button class="zwei" id="fWeg">${T('Wegräumen')}</button>`;
+    h += `<button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
   }
   // nur neu aufbauen, wenn sich etwas geändert hat (sonst geht ein Tipp auf einen Knopf ins Leere)
   if ($('fensterInhalt').dataset.html === h && $('fenster').classList.contains('an')) return;
@@ -627,24 +638,24 @@ function bauListe() {
   const L = [];
   for (const art of Object.keys(BAUARTEN)) { const b = BAUARTEN[art], n = anzahl(dorf.orte, art); if (art === 'langhaus') continue;
     const e = { art, name: b.name, n, max: b.max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus', erst: ERSTE_SCHRITTE.some(s => s.geb === art) && dorf.stufe[art] === 0 };
-    if (n >= b.max) { e.grund = b.max === 1 ? 'Steht schon' : `Alle ${b.max} gesetzt`; L.push(e); continue; }
+    if (n >= b.max) { e.grund = b.max === 1 ? T('Steht schon') : T`Alle ${b.max} gesetzt`; L.push(e); continue; }
     if (b.geb && dorf.stufe[b.geb] === 0) {   // erster Bau mit Bauzeit
       e.preis = kosten(b.geb, 1); e.zeit = DORF_GEBAEUDE[b.geb].zeit[1];
-      e.grund = n > 0 ? 'Wird schon gebaut' : kannVerbessern(dorf, b.geb).grund; }
-    else if (b.stueck) { e.preis = b.stueck; e.grund = fehlt(dorf, b.stueck); }
+      e.grund = n > 0 ? T('Wird schon gebaut') : TF(kannVerbessern(dorf, b.geb).grund); }
+    else if (b.stueck) { e.preis = b.stueck; e.grund = TF(fehlt(dorf, b.stueck)); }
     e.ok = !e.grund; L.push(e); }
   return L;
 }
 function zeigeBauListe() {
-  const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : '<span>kostenlos</span>';
-  const gr = { haus: 'Gebäude', mauer: 'Mauer und Türme', schmuck: 'Schmuck' };
-  let h = '<h2>Bauen</h2><p>Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.</p>';
+  const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : `<span>${T('kostenlos')}</span>`;
+  const gr = { haus: T('Gebäude'), mauer: T('Mauer und Türme'), schmuck: T('Schmuck') };
+  let h = `<h2>${T('Bauen')}</h2><p>${T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
   for (const g of Object.keys(gr)) { h += `<h3>${gr[g]}</h3><div class="liste">`;
-    for (const e of bauListe().filter(e => e.gruppe === g)) h += `<button class="eintrag" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}><b>${e.name}</b>${e.erst ? ' <span class="erst">★ Erste Schritte</span>' : ''}` +
-      `${e.max > 1 ? ` <small>${e.n}/${e.max}</small>` : ''}<div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${e.zeit} Min.</span>` : ''}</div>` +
+    for (const e of bauListe().filter(e => e.gruppe === g)) h += `<button class="eintrag" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}><b>${TF(e.name)}</b>${e.erst ? ` <span class="erst">★ ${T('Erste Schritte')}</span>` : ''}` +
+      `${e.max > 1 ? ` <small>${e.n}/${e.max}</small>` : ''}<div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${T`${e.zeit} Min.`}</span>` : ''}</div>` +
       `${e.grund ? `<div class="grund">${e.grund}</div>` : ''}</button>`;
     h += '</div>'; }
-  h += '<div class="knoepfe"><button class="zwei" id="fZu">Schließen</button></div>';
+  h += `<div class="knoepfe"><button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
   $('fZu').onclick = schliesse;
   for (const k of document.querySelectorAll('[data-bau]')) k.onclick = () => { schliesse(); starteSetzen(k.dataset.bau); };
@@ -671,7 +682,7 @@ async function starteSetzen(art, id) {
   else { const m = bodenPunkt(innerWidth / 2, innerHeight / 2) ?? { x: 0, z: 0 }, f = freierPlatz(dorf.orte, art, Math.max(LAND.x0 + 6, Math.min(LAND.x1 - 6, m.x)), Math.max(LAND.z0 + 6, Math.min(LAND.z1 - 6, m.z)));
     ort = { ...(f ?? { x: m.x, z: m.z, r: 0 }), id: neueId(dorf.orte, art), art }; }
   setz = { art, neu: !id, ort, alt: { ...ort } };
-  document.body.classList.add('setzt'); gitter.visible = true; $('setzOk').textContent = id ? 'Hier hin' : 'Hier bauen';
+  document.body.classList.add('setzt'); gitter.visible = true; $('setzOk').textContent = id ? T('Hier hin') : T('Hier bauen');
   pruefeSetz(); const ob = await zeigeOrtGeist(ort); if (setz) pruefeSetz(); return ob;
 }
 async function zeigeOrtGeist(ort) { const vorher = objekte.get(ort.id); if (vorher) { vorher.geist = true; geisterhaft(vorher.g, true); }
@@ -683,7 +694,7 @@ function pruefeSetz() {
   setz.ok = p.ok; setz.grund = p.grund;
   if (ob) { ob.g.position.set(o.x, bodenY(o.x, o.z) + 0.05, o.z); ob.g.rotation.y = o.r * Math.PI / 180; }
   rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
-  $('setzText').textContent = p.ok ? BAUARTEN[o.art].name + ': hier ist Platz' : p.grund; $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
+  $('setzText').textContent = p.ok ? T`${TF(BAUARTEN[o.art].name)}: hier ist Platz` : TF(p.grund); $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
 }
 function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; gitter.visible = false; document.body.classList.remove('setzt'); }
 function setzFertig() {
@@ -713,21 +724,23 @@ function zeigeSchritte() {
   // danach (seit 5.12.): Tagesaufgaben, jeden Tag drei neue
   // seit 6.12. (Wunsch des Users: „zu penetrant“): zugeklappt nur eine kleine Zeile mit dem nächsten Schritt; Tippen klappt auf
   const A = alles ? tagesAufgaben(dorf, jetzt()) : null;
-  const zeilen = alles ? A.map((a, i) => ({ fertig: a.fertig, offen: a.fertig && !a.abgeholt, html: `${a.fertig ? '✅' : '⬜'} ${a.text}` +
-      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">${rohBild('gold')} ${a.lohn} abholen</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}${rohBild('gold')} ${a.lohn}</small>`) }))
-    : L.map(s => ({ fertig: s.fertig, offen: s.fertig && !s.abgeholt, html: `${s.fertig ? '✅' : '⬜'} ${s.name} bauen` +
-      (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">${rohBild('gold')} ${s.lohn.gold} abholen</button>` : s.fertig ? ' <small>✓</small>' : '') }));
+  // „… abholen“: der Lohn (Bilder und Zahl) ist ein Wert, damit die Wortstellung übersetzbar bleibt
+  const abholen = lohn => T`${lohn} abholen`;
+  const zeilen = alles ? A.map((a, i) => ({ fertig: a.fertig, offen: a.fertig && !a.abgeholt, html: `${a.fertig ? '✅' : '⬜'} ${TF(a.text)}` +
+      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-aufgabe="${i}">${abholen(`${rohBild('gold')} ${a.lohn}`)}</button>` : ` <small>${a.ziel > 1 ? `${a.stand}/${a.ziel} · ` : ''}${rohBild('gold')} ${a.lohn}</small>`) }))
+    : L.map(s => ({ fertig: s.fertig, offen: s.fertig && !s.abgeholt, html: `${s.fertig ? '✅' : '⬜'} ${T`${TF(s.name)} bauen`}` +
+      (s.fertig && !s.abgeholt ? ` <button data-lohn="${s.geb}">${abholen(`${rohBild('gold')} ${s.lohn.gold}`)}</button>` : s.fertig ? ' <small>✓</small>' : '') }));
   // Wochenaufgaben (seit 9.12.): drei größere je Woche, Lohn Gold und Rohstoffe
-  const woche = alles ? wochenAufgaben(dorf, jetzt()).map((a, i) => ({ fertig: a.fertig, offen: a.fertig && !a.abgeholt, woche: true, html: `${a.fertig ? '✅' : '⬜'} ${a.text}` +
-      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-woche="${i}">${rohBild('gold')} ${a.lohn.gold} ${rohBild('holz')}${rohBild('lehm')}${rohBild('eisen')} abholen</button>`
+  const woche = alles ? wochenAufgaben(dorf, jetzt()).map((a, i) => ({ fertig: a.fertig, offen: a.fertig && !a.abgeholt, woche: true, html: `${a.fertig ? '✅' : '⬜'} ${TF(a.text)}` +
+      (a.abgeholt ? ' <small>✓</small>' : a.fertig ? ` <button data-woche="${i}">${abholen(`${rohBild('gold')} ${a.lohn.gold} ${rohBild('holz')}${rohBild('lehm')}${rohBild('eisen')}`)}</button>`
         : ` <small>${a.stand}/${a.ziel} · ${rohBild('gold')} ${a.lohn.gold} ${rohBild('holz')}${rohBild('lehm')}${rohBild('eisen')}</small>`) })) : [];
   const alle = [...zeilen, ...woche];
-  const titel = alles ? 'Aufgaben heute' : 'Erste Schritte', fertig = alle.filter(z => z.fertig).length;
+  const titel = alles ? T('Aufgaben heute') : T('Erste Schritte'), fertig = alle.filter(z => z.fertig).length;
   const naechste = alle.find(z => z.offen) ?? zeilen.find(z => !z.fertig) ?? woche.find(z => !z.fertig);
   const zeile = z => `<div class="${z.fertig ? 'fertig' : ''}">${z.html}</div>`;
   const h = schritteAuf
-    ? `<b data-klapp>📜 ${titel} ▾</b>` + zeilen.map(zeile).join('') + (woche.length ? '<b class="woche">🗓️ Diese Woche</b>' + woche.map(zeile).join('') : '')
-    : `<span data-klapp>📜 ${fertig}/${alle.length}</span>` + (naechste ? ` <span class="naechst">${naechste.html.replace(/^(✅|⬜) /, '')}</span>` : ' <small>alles erledigt ✓</small>') + ' <span data-klapp class="pfeil">›</span>';
+    ? `<b data-klapp>📜 ${titel} ▾</b>` + zeilen.map(zeile).join('') + (woche.length ? `<b class="woche">🗓️ ${T('Diese Woche')}</b>` + woche.map(zeile).join('') : '')
+    : `<span data-klapp>📜 ${fertig}/${alle.length}</span>` + (naechste ? ` <span class="naechst">${naechste.html.replace(/^(✅|⬜) /, '')}</span>` : ` <small>${T('alles erledigt')} ✓</small>`) + ' <span data-klapp class="pfeil">›</span>';
   const el = $('schritte'); if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; el.style.display = h && !Q.has('ohneui') ? 'block' : 'none';
     el.classList.toggle('klein', !schritteAuf);
     for (const k of el.querySelectorAll('[data-klapp], .naechst')) k.onclick = e => { if (e.target.closest('button')) return; schritteAuf = !schritteAuf;
@@ -757,20 +770,22 @@ async function gegnerSuchen() {
   let g = null;
   if (!server.LOKAL && konto.angemeldet()) {
     if (!wik.name) { await ladeWikinger(); if (!wik.fehler && !wik.name) return zeigeName(); }
-    zeigeHinweis('Gegner suchen', 'Einen Moment …', '<button class="zwei" id="fZu">Abbrechen</button>');
+    zeigeHinweis(T('Gegner suchen'), T('Einen Moment …'), `<button class="zwei" id="fZu">${T('Abbrechen')}</button>`);
     const e = wik.name ? await konto.sucheGegner(uebersprungen.filter(id => !String(id).startsWith('bot-'))) : null;
     if (!$('fZu')) return;   // inzwischen geschlossen
     if (e && !e.fehler) g = e;
   }
   if (!g) g = botGegner(dorfLevel(dorf), jetzt(), Math.random(), uebersprungen, dorf.botSchutz ?? {});
-  if (!g) return zeigeHinweis('Kein Gegner frei', 'Gerade ist kein anderer Wikinger zu finden. Versuch es später nochmal oder überfall die Dörfer auf der Karte.');
+  if (!g) return zeigeHinweis(T('Kein Gegner frei'), T('Gerade ist kein anderer Wikinger zu finden. Versuch es später nochmal oder überfall die Dörfer auf der Karte.'));
   uebersprungen.push(g.id); zeigeGegner(g);
 }
 function zeigeGegner(g, rache = false) {
   const hat = art => (g.dorf?.orte ?? []).filter(o => o.art === art).length, lh = g.dorf?.stufe?.langhaus ?? 1, beute = ['holz', 'lehm', 'eisen', 'gold'].map(k => [k, Math.floor((g.lager?.[k] ?? 0) * 0.2)]).filter(([, n]) => n > 0);
-  zeigeHinweis(`⚔️ ${schutz(g.name)}`, (rache ? 'Er hat dein Dorf überfallen. Zeit für Rache!<br>' : '') + `🏆 ${g.ruhm ?? 0} Ruhm · Langhaus Stufe ${lh} · ${hat('palisade') ? `Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)}` : 'keine Mauer'} · ${hat('wachturm') ? `${hat('wachturm')} ${hat('wachturm') > 1 ? 'Türme' : 'Turm'} Stufe ${Math.max(1, g.dorf?.stufe?.wachturm ?? 1)}` : 'keine Türme'}`
-    + `<br>Mögliche Beute: ${beute.length ? beute.map(([k, n]) => `${rohBild(k)} ${n}`).join(' ') : 'kaum etwas'}`,
-    '<button id="gLos">Angreifen</button>' + (rache ? '' : '<button class="zwei" id="gWeiter">Nächster</button>') + '<button class="zwei" id="fZu">Zurück</button>');
+  const nT = hat('wachturm'), stT = Math.max(1, g.dorf?.stufe?.wachturm ?? 1);
+  zeigeHinweis(`⚔️ ${schutz(g.name)}`, (rache ? T('Er hat dein Dorf überfallen. Zeit für Rache!') + '<br>' : '') + T`🏆 ${g.ruhm ?? 0} Ruhm` + ' · ' + T`Langhaus Stufe ${lh}` + ' · '
+    + (hat('palisade') ? T`Mauer Stufe ${Math.max(1, g.dorf?.stufe?.palisade ?? 1)}` : T('keine Mauer')) + ' · ' + (nT ? (nT > 1 ? T`${nT} Türme Stufe ${stT}` : T`${nT} Turm Stufe ${stT}`) : T('keine Türme'))
+    + '<br>' + T`Mögliche Beute: ${beute.length ? beute.map(([k, n]) => `${rohBild(k)} ${n}`).join(' ') : T('kaum etwas')}`,
+    `<button id="gLos">${T('Angreifen')}</button>` + (rache ? '' : `<button class="zwei" id="gWeiter">${T('Nächster')}</button>`) + `<button class="zwei" id="fZu">${T('Zurück')}</button>`);
   $('gLos').onclick = () => { try { localStorage.setItem('vk_gegner', JSON.stringify(g)); } catch (_) {} location.href = 'index.html?ziel=gegner' + (Q.get('konto') === 'test' ? '&konto=test' : ''); };
   if ($('gWeiter')) $('gWeiter').onclick = () => gegnerSuchen();
 }
@@ -784,19 +799,20 @@ async function pruefeBotAngriff() {
   return vomServer();
 }
 function zeigeBotBericht(b) {
-  const t = jetzt(), verlust = Object.entries(b.beute).map(([k, n]) => `${rohBild(k)} ${n} ${ROH_NAME[k]}`).join(', ');
-  zeigeHinweis(b.runen ? 'Überfall!' : 'Angriff abgewehrt!', b.runen
-    ? `<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} ${b.runen === 1 ? 'Rune' : 'Runen'} geholt.` + (verlust ? `<br>Geraubt: ${verlust}.` : '<br>Geraubt wurde nichts.')
-      + (dorf.botAngriff?.schutz > t ? `<br>Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + '<br>Tipp: Mauern und Türme verbessern, dann wird es schwerer.'
-    : `<b>${schutz(b.name)}</b> hat dein Dorf angegriffen, aber deine Wachen, Mauern und Türme haben gehalten (${b.prozent} % beschädigt).` + (verlust ? `<br>Geraubt: ${verlust}.` : ''),
-    '<button id="gRache">⚔️ Rache</button><button class="zwei" id="fZu">Schließen</button>');
+  const t = jetzt(), verlust = Object.entries(b.beute).map(([k, n]) => `${rohBild(k)} ${n} ${TF(ROH_NAME[k])}`).join(', ');
+  zeigeHinweis(b.runen ? T('Überfall!') : T('Angriff abgewehrt!'), b.runen
+    ? (b.runen === 1 ? T`<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} Rune geholt.` : T`<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} Runen geholt.`)
+      + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : '<br>' + T('Geraubt wurde nichts.'))
+      + (dorf.botAngriff?.schutz > t ? '<br>' + T`Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.')
+    : T`<b>${schutz(b.name)}</b> hat dein Dorf angegriffen, aber deine Wachen, Mauern und Türme haben gehalten (${b.prozent} % beschädigt).` + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : ''),
+    `<button id="gRache">⚔️ ${T('Rache')}</button><button class="zwei" id="fZu">${T('Schließen')}</button>`);
   botBerichteGezeigt++;
   $('gRache').onclick = () => zeigeGegner(alsGegner(b.bot, jetzt()), true);
 }
 // Clans mit Chat (seit 7.12., js/clan.js, supabase/clans.sql): Knopf 🛡️ oben rechts unter ⚙️, mit Zahl neuer Nachrichten
 async function onlineBereit() {
-  if (server.LOKAL || !konto.angemeldet()) { zeigeHinweis('Erst anmelden', 'Für einen Clan brauchst du ein Konto.'); return false; }
-  if (!wik.name) { await ladeWikinger(); if (wik.fehler) { zeigeHinweis('Geht gerade nicht', schutz(wik.fehler)); return false; } if (!wik.name) { zeigeName('', false); return false; } }
+  if (server.LOKAL || !konto.angemeldet()) { zeigeHinweis(T('Erst anmelden'), T('Für einen Clan brauchst du ein Konto.')); return false; }
+  if (!wik.name) { await ladeWikinger(); if (wik.fehler) { zeigeHinweis(T('Geht gerade nicht'), schutz(TF(wik.fehler))); return false; } if (!wik.name) { zeigeName('', false); return false; } }
   return true;
 }
 const clan = clanTeil({ fenster: zeigeFensterHtml, hinweis: (t, h, k) => zeigeHinweis(t, h, k), schliesse: () => schliesse(), schutz: t => schutz(t), bereit: onlineBereit,
@@ -804,15 +820,15 @@ const clan = clanTeil({ fenster: zeigeFensterHtml, hinweis: (t, h, k) => zeigeHi
 if (!server.LOKAL) $('clanKnopf').style.display = 'block';
 $('clanKnopf').onclick = () => { if (!setz) clan.oeffne(); };
 function zeigeName(meldung = '', danachSuchen = true) {
-  zeigeFensterHtml('<h2>Dein Wikinger-Name</h2><p>Unter diesem Namen sehen dich die anderen Spieler. Er lässt sich später nicht mehr ändern.</p>'
-    + `<form id="nForm" class="konto" novalidate><label>Name<input id="nName" maxlength="16" autocomplete="nickname"></label><p id="nMeld" class="grund">${schutz(meldung)}</p>`
-    + '<div class="knoepfe"><button type="submit" id="nLos">Weiter</button><button type="button" class="zwei" id="fZu">Schließen</button></div></form>');
+  zeigeFensterHtml(`<h2>${T('Dein Wikinger-Name')}</h2><p>${T('Unter diesem Namen sehen dich die anderen Spieler. Er lässt sich später nicht mehr ändern.')}</p>`
+    + `<form id="nForm" class="konto" novalidate><label>${T('Name')}<input id="nName" maxlength="16" autocomplete="nickname"></label><p id="nMeld" class="grund">${schutz(meldung)}</p>`
+    + `<div class="knoepfe"><button type="submit" id="nLos">${T('Weiter')}</button><button type="button" class="zwei" id="fZu">${T('Schließen')}</button></div></form>`);
   $('fZu').onclick = schliesse;
   $('nForm').onsubmit = async e => { e.preventDefault(); const name = $('nName').value.trim().replace(/\s+/g, ' ');
-    if (!konto.NAME_REGEL.test(name)) { $('nMeld').textContent = '3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.'; return; }
-    $('nLos').disabled = true; $('nMeld').textContent = 'Einen Moment …';
+    if (!konto.NAME_REGEL.test(name)) { $('nMeld').textContent = T('3 bis 16 Zeichen: Buchstaben, Ziffern, Leerzeichen, - und _.'); return; }
+    $('nLos').disabled = true; $('nMeld').textContent = T('Einen Moment …');
     const a = await konto.waehleName(name); if (!$('nLos')) return; $('nLos').disabled = false;
-    if (!a.ok) { $('nMeld').textContent = a.fehler; return; }
+    if (!a.ok) { $('nMeld').textContent = TF(a.fehler); return; }
     await server.lade(); await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };   // laden: Dorf und Lager für andere sichtbar
 }
 function zeigeKarte(kap) {
@@ -824,35 +840,35 @@ function zeigeKarte(kap) {
   kap = kap ?? (kapitelWahl && kapitelFrei(dorf, kapitelWahl) ? kapitelWahl : frei3 ? 3 : frei2 ? 2 : 1);
   if (!kapitelFrei(dorf, kap)) kap = 1;
   kapitelWahl = kap; try { localStorage.setItem('vk_kapitel', String(kap)); } catch (_) {}
-  let h = '<h2>Raubzug</h2><div id="kapitelReiter">' + KAPITEL.map(k => { const f = kapitelFrei(dorf, k.nr);
-    return `<button data-kap="${k.nr}" class="${k.nr === kap ? 'an' : ''}${f ? '' : ' zu'}">${f ? '' : '🔒 '}Kapitel ${k.nr}${k.nr > 1 ? ' · ' + k.name : ''}</button>`; }).join('') + '</div>'
-    + (neu2 ? '<p class="neuKapitel">❄️ <b>Kapitel 2 ist frei!</b> Die Eisküste: verschneite Dörfer mit Draugr unter den Wachen, in der Jarlsfeste wartet der Frostriese. Hier helfen nur ein voll ausgebautes Dorf und Krieger aus der Kaserne.</p>'
-      : neu3 ? '<p class="neuKapitel">🐉 <b>Kapitel 3 ist frei!</b> Die Drachenküste: Vor manchen Stränden lauert eine Seeschlange im Wasser, setz dort nicht ab. In der letzten Schlacht wartet der Drache.</p>'
-      : kap === 3 ? '<p>Die Drachenküste: Ab dem zweiten Dorf liegt eine Seeschlange vor dem Strand, greif lieber von der Seite an. Eine Rune macht das nächste Dorf frei.</p>'
-      : kap === 2 ? '<p>Die Eisküste: Draugr unter den Wachen, starke Mauern und Türme, viel Beute. Eine Rune macht das nächste Dorf frei.</p>'
-      : '<p>Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune in einem Dorf macht neue Dörfer frei.</p>')
+  let h = `<h2>${T('Raubzug')}</h2><div id="kapitelReiter">` + KAPITEL.map(k => { const f = kapitelFrei(dorf, k.nr);
+    return `<button data-kap="${k.nr}" class="${k.nr === kap ? 'an' : ''}${f ? '' : ' zu'}">${f ? '' : '🔒 '}${T`Kapitel ${k.nr}`}${k.nr > 1 ? ' · ' + TF(k.name) : ''}</button>`; }).join('') + '</div>'
+    + (neu2 ? `<p class="neuKapitel">❄️ ${T('<b>Kapitel 2 ist frei!</b> Die Eisküste: verschneite Dörfer mit Draugr unter den Wachen, in der Jarlsfeste wartet der Frostriese. Hier helfen nur ein voll ausgebautes Dorf und Krieger aus der Kaserne.')}</p>`
+      : neu3 ? `<p class="neuKapitel">🐉 ${T('<b>Kapitel 3 ist frei!</b> Die Drachenküste: Vor manchen Stränden lauert eine Seeschlange im Wasser, setz dort nicht ab. In der letzten Schlacht wartet der Drache.')}</p>`
+      : kap === 3 ? `<p>${T('Die Drachenküste: Ab dem zweiten Dorf liegt eine Seeschlange vor dem Strand, greif lieber von der Seite an. Eine Rune macht das nächste Dorf frei.')}</p>`
+      : kap === 2 ? `<p>${T('Die Eisküste: Draugr unter den Wachen, starke Mauern und Türme, viel Beute. Eine Rune macht das nächste Dorf frei.')}</p>`
+      : `<p>${T('Wähle ein Dorf. Jedes holt mehr Beute als das vorige, ist aber besser bewacht. Eine Rune in einem Dorf macht neue Dörfer frei.')}</p>`)
     + `<p id="kapitelZu" class="grund" style="display:none"></p>`
     + `<div id="landkarte" class="${kap > 1 ? 'k' + kap : ''}">`;
   DOERFER.forEach((d, i) => { const n = i + 1; if (kapitelVon(n) !== kap) return; const frei = dorfFrei(dorf, n), r = runen[n] ?? 0, [x, y] = ortAufKarte(i), stufe = kap === 3 ? n - 18 : kap === 2 ? n - 12 : d.nach ?? n;
     h += `<button class="ort${frei ? '' : ' zu'}" data-dorf="${n}" style="left:${x}%;top:${y}%" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>` +
-      `<b>${d.name}</b><small>${'⚔'.repeat(Math.ceil(stufe / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
+      `<b>${TF(d.name)}</b><small>${'⚔'.repeat(Math.ceil(stufe / 2))} · ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : T('gesperrt')}</small></button>`; });
   // Feldschlachten (seit 8.12.): eigene Reihe unter der Karte, jede braucht eine Rune in der vorigen
-  h += '</div><h3 class="slKopf">Feldschlachten</h3><div id="schlachten">';
+  h += `</div><h3 class="slKopf">${T('Feldschlachten')}</h3><div id="schlachten">`;
   SCHLACHTEN.forEach((s, i) => { const n = i + 1; if ((s.kapitel ?? 1) !== kap) return; const frei = schlachtFrei(dorf, n), r = schlachtRunen(dorf, n);
     h += `<button class="sl${frei ? '' : ' zu'}${s.gelaende === 'schnee' ? ' schnee' : ''}" data-schlacht="${n}" ${frei ? '' : 'disabled'}><span class="punkt">${frei ? n : '🔒'}</span>`
-      + `<b>${s.name}</b><small>${s.gelaende === 'schnee' ? '❄️' : '🌲'}${s.wellen.some(w => w[1].frostriese) ? '🧊' : ''}${s.wellen.some(w => w[1].drache) ? '🐉' : ''} ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : 'gesperrt'}</small></button>`; });
-  h += '</div><p class="slText">Offene Schlacht ohne Dorf: der Gegner schickt sein Heer, besiege alle Krieger. Eine Rune macht die nächste Schlacht frei.</p>';
+      + `<b>${TF(s.name)}</b><small>${s.gelaende === 'schnee' ? '❄️' : '🌲'}${s.wellen.some(w => w[1].frostriese) ? '🧊' : ''}${s.wellen.some(w => w[1].drache) ? '🐉' : ''} ${frei ? '◆'.repeat(r) + '◇'.repeat(3 - r) : T('gesperrt')}</small></button>`; });
+  h += `</div><p class="slText">${T('Offene Schlacht ohne Dorf: der Gegner schickt sein Heer, besiege alle Krieger. Eine Rune macht die nächste Schlacht frei.')}</p>`;
   // Probe-Überfall (seit 6.12.): so sehen andere Spieler das eigene Dorf, wenn Überfälle online kommen
-  h +=  (!server.LOKAL ? `<p id="wikZeile">${wik.name ? `Du: <b>${schutz(wik.name)}</b> · 🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ` · geschützt bis ${uhrzeit(wik.schutz)}` : '') : 'Überfalle auch die Dörfer anderer Spieler.'}</p>` : '')
-    + '<div class="knoepfe"><button id="fGegner">⚔️ Gegner suchen</button>'
-    + '<button class="zwei" id="fProbe">🛡️ Eigenes Dorf testen</button><button class="zwei" id="fZu">Schließen</button></div>';
+  h +=  (!server.LOKAL ? `<p id="wikZeile">${wik.name ? T`Du: <b>${schutz(wik.name)}</b>` + ' · ' + T`🏆 ${wik.ruhm} Ruhm` + (wik.schutz > Date.now() ? ' · ' + T`geschützt bis ${uhrzeit(wik.schutz)}` : '') : T('Überfalle auch die Dörfer anderer Spieler.')}</p>` : '')
+    + `<div class="knoepfe"><button id="fGegner">⚔️ ${T('Gegner suchen')}</button>`
+    + `<button class="zwei" id="fProbe">🛡️ ${T('Eigenes Dorf testen')}</button><button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
   offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
   if ($('fGegner')) $('fGegner').onclick = () => gegnerSuchen();
   $('fZu').onclick = schliesse; $('fProbe').onclick = () => { location.href = 'index.html?ziel=probe'; };
   for (const k of document.querySelectorAll('[data-dorf]')) k.onclick = () => { location.href = `index.html?dorf=${k.dataset.dorf}`; };
   for (const k of document.querySelectorAll('[data-schlacht]')) k.onclick = () => { location.href = `index.html?schlacht=${k.dataset.schlacht}`; };
   for (const k of document.querySelectorAll('[data-kap]')) k.onclick = () => { const n = +k.dataset.kap;
-    if (!kapitelFrei(dorf, n)) { const z = $('kapitelZu'); z.textContent = `Kapitel ${n} wird frei, sobald du eine Rune in ${DOERFER[KAPITEL[n - 1].ab - 1].name} holst.`; z.style.display = 'block'; return; } zeigeKarte(n); };
+    if (!kapitelFrei(dorf, n)) { const z = $('kapitelZu'); z.textContent = T`Kapitel ${n} wird frei, sobald du eine Rune in ${TF(DOERFER[KAPITEL[n - 1].ab - 1].name)} holst.`; z.style.display = 'block'; return; } zeigeKarte(n); };
 }
 $('raubzug').addEventListener('click', e => { if (mussAnmelden()) { e.preventDefault(); zeigeKonto(server.liesStand()?.server ? 'an' : 'neu'); return; } if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });
@@ -869,7 +885,7 @@ function bild() {
   welle.zeit.value = zeit;
   renderer.render(scene, camera);
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
-    if (MESS) $('mess').textContent = `${stand.bilder} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000).toLocaleString('de')} Tsd. Flächen im Bild`; }
+    if (MESS) $('mess').textContent = T`${stand.bilder} Bilder pro Sekunde · ${zahlText(Math.round(renderer.info.render.triangles / 1000))} Tsd. Flächen im Bild`; }
 }
 // Für Tests: Grundfläche eines Orts im Bild (Breite und Tiefe des sichtbaren Modells in Metern, ohne Drehung des Orts)
 function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m) return null; const r = ob.g.rotation.y; ob.g.rotation.y = 0; ob.g.updateMatrixWorld(true);
@@ -893,8 +909,8 @@ function pruefeTipp() {
   if (!t?.fenster) return tipp.zeige(t);
   tipp.zeige(null); if (!tipp.erlaubt()) return;
   tipp.merke(t.id);
-  zeigeHinweis(t.titel, `<img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt="">${t.text}`,
-    t.id === 'willkommen' ? '<button id="fZu">Los geht’s</button><button class="zwei" id="tAus">Ohne Tipps spielen</button>' : '<button id="fZu">Weiter</button>');
+  zeigeHinweis(TF(t.titel), `<img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt="">${TF(t.text)}`,
+    t.id === 'willkommen' ? `<button id="fZu">${T('Los geht’s')}</button><button class="zwei" id="tAus">${T('Ohne Tipps spielen')}</button>` : `<button id="fZu">${T('Weiter')}</button>`);
   if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
 }
 setInterval(pruefeTipp, 300);
