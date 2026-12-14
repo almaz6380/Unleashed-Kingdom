@@ -1,6 +1,5 @@
 {
-  "nr": 9,
-  "zweck": "Play: versionCode 2 (21 Sprachen) als Entwurf in die Produktion; App Store Stand anzeigen",
-  "appstore": [ { "mode": "status" } ],
-  "play": [ { "mode": "produktion", "version_code": "2", "entwurf": true, "notes": "Erste Version, in 21 Sprachen." } ]
+  "nr": 10,
+  "zweck": "Einreichen bei Apple: Version 1.0 mit Build 2 (21 Sprachen), nach den zwei Formularen des Users",
+  "appstore": [ { "mode": "einreichen" }, { "mode": "status" } ]
 }
