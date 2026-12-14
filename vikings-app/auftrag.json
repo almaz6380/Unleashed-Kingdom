@@ -1,5 +1,6 @@
 {
-  "nr": 5,
-  "zweck": "App Store: Build 1 an die Version, dann Pflichtangaben",
-  "appstore": [ { "mode": "build", "nummer": "1" }, { "mode": "pflicht" }, { "mode": "status" } ]
+  "nr": 6,
+  "zweck": "Einreichen: App Store Version 1.0 zur Prüfung, Play versionCode 1 in die Produktion (Entwurf, erste Version)",
+  "appstore": [ { "mode": "einreichen" }, { "mode": "status" } ],
+  "play": [ { "mode": "produktion", "version_code": "1", "notes": "Erste Version." } ]
 }
