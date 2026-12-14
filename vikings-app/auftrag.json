@@ -1,6 +1,6 @@
 {
-  "nr": 6,
-  "zweck": "Einreichen: App Store Version 1.0 zur Prüfung, Play versionCode 1 in die Produktion (Entwurf, erste Version)",
-  "appstore": [ { "mode": "einreichen" }, { "mode": "status" } ],
-  "play": [ { "mode": "produktion", "version_code": "1", "notes": "Erste Version." } ]
+  "nr": 7,
+  "zweck": "Version 2 mit 21 Sprachen bauen und hochladen: Android versionCode 2 (intern, Entwurf), iOS Build 2",
+  "android": { "upload": true, "track": "internal", "entwurf": true, "notes": "Jetzt in 21 Sprachen." },
+  "ios": { "upload": true }
 }
