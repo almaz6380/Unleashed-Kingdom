@@ -1,4 +1,15 @@
-# Übergabe – Stand 13.12.2026 (abends)
+# Übergabe – Stand 14.12.2026
+
+> **14.12.: Spiel und Store-Einträge in 21 Sprachen** (Wunsch des Users: „die app soll es in jeder größeren sprache geben!!!!!“,
+> gewählt: „Erst Sprachen, dann einreichen“, „12 große Sprachen + Arabisch und weitere, die Sinn machen“).
+> Sprachen: de en es fr it pt nl pl sv tr ru uk ar hi id vi th ja ko zh-Hans zh-Hant. Aufbau in `vikings/CLAUDE.md`
+> Abschnitt „Sprachen“. Store: `vikings-app/store-assets/texte/<sprache>.json`, Bilder je Sprache in
+> `store-assets/ios|play/<sprache>/`, Werbebild Google je Sprache, Rechtsseiten zusätzlich englisch (`*-en.html`, Datenschutz-Link
+> je Sprache in `asc.py`), iOS `CFBundleLocalizations`, Version 2 (Android versionCode 2, iOS Build 2).
+> Alle Übersetzungen von Claude, **kein Muttersprachler hat sie gelesen**. Danach: Build 2 hochladen, Store-Texte/Bilder je
+> Sprache, einreichen (der User hatte schon „ja“ gesagt). Bei Apple fehlen noch die zwei Formulare (Sicherheit, KI-Inhalte),
+> die nur der User ausfüllen kann. Google-Roll-out startet er selbst erst danach.
+
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
 (Regeln, Kampfwerte, Aufbau des Codes).

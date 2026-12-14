@@ -554,6 +554,24 @@ Seine Tripo-Modelle vom 29.11. (Unleashed2 `vorlagen/drache-original.glb`, `sees
   Wiederholbarkeit, Schwierigkeit), `wirtschaft.test.mjs` (Freischalten), `raubzug.test.cjs` Abschnitt „Kapitel 3“
   (Bilder 51-kapitel3-karte, 52-seeschlange, 53-drache; Grafikspeicher unter 300 MB).
 
+## Sprachen (seit 14.12., Wunsch des Users: „in jeder größeren Sprache“)
+21 Sprachen (`SPRACHEN` in `js/sprache.js`). Der **deutsche Text ist der Schlüssel**; Übersetzungen in `sprachen/<code>.js`
+(`export default { 'Deutsch': 'Übersetzung' }`), geladen mit top-level await vor allem anderen.
+- `T('…')` feste Texte, ``T`… ${x} …` `` Texte mit Werten (Schlüssel „… {0} …“), `TF(text)` für fertige Texte aus den
+  reinen Regel-Dateien und vom Server (ganz gleich oder nach Muster mit {0}; eingesetzte Teile werden mit übersetzt).
+  **Nie** auf Spielernamen, Clan-Namen, Chat oder Namen der Computer-Dörfer. `uebersetzeSeite()` übersetzt statisches HTML
+  (Textstücke, placeholder/title/aria-label/alt, Elemente mit `data-t` als Ganzes). `zahlText`, `uhrzeitText`, `datumText`,
+  `rechtSeite(name)` (deutsch oder `-en.html`).
+- Wahl: `?sprache=xx`, sonst `vk_sprache` (Einstellungen → Sprache, lädt neu), sonst Gerät, sonst Englisch. Unter Playwright
+  (`navigator.webdriver`) ohne `?sprache` immer Deutsch, damit die Prüfungen gleich bleiben. Arabisch: Anzeige bleibt wie
+  sie ist, jeder Absatz läuft rechts nach links (`unicode-bidi: plaintext`).
+- `js/sim.js`, `wirtschaft.js`, `dorfplan.js`, `dorfserver.js`, `ziel.js`, `bots.js`, `pruefung.js` bleiben ohne `T` (Server).
+- **Neue oder geänderte Texte:** `NODE_PATH=<ordner mit acorn, acorn-walk, parse5>/node_modules node vikings/werkzeug/texte.mjs`
+  schreibt `sprachen/texte.json`; dann die neuen Schlüssel in allen 20 Dateien ergänzen; `node vikings/tests/sprache.test.mjs`
+  prüft Vollständigkeit, Platzhalter und Tags. Clan-Meldungen der Datenbank übersetzt `infoText` in `js/clan.js`.
+- Übersetzt von Claude (Begriffe einheitlich, Ortsnamen sinngemäß), **nicht von Muttersprachlern gelesen**; Knopflängen nur
+  in Stichproben (en, ar, ja) angesehen.
+
 ## Impressum und Datenschutz (seit 7.12., Wunsch des Users: „übernimm einfach von meiner Mahjong-App“)
 `impressum.html`, `datenschutz.html` (Aufbau und Angaben aus `almaz6380/mahjong-app` `public/impressum.html` und
 `privacy.html`, angepasst: Konto bei Supabase in Frankfurt, Mails über Resend, Auslieferung über GitHub Pages, keine
