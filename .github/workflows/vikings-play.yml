@@ -92,6 +92,7 @@ jobs:
           DRY_RUN: ${{ matrix.schritt.dry_run }}
           VC: ${{ matrix.schritt.version_code }}
           NOTES: ${{ matrix.schritt.notes }}
+          ENTWURF_WAHL: ${{ matrix.schritt.entwurf }}
         run: |
           set -euo pipefail
           if [ -z "${PLAY_KEY_JSON:-}" ]; then
@@ -120,7 +121,8 @@ jobs:
               python3 scripts/play-upload.py --status --track internal
             else
               ENTWURF=()
-              [ "$VC" = "1" ] && ENTWURF=(--entwurf)
+              # Solange die App nie veroeffentlicht war, nimmt Google nur Entwuerfe an ("entwurf": true im Auftrag).
+              { [ "$VC" = "1" ] || [ "$ENTWURF_WAHL" = "true" ]; } && ENTWURF=(--entwurf)
               python3 scripts/play-upload.py --promote "$VC" --track production --complete "${ENTWURF[@]}" \
                 --notes "$NOTES"
             fi
