@@ -34,7 +34,9 @@ const bereit = p => p.waitForFunction('window.VK && VK.bereit', null, { timeout:
     for (const s of SZENEN.filter(s => !process.env.NUR || s.name.startsWith(process.env.NUR))) {
       const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }); ctx.setDefaultTimeout(300000);
       await ctx.addInitScript(d => { if (!sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', JSON.stringify({ ...d, zeit: Date.now() }));
-        localStorage.setItem('vk_hinweisApp', '1'); localStorage.setItem('vk_kapitel', '1'); } }, { ...VOLL, kapitel2Gesehen: true });
+        localStorage.setItem('vk_hinweisApp', '1'); localStorage.setItem('vk_kapitel', '1');
+        localStorage.setItem('vk_server', 'lokal'); } }, { ...VOLL, kapitel2Gesehen: true });
+      // vk_server = lokal: ohne Pflicht-Anmeldung, sonst liegt das Konto-Fenster über dem Dorf
       const p = await ctx.newPage(); await p.goto(BASIS + s.seite + '&sprache=' + SPRACHE, { timeout: 300000 }); await s.vorher(p);
       const datei = path.join(ZIEL, ORDNER[store], s.name + '.jpg'); await p.screenshot({ path: datei, type: 'jpeg', quality: 88, timeout: 120000 });
       console.log(SPRACHE, store, s.name, fs.statSync(datei).size); await ctx.close();
