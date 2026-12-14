@@ -1,6 +1,6 @@
 {
-  "nr": 7,
-  "zweck": "Version 2 mit 21 Sprachen bauen und hochladen: Android versionCode 2 (intern, Entwurf), iOS Build 2",
-  "android": { "upload": true, "track": "internal", "entwurf": true, "notes": "Jetzt in 21 Sprachen." },
-  "ios": { "upload": true }
+  "nr": 8,
+  "zweck": "21 Sprachen in die Stores: Texte, Bilder, Werbebild, Build 2 bzw. versionCode 2 in die Produktion (Entwurf)",
+  "appstore": [ { "mode": "texte" }, { "mode": "screenshots" }, { "mode": "build", "nummer": "2" }, { "mode": "pflicht" }, { "mode": "status" } ],
+  "play": [ { "mode": "texte" }, { "mode": "screenshots" }, { "mode": "grafiken" }, { "mode": "produktion", "version_code": "2", "notes": "Erste Version, in 21 Sprachen." } ]
 }
