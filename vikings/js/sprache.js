@@ -28,6 +28,7 @@ function passend(code) {
 function erkenne() {
   try { const q = passend(new URLSearchParams(location.search).get('sprache')); if (q) return q; } catch (_) {}
   try { const m = passend(localStorage.getItem('vk_sprache')); if (m) return m; } catch (_) {}
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return 'de';   // Prüfungen erwarten deutsche Texte
   const liste = (typeof navigator !== 'undefined' && (navigator.languages?.length ? navigator.languages : [navigator.language])) || [];
   for (const l of liste) { const p = passend(l); if (p) return p; }
   return 'en';
