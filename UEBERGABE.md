@@ -109,6 +109,12 @@ Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst
 >   an), Texte, 6 Bilder, Exportfrage, Inhaberrechte, Altersfreigabe (offen: datingAndRelationships, sharedLocation u. a.),
 >   Copyright, Kategorie, Prüf-Kontakt + Test-Konto, kostenlos, 175 Länder. Play: Texte, 6 Bilder, Symbol, Titelgrafik.
 >   Matrix mit `fail-fast: false`. **Offen nur beim User:** Apple App-Datenschutz, Play-Fragebögen (Antworten STORE.md).
+>   **Shop mit echtem Geld (14.12., Entscheidung des Users): kommt als Update NACH Version 1.0.** Verkauft werden
+>   Rohstoffe, Münzen, zusätzliche Bauarbeiter, nur feste Pakete (keine Zufallskisten/Lootboxen). Dazu dann: Produkte
+>   bei Apple/Google per Skript, Kauf-Plugin in `vikings-app`, Kauf auf dem Server prüfen und gutschreiben (Edge
+>   Function `dorf`), `datenschutz.html` Abschnitt „Käufe im Spiel“ (Apple/Google zahlen ab, wir speichern
+>   Kaufnachweis: Produkt, Zeit, Transaktions-Nr., Konto; Art. 6 Abs. 1 lit. b), `nutzungsbedingungen.html` („kein
+>   Geldwert“ anpassen), Apple App-Datenschutz + Google Datensicherheit „Kaufverlauf“, IARC „digitale Käufe: ja“.
 > - **Offen beim User:**  Clans mit zwei echten Konten testen; Gemini-Kartenbilder K.5–K.8 (Berserker, Speerträger,
 >   Schildmaid, Seherin; Prompts in `vikings/FIGUREN.md`); Tripo: nur noch wenig Guthaben (etwa ein Modell am Tag).
 >   Rückmeldung, wie sich Feldschlachten und neue Krieger am echten Handy spielen (alles nur simuliert geprüft).
