@@ -16,7 +16,7 @@
 > Roll-out startet der User in der Play Console.
 > **14.12., 17:10: Apple eingereicht** (Auftrag 10, Version 1.0 mit Build 2, WAITING_FOR_REVIEW), nachdem der User die
 > Formulare Sicherheitsbewertung und KI-Inhalte (China) ausgefüllt hatte. Google: der User reicht die 38 Änderungen in
-> der Play Console unter „Veröffentlichungen – Übersicht“ selbst zur Prüfung ein.
+> der Play Console unter „Veröffentlichungen – Übersicht“ selbst zur Prüfung ein (erledigt 14.12. abends: beide Stores prüfen jetzt).
 
 
 Dieses Dokument ist für eine neue Claude-Sitzung ohne Vorwissen. Lies es zuerst, danach `CLAUDE.md`
