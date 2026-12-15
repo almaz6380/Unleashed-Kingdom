@@ -2,7 +2,19 @@
   "appId": "app.wellapps.vikings",
   "appName": "Vikings: Unleashed Kingdom",
   "webDir": "www",
-  "server": { "androidScheme": "https" },
-  "android": { "backgroundColor": "#1b2630" },
-  "ios": { "backgroundColor": "#1b2630", "contentInset": "never" }
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#1b2630"
+  },
+  "ios": {
+    "backgroundColor": "#1b2630",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "NativePurchases": {
+      "autoFinishTransactions": false
+    }
+  }
 }

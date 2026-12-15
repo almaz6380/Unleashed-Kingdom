@@ -89,7 +89,18 @@
   /* Menü „Einstellungen“ (seit 2.12., Wunsch des Users: Stil im Menü wählbar) */
   #einst { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(44px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 50%;
     font-size: 22px; background: rgba(14,22,30,.85); box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.4); }
-  body.setzt #einst, body.setzt #clanKnopf { display: none !important; }
+  body.setzt #einst, body.setzt #clanKnopf, body.setzt #shopKnopf { display: none !important; }
+  /* Shop (seit 15.12., js/kauf.js) */
+  #shopKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(148px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 50%;
+    font-size: 21px; background: rgba(14,22,30,.85); box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.4); display: none; }
+  #fenster h3 { margin: 12px 0 6px; font-size: 15px; } #fenster p.klein { font-size: 12px; opacity: .8; margin: 4px 0; } #fenster p.klein a { color: #ffd27a; }
+  .pakete { display: flex; flex-wrap: wrap; gap: 8px; }
+  #fenster .paket { flex: 1 1 110px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border-radius: 12px; border: 1.5px solid rgba(255,210,122,.45);
+    background: #2e4152; color: #fff; font-size: 13px; font-weight: 700; } #fenster .paket .pb { font-size: 24px; line-height: 1.1; } #fenster .paket .pi { text-align: center; }
+  #fenster .paket b { margin-top: 2px; padding: 3px 12px; border-radius: 999px; background: #ffd27a; color: #2a1806; font-size: 14px; }
+  #fenster .paket .roh { width: 18px; height: 18px; vertical-align: -4px; } #fenster .paket.da { opacity: .75; border-style: dashed; }
+  #fenster .paket:disabled { background: #26323c; color: #9aa8b3; } #fenster .paket:disabled b { background: #5d6b76; color: #cfd7dd; }
+  #baut { cursor: pointer; } #baut .arb { font-size: 11px; opacity: .8; }
   /* Clans mit Chat (seit 7.12., js/clan.js) */
   #clanKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(96px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 50%;
     font-size: 21px; background: rgba(14,22,30,.85); box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.4); display: none; }
@@ -188,6 +199,7 @@
 <div id="drehen"><div class="pfeil">📱</div>Bitte dreh dein Handy quer.</div>
 <button id="einst" aria-label="Einstellungen">⚙️</button>
 <button id="clanKnopf" aria-label="Clan">🛡️<span id="clanZahl"></span></button>
+<button id="shopKnopf" aria-label="Shop">🛒</button>
 <div id="lade">Dorf wird geladen …</div>
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>
 <script type="module" src="js/dorf.js"></script>

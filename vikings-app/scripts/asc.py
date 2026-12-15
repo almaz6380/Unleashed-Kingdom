@@ -16,6 +16,7 @@ Zugang ueber drei Umgebungsvariablen (in der CI aus den Repo-Secrets):
     python3 scripts/asc.py --inhaberrechte  # keine Inhalte Dritter
     python3 scripts/asc.py --alter-setzen   # Alterseinstufung: alles „keine“
     python3 scripts/asc.py --vervollstaendigen  # Copyright, Kategorie, Pruef-Kontakt, Preis, Laender
+    python3 scripts/asc.py --kaeufe         # die 7 Shop-Pakete anlegen (Texte, Preis, Laender, Pruefungsbild)
     python3 scripts/asc.py --einreichen
     python3 scripts/asc.py --aufraeumen     # festhaengende Einreichung zurueckziehen
 
@@ -605,6 +606,150 @@ def setze_verfuegbarkeit(tok, aid):
     print(f'    FEHLER: {fehler_text(res)}' if res.get('_fehler') else '    ok')
 
 
+# ── Shop (Version 1.1, 15.12.2026) ─────────────────────────────────────────
+# Anders als bei Planeten legt hier kein RevenueCat die Produkte an: dieser Teil legt die 7 Pakete selbst an
+# (POST v2/inAppPurchases), danach wie bei Planeten Texte, Preis, Laender und Pruefungsbild. Pakete, Inhalt und
+# Preise stehen nur in vikings/js/wirtschaft.js (SHOP); kauf_texte.py liest sie von dort.
+KAUF_BASIS = 'AUT'
+KAUF_BILD = os.path.join(WURZEL, 'store-assets', 'ios', 'kauf-pruefung.png')
+KAUF_NOTIZ = ('Shop: tap the cart button (right side of the village screen) or the gold counter. Gold and '
+              'resource packs are consumables credited to the player account on our server after the server '
+              'verifies the signed StoreKit transaction. The 3rd builder is a non-consumable (permanent; '
+              '"Restore purchases" at the bottom of the shop). A test account is in the review notes of the app.')
+
+
+def _kauf_name(pid, p):
+    """Interner Name in ASC (fuer niemanden sichtbar, muss je App eindeutig sein)."""
+    return {'gold': f'Gold {p["inhalt"].get("gold", "")}', 'kiste': f'Kiste {pid[-1]}',
+            'arbeiter': 'Bauarbeiter 3'}[p['art']]
+
+
+def kaeufe_einrichten(tok):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import kauf_texte
+    shop = kauf_texte.shop()
+    texte = kauf_texte.je_store('appstore')
+    aid = app_id(tok)
+    da = {k['attributes'].get('productId'): k for k in
+          api(tok, f'apps/{aid}/inAppPurchasesV2?limit=200').get('data', [])}
+
+    laender, url = [], 'territories?limit=200'
+    while url:
+        r = api(tok, url)
+        laender += [t['id'] for t in r.get('data', [])]
+        url = (r.get('links') or {}).get('next')
+
+    fehler = 0
+    for pid, p in shop.items():
+        typ = 'NON_CONSUMABLE' if p.get('dauerhaft') else 'CONSUMABLE'
+        preis = f'{p["preis"]:.2f}'
+        k = da.get(pid)
+        print(f'\n  {pid} · {typ} · {preis} €')
+        if not k:
+            print('    anlegen')
+            if TROCKEN:
+                continue
+            res = api(tok, f'{V2}/inAppPurchases', 'POST', {'data': {
+                'type': 'inAppPurchases',
+                'attributes': {'name': _kauf_name(pid, p), 'productId': pid, 'inAppPurchaseType': typ,
+                               'reviewNote': KAUF_NOTIZ, 'familySharable': False},
+                'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}}, fatal=False)
+            if res.get('_fehler'):
+                print(f'    FEHLER: {fehler_text(res)}')
+                fehler += 1
+                continue
+            k = res['data']
+        kid = k['id']
+        print(f'    Zustand: {k["attributes"].get("state")}')
+        if not TROCKEN:
+            res = api(tok, f'{V2}/inAppPurchases/{kid}', 'PATCH', {'data': {
+                'type': 'inAppPurchases', 'id': kid, 'attributes': {'reviewNote': KAUF_NOTIZ}}}, fatal=False)
+            if res.get('_fehler'):
+                print(f'    Pruefhinweis FEHLER: {fehler_text(res)}')
+
+        # Texte je Sprache
+        vorh = {l['attributes']['locale']: l for l in
+                api(tok, f'{V2}/inAppPurchases/{kid}/inAppPurchaseLocalizations?limit=50').get('data', [])}
+        neu = 0
+        for lc, t in texte.items():
+            name, text = t[pid]
+            alt = vorh.get(lc)
+            if alt and alt['attributes'].get('name') == name and alt['attributes'].get('description') == text:
+                continue
+            neu += 1
+            if TROCKEN:
+                print(f'    {lc}: {name} / {text}')
+                continue
+            if alt:
+                res = api(tok, f'inAppPurchaseLocalizations/{alt["id"]}', 'PATCH', {'data': {
+                    'type': 'inAppPurchaseLocalizations', 'id': alt['id'],
+                    'attributes': {'name': name, 'description': text}}}, fatal=False)
+            else:
+                res = api(tok, 'inAppPurchaseLocalizations', 'POST', {'data': {
+                    'type': 'inAppPurchaseLocalizations',
+                    'attributes': {'locale': lc, 'name': name, 'description': text},
+                    'relationships': {'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': kid}}}}},
+                    fatal=False)
+            if res.get('_fehler'):
+                print(f'    {lc} FEHLER: {fehler_text(res)}')
+                fehler += 1
+        print(f'    Texte: {neu} von {len(texte)} Sprachen neu')
+
+        # Preis (Basis Oesterreich, die anderen Laender rechnet Apple um)
+        punkte, url = [], f'{V2}/inAppPurchases/{kid}/pricePoints?filter[territory]={KAUF_BASIS}&limit=200'
+        while url:
+            r = api(tok, url)
+            punkte += r.get('data', [])
+            url = (r.get('links') or {}).get('next')
+        passend = [x for x in punkte if x['attributes'].get('customerPrice') in (preis, preis.rstrip('0'))]
+        if not passend:
+            print(f'    KEIN Preispunkt {preis} in {KAUF_BASIS} — Preis in ASC von Hand setzen.')
+            fehler += 1
+        elif not TROCKEN:
+            res = api(tok, 'inAppPurchasePriceSchedules', 'POST', {
+                'data': {'type': 'inAppPurchasePriceSchedules', 'relationships': {
+                    'inAppPurchase': {'data': {'type': 'inAppPurchases', 'id': kid}},
+                    'baseTerritory': {'data': {'type': 'territories', 'id': KAUF_BASIS}},
+                    'manualPrices': {'data': [{'type': 'inAppPurchasePrices', 'id': '${preis}'}]}}},
+                'included': [{'type': 'inAppPurchasePrices', 'id': '${preis}', 'attributes': {'startDate': None},
+                              'relationships': {'inAppPurchasePricePoint': {'data': {
+                                  'type': 'inAppPurchasePricePoints', 'id': passend[0]['id']}}}}]}, fatal=False)
+            print(f'    Preis: {"FEHLER " + fehler_text(res) if res.get("_fehler") else "ok"}')
+
+        # Laender
+        if not TROCKEN:
+            res = api(tok, 'inAppPurchaseAvailabilities', 'POST', {'data': {
+                'type': 'inAppPurchaseAvailabilities', 'attributes': {'availableInNewTerritories': True},
+                'relationships': {
+                    'inAppPurchase': {'data': {'type': 'inAppPurchases', 'id': kid}},
+                    'availableTerritories': {'data': [{'type': 'territories', 'id': t} for t in laender]}}}},
+                fatal=False)
+            print(f'    {len(laender)} Laender: {"FEHLER " + fehler_text(res) if res.get("_fehler") else "ok"}')
+
+        # Pruefungsbild (dasselbe Bild fuer alle Pakete: der Shop)
+        vorhanden = api(tok, f'{V2}/inAppPurchases/{kid}/appStoreReviewScreenshot', fatal=False).get('data')
+        if vorhanden:
+            print('    Pruefungsbild steht schon')
+        elif not os.path.exists(KAUF_BILD):
+            print(f'    KEIN Bild {KAUF_BILD}')
+            fehler += 1
+        elif not TROCKEN:
+            res = api(tok, 'inAppPurchaseAppStoreReviewScreenshots', 'POST', {'data': {
+                'type': 'inAppPurchaseAppStoreReviewScreenshots',
+                'attributes': {'fileName': os.path.basename(KAUF_BILD), 'fileSize': os.path.getsize(KAUF_BILD)},
+                'relationships': {'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': kid}}}}},
+                fatal=False)
+            if not res.get('_fehler'):
+                res = _hochladen(tok, res, KAUF_BILD, 'inAppPurchaseAppStoreReviewScreenshots')
+            print(f'    Pruefungsbild: {"FEHLER " + fehler_text(res) if res.get("_fehler") else "ok"}')
+        if not TROCKEN:
+            st = api(tok, f'{V2}/inAppPurchases/{kid}')['data']['attributes'].get('state')
+            print(f'    Zustand jetzt: {st} (READY_TO_SUBMIT = fertig, geht mit der naechsten Version in die Pruefung)')
+    print(f'\n  {"Fertig ohne Fehler" if not fehler else f"{fehler} Fehler, siehe oben"}')
+    if fehler:
+        sys.exit(1)
+
+
 def vervollstaendigen(tok):
     aid = app_id(tok)
     setze_copyright(tok, aid)
@@ -719,7 +864,7 @@ def main():
     global TROCKEN
     p = argparse.ArgumentParser()
     for name in ('status', 'texte', 'screenshots', 'exportfrage', 'inhaberrechte',
-                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen', 'hauptsprache'):
+                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen', 'hauptsprache', 'kaeufe'):
         p.add_argument(f'--{name}', action='store_true')
     p.add_argument('--build', metavar='NUMMER')
     p.add_argument('--version-anlegen', metavar='VERSION')
@@ -749,6 +894,8 @@ def main():
         alter_setzen(tok)
     if a.vervollstaendigen:
         vervollstaendigen(tok)
+    if a.kaeufe:
+        kaeufe_einrichten(tok)
     if a.einreichen:
         einreichen(tok)
     if a.aufraeumen:

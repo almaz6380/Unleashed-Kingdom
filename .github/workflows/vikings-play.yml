@@ -19,7 +19,7 @@ on:
       mode:
         description: 'Was aktualisiert wird'
         type: choice
-        options: [texte, screenshots, grafiken, produktion]
+        options: [texte, screenshots, grafiken, kaeufe, produktion]
         default: texte
       sprache:
         description: 'alle, oder ein Play-Code wie de-DE'
@@ -114,6 +114,12 @@ jobs:
           if [ "$SPRACHE" != "alle" ]; then
             grep "^$SPRACHE " paare.txt > p2.txt || { echo "Unbekannte Sprache $SPRACHE"; exit 1; }
             mv p2.txt paare.txt
+          fi
+
+          if [ "$MODE" = "kaeufe" ]; then
+            # Die 7 Shop-Pakete (alle Sprachen auf einmal). Geht erst, wenn ein Build mit Billing hochgeladen ist.
+            python3 scripts/play-upload.py --kaeufe "${TROCKEN[@]}"
+            exit 0
           fi
 
           if [ "$MODE" = "produktion" ]; then

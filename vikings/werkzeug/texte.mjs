@@ -65,6 +65,10 @@ function leseJs(datei) {
   });
 }
 for (const d of readdirSync(join(HIER, 'js')).filter(d => d.endsWith('.js') && !OHNE.includes(d)).sort()) leseJs(d);
+// Meldungen der Kaufprüfung auf dem Server (supabase/functions/dorf/kauf.js und quelle.ts), das Handy zeigt sie mit TF
+for (const k of ['Beleg kaputt', 'Nicht von Apple', 'Zertifikat abgelaufen', 'Signatur falsch', 'Falsche App', 'Kauf erstattet', 'Google-Prüfung nicht eingerichtet',
+  'Kauf unbekannt', 'Google antwortet nicht', 'Kauf noch offen', 'Kauf abgebrochen', 'Falsches Produkt', 'Dieser Kauf gehört zu einem anderen Konto', 'Unbekannte Plattform'])
+  merke(k, 'supabase/functions/dorf/kauf.js');
 
 // Ausgaben von wirkung(): Zahlen → {n}
 const w = await import(pathToFileURL(join(HIER, 'js/wirtschaft.js')));
