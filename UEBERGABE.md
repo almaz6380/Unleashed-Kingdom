@@ -1,4 +1,20 @@
-# Übergabe – Stand 14.12.2026
+# Übergabe – Stand 15.12.2026
+
+> **15.12.: Shop mit echtem Geld gebaut (Update 1.1), noch nicht eingereicht.** Wunsch des Users: „ok dann jetzt den Shop
+> bauen“. Seine Wahl: Pakete wie vorgeschlagen (Gold-Säcke 0,99/4,99/9,99/19,99 €, Rohstoff-Kisten 1,99/4,99 €),
+> Bauarbeiter „Beides“ (2. für 1.500 Gold im Spiel, 3. für 9,99 € dauerhaft), Gekauftes darf über die Lager-Grenze,
+> **ohne RevenueCat** (der Server prüft jeden Kauf selbst bei Apple bzw. Google). Aufbau in `vikings/CLAUDE.md`, Abschnitt
+> „Shop“. Version 1.1 (Android versionCode 3, iOS Build 3), Store-Beschreibungen sagen jetzt „freiwillige Käufe“ statt
+> „ohne Käufe“ (erst mit 1.1 hochladen!), Rechtsseiten mit Abschnitt „Käufe im Spiel“.
+> **Offen beim User (genaue Klicks hat er im Chat bekommen):** Apple-Vertrag „Kostenpflichtige Apps“ samt Bank und Steuer,
+> Small Business Program; Google Händlerkonto, Rechte des Dienstkontos, Supabase-Secret `PLAY_DIENSTKONTO` (trägt er selbst
+> ein); Funktion `dorf` neu einfügen, `kauf.sql` und danach `loeschen.sql` ausführen; Formulare (Apple Datenschutz
+> „Kaufverlauf“, Google Datensicherheit „Käufe“, Altersfreigabe „digitale Käufe“); Testkonten (Sandbox, Lizenz-Tester).
+> **Danach ich:** Builds 3 hochladen (Google zuerst intern, sonst lassen sich keine Produkte anlegen), Aufträge
+> `kaeufe` (asc.py, play-upload.py), echte Probekäufe mit den Testkonten, Texte und Bilder 1.1, einreichen erst nach seinem „ja“.
+> **Ehrlich:** Echte Käufe sind nirgends geprüft; Kaufprüfung nur mit nachgebauter Apple-Kette und nachgebautem Google.
+> `asc.py --kaeufe` legt die Produkte selbst an (POST v2/inAppPurchases) – das war bei Planeten RevenueCat, also nie am
+> echten Apple erprobt. Google-Preise werden aus netto umgerechnet, ein Cent Abweichung je Land ist möglich.
 
 > **14.12.: Spiel und Store-Einträge in 21 Sprachen** (Wunsch des Users: „die app soll es in jeder größeren sprache geben!!!!!“,
 > gewählt: „Erst Sprachen, dann einreichen“, „12 große Sprachen + Arabisch und weitere, die Sinn machen“).

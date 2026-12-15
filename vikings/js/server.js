@@ -48,6 +48,9 @@ async function frage(name, daten) {
 export function aktion(name, daten = {}, { sofort = true } = {}) {
   const vorher = liesStand();
   if (LOKAL) {
+    // Schein-Kauf (?kaufvorschau) nur lokal, für das Prüfer-Bild und die Prüfungen: gutschreiben ohne Store
+    if (name === 'kauf' && daten.plattform === 'vorschau') { const kauf = { produkt: daten.produkt, transaktion: 'vs:' + daten.beleg };
+      const e = fuehreAus(vorher, { name: 'gutschrift', daten: kauf }, { jetzt: uhr(), erlaubt: { kauf } }); if (e.ok) schreib(e.stand); return { ...e, fertig: Promise.resolve(e) }; }
     const e = fuehreAus(vorher, { name, daten }, { jetzt: uhr(), wurf: Math.random });
     if (e.ok) schreib(e.stand);
     return { ...e, fertig: Promise.resolve(e) };

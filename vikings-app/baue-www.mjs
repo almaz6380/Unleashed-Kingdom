@@ -27,6 +27,8 @@ for (const f of ['krieger.glb', 'schurkin.glb']) kopiere(path.join(WURZEL, 'mode
 // In der App liegen alle Dateien schon auf dem Gerät: kein Service Worker (er würde alte Modelle nach einem Update festhalten)
 for (const s of ['dorf.html', 'index.html']) { const p = path.join(ZIEL, 'vikings', s);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace("navigator.serviceWorker.register('sw.js')", 'navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister()))')); }
+// Shop (seit 15.12.): die Capacitor-Brücke für Seiten ohne Bündel-Werkzeug; js/kauf.js lädt sie nur in der App
+fs.copyFileSync(path.join(HIER, 'node_modules/@capacitor/core/dist/capacitor.js'), path.join(ZIEL, 'vikings/js/capacitor.js'));
 fs.writeFileSync(path.join(ZIEL, 'index.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
   + '<style>html,body{margin:0;background:#1b2630}</style><script>location.replace("vikings/dorf.html")</script>\n');
 // Prüfen: Verweise der Seiten auf Dateien, die fehlen

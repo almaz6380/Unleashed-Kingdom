@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AAB zu Google Play hochladen und im Produktions-Track veröffentlichen.
 
-Kopie aus almaz6380/planeten (11.12.2026, fuer Vikings ohne Kauf). Geaendert: Paketname, JPEG-Bilder,
+Kopie aus almaz6380/planeten (11.12.2026, fuer Vikings; seit 15.12. mit --kaeufe fuer den Shop). Geaendert: Paketname, JPEG-Bilder,
 und --listing liest auch store-assets/texte/<code>.json (Abschnitt "play").
 
 Nur Standardbibliothek + pyjwt/cryptography (kein google-api-python-client).
@@ -338,6 +338,59 @@ def setze_listing(tok, datei, lang, dry_run=False):
     commit_edit(tok, eid)
 
 
+# ── Shop (Version 1.1, 15.12.2026), Ablauf aus almaz6380/planeten kauf_anlegen ──
+# Pakete und Preise stehen nur in vikings/js/wirtschaft.js (SHOP). Google will Nettopreise (ohne 20 % USt.
+# in Oesterreich bzw. 19 % in Deutschland); umgerechnet wird ueber pricing:convertRegionPrices. Darum kann der
+# Endpreis in einzelnen Laendern um einen Cent von 0,99 / 4,99 … abweichen.
+# ⚠ Google legt Produkte erst an, wenn ein Build mit der Billing-Berechtigung hochgeladen ist (interner Test reicht).
+def kaeufe_anlegen(dry_run=False):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import kauf_texte
+    shop = kauf_texte.shop()
+    texte = kauf_texte.je_store('play')
+    tok = None if dry_run else token()
+    basis = f'{API}/applications/{PKG}'
+    fehler = 0
+    for pid, p in shop.items():
+        netto = round(p['preis'] / 1.2, 2)
+        listings = [{'languageCode': lc, 'title': t[pid][0][:55], 'description': t[pid][1][:200]}
+                    for lc, t in texte.items()]
+        print(f'{pid}: {p["preis"]:.2f} € brutto = {netto:.2f} € netto, {len(listings)} Sprachen')
+        if dry_run:
+            continue
+        try:
+            euro, cent = divmod(round(netto * 100), 100)
+            um = call(tok, 'POST', f'{basis}/pricing:convertRegionPrices', data={
+                'price': {'currencyCode': 'EUR', 'units': str(euro), 'nanos': cent * 10_000_000}})
+            regionen = [{'regionCode': r, 'price': v['price'], 'availability': 'AVAILABLE'}
+                        for r, v in sorted(um.get('convertedRegionPrices', {}).items())]
+            andere = um.get('convertedOtherRegionsPrice', {})
+            version = (um.get('regionVersion') or {}).get('version') or '2025/03'
+            produkt = {
+                'packageName': PKG, 'productId': pid, 'listings': listings,
+                'purchaseOptions': [{
+                    'purchaseOptionId': 'standard',
+                    'buyOption': {'legacyCompatible': True, 'multiQuantityEnabled': False},
+                    'regionalPricingAndAvailabilityConfigs': regionen,
+                    'newRegionsConfig': {'usdPrice': andere.get('usdPrice'), 'eurPrice': andere.get('eurPrice'),
+                                         'availability': 'AVAILABLE'},
+                }],
+            }
+            call(tok, 'PATCH', f'{basis}/onetimeproducts/{pid}?allowMissing=true'
+                 f'&regionsVersion.version={version}&updateMask=listings,purchaseOptions', data=produkt, fatal=False)
+            print(f'  angelegt bzw. aktualisiert ({len(regionen)} Regionen, Version {version})')
+            # ⚠ Hier verlangt Google den Pfad in Binnenmajuskeln (oneTimeProducts), der PATCH oben nur klein.
+            call(tok, 'POST', f'{basis}/oneTimeProducts/{pid}/purchaseOptions:batchUpdateStates', data={
+                'requests': [{'activatePurchaseOptionRequest': {
+                    'packageName': PKG, 'productId': pid, 'purchaseOptionId': 'standard'}}]}, fatal=False)
+            print('  Kaufoption aktiv')
+        except ApiError as e:
+            fehler += 1
+            print(f'  FEHLER {e.code}: {e.detail[:400]}')
+    if fehler:
+        sys.exit(f'{fehler} Fehler, siehe oben')
+
+
 def zeige_status(tok, track='production'):
     eid = call(tok, 'POST', f'{API}/applications/{PKG}/edits')['id']
     tr = call(tok, 'GET', f'{API}/applications/{PKG}/edits/{eid}/tracks/{track}')
@@ -356,6 +409,7 @@ def main():
                    help='nur als Entwurf anlegen (Pflicht, solange die App nie veroeffentlicht war)')
     p.add_argument('--notes', default='', help='Was-ist-neu-Text (de-DE)')
     p.add_argument('--status', action='store_true', help='nur den Track anzeigen')
+    p.add_argument('--kaeufe', action='store_true', help='die 7 Shop-Pakete anlegen/aktualisieren')
     p.add_argument('--screenshots', metavar='VERZEICHNIS',
                    help='Store-Eintrag-Screenshots ersetzen (z. B. store-assets/android)')
     p.add_argument('--listing-lesen', nargs='?', const='-', metavar='JSON',
@@ -373,6 +427,8 @@ def main():
                    choices=['production', 'beta', 'alpha', 'internal'],
                    help='Play-Track (Standard: production)')
     a = p.parse_args()
+    if a.kaeufe:
+        return kaeufe_anlegen(a.dry_run)
     if not (a.aab or a.promote or a.status or a.screenshots or a.listing_lesen
             or a.listing
             or a.icon or a.feature):
