@@ -158,6 +158,17 @@ console.log('Umzug: Dorf vom Handy einmal übernehmen');
   const wild = { ...JSON.parse(JSON.stringify(start)), orte: [...start.orte, { id: 'x', art: 'huette', x: 0, z: -12, r: 0 }, { id: 'y', art: 'drache', x: 5, z: 5, r: 0 }] };
   ok(bereinige(wild, J).orte.length === 1, 'überlappende und unbekannte Orte fallen weg'); }
 
+console.log('Bauarbeiter und Gutschrift (15.12.)');
+{ let st = JSON.parse(JSON.stringify(gross)); st.roh.gold = 1600; delete st.arbeiter2; delete st.arbeiter3; delete st.kaeufe;
+  let a = tu(st, 'arbeiter', {}); ok(a.ok && a.stand.arbeiter2 && a.stand.roh.gold < 200, '2. Bauarbeiter für Gold');
+  ok(!tu(a.stand, 'arbeiter', {}).ok, 'nur einmal');
+  const k = { produkt: 'vikings.gold1', transaktion: 't-1' };
+  ok(!tu(st, 'gutschrift', k).ok, 'Gutschrift vom Handy ohne geprüften Kauf abgewiesen');
+  ok(!tu(st, 'gutschrift', k, J, { erlaubt: { kauf: { produkt: 'vikings.gold4', transaktion: 't-1' } } }).ok, 'anderes Produkt als geprüft: abgewiesen');
+  a = tu(st, 'gutschrift', k, J, { erlaubt: { kauf: k } }); ok(a.ok && a.stand.roh.gold === st.roh.gold + 100 && a.stand.kaeufe.includes('t-1'), 'geprüfter Kauf gutgeschrieben');
+  const b = tu(a.stand, 'gutschrift', k, J, { erlaubt: { kauf: k } }); ok(b.ok && b.antwort.doppelt && b.stand.roh.gold === a.stand.roh.gold, 'dieselbe Transaktion zählt nie zweimal');
+  ok(bereinige({ ...JSON.parse(JSON.stringify(start)), arbeiter3: true, arbeiter2: true, roh: { holz: 1, lehm: 1, eisen: 1, gold: 1 } }, J).arbeiter3 === undefined, 'Umzug vom Handy bringt keine gekauften Bauarbeiter mit'); }
+
 console.log('Gebündelte Funktion (supabase/functions/dorf/index.ts)');
 { const t = fs.readFileSync(new URL('../supabase/functions/dorf/index.ts', import.meta.url), 'utf8');
   ok(!/^\s*import\s/m.test(t) && !/https:\/\/almaz6380/.test(t), 'eine einzige Datei ohne Abruf von außen (Supabase lädt beim Deploy nichts von fremden Seiten)');

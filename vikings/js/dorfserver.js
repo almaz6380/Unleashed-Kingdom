@@ -8,7 +8,7 @@
 // Das Handy schickt nur noch Wünsche (Aktionen). Was nicht erlaubt ist, weist fuehreAus ab und ändert nichts.
 import { DORF_GEBAEUDE, ROHSTOFFE, MAX_STUFE, neuerSpielstand, ergaenze, aktualisiere, sammle, kannVerbessern, verbessere, sofort, bezahle,
   holeLohn, holeAufgabe, holeWochenAufgabe, stelleAuf, aufstellung, bonus, raubzugFrei, dorfFrei, schlachtFrei, mehrBeute,
-  verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, lagerGrenze } from './wirtschaft.js';
+  verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, lagerGrenze, kaufeArbeiter2, schreibeGut, SHOP } from './wirtschaft.js';
 import { BAUARTEN, passt, rasterOrt, anzahl, neueId } from './dorfplan.js';
 import { Raubzug, Feldschlacht, DOERFER, SCHLACHTEN, BEUTE, dorfNr } from './sim.js';
 import { alsZiel } from './ziel.js';
@@ -18,7 +18,7 @@ import { eingabenGueltig, truppeErlaubt } from './pruefung.js';
 // Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
 // ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
 // älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
-export const REGELN = 2;   // 2: Vorratshaus-Platz 8 m (11.12.)
+export const REGELN = 3;   // 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.)
 export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
 export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
 const H = 3600e3;
@@ -175,7 +175,16 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
       const g = d.geb; if (!DORF_GEBAEUDE[g] || s.stufe[g] === 0 || !s.orte.some(o => BAUARTEN[o.art].geb === g)) return nein('Gebäude nicht gefunden');
       const k = kannVerbessern(s, g); if (!k.ok) return nein(k.grund);
       verbessere(s, g, jetzt); e = fertig(true); break; }
-    case 'sofort': if (!sofort(s, jetzt)) return nein('Zu wenig Gold'); e = fertig(true); break;
+    case 'sofort': if (d.geb != null && !DORF_GEBAEUDE[d.geb]) return nein('Gebäude nicht gefunden');
+      if (!sofort(s, jetzt, d.geb ?? undefined)) return nein('Zu wenig Gold'); e = fertig(true); break;
+    case 'arbeiter': if (s.arbeiter2) return nein('Schon da'); if (!kaufeArbeiter2(s)) return nein('Zu wenig Gold'); e = fertig(true); break;
+    // Gutschrift eines Kaufs: nur wenn die Funktion den Beleg bei Apple bzw. Google geprüft hat (erlaubt.kauf), nie vom Handy
+    case 'gutschrift': {
+      const k = erlaubt?.kauf; if (!k || k.produkt !== d.produkt || k.transaktion !== d.transaktion) return nein('Kauf nicht geprüft');
+      const t = String(k.transaktion).slice(0, 100); if (!SHOP[k.produkt]) return nein('Unbekanntes Produkt');
+      if ((s.kaeufe ?? []).includes(t)) { e = fertig(true, { doppelt: true }); break; }   // schon gutgeschrieben: nichts tun, aber kein Fehler (Handy darf erneut melden)
+      schreibeGut(s, k.produkt); s.kaeufe = [...(s.kaeufe ?? []), t].slice(-200);
+      e = fertig(true, { produkt: k.produkt }); break; }
     case 'sammeln': { const g = d.geb; if (!DORF_GEBAEUDE[g]?.prod || !(g in s.voll) || s.stufe[g] === 0) return nein('Hier gibt es nichts zu sammeln');
       e = fertig(true, { menge: sammle(s, g) }); break; }
     case 'lohn': if (!holeLohn(s, d.geb)) return nein('Nichts abzuholen'); e = fertig(true); break;
