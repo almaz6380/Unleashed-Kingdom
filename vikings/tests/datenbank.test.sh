@@ -17,7 +17,7 @@ als() { q "set role authenticated; set request.jwt.claim.sub = '$1'; $2"; }
 q "
 do \$\$ begin create role anon nologin; exception when duplicate_object then null; end \$\$;
 do \$\$ begin create role authenticated nologin; exception when duplicate_object then null; end \$\$;
-do \$\$ begin create role service_role nologin; exception when duplicate_object then null; end \$\$;
+do \$\$ begin create role service_role nologin; exception when duplicate_object then null; end \$\$; alter role service_role bypassrls;   -- wie bei Supabase
 create schema auth; create schema extensions; create extension pgcrypto schema extensions;
 create table auth.users (id uuid primary key, email text, encrypted_password text, raw_user_meta_data jsonb);
 create table public.spielstand (nutzer uuid primary key references auth.users on delete cascade, daten jsonb, geaendert timestamptz default now());
@@ -29,10 +29,10 @@ create policy \"eigenen anlegen\" on public.spielstand for insert to authenticat
 create policy \"eigenen aendern\" on public.spielstand for update to authenticated using (nutzer = auth.uid());
 grant select, insert, update on public.spielstand to authenticated; grant all on all tables in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;" >/dev/null
-for f in ueberfall namen clans clans bots bots loeschen loeschen server server; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
+for f in ueberfall namen clans clans bots bots server server kauf kauf loeschen loeschen; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
   cp "supabase/$f.sql" "$SQL"; out=$($P "psql -X -q -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1) || { echo "  ✗ supabase/$f.sql: $out"; exit 1; }
 done
-echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, loeschen.sql und server.sql (zweimal) laufen ohne Fehler"
+echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, server.sql, kauf.sql und loeschen.sql (zweimal) laufen ohne Fehler"
 
 A=00000000-0000-0000-0000-00000000000a; B=00000000-0000-0000-0000-00000000000b; C=00000000-0000-0000-0000-00000000000c
 q "insert into auth.users (id, email, raw_user_meta_data) values
@@ -134,15 +134,22 @@ als $B "select public.clan_verlassen()" >/dev/null
 ok "$(q "select count(*) from public.clan where id = $CL")" "0" "die Letzte geht: Clan samt Chat gelöscht"
 ok "$(q "select count(*) from public.clan_nachricht where clan = $CL")" "0" "keine Nachrichten übrig"
 
+echo "Käufe (kauf.sql, seit 15.12.)"
+ok "$(als $A "select count(*) from public.kauf" | grep -c 'denied')" "1" "Handys sehen die Käufe nicht"
+ok "$(als $A "insert into public.kauf (transaktion, nutzer, produkt, plattform) values ('ap:1', '$A', 'vikings.gold4', 'ios')" | grep -c 'denied')" "1" "und dürfen keine eintragen"
+q "set role service_role; insert into public.kauf (transaktion, nutzer, produkt, plattform) values ('ap:1', '$C', 'vikings.gold1', 'ios'), ('gp:2', '$A', 'vikings.gold1', 'android')" >/dev/null
+ok "$(q "set role service_role; insert into public.kauf (transaktion, nutzer, produkt, plattform) values ('ap:1', '$A', 'vikings.gold1', 'ios')" | grep -c 'duplicate')" "1" "dieselbe Transaktion nur einmal"
+ok "$(q "set role service_role; select count(*) from public.kauf")" "2" "der Server trägt Käufe ein und liest sie"
+
 echo "Konto löschen (loeschen.sql)"
 q "insert into public.spielstand (nutzer, daten) values ('$C', '{}'), ('$A', '{}') on conflict do nothing" >/dev/null
 als $C "select public.clan_senden('text', 'Hallo')" >/dev/null
 ok "$(q "set role anon; select public.konto_loeschen()" | grep -c 'denied')" "1" "ohne Anmeldung gesperrt"
 CC=$(q "select clan from public.spieler where id = '$C'")
 als $C "select public.konto_loeschen()" >/dev/null
-ok "$(q "select (select count(*) from auth.users where id = '$C') + (select count(*) from public.spieler where id = '$C') + (select count(*) from public.spielstand where nutzer = '$C') + (select count(*) from public.bot_sieg where spieler = '$C') + (select count(*) from public.clan_nachricht where von = '$C')")" "0" "Bjorn löscht sein Konto: Konto, Spieler, Spielstand, Siege und Nachrichten weg"
+ok "$(q "select (select count(*) from auth.users where id = '$C') + (select count(*) from public.spieler where id = '$C') + (select count(*) from public.spielstand where nutzer = '$C') + (select count(*) from public.bot_sieg where spieler = '$C') + (select count(*) from public.clan_nachricht where von = '$C') + (select count(*) from public.kauf where nutzer = '$C')")" "0" "Bjorn löscht sein Konto: Konto, Spieler, Spielstand, Siege, Nachrichten und Käufe weg"
 ok "$(q "select count(*) from public.clan where id = $CC")" "0" "er war allein im Clan: Clan samt Chat weg"
-ok "$(q "select count(*) from auth.users")$(q "select count(*) from public.spielstand")" "22" "die anderen Konten und Spielstände bleiben"
+ok "$(q "select count(*) from auth.users")$(q "select count(*) from public.spielstand")$(q "select count(*) from public.kauf")" "221" "die anderen Konten und Spielstände bleiben"
 ok "$(als $A "select name from public.gegner_suchen('{}')" | grep -c Bjorn)" "0" "Bjorn wird nicht mehr als Gegner gefunden"
 ok "$(q "select public.name_frei('Bjorn')")" "t" "der Name ist wieder frei"
 

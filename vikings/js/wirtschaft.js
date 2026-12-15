@@ -107,7 +107,9 @@ export function aktualisiere(stand, jetzt) {
     for (const geb of Object.keys(stand.voll)) { const g = DORF_GEBAEUDE[geb];
       stand.voll[geb] = Math.min(eigenesLager(stand, geb), stand.voll[geb] + g.proStunde[stand.stufe[geb]] * h); }
     stand.zeit = Math.max(stand.zeit, bis); };
-  if (stand.bau && stand.bau.bis <= jetzt) { schritt(stand.bau.bis); stand.stufe[stand.bau.geb] = stand.bau.stufe; stand.bau = null; }
+  // seit 15.12. mehrere Bauarbeiter: jeder fertige Bau wird der Reihe nach abgeschlossen (bis dahin die alte Stufe)
+  for (;;) { const b = baustellen(stand).filter(x => x.bis <= jetzt).sort((a, c) => a.bis - c.bis)[0]; if (!b) break;
+    schritt(b.bis); stand.stufe[b.geb] = b.stufe; entferneBau(stand, b); }
   schritt(jetzt);
   return stand;
 }
@@ -123,7 +125,9 @@ export function kosten(geb, stufe) { return DORF_GEBAEUDE[geb].kosten[stufe] ?? 
 export function kannVerbessern(stand, geb) {
   const s = stand.stufe[geb], ziel = s + 1;
   if (s >= MAX_STUFE) return { ok: false, grund: 'Höchste Stufe erreicht' };
-  if (stand.bau) return { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` };
+  if (imBau(stand, geb)) return { ok: false, grund: 'Wird schon gebaut' };
+  if (baustellen(stand).length >= arbeiter(stand)) return arbeiter(stand) === 1
+    ? { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` } : { ok: false, grund: 'Alle Bauarbeiter sind beschäftigt' };
   if (geb !== 'langhaus' && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
   const grund = fehlt(stand, kosten(geb, ziel));
   return { ok: !grund, grund };
@@ -133,14 +137,53 @@ export function verbessere(stand, geb, jetzt) {
   aktualisiere(stand, jetzt);
   const ziel = stand.stufe[geb] + 1, k = kosten(geb, ziel);
   for (const r of ROHSTOFFE) stand.roh[r] -= k[r] ?? 0;
-  stand.bau = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
+  const b = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
+  if (!stand.bau) stand.bau = b; else (stand.neben ??= []).push(b);
   meldeAufgabe(stand, jetzt, 'bauen', 1);
   return true;
 }
-export function goldFuerSofort(stand, jetzt) { if (!stand.bau) return 0; return Math.max(1, Math.ceil(Math.max(0, stand.bau.bis - jetzt) / MIN * GOLD_JE_MINUTE)); }
-export function sofort(stand, jetzt) {
-  const g = goldFuerSofort(stand, jetzt); if (!stand.bau || stand.roh.gold < g) return false;
-  stand.roh.gold -= g; stand.bau.bis = jetzt; aktualisiere(stand, jetzt); return true;
+// Sofort fertig: ohne geb der erste Bau (stand.bau), sonst der Bau dieses Gebäudes
+const sofortBau = (stand, geb) => geb ? imBau(stand, geb) : baustellen(stand)[0] ?? null;
+export function goldFuerSofort(stand, jetzt, geb) { const b = sofortBau(stand, geb); if (!b) return 0; return Math.max(1, Math.ceil(Math.max(0, b.bis - jetzt) / MIN * GOLD_JE_MINUTE)); }
+export function sofort(stand, jetzt, geb) {
+  const b = sofortBau(stand, geb), g = goldFuerSofort(stand, jetzt, geb); if (!b || stand.roh.gold < g) return false;
+  stand.roh.gold -= g; b.bis = jetzt; aktualisiere(stand, jetzt); return true;
+}
+
+// ---------- Bauarbeiter (seit 15.12., Wunsch des Users: zusätzliche Bauarbeiter) ----------
+// Der erste Bau steht wie bisher in stand.bau, weitere in stand.neben. Der 2. Bauarbeiter kostet Gold (im Spiel
+// erspielbar), der 3. kommt nur aus dem Shop (stand.arbeiter3, schreibt nur der Server nach einem geprüften Kauf).
+export const ARBEITER2_GOLD = 1500;
+export const baustellen = stand => [stand.bau, ...(stand.neben ?? [])].filter(Boolean);
+export const imBau = (stand, geb) => baustellen(stand).find(b => b.geb === geb) ?? null;
+export const arbeiter = stand => 1 + (stand.arbeiter2 ? 1 : 0) + (stand.arbeiter3 ? 1 : 0);
+function entferneBau(stand, b) {
+  if (stand.bau === b) { stand.bau = stand.neben?.shift() ?? null; } else stand.neben = (stand.neben ?? []).filter(x => x !== b);
+  if (stand.neben && !stand.neben.length) delete stand.neben;
+}
+export function kaufeArbeiter2(stand) {
+  if (stand.arbeiter2 || stand.roh.gold < ARBEITER2_GOLD) return false;
+  stand.roh.gold -= ARBEITER2_GOLD; stand.arbeiter2 = true; return true;
+}
+
+// ---------- Shop mit echtem Geld (seit 15.12., Pakete vom User so gewählt) ----------
+// Produkt-ID wie in App Store und Google Play → Inhalt. Gekauftes kommt immer ganz an, auch über die Lager-Grenze
+// (danach sammelt und erbeutet man erst wieder, wenn Platz ist). Gutschrift nur über den Server nach geprüftem Kauf.
+// Reihenfolge = Reihenfolge im Shop. preis = Vorschlag in Euro (der Store zeigt den echten Preis in Landeswährung).
+export const SHOP = {
+  'vikings.gold1':     { art: 'gold', inhalt: { gold: 100 }, preis: 0.99 },
+  'vikings.gold2':     { art: 'gold', inhalt: { gold: 600 }, preis: 4.99 },
+  'vikings.gold3':     { art: 'gold', inhalt: { gold: 1300 }, preis: 9.99 },
+  'vikings.gold4':     { art: 'gold', inhalt: { gold: 3000 }, preis: 19.99 },
+  'vikings.kiste1':    { art: 'kiste', inhalt: { holz: 1000, lehm: 800, eisen: 400 }, preis: 1.99 },
+  'vikings.kiste2':    { art: 'kiste', inhalt: { holz: 3000, lehm: 2400, eisen: 1200 }, preis: 4.99 },
+  'vikings.arbeiter3': { art: 'arbeiter', dauerhaft: true, preis: 9.99 },
+};
+export function schreibeGut(stand, produkt) {
+  const p = SHOP[produkt]; if (!p) return false;
+  if (p.art === 'arbeiter') { stand.arbeiter3 = true; return true; }
+  for (const [r, n] of Object.entries(p.inhalt)) stand.roh[r] = (stand.roh[r] ?? 0) + n;
+  return true;
 }
 
 // Was das Dorf dem Raubzug mitgibt

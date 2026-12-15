@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 2. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 3. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -1207,10 +1207,12 @@ function aktualisiere(stand, jetzt) {
     }
     stand.zeit = Math.max(stand.zeit, bis);
   };
-  if (stand.bau && stand.bau.bis <= jetzt) {
-    schritt(stand.bau.bis);
-    stand.stufe[stand.bau.geb] = stand.bau.stufe;
-    stand.bau = null;
+  for (; ; ) {
+    const b = baustellen(stand).filter((x) => x.bis <= jetzt).sort((a, c) => a.bis - c.bis)[0];
+    if (!b) break;
+    schritt(b.bis);
+    stand.stufe[b.geb] = b.stufe;
+    entferneBau(stand, b);
   }
   schritt(jetzt);
   return stand;
@@ -1227,7 +1229,8 @@ function kosten(geb, stufe) {
 function kannVerbessern(stand, geb) {
   const s = stand.stufe[geb], ziel = s + 1;
   if (s >= MAX_STUFE) return { ok: false, grund: "Höchste Stufe erreicht" };
-  if (stand.bau) return { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` };
+  if (imBau(stand, geb)) return { ok: false, grund: "Wird schon gebaut" };
+  if (baustellen(stand).length >= arbeiter(stand)) return arbeiter(stand) === 1 ? { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` } : { ok: false, grund: "Alle Bauarbeiter sind beschäftigt" };
   if (geb !== "langhaus" && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
   const grund = fehlt(stand, kosten(geb, ziel));
   return { ok: !grund, grund };
@@ -1237,20 +1240,59 @@ function verbessere(stand, geb, jetzt) {
   aktualisiere(stand, jetzt);
   const ziel = stand.stufe[geb] + 1, k = kosten(geb, ziel);
   for (const r of ROHSTOFFE) stand.roh[r] -= k[r] ?? 0;
-  stand.bau = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
+  const b = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
+  if (!stand.bau) stand.bau = b;
+  else (stand.neben ??= []).push(b);
   meldeAufgabe(stand, jetzt, "bauen", 1);
   return true;
 }
-function goldFuerSofort(stand, jetzt) {
-  if (!stand.bau) return 0;
-  return Math.max(1, Math.ceil(Math.max(0, stand.bau.bis - jetzt) / MIN * GOLD_JE_MINUTE));
+var sofortBau = (stand, geb) => geb ? imBau(stand, geb) : baustellen(stand)[0] ?? null;
+function goldFuerSofort(stand, jetzt, geb) {
+  const b = sofortBau(stand, geb);
+  if (!b) return 0;
+  return Math.max(1, Math.ceil(Math.max(0, b.bis - jetzt) / MIN * GOLD_JE_MINUTE));
 }
-function sofort(stand, jetzt) {
-  const g = goldFuerSofort(stand, jetzt);
-  if (!stand.bau || stand.roh.gold < g) return false;
+function sofort(stand, jetzt, geb) {
+  const b = sofortBau(stand, geb), g = goldFuerSofort(stand, jetzt, geb);
+  if (!b || stand.roh.gold < g) return false;
   stand.roh.gold -= g;
-  stand.bau.bis = jetzt;
+  b.bis = jetzt;
   aktualisiere(stand, jetzt);
+  return true;
+}
+var ARBEITER2_GOLD = 1500;
+var baustellen = (stand) => [stand.bau, ...stand.neben ?? []].filter(Boolean);
+var imBau = (stand, geb) => baustellen(stand).find((b) => b.geb === geb) ?? null;
+var arbeiter = (stand) => 1 + (stand.arbeiter2 ? 1 : 0) + (stand.arbeiter3 ? 1 : 0);
+function entferneBau(stand, b) {
+  if (stand.bau === b) {
+    stand.bau = stand.neben?.shift() ?? null;
+  } else stand.neben = (stand.neben ?? []).filter((x) => x !== b);
+  if (stand.neben && !stand.neben.length) delete stand.neben;
+}
+function kaufeArbeiter2(stand) {
+  if (stand.arbeiter2 || stand.roh.gold < ARBEITER2_GOLD) return false;
+  stand.roh.gold -= ARBEITER2_GOLD;
+  stand.arbeiter2 = true;
+  return true;
+}
+var SHOP = {
+  "vikings.gold1": { art: "gold", inhalt: { gold: 100 }, preis: 0.99 },
+  "vikings.gold2": { art: "gold", inhalt: { gold: 600 }, preis: 4.99 },
+  "vikings.gold3": { art: "gold", inhalt: { gold: 1300 }, preis: 9.99 },
+  "vikings.gold4": { art: "gold", inhalt: { gold: 3e3 }, preis: 19.99 },
+  "vikings.kiste1": { art: "kiste", inhalt: { holz: 1e3, lehm: 800, eisen: 400 }, preis: 1.99 },
+  "vikings.kiste2": { art: "kiste", inhalt: { holz: 3e3, lehm: 2400, eisen: 1200 }, preis: 4.99 },
+  "vikings.arbeiter3": { art: "arbeiter", dauerhaft: true, preis: 9.99 }
+};
+function schreibeGut(stand, produkt) {
+  const p = SHOP[produkt];
+  if (!p) return false;
+  if (p.art === "arbeiter") {
+    stand.arbeiter3 = true;
+    return true;
+  }
+  for (const [r, n] of Object.entries(p.inhalt)) stand.roh[r] = (stand.roh[r] ?? 0) + n;
   return true;
 }
 function bonus(stand) {
@@ -1420,7 +1462,7 @@ var stufeVon = (stand, art) => {
   return g ? Math.max(1, Math.min(3, stand.stufe?.[g] ?? 1)) : 1;
 };
 function alsZiel(stand, name = "Fremdes Dorf") {
-  const roh = stand.roh ?? {}, raub = (k) => Math.floor((roh[k] ?? 0) * BEUTE_ANTEIL);
+  const roh2 = stand.roh ?? {}, raub = (k) => Math.floor((roh2[k] ?? 0) * BEUTE_ANTEIL);
   const hatVorrat = (stand.orte ?? []).some((o) => o.art === "vorratshaus");
   const bauten = [], deko = [];
   for (const o of stand.orte ?? []) {
@@ -1790,7 +1832,7 @@ function eingabenGueltig(eingaben) {
 }
 
 // vikings/js/dorfserver.js
-var REGELN = 2;
+var REGELN = 3;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;
@@ -1803,11 +1845,11 @@ var neuesDorf = (jetzt) => {
   s.server = REGELN;
   return s;
 };
-function bereinige(roh, jetzt) {
-  if (!roh || typeof roh !== "object" || !roh.stufe || typeof roh.stufe !== "object" || !roh.roh) return null;
+function bereinige(roh2, jetzt) {
+  if (!roh2 || typeof roh2 !== "object" || !roh2.stufe || typeof roh2.stufe !== "object" || !roh2.roh) return null;
   let s;
   try {
-    s = ergaenze(kopie(roh));
+    s = ergaenze(kopie(roh2));
   } catch (_) {
     return null;
   }
@@ -1910,9 +1952,9 @@ function kampfEnde(s, d, { jetzt, erlaubt }) {
     a.da = verbucheBeute(s, a.beute);
     meldeRaubzug(s, jetzt, { dorf: l.nr, runen, tuerme, schreie, holz: a.beute.holz ?? 0 });
   } else {
-    const roh = Object.fromEntries(BEUTE.map((k) => [k, zuSpaet ? 0 : Math.floor(r.beute[k] ?? 0)]));
-    if (l.art === "spieler" && erlaubt) for (const k of BEUTE) roh[k] = Math.min(roh[k], Math.max(0, Math.floor(+erlaubt[k] || 0)));
-    a.beute = mehrBeute(s, roh, 1);
+    const roh2 = Object.fromEntries(BEUTE.map((k) => [k, zuSpaet ? 0 : Math.floor(r.beute[k] ?? 0)]));
+    if (l.art === "spieler" && erlaubt) for (const k of BEUTE) roh2[k] = Math.min(roh2[k], Math.max(0, Math.floor(+erlaubt[k] || 0)));
+    a.beute = mehrBeute(s, roh2, 1);
     a.da = verbucheBeute(s, a.beute);
     meldeRaubzug(s, jetzt, { dorf: "spieler", runen, tuerme, schreie, holz: a.beute.holz });
     if (l.art === "bot") {
@@ -1923,8 +1965,8 @@ function kampfEnde(s, d, { jetzt, erlaubt }) {
     } else {
       a.opfer = l.opfer;
       a.name = l.name;
-      a.geraubt = roh;
-      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh };
+      a.geraubt = roh2;
+      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh2 };
     }
   }
   return { ok: true, antwort: a };
@@ -1994,9 +2036,30 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       break;
     }
     case "sofort":
-      if (!sofort(s, jetzt)) return nein("Zu wenig Gold");
+      if (d.geb != null && !DORF_GEBAEUDE[d.geb]) return nein("Gebäude nicht gefunden");
+      if (!sofort(s, jetzt, d.geb ?? void 0)) return nein("Zu wenig Gold");
       e = fertig(true);
       break;
+    case "arbeiter":
+      if (s.arbeiter2) return nein("Schon da");
+      if (!kaufeArbeiter2(s)) return nein("Zu wenig Gold");
+      e = fertig(true);
+      break;
+    // Gutschrift eines Kaufs: nur wenn die Funktion den Beleg bei Apple bzw. Google geprüft hat (erlaubt.kauf), nie vom Handy
+    case "gutschrift": {
+      const k = erlaubt?.kauf;
+      if (!k || k.produkt !== d.produkt || k.transaktion !== d.transaktion) return nein("Kauf nicht geprüft");
+      const t = String(k.transaktion).slice(0, 100);
+      if (!SHOP[k.produkt]) return nein("Unbekanntes Produkt");
+      if ((s.kaeufe ?? []).includes(t)) {
+        e = fertig(true, { doppelt: true });
+        break;
+      }
+      schreibeGut(s, k.produkt);
+      s.kaeufe = [...s.kaeufe ?? [], t].slice(-200);
+      e = fertig(true, { produkt: k.produkt });
+      break;
+    }
     case "sammeln": {
       const g = d.geb;
       if (!DORF_GEBAEUDE[g]?.prod || !(g in s.voll) || s.stufe[g] === 0) return nein("Hier gibt es nichts zu sammeln");
@@ -2048,6 +2111,145 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   return e;
 }
 
+// vikings/supabase/functions/dorf/kauf.js
+var BUNDLE = "app.wellapps.vikings";
+var APPLE_WURZEL_SHA256 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
+var OID_BLATT = "1.2.840.113635.100.6.11.1";
+var OID_ZWISCHEN = "1.2.840.113635.100.6.2.1";
+var KURVE = { "1.2.840.10045.3.1.7": ["P-256", 32], "1.3.132.0.34": ["P-384", 48] };
+var HASH = { "1.2.840.10045.4.3.2": "SHA-256", "1.2.840.10045.4.3.3": "SHA-384" };
+var b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+var b64url = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+var hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+var text = (b) => new TextDecoder().decode(b);
+var sha256 = async (b) => hex(await crypto.subtle.digest("SHA-256", typeof b === "string" ? new TextEncoder().encode(b) : b));
+function tlv(d, i) {
+  const tag = d[i];
+  let len = d[i + 1], k = i + 2;
+  if (len & 128) {
+    const n = len & 127;
+    len = 0;
+    for (let j = 0; j < n; j++) len = len * 256 + d[k + j];
+    k += n;
+  }
+  return { tag, start: i, inhalt: k, ende: k + len };
+}
+var kinder = (d, t) => {
+  const l = [];
+  for (let i = t.inhalt; i < t.ende; ) {
+    const c = tlv(d, i);
+    l.push(c);
+    i = c.ende;
+  }
+  return l;
+};
+function oid(d, t) {
+  const b = d.subarray(t.inhalt, t.ende), teile = [Math.floor(b[0] / 40), b[0] % 40];
+  let v = 0;
+  for (let i = 1; i < b.length; i++) {
+    v = v * 128 + (b[i] & 127);
+    if (!(b[i] & 128)) {
+      teile.push(v);
+      v = 0;
+    }
+  }
+  return teile.join(".");
+}
+function zeit(d, t) {
+  const s = text(d.subarray(t.inhalt, t.ende)), voll = t.tag === 24 ? s : (+s.slice(0, 2) < 50 ? "20" : "19") + s;
+  return Date.UTC(+voll.slice(0, 4), +voll.slice(4, 6) - 1, +voll.slice(6, 8), +voll.slice(8, 10), +voll.slice(10, 12), +voll.slice(12, 14));
+}
+function zertifikat(der) {
+  const z = tlv(der, 0), [tbs, alg, sig] = kinder(der, z), t = kinder(der, tbs), o = t[0].tag === 160 ? 1 : 0;
+  const gueltig = kinder(der, t[o + 3]), spki = t[o + 5], spkiTeile = kinder(der, kinder(der, spki)[0]);
+  const ext = [];
+  const e3 = t.find((x) => x.tag === 163);
+  if (e3) for (const e of kinder(der, kinder(der, e3)[0])) ext.push(oid(der, kinder(der, e)[0]));
+  return {
+    tbs: der.subarray(tbs.start, tbs.ende),
+    hash: HASH[oid(der, kinder(der, alg)[0])],
+    sig: der.subarray(sig.inhalt + 1, sig.ende),
+    spki: der.subarray(spki.start, spki.ende),
+    kurve: KURVE[oid(der, spkiTeile[1])],
+    von: zeit(der, gueltig[0]),
+    bis: zeit(der, gueltig[1]),
+    ext
+  };
+}
+function roh(sig, n) {
+  const s = tlv(sig, 0), [r, ss] = kinder(sig, s), aus = new Uint8Array(2 * n);
+  for (const [t, off] of [[r, 0], [ss, n]]) {
+    let b = sig.subarray(t.inhalt, t.ende);
+    while (b.length > n && b[0] === 0) b = b.subarray(1);
+    aus.set(b, off + n - b.length);
+  }
+  return aus;
+}
+var schluessel = (z) => crypto.subtle.importKey("spki", z.spki, { name: "ECDSA", namedCurve: z.kurve[0] }, false, ["verify"]);
+async function signiertVon(kind, eltern) {
+  if (!kind.hash || !eltern.kurve) return false;
+  return crypto.subtle.verify({ name: "ECDSA", hash: kind.hash }, await schluessel(eltern), roh(kind.sig, eltern.kurve[1]), kind.tbs);
+}
+async function pruefeApple(jws, { wurzel = APPLE_WURZEL_SHA256, bundle = BUNDLE } = {}) {
+  try {
+    const [k, p, s] = String(jws).split(".");
+    if (!k || !p || !s) return { ok: false, fehler: "Beleg kaputt" };
+    const kopf = JSON.parse(text(b64(k))), daten = JSON.parse(text(b64(p)));
+    if (kopf.alg !== "ES256" || !Array.isArray(kopf.x5c) || kopf.x5c.length !== 3) return { ok: false, fehler: "Beleg kaputt" };
+    const ders = kopf.x5c.map((c) => b64(c)), [blatt, zw, wu] = ders.map(zertifikat);
+    if (await sha256(ders[2]) !== wurzel) return { ok: false, fehler: "Nicht von Apple" };
+    if (!blatt.ext.includes(OID_BLATT) || !zw.ext.includes(OID_ZWISCHEN)) return { ok: false, fehler: "Nicht von Apple" };
+    const wann = daten.signedDate ?? Date.now(), SPIEL = 6e4;
+    for (const z of [blatt, zw, wu]) if (z.von > wann + SPIEL || z.bis < wann - SPIEL) return { ok: false, fehler: "Zertifikat abgelaufen" };
+    if (!await signiertVon(zw, wu) || !await signiertVon(blatt, zw)) return { ok: false, fehler: "Nicht von Apple" };
+    const gut = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, await schluessel(blatt), b64(s), new TextEncoder().encode(k + "." + p));
+    if (!gut) return { ok: false, fehler: "Signatur falsch" };
+    if (daten.bundleId !== bundle) return { ok: false, fehler: "Falsche App" };
+    if (daten.revocationDate) return { ok: false, fehler: "Kauf erstattet" };
+    return { ok: true, produkt: daten.productId, transaktion: "ap:" + daten.transactionId, konto: daten.appAccountToken ?? null, umgebung: daten.environment };
+  } catch (_) {
+    return { ok: false, fehler: "Beleg kaputt" };
+  }
+}
+async function googleZugang(konto, holen) {
+  const jetzt = Math.floor(Date.now() / 1e3), kopf = b64url(new TextEncoder().encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
+  const inhalt = b64url(new TextEncoder().encode(JSON.stringify({
+    iss: konto.client_email,
+    scope: "https://www.googleapis.com/auth/androidpublisher",
+    aud: konto.token_uri ?? "https://oauth2.googleapis.com/token",
+    iat: jetzt,
+    exp: jetzt + 600
+  })));
+  const pem = konto.private_key.replace(/-----[^-]+-----|\s/g, "");
+  const key = await crypto.subtle.importKey("pkcs8", b64(pem), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = b64url(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(kopf + "." + inhalt)));
+  const r = await holen(konto.token_uri ?? "https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + kopf + "." + inhalt + "." + sig
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error("Google-Zugang fehlgeschlagen");
+  return j.access_token;
+}
+async function pruefeGoogle(token, produkt, { konto, dauerhaft = false, bundle = BUNDLE, api = "https://androidpublisher.googleapis.com", holen = fetch } = {}) {
+  if (!konto?.client_email || !konto?.private_key) return { ok: false, fehler: "Google-Prüfung nicht eingerichtet" };
+  if (typeof token !== "string" || token.length < 10 || token.length > 4e3 || !/^[\w.-]+$/.test(produkt ?? "")) return { ok: false, fehler: "Beleg kaputt" };
+  const zugang = await googleZugang(konto, holen), kopf = { authorization: "Bearer " + zugang };
+  const pfad = `${api}/androidpublisher/v3/applications/${bundle}/purchases/products/${encodeURIComponent(produkt)}/tokens/${encodeURIComponent(token)}`;
+  const r = await holen(pfad, { headers: kopf });
+  if (!r.ok) return { ok: false, fehler: r.status === 404 || r.status === 400 ? "Kauf unbekannt" : "Google antwortet nicht" };
+  const k = await r.json();
+  if (k.purchaseState !== 0) return { ok: false, fehler: k.purchaseState === 2 ? "Kauf noch offen" : "Kauf abgebrochen" };
+  const transaktion = k.orderId ? "gp:" + k.orderId : "gpt:" + (await sha256(token)).slice(0, 40);
+  const abschliessen = async () => {
+    if (dauerhaft ? k.acknowledgementState === 1 : k.consumptionState === 1) return true;
+    const a = await holen(pfad + (dauerhaft ? ":acknowledge" : ":consume"), { method: "POST", headers: { ...kopf, "content-type": "application/json" }, body: "{}" });
+    return a.ok;
+  };
+  return { ok: true, produkt, transaktion, konto: k.obfuscatedExternalAccountId ?? null, umgebung: k.purchaseType === 0 ? "Test" : "Production", abschliessen };
+}
+
 // vikings/supabase/functions/dorf/quelle.ts
 var KOPF = {
   "access-control-allow-origin": "*",
@@ -2065,12 +2267,39 @@ var DIENST = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || (() => {
   }
 })();
 var ALS_DIENST = DIENST.startsWith("sb_") ? { apikey: DIENST } : { apikey: DIENST, authorization: "Bearer " + DIENST };
-var dienst = (pfad, init = {}) => fetch(URL_ + pfad, { ...init, headers: { ...ALS_DIENST, "content-type": "application/json" } });
+var dienst = (pfad, init = {}) => fetch(URL_ + pfad, { ...init, headers: { ...ALS_DIENST, "content-type": "application/json", ...init.headers ?? {} } });
 var rpc = async (name, daten) => {
   const r = await dienst("/rest/v1/rpc/" + name, { method: "POST", body: JSON.stringify(daten) });
   const j = await r.json().catch(() => null);
   return { ok: r.ok, status: r.status, j };
 };
+var KAUF_TEST = (() => {
+  try {
+    return JSON.parse(Deno.env.get("KAUF_TEST") ?? "null");
+  } catch {
+    return null;
+  }
+})();
+var PLAY = (() => {
+  try {
+    return JSON.parse(Deno.env.get("PLAY_DIENSTKONTO") ?? "null");
+  } catch {
+    return null;
+  }
+})();
+async function pruefeKauf(d, ich) {
+  const p = SHOP[d?.produkt];
+  if (!p) return { ok: false, fehler: "Unbekanntes Produkt" };
+  const r = d.plattform === "ios" ? await pruefeApple(d.beleg, KAUF_TEST ? { wurzel: KAUF_TEST.wurzel } : {}) : d.plattform === "android" ? await pruefeGoogle(d.beleg, d.produkt, { konto: PLAY ?? KAUF_TEST?.konto, dauerhaft: !!p.dauerhaft, ...KAUF_TEST ? { api: KAUF_TEST.api } : {} }) : { ok: false, fehler: "Unbekannte Plattform" };
+  if (!r.ok) return r;
+  if (r.produkt !== d.produkt) return { ok: false, fehler: "Falsches Produkt" };
+  if (r.konto && r.konto !== ich) return { ok: false, fehler: "Dieser Kauf gehört zu einem anderen Konto" };
+  const k = await dienst(`/rest/v1/kauf?select=nutzer&transaktion=eq.${encodeURIComponent(r.transaktion)}`);
+  if (!k.ok) throw new Error(k.status === 404 ? "kauf.sql fehlt noch" : "Käufe nicht lesbar");
+  const z = (await k.json())[0];
+  if (z && z.nutzer !== ich) return { ok: false, fehler: "Dieser Kauf gehört zu einem anderen Konto" };
+  return { ...r, plattform: d.plattform };
+}
 var zufall = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 async function lade(id) {
   const r = await dienst(`/rest/v1/spielstand?select=daten,version&nutzer=eq.${id}`);
@@ -2102,11 +2331,18 @@ Deno.serve(async (req) => {
     return antwort(400, { message: "kaputte Anfrage" });
   }
   if (typeof b.aktion !== "string") return antwort(400, { message: "Aktion fehlt" });
-  const daten = b.daten ?? {};
+  let daten = b.daten ?? {}, aktion = b.aktion;
   try {
+    let kauf = null;
+    if (aktion === "kauf") {
+      kauf = await pruefeKauf(daten, ich);
+      if (!kauf.ok) return antwort(200, { ok: false, fehler: kauf.fehler, regeln: REGELN });
+      aktion = "gutschrift";
+      daten = { produkt: kauf.produkt, transaktion: kauf.transaktion };
+    }
     const sp = await dienst(`/rest/v1/spieler?select=id,schutz_bis&id=eq.${ich}`), ichSp = sp.ok ? (await sp.json())[0] : null;
     let gegner = null;
-    if (b.aktion === "kampfStart" && daten.art === "spieler") {
+    if (aktion === "kampfStart" && daten.art === "spieler") {
       const o = String(daten.opfer ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(o)) return antwort(400, { message: "Gegner fehlt" });
       const g = await dienst(`/rest/v1/spieler?select=id,name,dorf,lager,ziel_abbild,gesperrt_von,gesperrt_bis&id=eq.${o}`), z = g.ok ? (await g.json())[0] : null;
@@ -2117,11 +2353,17 @@ Deno.serve(async (req) => {
     let botRuhm2;
     let gemeldet = null;
     for (let versuch = 0; versuch < 3; versuch++) {
-      const jetzt = Date.now(), { stand: roh, version } = await lade(ich), stand = erster(roh, b.alt, jetzt);
-      const umgebung = { jetzt, wurf: zufall, gegner, schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0 };
-      let e = fuehreAus(stand, { name: b.aktion, daten }, umgebung);
+      const jetzt = Date.now(), { stand: roh2, version } = await lade(ich), stand = erster(roh2, b.alt, jetzt);
+      const umgebung = {
+        jetzt,
+        wurf: zufall,
+        gegner,
+        schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0,
+        erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : null
+      };
+      let e = fuehreAus(stand, { name: aktion, daten }, umgebung);
       if (!e.ok) {
-        if (version === 0 || stand !== roh) {
+        if (version === 0 || stand !== roh2) {
           const v2 = await speichere(ich, version, stand);
           if (v2 === null) continue;
         }
@@ -2142,7 +2384,7 @@ Deno.serve(async (req) => {
         gemeldet = { erlaubt, extra: { gemeldet: m.ok, ruhm: m.ok ? 10 * (m.j?.runen ?? 0) : 0 } };
       }
       if (u && gemeldet) {
-        e = fuehreAus(stand, { name: b.aktion, daten }, { ...umgebung, erlaubt: gemeldet.erlaubt });
+        e = fuehreAus(stand, { name: aktion, daten }, { ...umgebung, erlaubt: gemeldet.erlaubt });
         extra = gemeldet.extra;
       }
       if (e.antwort?.art === "bot" && e.antwort.runen > 0 && ichSp) {
@@ -2151,6 +2393,14 @@ Deno.serve(async (req) => {
       }
       const v = await speichere(ich, version, e.stand);
       if (v === null) continue;
+      if (kauf) {
+        await dienst("/rest/v1/kauf", {
+          method: "POST",
+          headers: { prefer: "resolution=ignore-duplicates" },
+          body: JSON.stringify({ transaktion: kauf.transaktion, nutzer: ich, produkt: kauf.produkt, plattform: kauf.plattform, umgebung: kauf.umgebung ?? null })
+        });
+        if (kauf.abschliessen) extra = { ...extra, abgeschlossen: await kauf.abschliessen().catch(() => false) };
+      }
       return antwort(200, { ok: true, stand: e.stand, antwort: { ...e.antwort, ...extra, ueberfall: void 0 }, version: v, regeln: REGELN });
     }
     return antwort(409, { message: "Gerade zu viel los, bitte nochmal." });

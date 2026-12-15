@@ -10,6 +10,8 @@
 // (js/dorfserver.js und alles, was es braucht) in eine einzige Datei. Supabase lädt beim Deploy keine Dateien von
 // fremden Seiten (11.12.: „Cannot import from almaz6380.github.io“). Ändern sich die Regeln: neu bündeln und neu einfügen.
 import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS } from '../../../js/dorfserver.js';
+import { SHOP } from '../../../js/wirtschaft.js';
+import { pruefeApple, pruefeGoogle } from './kauf.js';
 
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
   'access-control-allow-methods': 'POST, OPTIONS', 'content-type': 'application/json' };
@@ -18,9 +20,28 @@ const antwort = (status: number, daten: unknown) => new Response(JSON.stringify(
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const DIENST = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'))[0] as string; } catch { return ''; } })();
 const ALS_DIENST: Record<string, string> = DIENST.startsWith('sb_') ? { apikey: DIENST } : { apikey: DIENST, authorization: 'Bearer ' + DIENST };
-const dienst = (pfad: string, init: RequestInit = {}) => fetch(URL_ + pfad, { ...init, headers: { ...ALS_DIENST, 'content-type': 'application/json' } });
+const dienst = (pfad: string, init: RequestInit = {}) => fetch(URL_ + pfad, { ...init, headers: { ...ALS_DIENST, 'content-type': 'application/json', ...(init.headers as Record<string, string> ?? {}) } });
 const rpc = async (name: string, daten: unknown) => { const r = await dienst('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(daten) });
   const j = await r.json().catch(() => null); return { ok: r.ok, status: r.status, j }; };
+// Käufe (seit 15.12.): Apple ohne Schlüssel; Google braucht das Dienstkonto als Secret PLAY_DIENSTKONTO (JSON, trägt der
+// User selbst im Dashboard ein: Edge Functions → Secrets). KAUF_TEST setzen nur die Prüfungen (eigene Test-Wurzel und
+// nachgebaute Google-API); Secrets kann ohnehin nur der Besitzer des Projekts setzen.
+const KAUF_TEST = (() => { try { return JSON.parse(Deno.env.get('KAUF_TEST') ?? 'null'); } catch { return null; } })();
+const PLAY = (() => { try { return JSON.parse(Deno.env.get('PLAY_DIENSTKONTO') ?? 'null'); } catch { return null; } })();
+// deno-lint-ignore no-explicit-any
+async function pruefeKauf(d: any, ich: string): Promise<any> {
+  const p = SHOP[d?.produkt as string]; if (!p) return { ok: false, fehler: 'Unbekanntes Produkt' };
+  const r = d.plattform === 'ios' ? await pruefeApple(d.beleg, KAUF_TEST ? { wurzel: KAUF_TEST.wurzel } : {})
+    : d.plattform === 'android' ? await pruefeGoogle(d.beleg, d.produkt, { konto: PLAY ?? KAUF_TEST?.konto, dauerhaft: !!p.dauerhaft, ...(KAUF_TEST ? { api: KAUF_TEST.api } : {}) })
+    : { ok: false, fehler: 'Unbekannte Plattform' };
+  if (!r.ok) return r;
+  if (r.produkt !== d.produkt) return { ok: false, fehler: 'Falsches Produkt' };
+  if (r.konto && r.konto !== ich) return { ok: false, fehler: 'Dieser Kauf gehört zu einem anderen Konto' };
+  const k = await dienst(`/rest/v1/kauf?select=nutzer&transaktion=eq.${encodeURIComponent(r.transaktion)}`);
+  if (!k.ok) throw new Error(k.status === 404 ? 'kauf.sql fehlt noch' : 'Käufe nicht lesbar');
+  const z = (await k.json())[0]; if (z && z.nutzer !== ich) return { ok: false, fehler: 'Dieser Kauf gehört zu einem anderen Konto' };
+  return { ...r, plattform: d.plattform };
+}
 const zufall = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 // deno-lint-ignore no-explicit-any
 type Stand = any;
@@ -56,12 +77,17 @@ Deno.serve(async (req: Request) => {
   let b: { aktion?: string; daten?: Record<string, unknown>; regeln?: number; alt?: unknown };
   try { b = await req.json(); } catch { return antwort(400, { message: 'kaputte Anfrage' }); }
   if (typeof b.aktion !== 'string') return antwort(400, { message: 'Aktion fehlt' });
-  const daten = b.daten ?? {};
+  let daten = b.daten ?? {}, aktion = b.aktion;
   try {
+    // Kauf: erst bei Apple bzw. Google prüfen, dann als Gutschrift verbuchen (nur mit erlaubt.kauf)
+    // deno-lint-ignore no-explicit-any
+    let kauf: any = null;
+    if (aktion === 'kauf') { kauf = await pruefeKauf(daten, ich); if (!kauf.ok) return antwort(200, { ok: false, fehler: kauf.fehler, regeln: REGELN });
+      aktion = 'gutschrift'; daten = { produkt: kauf.produkt, transaktion: kauf.transaktion }; }
     // eigener Spieler (Schutz aus echten Überfällen) und beim Überfall der gesperrte Gegner
     const sp = await dienst(`/rest/v1/spieler?select=id,schutz_bis&id=eq.${ich}`), ichSp = sp.ok ? (await sp.json())[0] : null;
     let gegner: Stand = null;
-    if (b.aktion === 'kampfStart' && daten.art === 'spieler') {
+    if (aktion === 'kampfStart' && daten.art === 'spieler') {
       const o = String(daten.opfer ?? ''); if (!/^[0-9a-f-]{36}$/i.test(o)) return antwort(400, { message: 'Gegner fehlt' });
       const g = await dienst(`/rest/v1/spieler?select=id,name,dorf,lager,ziel_abbild,gesperrt_von,gesperrt_bis&id=eq.${o}`), z = g.ok ? (await g.json())[0] : null;
       if (!z || z.gesperrt_von !== ich || Date.parse(z.gesperrt_bis) < Date.now()) return antwort(200, { ok: false, fehler: 'Dieser Gegner ist nicht mehr frei. Such einen neuen.' });
@@ -71,8 +97,9 @@ Deno.serve(async (req: Request) => {
     let botRuhm: number | null | undefined; let gemeldet: { erlaubt: Stand; extra: Stand } | null = null;   // ein Überfall wird nur einmal gemeldet
     for (let versuch = 0; versuch < 3; versuch++) {
       const jetzt = Date.now(), { stand: roh, version } = await lade(ich), stand = erster(roh, b.alt, jetzt);
-      const umgebung: Stand = { jetzt, wurf: zufall, gegner, schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0 };
-      let e: Ergebnis = fuehreAus(stand, { name: b.aktion, daten }, umgebung);
+      const umgebung: Stand = { jetzt, wurf: zufall, gegner, schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0,
+        erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : null };
+      let e: Ergebnis = fuehreAus(stand, { name: aktion, daten }, umgebung);
       if (!e.ok) { if (version === 0 || stand !== roh) { const v = await speichere(ich, version, stand); if (v === null) continue; }
         return antwort(200, { ok: false, fehler: e.fehler, stand, regeln: REGELN }); }
       let extra: Stand = {};
@@ -85,12 +112,17 @@ Deno.serve(async (req: Request) => {
           zieheAb(os, erlaubt, jetzt); if (await speichere(u.opfer, o.version, os) !== null) break; }
         gemeldet = { erlaubt, extra: { gemeldet: m.ok, ruhm: m.ok ? 10 * (m.j?.runen ?? 0) : 0 } };
       }
-      if (u && gemeldet) { e = fuehreAus(stand, { name: b.aktion, daten }, { ...umgebung, erlaubt: gemeldet.erlaubt }); extra = gemeldet.extra; }
+      if (u && gemeldet) { e = fuehreAus(stand, { name: aktion, daten }, { ...umgebung, erlaubt: gemeldet.erlaubt }); extra = gemeldet.extra; }
       if (e.antwort?.art === 'bot' && e.antwort.runen > 0 && ichSp) {
         botRuhm ??= (await rpc('melde_bot_sieg_geprueft', { wer: ich, bot: e.antwort.bot, runen: e.antwort.runen })).j ?? null; extra = { ruhmNeu: botRuhm };
       }
       const v = await speichere(ich, version, e.stand);
       if (v === null) continue;   // ein anderes Gerät war schneller: neu laden und nochmal (ein Überfall bleibt einmal gemeldet)
+      if (kauf) {   // erst nach dem Speichern: Kauf merken (über Konten hinweg) und bei Google verbrauchen bzw. bestätigen
+        await dienst('/rest/v1/kauf', { method: 'POST', headers: { prefer: 'resolution=ignore-duplicates' } as HeadersInit,
+          body: JSON.stringify({ transaktion: kauf.transaktion, nutzer: ich, produkt: kauf.produkt, plattform: kauf.plattform, umgebung: kauf.umgebung ?? null }) });
+        if (kauf.abschliessen) extra = { ...extra, abgeschlossen: await kauf.abschliessen().catch(() => false) };
+      }
       return antwort(200, { ok: true, stand: e.stand, antwort: { ...e.antwort, ...extra, ueberfall: undefined }, version: v, regeln: REGELN });
     }
     return antwort(409, { message: 'Gerade zu viel los, bitte nochmal.' });

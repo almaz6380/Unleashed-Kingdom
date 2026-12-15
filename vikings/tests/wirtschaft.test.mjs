@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort, bonus, truppeMit, verbucheBeute,
-  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung, dorfFrei, freieDoerfer, tagesAufgaben, meldeAufgabe, holeAufgabe, meldeRaubzug, TAG, freieKrieger, aufstellung, stelleAuf, plaetze, standardAufstellung } from '../js/wirtschaft.js';
+  lagerGrenze, eigenesLager, DORF_GEBAEUDE, ROHSTOFFE, ergaenze, kosten, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, mehrBeute, wirkung, dorfFrei, freieDoerfer, tagesAufgaben, meldeAufgabe, holeAufgabe, meldeRaubzug, TAG, freieKrieger, aufstellung, stelleAuf, plaetze, standardAufstellung, ARBEITER2_GOLD, kaufeArbeiter2, arbeiter, baustellen, imBau, SHOP, schreibeGut } from '../js/wirtschaft.js';
 import { alteOrte, passt, grundflaeche } from '../js/dorfplan.js';
 import { Raubzug, TRUPPE, botEingaben, beispielDorf, BEUTE, BAUTEN } from '../js/sim.js';
 
@@ -169,4 +169,26 @@ console.log('Vorratshaus-Platz 8 m (11.12.)');
   ergaenze(st); const v = st.orte.find(o => o.id === 'vorratshaus1');
   ok(v && (v.x !== 12 || v.z !== 4) && passt(st.orte.filter(o => o !== v), v).ok, 'zu dicht an der Hütte: das Vorratshaus rückt auf einen freien Platz');
   const vorher = JSON.stringify(st.orte); ergaenze(st); ok(JSON.stringify(st.orte) === vorher, 'danach bleibt es stehen'); }
+console.log('Bauarbeiter (15.12.)');
+{ const st = stufe1(); st.stufe.langhaus = 3; Object.assign(st.roh, { holz: 5000, lehm: 5000, eisen: 5000, gold: 2000 });
+  ok(arbeiter(st) === 1 && verbessere(st, 'schmiede', 0) && !verbessere(st, 'werft', 0) && kannVerbessern(st, 'werft').grund.startsWith('Es wird schon gebaut'), 'ein Bauarbeiter: nur ein Bau zur Zeit (wie bisher)');
+  const g = st.roh.gold; ok(kaufeArbeiter2(st) && st.roh.gold === g - ARBEITER2_GOLD && arbeiter(st) === 2 && !kaufeArbeiter2(st), `2. Bauarbeiter für ${ARBEITER2_GOLD} Gold, nur einmal`);
+  ok(verbessere(st, 'werft', 0) && baustellen(st).length === 2 && st.bau.geb === 'schmiede' && st.neben[0].geb === 'werft', 'jetzt zwei Bauten gleichzeitig');
+  ok(!verbessere(st, 'methalle', 0) && kannVerbessern(st, 'methalle').grund === 'Alle Bauarbeiter sind beschäftigt', 'ein dritter Bau wartet');
+  st.arbeiter3 = true; ok(kannVerbessern(st, 'schmiede').grund === 'Wird schon gebaut' && verbessere(st, 'methalle', 0) && baustellen(st).length === 3, 'mit dem 3. Bauarbeiter drei Bauten, dasselbe Gebäude nie doppelt');
+  const z = { s: DORF_GEBAEUDE.schmiede.zeit[2], w: DORF_GEBAEUDE.werft.zeit[2], m: DORF_GEBAEUDE.methalle.zeit[2] };
+  aktualisiere(st, Math.min(z.s, z.w, z.m) * M); ok(baustellen(st).length === 2, 'der kürzeste Bau ist zuerst fertig');
+  aktualisiere(st, 100 * M); ok(!baustellen(st).length && !st.bau && !st.neben && st.stufe.schmiede === 2 && st.stufe.werft === 2 && st.stufe.methalle === 2, 'alle fertig, alles auf Stufe 2');
+  verbessere(st, 'schmiede', 200 * M); verbessere(st, 'werft', 200 * M); const gw = goldFuerSofort(st, 200 * M, 'werft'), g2 = st.roh.gold;
+  ok(sofort(st, 200 * M, 'werft') && st.roh.gold === g2 - gw && st.stufe.werft === 3 && st.stufe.schmiede === 2 && imBau(st, 'schmiede'), 'Sofort für einen bestimmten Bau, der andere läuft weiter');
+  ok(!sofort(st, 200 * M, 'werft'), 'nichts mehr sofort für die Werft'); }
+console.log('Shop: Gutschrift (15.12.)');
+{ const st = neuerSpielstand(0); st.stufe.vorratshaus = 1; st.roh.gold = lagerGrenze(st, 'gold');
+  ok(schreibeGut(st, 'vikings.gold2') && st.roh.gold === lagerGrenze(st, 'gold') + 600, 'gekauftes Gold kommt ganz an, auch über der Lager-Grenze');
+  st.roh.holz = 700; ok(schreibeGut(st, 'vikings.kiste1') && st.roh.holz === 1700 && st.roh.eisen === 150 + 400, 'Rohstoff-Kiste ganz im Lager');
+  st.voll.holzfaeller = 50; st.stufe.holzfaeller = 1; ok(sammle(st, 'holzfaeller') === 0 && st.voll.holzfaeller === 50, 'über der Grenze sammelt man nichts, es bleibt im Gebäude');
+  ok(verbucheBeute(st, { holz: 500 }).holz === 0 && st.roh.holz === 1700, 'Beute über der Grenze geht nicht ins Lager, das Gekaufte bleibt');
+  ok(!st.arbeiter3 && schreibeGut(st, 'vikings.arbeiter3') && arbeiter(st) === 2, '3. Bauarbeiter dauerhaft');
+  ok(!schreibeGut(st, 'vikings.quatsch'), 'unbekanntes Produkt: nichts');
+  const g = Object.values(SHOP).filter(p => p.art === 'gold'); ok(g.every((p, i) => i === 0 || p.inhalt.gold / p.preis > g[i - 1].inhalt.gold / g[i - 1].preis), 'größere Gold-Pakete geben mehr je Euro'); }
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün'); process.exit(fehler ? 1 : 0);
