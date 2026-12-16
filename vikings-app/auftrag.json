@@ -1,5 +1,5 @@
 {
-  "nr": 10,
-  "zweck": "Einreichen bei Apple: Version 1.0 mit Build 2 (21 Sprachen), nach den zwei Formularen des Users",
-  "appstore": [ { "mode": "einreichen" }, { "mode": "status" } ]
+  "nr": 11,
+  "zweck": "Google-Schlüssel für die Kaufprüfung aus GitHub zu Supabase kopieren (PLAY_DIENSTKONTO)",
+  "supabase": { "secret": "play" }
 }
