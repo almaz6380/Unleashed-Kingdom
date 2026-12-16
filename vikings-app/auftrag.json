@@ -1,5 +1,6 @@
 {
-  "nr": 12,
-  "zweck": "Zweiter Versuch (Schlüssel mit Recht Edge Function Secrets): Google-Schlüssel für die Kaufprüfung aus GitHub zu Supabase kopieren (PLAY_DIENSTKONTO)",
-  "supabase": { "secret": "play" }
+  "nr": 13,
+  "zweck": "Version 1.1 mit Shop bauen und hochladen, nur intern (Android versionCode 3 interner Test als Entwurf, iOS Build 3 zu TestFlight). Nicht einreichen.",
+  "android": { "upload": true, "track": "internal", "entwurf": true, "notes": "Neu: Shop mit Gold, Rohstoffen und Bauarbeitern; mehrere Bauten gleichzeitig." },
+  "ios": { "upload": true }
 }
