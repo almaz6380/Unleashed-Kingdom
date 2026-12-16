@@ -586,7 +586,7 @@ Lager-Grenze; **ohne RevenueCat**. Nur in der App (im Browser kein 🛒). Echte 
 - **Kaufprüfung (`supabase/functions/dorf/kauf.js`, Aktion `kauf { plattform, produkt, beleg }` in `quelle.ts`):**
   Apple: StoreKit-2-JWS, Kette bis zur fest eingetragenen Apple Root CA G3 (SHA-256 geprüft), OIDs von Blatt und
   Zwischenzertifikat, Signatur (WebCrypto), Bundle-ID, Produkt, `appAccountToken` = Konto. Google: Dienstkonto aus dem
-  Supabase-Secret `PLAY_DIENSTKONTO` (trägt der User selbst ein), `purchases.products.get`, danach `consume` bzw. für den
+  Supabase-Secret `PLAY_DIENSTKONTO` (kopiert der Ablauf `vikings-supabase-secret.yml` aus dem GitHub-Secret `PLAY_SERVICE_ACCOUNT_JSON`; **den User nie nach Schlüsseldateien fragen**, er behält sie nicht), `purchases.products.get`, danach `consume` bzw. für den
   Bauarbeiter `acknowledge`; `obfuscatedExternalAccountId` = Konto. Tabelle `kauf` (`supabase/kauf.sql`, nur
   `service_role`) verhindert dieselbe Transaktion auf zwei Konten; `loeschen.sql` löscht sie mit.
 - **Spiel (`js/kauf.js`):** Plugin `@capgo/native-purchases` (in `vikings-app`, `autoFinishTransactions: false`,

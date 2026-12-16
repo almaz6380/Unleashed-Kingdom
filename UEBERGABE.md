@@ -6,9 +6,13 @@
 > **ohne RevenueCat** (der Server prüft jeden Kauf selbst bei Apple bzw. Google). Aufbau in `vikings/CLAUDE.md`, Abschnitt
 > „Shop“. Version 1.1 (Android versionCode 3, iOS Build 3), Store-Beschreibungen sagen jetzt „freiwillige Käufe“ statt
 > „ohne Käufe“ (erst mit 1.1 hochladen!), Rechtsseiten mit Abschnitt „Käufe im Spiel“.
+> **Nie nach Schlüsseldateien (JSON, .p8 …) fragen:** Der User behält sie nie (16.12.: „ich behalte diese datein nie!“).
+> Schlüssel liegen in den GitHub-Secrets; was woanders gebraucht wird, kopiert ein Ablauf. Google-Schlüssel → Supabase:
+> `.github/workflows/vikings-supabase-secret.yml` (braucht einmalig das GitHub-Secret `SUPABASE_ACCESS_TOKEN`, Auftrag
+> `"supabase": {"secret": "play"}` in `vikings-app/auftrag.json`).
 > **Offen beim User (genaue Klicks hat er im Chat bekommen):** Apple-Vertrag „Kostenpflichtige Apps“ samt Bank und Steuer,
-> Small Business Program; Google Händlerkonto, Rechte des Dienstkontos, Supabase-Secret `PLAY_DIENSTKONTO` (trägt er selbst
-> ein); Funktion `dorf` neu einfügen, `kauf.sql` und danach `loeschen.sql` ausführen; Formulare (Apple Datenschutz
+> Small Business Program; Google Händlerkonto; Supabase-Zugangsschlüssel als GitHub-Secret `SUPABASE_ACCESS_TOKEN`
+> (dann setzt der Ablauf `PLAY_DIENSTKONTO`); Funktion `dorf` neu einfügen, `kauf.sql` und danach `loeschen.sql` ausführen; Formulare (Apple Datenschutz
 > „Kaufverlauf“, Google Datensicherheit „Käufe“, Altersfreigabe „digitale Käufe“); Testkonten (Sandbox, Lizenz-Tester).
 > **Danach ich:** Builds 3 hochladen (Google zuerst intern, sonst lassen sich keine Produkte anlegen), Aufträge
 > `kaeufe` (asc.py, play-upload.py), echte Probekäufe mit den Testkonten, Texte und Bilder 1.1, einreichen erst nach seinem „ja“.
