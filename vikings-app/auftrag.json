@@ -1,6 +1,5 @@
 {
-  "nr": 14,
-  "zweck": "Die 7 Shop-Pakete bei Apple und Google anlegen (Texte, Preise, Länder, Prüfungsbild). Nicht einreichen.",
-  "play": [ { "mode": "kaeufe" } ],
+  "nr": 15,
+  "zweck": "Apple: Shop-Pakete fertig anlegen (3. Bauarbeiter fehlte, Fehler im Skript behoben) und Zustand aller Pakete zeigen. Nicht einreichen.",
   "appstore": [ { "mode": "kaeufe" } ]
 }

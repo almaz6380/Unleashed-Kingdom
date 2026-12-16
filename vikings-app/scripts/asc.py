@@ -620,8 +620,9 @@ KAUF_NOTIZ = ('Shop: tap the cart button (right side of the village screen) or t
 
 def _kauf_name(pid, p):
     """Interner Name in ASC (fuer niemanden sichtbar, muss je App eindeutig sein)."""
-    return {'gold': f'Gold {p["inhalt"].get("gold", "")}', 'kiste': f'Kiste {pid[-1]}',
-            'arbeiter': 'Bauarbeiter 3'}[p['art']]
+    if p['art'] == 'gold':
+        return f'Gold {p["inhalt"]["gold"]}'
+    return f'Kiste {pid[-1]}' if p['art'] == 'kiste' else 'Bauarbeiter 3'
 
 
 def kaeufe_einrichten(tok):
