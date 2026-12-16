@@ -1,6 +1,6 @@
 {
-  "nr": 13,
-  "zweck": "Version 1.1 mit Shop bauen und hochladen, nur intern (Android versionCode 3 interner Test als Entwurf, iOS Build 3 zu TestFlight). Nicht einreichen.",
-  "android": { "upload": true, "track": "internal", "entwurf": true, "notes": "Neu: Shop mit Gold, Rohstoffen und Bauarbeitern; mehrere Bauten gleichzeitig." },
-  "ios": { "upload": true }
+  "nr": 14,
+  "zweck": "Die 7 Shop-Pakete bei Apple und Google anlegen (Texte, Preise, Länder, Prüfungsbild). Nicht einreichen.",
+  "play": [ { "mode": "kaeufe" } ],
+  "appstore": [ { "mode": "kaeufe" } ]
 }
