@@ -362,6 +362,79 @@ A single larger Viking shipyard, a long timber boat shed with a shingle roof on 
 A single large Viking shipyard, a huge timber boat hall with a high shingle roof and an open front, inside a complete longship with a carved dragon head and a rolled-up red and white sail on wooden supports, a tall wooden crane, a second hull with exposed ribs beside the hall, stacks of planks, oars and shields, coils of rope and tar barrels, a small stone and timber workshop. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
 
+## Tor Stufe 2 und 3, neuer Schmuck fürs Dorf (19.12.2026)
+Zum Monat Tripo (Gutschein, fast 60 Modelle). Schmuck = frei setzbare Dinge wie Hütte oder Runenstein (`schmuck: true` in
+`js/dorfplan.js`). In der Tripo-App den Diamanten wählen.
+
+**S.27 Tor Stufe 2**
+```
+A single Viking palisade gate that has grown, two tall square timber gate towers on rough stone footings with small shingle roofs and a covered walkway bridge between them above the gate, a heavy double gate of thick planks with iron bands and big iron rings standing closed, round painted shields hanging on the towers, short straight sections of sharpened log wall on both sides with flat cut ends. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**S.28 Tor Stufe 3**
+```
+A single Viking fortress gatehouse, two massive towers of fitted grey fieldstone with timber upper floors and steep shingle roofs, a stone arch between them with a heavy double gate of iron-banded oak standing closed, a wooden battlement walkway on top, carved dragon heads on the roof ends, plain red cloth banners without symbols, short straight sections of stone wall on both sides with flat cut ends. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.1 Brunnen**
+```
+A single Viking village well, a round wall of rough fieldstones, a small wooden roof with shingles on two posts, a wooden winch with a rope and a wooden bucket, a stone trough beside it. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.2 Marktstand**
+```
+A single Viking market stall, a small timber stall with a slanted plank roof and a plain striped cloth awning, a wooden counter with furs, clay pots, baskets of apples and fish on a rack, a few barrels and crates beside it. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.3 Götterstatue**
+```
+A single tall carved wooden statue of a bearded Norse god with one eye and a long spear, standing on a round base of rough stones, weathered dark wood with carved knotwork on the robe, two ravens carved on the shoulders, small offering bowls at its feet. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.4 Fässer und Kisten**
+```
+A single neat pile of Viking supplies, several iron-banded wooden barrels, wooden crates, sacks of grain and a coil of rope stacked together on a few planks. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.5 Bootssteg**
+```
+A single short Viking wooden jetty, a straight plank walkway on thick wooden posts, mooring posts with coils of rope, a small wooden rowing boat lying on the planks upside down, a few barrels at the end. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.6 Hühnerstall**
+```
+A single small Viking chicken coop, a little timber hut on short posts with a thatched roof, a small ramp, a low wattle fence around a tiny yard with a wooden feeding trough and a basket. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.7 Grabhügel**
+```
+A single Viking burial site, a low grassy mound surrounded by an oval of standing stones in the shape of a ship, one taller carved stone at the front with knotwork and no letters. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.8 Webstube**
+```
+A single small Viking weaving shed, an open timber lean-to with a thatched roof, inside a large upright wooden loom with a half-finished woven cloth, baskets of wool and spindles, a bench. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.9 Räucherhaus**
+```
+A single small Viking fish drying rack, a long wooden frame with many rows of dried fish hanging on poles, a small plank roof over it, baskets and a barrel beside it. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.10 Stall mit Pferd**
+```
+A single small Viking stable, a timber stable with a thatched roof and an open front, a wooden hay rack full of hay, a saddle on a wooden stand, a water trough made of wood, a pile of hay. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.11 Bienenkörbe**
+```
+A single small Viking beekeeping spot, a low wooden bench with four woven straw beehives, a small plank roof over them, clay honey pots and a wooden ladle beside them. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.12 Bogenschießstand**
+```
+A single Viking archery range, two round straw archery targets on wooden stands, a wooden rack with bows and quivers full of arrows, a low log barrier to stand behind. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.13 Wegweiser**
+```
+A single Viking wooden signpost, a tall carved pole with three plain wooden arrow boards pointing in different directions, carved knotwork on the pole, a small pile of stones at its foot, the boards blank without letters. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.14 Steinkreis**
+```
+A single small circle of seven tall rough standing stones on a patch of short grass, a flat altar stone in the middle with a carved knotwork pattern and no letters. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**D.15 Holzschnitzer**
+```
+A single small Viking woodcarver's corner, a sturdy workbench under a small plank roof, half-carved dragon head of wood on the bench, carving knives and chisels, wood shavings, a few finished carved animal figures on a shelf. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+
 ## Kartenbilder für den Raubzug (7.12.2026, gemalt in Gemini)
 Wunsch des Users: Die Karten unten im Raubzug zeigen ein Bild der Figur samt Anzahl. Bis seine Bilder da sind, zeigt das
 Spiel Brustbilder aus den 3D-Figuren (`bilder/figuren/<typ>.webp`, gemacht mit `figur.html?portraet&grund=…`).
