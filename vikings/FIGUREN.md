@@ -366,11 +366,11 @@ A single large Viking shipyard, a huge timber boat hall with a high shingle roof
 Zum Monat Tripo (Gutschein, fast 60 Modelle). Schmuck = frei setzbare Dinge wie Hütte oder Runenstein (`schmuck: true` in
 `js/dorfplan.js`). In der Tripo-App den Diamanten wählen.
 
-**S.27 Tor Stufe 2**
+**S.27 Tor Stufe 2** (vom User am 19.12. verworfen: das Tor hat im Spiel keine Stufen und bleibt so)
 ```
 A single Viking palisade gate that has grown, two tall square timber gate towers on rough stone footings with small shingle roofs and a covered walkway bridge between them above the gate, a heavy double gate of thick planks with iron bands and big iron rings standing closed, round painted shields hanging on the towers, short straight sections of sharpened log wall on both sides with flat cut ends. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
-**S.28 Tor Stufe 3**
+**S.28 Tor Stufe 3** (vom User am 19.12. verworfen, siehe S.27)
 ```
 A single Viking fortress gatehouse, two massive towers of fitted grey fieldstone with timber upper floors and steep shingle roofs, a stone arch between them with a heavy double gate of iron-banded oak standing closed, a wooden battlement walkway on top, carved dragon heads on the roof ends, plain red cloth banners without symbols, short straight sections of stone wall on both sides with flat cut ends. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
