@@ -1,4 +1,11 @@
-# Plan: Gebäude bis Stufe 10 (Entwurf vom 19.12.2026, noch nicht entschieden)
+# Plan: Gebäude bis Stufe 10 (Entwurf vom 19.12.2026)
+
+**Entscheidungen des Users (19.12.):**
+- „Zwischen den Leveln sollen Unterschiede sichtbar sein, eventuell mit Fell, Fackeln, roter Farbe“. Vorschlag dazu:
+  neue Tripo-Modelle auf Stufe 4, 7, 10 (36), dazwischen kommen **Zusatz-Teile** ans Gebäude, die für alle Gebäude
+  gleich sind (Tabelle „Zusatz-Teile“ unten, etwa 8 kleine Modelle). So sieht jede Stufe anders aus.
+- **Keine neuen Kapitel: die alten Kapitel werden schwerer** (Gegner wachsen mit dem eigenen Dorf). Wie genau, ist noch
+  offen; die Runen-Rekorde bleiben.
 
 Wunsch des Users: „Plan bis Stufe 10“. Heute hat jedes Gebäude 3 Stufen (`MAX_STUFE` 3 in `js/wirtschaft.js`).
 Alle Zahlen hier sind ein Vorschlag; vor dem Einbau mit den Prüfungen nachrechnen.
@@ -42,9 +49,20 @@ Alle Zahlen hier sind ein Vorschlag; vor dem Einbau mit den Prüfungen nachrechn
 | 9 | Sagenhalle: riesige geschnitzte Säulen, Bronze und Gold |
 | 10 | prachtvollste Stufe: goldener Dachfirst, Götterstatuen am Eingang |
 
-## Wie viele Modelle (der User entscheidet)
+## Wie viele Modelle (Möglichkeiten vor seiner Antwort)
 12 Gebäude × 7 Stufen = 84 Modelle. Möglichkeiten:
 - **A:** jede Stufe eigenes Modell: 84 Modelle.
 - **B:** neues Modell auf Stufe 4, 6, 8, 10 (dazwischen das vorige Modell mit Zusätzen aus dem Spiel, z. B. Banner,
   Fackelständer, Schilde): 48 Modelle.
 - **C:** neues Modell auf Stufe 4, 7, 10: 36 Modelle.
+
+## Zusatz-Teile (Vorschlag, für die Stufen zwischen den neuen Modellen)
+Kleine Tripo-Modelle, die das Spiel rund um jedes Gebäude stellt. Jede Stufe bringt etwas dazu, nichts verschwindet.
+| Stufe | kommt dazu |
+| --- | --- |
+| 5 | Fackelständer an der Tür (Flamme aus dem Spiel, wie am Lagerfeuer) und Felle über dem Geländer |
+| 6 | rote Stoffbahnen und rot bemalte Schilde |
+| 8 | Geweih über der Tür, Fellbündel, mehr Fackeln |
+| 9 | große rote Banner auf Stangen, goldene Schilde |
+Modelle dafür: Fackelständer, Fellbündel, Fell über einem Balken, rote Stoffbahn, rotes Schild, Geweih, Banner auf Stange,
+goldenes Schild. Das ganze Gebäude rot einfärben geht im Spiel auch, sieht aber grob aus (es färbt alles, auch Stein).
