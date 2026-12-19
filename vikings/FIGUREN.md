@@ -406,11 +406,11 @@ A single Viking burial site, a low grassy mound surrounded by an oval of standin
 ```
 A single small Viking weaving shed, an open timber lean-to with a thatched roof, inside a large upright wooden loom with a half-finished woven cloth, baskets of wool and spindles, a bench. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
-**D.9 Räucherhaus**
+**D.9 Fisch-Trockengestell**
 ```
 A single small Viking fish drying rack, a long wooden frame with many rows of dried fish hanging on poles, a small plank roof over it, baskets and a barrel beside it. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
-**D.10 Stall mit Pferd**
+**D.10 Pferdestall (ohne Pferd)**
 ```
 A single small Viking stable, a timber stable with a thatched roof and an open front, a wooden hay rack full of hay, a saddle on a wooden stand, a water trough made of wood, a pile of hay. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
