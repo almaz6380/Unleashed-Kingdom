@@ -333,6 +333,35 @@ A single straight section of a Viking palisade wall, about three times as wide a
 A single straight section of a Viking fortress wall, about three times as wide as it is tall, a solid wall of fitted grey fieldstones with a wooden parapet of sharpened logs on top, a timber walkway behind it, the two ends cut straight and flat so the section can be placed next to another one. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen from the front in a three-quarter view from slightly above, standing alone on a small flat patch of bare earth, plain light grey background, even lighting, no people, no animals, no text.
 ```
 
+## Stufen 2 und 3 für Kaserne, Methalle, Werft (19.12.2026)
+Für ein Update mit einem Monat Tripo (Gutschein). Dazu die schon vorhandenen S.4, S.9, S.13, S.15 (Stufe 3 von
+Holzfällerlager, Eisenmine, Schmiede, Trainingsplatz). In der Tripo-App den Diamanten wählen.
+
+**S.21 Kaserne Stufe 2**
+```
+A single larger Viking warrior barracks, a long timber house on a solid stone foundation with a steep shingle roof and carved dragon heads on both gable ends, a covered porch along the whole front with wooden racks full of spears, axes and swords, many round painted shields on the wall, a small fenced practice corner beside it with straw dummies and an archery target, a heavy plank door with iron bands. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**S.22 Kaserne Stufe 3**
+```
+A single grand Viking warriors' hall, a long two-storey timber building on a ground floor of fitted grey stone, a high steep shingle roof with carved dragon heads, a raised wooden lookout balcony at one end, a long covered porch with full weapon racks and rows of round painted shields, plain red cloth banners without symbols on tall poles at the entrance, a fenced practice yard beside it with straw dummies, a sparring ring of logs and an archery target. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**S.23 Methalle Stufe 2**
+```
+A single larger Viking mead hall, a wide timber feasting hall on a low stone base with a high shingle roof and carved knotwork door posts, a big double door, a long porch with benches, a wooden rack of mead barrels and a small side storehouse for barrels, drinking horns and round shields hanging beside the door. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**S.24 Methalle Stufe 3**
+```
+A single grand Viking king's mead hall, very wide and tall, timber walls on a fitted grey stone ground floor, a high steep shingle roof with two carved dragon-head ridge ends, a richly carved knotwork entrance with two tall carved wooden pillars, a massive double door with iron fittings, a covered terrace with long tables, benches and stacked mead barrels, golden drinking horns and painted shields along the walls, plain blue cloth banners without symbols on the gables. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**S.25 Werft Stufe 2**
+```
+A single larger Viking shipyard, a long timber boat shed with a shingle roof on strong posts, underneath it a nearly finished longship hull with planked sides on wooden supports, a wooden crane with ropes lifting a plank, stacks of planks and oars, coils of rope, tar barrels, a small timber workshop at the back. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**S.26 Werft Stufe 3**
+```
+A single large Viking shipyard, a huge timber boat hall with a high shingle roof and an open front, inside a complete longship with a carved dragon head and a rolled-up red and white sail on wooden supports, a tall wooden crane, a second hull with exposed ribs beside the hall, stacks of planks, oars and shields, coils of rope and tar barrels, a small stone and timber workshop. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+
 ## Kartenbilder für den Raubzug (7.12.2026, gemalt in Gemini)
 Wunsch des Users: Die Karten unten im Raubzug zeigen ein Bild der Figur samt Anzahl. Bis seine Bilder da sind, zeigt das
 Spiel Brustbilder aus den 3D-Figuren (`bilder/figuren/<typ>.webp`, gemacht mit `figur.html?portraet&grund=…`).
