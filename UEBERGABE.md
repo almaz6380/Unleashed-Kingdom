@@ -1,4 +1,23 @@
-# Übergabe – Stand 15.12.2026
+# Übergabe – Stand 21.12.2026
+
+> **21.12.: Tripo ist mit Claude verbunden** (Konnektor „Tripo“, `https://msapi.tripo3d.ai/mcp`, OAuth; verbraucht die
+> Credits seines Tripo-Monats, Gutschein 3,60 €). Werkzeuge `mcp__Tripo__*`: `tripo_text_to_model` (HD v3.5), Abfrage
+> `tripo_get_model_task`, Download `tripo_export_model` → `tripo_get_model_export`. **Erst ein Probe-Modell** (Brunnen
+> D.1), Credits nennen, prüfen ob der Download in den Container geht; neu erzeugen nur nach seinem „ja“.
+> **Zu erzeugen (25):** Gebäudestufen S.4, S.9, S.13, S.15 (Stufe 3 Holzfällerlager, Eisenmine, Schmiede,
+> Trainingsplatz), S.21–S.26 (Kaserne, Methalle, Werft je Stufe 2 und 3), Schmuck D.1–D.15 – alle Prompts in
+> `vikings/FIGUREN.md` (bei S.4/9/13/15 das Ende „…standing alone, plain light grey background, even lighting, no ground
+> plate, no smoke, no fire, no water, no people, no animals, no text.“ nehmen). **Tor bleibt ohne Stufen** (S.27/S.28
+> verworfen). Tiere bewusst weggelassen. Einbau: `figur-stufen.mjs --art=gebaeude`, `modelle/dorf/<name>-s2|s3.glb`,
+> leichte Fassung `grob.mjs`, `stufen` in `js/dorfplan.js`, Schmuck neu in `BAUARTEN` (`schmuck: true`) mit Texten in
+> 21 Sprachen, Grafikspeicher < 300 MB, `sw.js` FASSUNG hochzählen. Originale nach Unleashed2 nur mit seinem „ja“.
+> **Später: Gebäude bis Stufe 10** – Entwurf `vikings/STUFEN-PLAN.md` (seine Wahl: sichtbare Unterschiede je Stufe mit
+> Fell, Fackeln, Rot; alte Kapitel werden schwerer statt neuer Kapitel). Offen: ob ich die 44 Prompts (Stufe 4/7/10 je
+> Gebäude + 8 Zusatz-Teile) schreiben soll.
+> **Shop (Update 1.1) offen:** Google-Produkte erneut anlegen, sobald Google Version 1.0 freigibt (Fehler „request
+> billing permission“; Auftrag `play` `kaeufe` in `vikings-app/auftrag.json`); bei Apple prüfen, dass `arbeiter3`
+> „Bereit zur Einreichung“ ist; unbeantwortet: ob die Funktion `dorf` neu eingefügt wurde; danach Testkonten, Formulare,
+> Probekauf, Version 1.1 anlegen, einreichen erst nach seinem „ja“.
 
 > **15.12.: Shop mit echtem Geld gebaut (Update 1.1), noch nicht eingereicht.** Wunsch des Users: „ok dann jetzt den Shop
 > bauen“. Seine Wahl: Pakete wie vorgeschlagen (Gold-Säcke 0,99/4,99/9,99/19,99 €, Rohstoff-Kisten 1,99/4,99 €),
