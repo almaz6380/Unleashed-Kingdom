@@ -8,20 +8,22 @@
 // Maße der Modelle (Breite x, Tiefe z, jeweils geteilt durch die größte Seite), gemessen aus modelle/dorf/*.glb.
 // Je Stufe: Modell, eigene Drehung (damit die Tür nach vorn zeigt) und Maße. groesse: längste Seite in Metern, in
 // allen Stufen gleich. hoehe statt groesse: Höhe in Metern (Bäume, Runenstein).
-const S = (m, x, z, r = 0, g) => ({ m, xz: [x, z], r, g });   // g: längste Seite dieser Stufe, falls kleiner als der Platz
+const S = (m, x, z, r = 0, g, eng) => ({ m, xz: [x, z], r, g, eng });   // g: längste Seite dieser Stufe, falls kleiner als der Platz; eng: zählt für den Platz nur mit g (damit der Platz gleich bleibt)
 export const BAUARTEN = {
   langhaus:       { name: 'Langhaus', geb: 'langhaus', groesse: 16, max: 1, stufen: [S('langhaus', 0.72, 0.98), S('langhaus-s2', 0.98, 0.61, 90), S('langhaus-s3', 0.43, 0.98, 90)] },
-  holzfaeller:    { name: 'Holzfällerlager', geb: 'holzfaeller', groesse: 10, max: 1, stufen: [S('holzfaellerlager', 0.87, 0.98), S('holzfaellerlager-s2', 0.87, 0.85, 270)] },
+  holzfaeller:    { name: 'Holzfällerlager', geb: 'holzfaeller', groesse: 10, max: 1, stufen: [S('holzfaellerlager', 0.87, 0.98), S('holzfaellerlager-s2', 0.87, 0.85, 270), S('holzfaellerlager-s3', 0.75, 1.0, 0, 9)] },
   lehmgrube:      { name: 'Lehmgrube', geb: 'lehmgrube', groesse: 9, max: 1, stufen: [S('lehmgrube-s1', 0.98, 0.92), S('lehmgrube-s2', 0.98, 0.82), S('lehmgrube-s3', 0.98, 0.82)] },
-  eisenmine:      { name: 'Eisenmine', geb: 'eisenmine', groesse: 10, max: 1, stufen: [S('eisenmine', 0.84, 0.98), S('eisenmine-s2', 0.98, 0.84, 270, 9.2)] },
+  eisenmine:      { name: 'Eisenmine', geb: 'eisenmine', groesse: 10, max: 1, stufen: [S('eisenmine', 0.84, 0.98), S('eisenmine-s2', 0.98, 0.84, 270, 9.2), S('eisenmine-s3', 1.0, 0.85, 270)] },
   // Vorratshaus seit 11.12. auf 8 m (Wunsch des Users: „Größerer Platz“ für das lange Stufe-3-Modell); Stufe 1 und 2 bleiben 6 m
   vorratshaus:    { name: 'Vorratshaus', geb: 'vorratshaus', groesse: 8, max: 1, stufen: [S('vorratshaus', 0.94, 0.99, 0, 6), S('vorratshaus-s2', 0.94, 0.99, 0, 6), S('vorratshaus-s3', 0.75, 0.99, 90)] },
-  schmiede:       { name: 'Schmiede', geb: 'schmiede', groesse: 8.5, max: 1, stufen: [S('schmiede', 0.98, 0.79), S('schmiede-s2', 0.98, 0.79, 0, 8)] },
-  trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98), S('trainingsplatz-s2', 0.97, 0.98)] },
-  werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54)] },
-  methalle:       { name: 'Methalle', geb: 'methalle', groesse: 14, max: 1, stufen: [S('methalle', 0.73, 0.98)] },
+  schmiede:       { name: 'Schmiede', geb: 'schmiede', groesse: 8.5, max: 1, stufen: [S('schmiede', 0.98, 0.79), S('schmiede-s2', 0.98, 0.79, 0, 8), S('schmiede-s3', 0.76, 1.0, 270)] },
+  trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98), S('trainingsplatz-s2', 0.97, 0.98), S('trainingsplatz-s3', 1.0, 0.76)] },
+  werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54), S('werft-s2', 1.0, 0.33), S('werft-s3', 1.0, 0.71, 0, 12.6, true)] },
+  methalle:       { name: 'Methalle', geb: 'methalle', groesse: 14, max: 1, stufen: [S('methalle', 0.73, 0.98), S('methalle-s2', 1.0, 0.5, 270), S('methalle-s3', 1.0, 0.37, 270)] },
+  // Stufe 3 bzw. 2 und 3 (21.12.): Tripo-Modelle über den Konnektor, Grundfläche aller Gebäude unverändert (Werft St. 3 dafür
+  // kleiner gezeichnet). Drehung so, dass die schönste Seite nach vorn zeigt.
   // Kaserne (8.12.): Tripo-Modell des Users (nach einem Gemini-Bild), lang entlang z, Vordach nach −x, daher 270°
-  kaserne:        { name: 'Kaserne', geb: 'kaserne', groesse: 11, max: 1, stufen: [S('kaserne', 0.54, 0.98, 270)] },
+  kaserne:        { name: 'Kaserne', geb: 'kaserne', groesse: 11, max: 1, stufen: [S('kaserne', 0.54, 0.98, 270), S('kaserne-s2', 0.6, 1.0, 270), S('kaserne-s3', 1.0, 0.51, 180)] },
   // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
@@ -55,7 +57,7 @@ export function grundflaeche(art) {
   const b = BAUARTEN[art]; if (!b) return [1, 1]; const ganz = v => Math.max(1, Math.ceil(v - 1e-6));
   if (b.flaeche) return b.flaeche.map(ganz); if (b.fuss) return [ganz(b.fuss), ganz(b.fuss)];
   let x = 0, z = 0;
-  for (const st of b.stufen) { const quer = Math.abs(st.r % 180) === 90, [sx, sz] = quer ? [st.xz[1], st.xz[0]] : st.xz, f = b.groesse / Math.max(sx, sz);   // Platz: volle Größe
+  for (const st of b.stufen) { const quer = Math.abs(st.r % 180) === 90, [sx, sz] = quer ? [st.xz[1], st.xz[0]] : st.xz, f = (st.eng ? st.g : b.groesse) / Math.max(sx, sz);   // Platz: volle Größe
     x = Math.max(x, sx * f); z = Math.max(z, sz * f); }
   return [ganz(x), ganz(z)];
 }
