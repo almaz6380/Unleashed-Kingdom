@@ -5,6 +5,12 @@
 > **Geprüft 21.12.:** Erzeugen kostet 70 Credits je Modell mit PBR (HD v3.5, Textur standard), **ohne PBR nur 40** (S.4 Holzfällerlager St. 3, Modell `01a29a2e-b1cf-76bb-9504-636f3e72bc40`, noch nicht geladen) → künftig `pbr: false`; Herunterladen über den Konnektor ist mit seinem Abo
 > kostenlos (Credits blieben gleich). Brunnen D.1 erzeugt und geladen (Scratchpad, 2 Mio. Dreiecke, 30k-Fassung 1,1 MB,
 > Urteil gut, Trog fehlt), noch nicht eingebaut.
+> **21.12. abends erzeugt (ohne PBR, je 40 Credits), Modell-IDs:** S.4 Holzfällerlager St.3 `01a29a2e-b1cf-76bb-9504-636f3e72bc40`
+> (geladen, gut), S.9 Eisenmine St.3 `01a29a3e-67aa-7ef2-b705-cf007896664d`, S.13 Schmiede St.3 `01a29a47-65d0-7062-b5ec-774e0cfbb6e8`,
+> S.15 Trainingsplatz St.3 `01a29a50-3cb2-7e36-8a2c-78b09ab76464`, S.21 Kaserne St.2 `01a29a50-8ffd-7067-b86a-b00ddce373d5`,
+> S.22 Kaserne St.3 `01a29a50-b447-738b-95a8-d43b5c28bf15` (Turm wirkt asiatisch), S.23 Methalle St.2 `01a29a52-8d6d-7501-8533-d900ff30ccd3`,
+> S.24 Methalle St.3 `01a29a74-4b2e-725e-a1c9-60d824607f7e` (zu klein für „grand“), S.25 Werft St.2 `01a29a74-bbc5-70a6-9391-e96e95ccdc1e`,
+> S.26 Werft St.3 `01a29a74-aff4-78e7-8c60-0a314ee7ac2c`. Nur Vorschau gesehen; Download je auf sein Wort.
 > **21.12.: Tripo ist mit Claude verbunden** (Konnektor „Tripo“, `https://msapi.tripo3d.ai/mcp`, OAuth; verbraucht die
 > Credits seines Tripo-Monats, Gutschein 3,60 €). Werkzeuge `mcp__Tripo__*`: `tripo_text_to_model` (HD v3.5), Abfrage
 > `tripo_get_model_task`, Download `tripo_export_model` → `tripo_get_model_export`. **Erst ein Probe-Modell** (Brunnen
