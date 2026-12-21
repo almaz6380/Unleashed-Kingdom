@@ -66,3 +66,12 @@ Kleine Tripo-Modelle, die das Spiel rund um jedes Gebäude stellt. Jede Stufe br
 | 9 | große rote Banner auf Stangen, goldene Schilde |
 Modelle dafür: Fackelständer, Fellbündel, Fell über einem Balken, rote Stoffbahn, rotes Schild, Geweih, Banner auf Stange,
 goldenes Schild. Das ganze Gebäude rot einfärben geht im Spiel auch, sieht aber grob aus (es färbt alles, auch Stein).
+
+## Vorschau-Prompts für Bild-KIs (Muse, Gemini), 21.12.
+Je Gebäude ein Bild mit Stufe 4, 7 und 10 nebeneinander (nur zum Ansehen; für Tripo später je Stufe ein eigener
+Prompt). Anfang immer: „Three upgrade stages of the same Viking building shown side by side on a plain light grey
+background, left to right getting larger and more impressive, same three-quarter view from slightly above.“ Ende immer:
+„Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors with accents of deep red and gold,
+cold overcast light, no people, no animals, no text.“ Die Mitte je Gebäude steht im Chat vom 21.12. (unten wiederholt
+nur die Liste): Langhaus, Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus, Schmiede, Trainingsplatz, Wachturm,
+Palisade, Werft, Methalle, Kaserne, dazu ein Bogen mit den 8 Zusatz-Teilen.
