@@ -1,5 +1,7 @@
 # Übergabe – Stand 21.12.2026
 
+> **REGEL (21.12., User): Auf Tripo NICHTS erzeugen, exportieren oder ändern ohne seine ausdrückliche Anweisung**
+> (je Modell bzw. je Schritt). Nur Lesen ist erlaubt.
 > **21.12.: Tripo ist mit Claude verbunden** (Konnektor „Tripo“, `https://msapi.tripo3d.ai/mcp`, OAuth; verbraucht die
 > Credits seines Tripo-Monats, Gutschein 3,60 €). Werkzeuge `mcp__Tripo__*`: `tripo_text_to_model` (HD v3.5), Abfrage
 > `tripo_get_model_task`, Download `tripo_export_model` → `tripo_get_model_export`. **Erst ein Probe-Modell** (Brunnen

@@ -26,6 +26,7 @@ Häuser, Langschiff, Kiefern und Boden sind seit 30.11. die Modelle und Bilder d
 Seit 8.12. gibt es auch Feldschlachten, seit 9.12. Kapitel 2 „Eisküste“ und das App-Paket für die Stores (Abschnitte unten). Seit 9.12. abends Musik und Geräusche (Abschnitt „Ton“), seit 10.12. Kapitel 3 mit Seeschlange und Drache. Reihenfolge: Etappen in der Analyse.
 
 ## Feste Regeln
+- **Tripo (Konnektor seit 21.12.): nichts erzeugen, exportieren oder ändern ohne ausdrückliche Anweisung des Users.**
 - Kein Build-Tool. Mehrere Dateien sind hier erlaubt (anders als im alten Spiel). three.js kommt aus `../lib/` (r170).
 - **`js/sim.js` bleibt reine Rechnung:** kein `Math.random`, kein `Date`, kein `document`, kein `window`. Zufall nur
   aus `mulberry32(seed)`. Gleiche Startzahl und gleiche Eingaben ergeben denselben Kampf, und ein gespielter Kampf
