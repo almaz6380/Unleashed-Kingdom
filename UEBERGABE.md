@@ -1,5 +1,17 @@
 # Übergabe – Stand 21.12.2026
 
+> **21.12. spät: Gebäudestufen EINGEBAUT** (Wunsch: „Alle und bau sie dann ein … im Modell-Repo hinterlegen … die
+> schwachen neu erstellen“). Neu erzeugt (3 × 40 Credits, Prompts mit „no tower, no pagoda“ bzw. „very long and wide, low
+> great hall“): Kaserne St.3 `01a29a7c-e512-771f-94d3-9ecf726783ac` (gut, lange Halle), Methalle St.2
+> `01a29a7d-7975-7ddd-9e76-9f4514960de3` (in Ordnung, schlicht), Methalle St.3 `01a29a7d-75ef-7e97-9713-3e3a227ad3ed`
+> (gut, sehr lang, rote Banner). Im Spiel: `modelle/dorf/` holzfaellerlager-s3, eisenmine-s3, schmiede-s3,
+> trainingsplatz-s3, kaserne-s2/-s3, methalle-s2/-s3, werft-s2/-s3 (30k, je ~0,55 MB), `stufen` in `js/dorfplan.js`.
+> **Grundfläche aller Gebäude unverändert** (geprüft: `grundflaeche` vorher = nachher), daher muss der User die Funktion
+> `dorf` NICHT neu einfügen; Werft St.3 dafür 12,6 m lang (`eng`), Methalle zeigt die Giebelseite nach vorn (Platz ist
+> lang in z). Dorf mit allem auf Stufe 3: 199 MB Grafikspeicher. `sw.js` 'vikings-19'. Originale (alle 12 + Brunnen +
+> 3 verworfene) in Unleashed2 `vorlagen/*-stufe2|3-original.glb`, Zweig `claude/vibrant-goodall-e5o0x8` (dort liegen
+> seit 10.12. alle Stufen-Originale; `main` von Unleashed2 ist älter). Brunnen noch nicht im Spiel.
+
 > **REGEL (21.12., User): Auf Tripo NICHTS erzeugen, exportieren oder ändern ohne seine ausdrückliche Anweisung**
 > (je Modell bzw. je Schritt). Nur Lesen ist erlaubt.
 > **Geprüft 21.12.:** Erzeugen kostet 70 Credits je Modell mit PBR (HD v3.5, Textur standard), **ohne PBR nur 40** (S.4 Holzfällerlager St. 3, Modell `01a29a2e-b1cf-76bb-9504-636f3e72bc40`, noch nicht geladen) → künftig `pbr: false`; Herunterladen über den Konnektor ist mit seinem Abo
@@ -21,7 +33,7 @@
 > plate, no smoke, no fire, no water, no people, no animals, no text.“ nehmen). **Tor bleibt ohne Stufen** (S.27/S.28
 > verworfen). Tiere bewusst weggelassen. Einbau: `figur-stufen.mjs --art=gebaeude`, `modelle/dorf/<name>-s2|s3.glb`,
 > leichte Fassung `grob.mjs`, `stufen` in `js/dorfplan.js`, Schmuck neu in `BAUARTEN` (`schmuck: true`) mit Texten in
-> 21 Sprachen, Grafikspeicher < 300 MB, `sw.js` FASSUNG hochzählen. Originale nach Unleashed2 nur mit seinem „ja“.
+> 21 Sprachen, Grafikspeicher < 300 MB, `sw.js` FASSUNG hochzählen. Originale nach Unleashed2 (am 21.12. von ihm verlangt und erledigt).
 > **Später: Gebäude bis Stufe 10** – Entwurf `vikings/STUFEN-PLAN.md` (seine Wahl: sichtbare Unterschiede je Stufe mit
 > Fell, Fackeln, Rot; alte Kapitel werden schwerer statt neuer Kapitel). Offen: ob ich die 44 Prompts (Stufe 4/7/10 je
 > Gebäude + 8 Zusatz-Teile) schreiben soll.

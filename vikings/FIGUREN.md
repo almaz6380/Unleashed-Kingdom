@@ -341,15 +341,15 @@ Holzfällerlager, Eisenmine, Schmiede, Trainingsplatz). In der Tripo-App den Dia
 ```
 A single larger Viking warrior barracks, a long timber house on a solid stone foundation with a steep shingle roof and carved dragon heads on both gable ends, a covered porch along the whole front with wooden racks full of spears, axes and swords, many round painted shields on the wall, a small fenced practice corner beside it with straw dummies and an archery target, a heavy plank door with iron bands. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
-**S.22 Kaserne Stufe 3**
+**S.22 Kaserne Stufe 3** (erster Versuch mit Pagoden-Turm verworfen; im Spiel ist der zweite vom 21.12. mit „very long low timber longhouse … no tower, no pagoda, no curved or upturned eaves“)
 ```
 A single grand Viking warriors' hall, a long two-storey timber building on a ground floor of fitted grey stone, a high steep shingle roof with carved dragon heads, a raised wooden lookout balcony at one end, a long covered porch with full weapon racks and rows of round painted shields, plain red cloth banners without symbols on tall poles at the entrance, a fenced practice yard beside it with straw dummies, a sparring ring of logs and an archery target. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
-**S.23 Methalle Stufe 2**
+**S.23 Methalle Stufe 2** (erster Versuch zu klein; im Spiel der zweite vom 21.12. mit „very long and wide but low … about three times as long as it is high, much bigger than a house“)
 ```
 A single larger Viking mead hall, a wide timber feasting hall on a low stone base with a high shingle roof and carved knotwork door posts, a big double door, a long porch with benches, a wooden rack of mead barrels and a small side storehouse for barrels, drinking horns and round shields hanging beside the door. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
-**S.24 Methalle Stufe 3**
+**S.24 Methalle Stufe 3** (erster Versuch zu klein; im Spiel der zweite vom 21.12. mit „enormous royal great hall, very long and very wide and low“, rote statt blaue Banner)
 ```
 A single grand Viking king's mead hall, very wide and tall, timber walls on a fitted grey stone ground floor, a high steep shingle roof with two carved dragon-head ridge ends, a richly carved knotwork entrance with two tall carved wooden pillars, a massive double door with iron fittings, a covered terrace with long tables, benches and stacked mead barrels, golden drinking horns and painted shields along the walls, plain blue cloth banners without symbols on the gables. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
 ```
