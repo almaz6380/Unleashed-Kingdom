@@ -2,7 +2,7 @@
 
 > **REGEL (21.12., User): Auf Tripo NICHTS erzeugen, exportieren oder ändern ohne seine ausdrückliche Anweisung**
 > (je Modell bzw. je Schritt). Nur Lesen ist erlaubt.
-> **Geprüft 21.12.:** Erzeugen kostet 70 Credits je Modell (HD, 2K); Herunterladen über den Konnektor ist mit seinem Abo
+> **Geprüft 21.12.:** Erzeugen kostet 70 Credits je Modell mit PBR (HD v3.5, Textur standard), **ohne PBR nur 40** (S.4 Holzfällerlager St. 3, Modell `01a29a2e-b1cf-76bb-9504-636f3e72bc40`, noch nicht geladen) → künftig `pbr: false`; Herunterladen über den Konnektor ist mit seinem Abo
 > kostenlos (Credits blieben gleich). Brunnen D.1 erzeugt und geladen (Scratchpad, 2 Mio. Dreiecke, 30k-Fassung 1,1 MB,
 > Urteil gut, Trog fehlt), noch nicht eingebaut.
 > **21.12.: Tripo ist mit Claude verbunden** (Konnektor „Tripo“, `https://msapi.tripo3d.ai/mcp`, OAuth; verbraucht die
