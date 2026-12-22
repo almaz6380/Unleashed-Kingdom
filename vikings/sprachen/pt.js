@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Proteja sua aldeia",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "É assim que os outros jogadores veem você. O nome é definitivo.",
 "Wie heißt du, Wikinger?": "Qual é o seu nome, viking?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Decoração especial. É sua para sempre: se guardar, pode colocá-la de novo de graça.",
+"Brunnen": "Poço",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "A primeira construção também custa um pouco de ouro. Para melhorar um edifício, toque nele na aldeia; isso não custa ouro.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Ainda falta: {0}. Você pode completar com ouro e construir na hora.",
+"Es fehlt nichts": "Não falta nada",
+"Goldener Drache": "Dragão dourado",
+"Kriegsbanner": "Estandarte de guerra",
+"Mit Gold auffüllen": "Completar com ouro",
+"gehört dir": "é seu",
 };

@@ -955,3 +955,16 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
   Muse gemalte Tafel, Karten, Knöpfe, Gebäude und Pakete des Users (seine Reaktion auf die erste Fassung mit dunkelblauen Kästen und Emojis: „sieht schrecklich aus“).
   `bilder/shop/*.webp` baut `python3 werkzeug/shop-bilder.py <tafel> <bauteile> <gebaeude> <schmuck> <pakete>` (grüner Grund); Tafel, Karten und Plaketten sind
   dehnbare Rahmen (`border-image`, Schnittlinien im CSS von `dorf.html`, `--m` = Maßstab der Tafel), `karte-gold` für das größte Paket. Alles passt bei 640 × 360 und 844 × 390 ohne Wischen. Tipps und Hinweise zeigen auf den Shop.
+
+## Wofür Gold da ist (seit 22.12. abends, Wunsch des Users: „Ja bau beides aus“ und „Gold für den erstmaligen Bau, Weiterbau ohne Gold“)
+Alle Preise sind mein Vorschlag. `REGELN` 5.
+- **Erster Bau:** `ERSTBAU_GOLD` (`js/wirtschaft.js`) legt Gold auf `kosten[1]`; Wachturm auch je weiterem Stück (`stueck` in `js/dorfplan.js`). Ausbau nie Gold.
+  Immer `preisFuer(stand, geb, stufe)` statt `kosten` benutzen: Die vier Ersten Schritte kosten höchstens das vorhandene Gold, damit niemand steckenbleibt
+  (ohne Vorratshaus kein Raubzug, ohne Raubzug kein Gold). Das Startgold 50 reicht genau für sie.
+- **Auffüllen:** Aktion `auffuellen { geb }` oder `{ art }`; `FUER_1_GOLD` 10 Holz / 8 Lehm / 4 Eisen. Geht nur, wenn danach auch das Gold für den Bau reicht
+  (`kannFuellen`). Dorf: Knopf `#fFuellen` im Fenster des Gebäudes, im Shop fragt `baueNeu` nach (rotes „+ n“ auf der Karte).
+- **Schmuck für Gold:** `BAUARTEN` mit `gold`: Kriegsbanner 80, Brunnen 150, Goldener Drache 600. `stand.besitz[art]` zählt Gekauftes, Wegräumen und wieder
+  Aufstellen ist frei. Keine Wirkung im Kampf. Modelle ohne neue Tripo-Kosten: `werkzeug/goldschmuck.mjs` (Brunnen des Users, vergoldeter `drache-60k`,
+  `teil-banner`), Shop-Bilder `werkzeug/shop-bild-3d.cjs`. Netze brauchen einen Index, sonst stürzt `schatten()` ab.
+- **Ältere Apps** (Regeln < 5) kennen weder das Gold noch den Schmuck: `ohneGold` (nur während `fuehreAus`) erlässt es, `fuerAlte` blendet den Schmuck aus.
+- Prüfungen: `dorfserver.test.mjs` letzter Abschnitt, `shop.test.cjs` (Bilder 65, 66).

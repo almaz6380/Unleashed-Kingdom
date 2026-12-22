@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Protège ton village",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "C’est ainsi que les autres joueurs te voient. Le nom est définitif.",
 "Wie heißt du, Wikinger?": "Quel est ton nom, Viking ?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Décoration spéciale. Elle est à toi pour toujours : si tu la ranges, tu peux la replacer gratuitement.",
+"Brunnen": "Puits",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "La première construction coûte aussi un peu d’or. Pour améliorer un bâtiment, touche-le dans ton village ; cela ne coûte pas d’or.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Il te manque encore : {0}. Tu peux compléter avec de l’or et construire tout de suite.",
+"Es fehlt nichts": "Il ne manque rien",
+"Goldener Drache": "Dragon d’or",
+"Kriegsbanner": "Bannière de guerre",
+"Mit Gold auffüllen": "Compléter avec de l’or",
+"gehört dir": "à toi",
 };

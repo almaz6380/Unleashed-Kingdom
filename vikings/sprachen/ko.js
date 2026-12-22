@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "마을을 안전하게 지키세요",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "다른 플레이어에게 보이는 이름입니다. 나중에 바꿀 수 없습니다.",
 "Wie heißt du, Wikinger?": "바이킹, 이름이 무엇인가요?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "특별한 장식입니다. 영원히 당신의 것이며, 치워도 무료로 다시 놓을 수 있습니다.",
+"Brunnen": "우물",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "첫 건설에는 골드도 조금 듭니다. 업그레이드하려면 마을에서 건물을 누르세요. 골드는 들지 않습니다.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "아직 부족해요: {0}. 골드로 채우고 바로 지을 수 있습니다.",
+"Es fehlt nichts": "부족한 것이 없습니다",
+"Goldener Drache": "황금 용",
+"Kriegsbanner": "전쟁 깃발",
+"Mit Gold auffüllen": "골드로 채우기",
+"gehört dir": "보유 중",
 };

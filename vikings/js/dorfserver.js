@@ -8,7 +8,7 @@
 // Das Handy schickt nur noch Wünsche (Aktionen). Was nicht erlaubt ist, weist fuehreAus ab und ändert nichts.
 import { DORF_GEBAEUDE, ROHSTOFFE, MAX_STUFE, neuerSpielstand, ergaenze, aktualisiere, sammle, kannVerbessern, verbessere, sofort, bezahle,
   holeLohn, holeAufgabe, holeWochenAufgabe, stelleAuf, aufstellung, bonus, raubzugFrei, dorfFrei, schlachtFrei, mehrBeute,
-  verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, kampfkraft, lagerGrenze, kaufeArbeiter2, schreibeGut, SHOP } from './wirtschaft.js';
+  verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, kampfkraft, lagerGrenze, kaufeArbeiter2, schreibeGut, SHOP, preisFuer, fuellPreis, fuelleAuf } from './wirtschaft.js';
 import { BAUARTEN, passt, rasterOrt, anzahl, hoechstens, neueId } from './dorfplan.js';
 import { Raubzug, Feldschlacht, DOERFER, SCHLACHTEN, BEUTE, dorfNr, staerkerDorf, staerkereSchlacht } from './sim.js';
 import { alsZiel } from './ziel.js';
@@ -18,7 +18,7 @@ import { eingabenGueltig, truppeErlaubt } from './pruefung.js';
 // Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
 // ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
 // älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
-export const REGELN = 4;   // 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
+export const REGELN = 5;   // 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
 export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
 export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
 const H = 3600e3;
@@ -87,6 +87,8 @@ const kampfKlasse = l => l.art === 'schlacht' ? Feldschlacht : Raubzug;
 
 // App-Fassungen vor Regeln 4 kennen nur Stufe 1–3: für sie zählen Gegner-Dörfer höchstens als Stufe 3 und wachsen nicht
 const nurBis3 = dorf => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
+// Ältere Apps kennen den Schmuck für Gold nicht und würden daran abstürzen: für sie bleibt er unsichtbar (im Dorf steht er weiter)
+export const fuerAlte = (stand, regeln) => regeln < 5 && stand?.orte ? { ...stand, orte: stand.orte.filter(o => !BAUARTEN[o.art]?.gold) } : stand;
 export const zuAlt = (stand, regeln) => regeln < 4 && Object.values(stand?.stufe ?? {}).some(n => n > 3);
 
 function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
@@ -104,6 +106,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   else return nein('Unbekannter Kampf');
   l.seed = 1 + Math.floor(wurf() * 0x3fffffff);
   l.truppe = aufstellung(s); l.bonus = bonus(s);
+  if (regeln < 5 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };   // sonst rechnet die alte App mit einem anderen Feld als der Server
   if (regeln < 4) { if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) }; } else if (art === 'dorf' || art === 'schlacht') l.kraft = kampfkraft(s);
   s.laufend = l;
   return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
@@ -147,7 +150,7 @@ function kampfEnde(s, d, { jetzt, erlaubt }) {
 export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, gegner = null, erlaubt = null, regeln = REGELN } = {}) {
   if (!Number.isFinite(jetzt)) return nein('Zeit fehlt');
   const s = stand ? kopie(stand) : neuesDorf(jetzt), d = aktion?.daten ?? {};
-  ergaenze(s); aktualisiere(s, jetzt);
+  ergaenze(s); aktualisiere(s, jetzt); if (regeln < 5) s.ohneGold = true; else delete s.ohneGold;
   const fertig = (ok, antwort = {}) => ok ? { ok: true, stand: s, antwort } : null;
   let e = null;
   switch (aktion?.name) {
@@ -163,7 +166,9 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
       if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein('Ort fehlt');
       const p = passt(s.orte, ort); if (!p.ok) return nein(p.grund);
       if (b.geb && s.stufe[b.geb] === 0) { if (anzahl(s.orte, d.art) > 0) return nein('Wird schon gebaut'); const k = kannVerbessern(s, b.geb); if (!k.ok) return nein(k.grund); verbessere(s, b.geb, jetzt); }
-      else if (b.stueck) { if (!bezahle(s, b.stueck)) return nein('Zu wenig Rohstoffe'); }
+      else if (b.stueck) { if (!bezahle(s, s.ohneGold ? { ...b.stueck, gold: 0 } : b.stueck)) return nein('Zu wenig Rohstoffe'); }
+      else if (b.gold) { const hat = s.besitz?.[d.art] ?? 0;   // besonderer Schmuck: einmal bezahlt, danach frei
+        if (anzahl(s.orte, d.art) >= hat) { if (!bezahle(s, { gold: b.gold })) return nein('Zu wenig Gold'); s.besitz = { ...s.besitz, [d.art]: hat + 1 }; } }
       else if (!b.schmuck) return nein('Steht schon');
       s.orte.push(ort); e = fertig(true, { id: ort.id, ort }); break; }
     case 'verschieben': {
@@ -180,6 +185,10 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
       const g = d.geb; if (!DORF_GEBAEUDE[g] || s.stufe[g] === 0 || !s.orte.some(o => BAUARTEN[o.art].geb === g)) return nein('Gebäude nicht gefunden');
       const k = kannVerbessern(s, g); if (!k.ok) return nein(k.grund);
       verbessere(s, g, jetzt); e = fertig(true); break; }
+    // Fehlende Rohstoffe für den nächsten Bau mit Gold auffüllen: { geb } = nächste Stufe, { art } = Turm, Mauerstück oder Tor
+    case 'auffuellen': { const b = BAUARTEN[d.art], k = DORF_GEBAEUDE[d.geb] ? preisFuer(s, d.geb, s.stufe[d.geb] + 1) : b?.stueck;
+      if (!k || !fuellPreis(s, k)) return nein('Es fehlt nichts'); const f = fuellPreis(s, k); if (!fuelleAuf(s, k)) return nein('Zu wenig Gold');
+      e = fertig(true, f); break; }
     case 'sofort': if (d.geb != null && !DORF_GEBAEUDE[d.geb]) return nein('Gebäude nicht gefunden');
       if (!sofort(s, jetzt, d.geb ?? undefined)) return nein('Zu wenig Gold'); e = fertig(true); break;
     case 'arbeiter': if (s.arbeiter2) return nein('Schon da'); if (!kaufeArbeiter2(s)) return nein('Zu wenig Gold'); e = fertig(true); break;
@@ -207,6 +216,6 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
     case 'kampfEnde': { const a = kampfEnde(s, d, { jetzt, erlaubt }); if (!a.ok) return a; e = fertig(true, a.antwort); break; }
     default: return nein('Unbekannte Aktion');
   }
-  s.server = REGELN;
+  s.server = REGELN; delete s.ohneGold;
   return e;
 }

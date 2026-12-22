@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 4. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 5. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -101,7 +101,7 @@ var BAUARTEN = {
     max: 2,
     mehrAb: { stufe: 6, max: 3 },
     mauer: true,
-    stueck: { holz: 200, lehm: 50, eisen: 30 },
+    stueck: { holz: 200, lehm: 50, eisen: 30, gold: 20 },
     stufen: [
       S("wachturm", 0.65, 0.64, 0, 6.5),
       S("wachturm-s2", 0.98, 0.98, 0, 9),
@@ -129,6 +129,11 @@ var BAUARTEN = {
     ]
   },
   tor: { name: "Tor", groesse: 10, max: 1, mauer: true, stueck: { holz: 120, eisen: 20 }, stufen: [S("tor", 0.59, 0.98)] },
+  // Besonderer Schmuck für Gold (seit 22.12., vom User bestätigt; Preise ein Vorschlag): nur schön, macht niemanden stärker.
+  // Einmal gekauft gehört er einem für immer (stand.besitz), Wegräumen und wieder Aufstellen kostet nichts.
+  kriegsbanner: { name: "Kriegsbanner", schmuck: true, gold: 80, hoehe: 5, max: 4, stufen: [S("teil-banner", 0.17, 0.38, 270)], fuss: 2 },
+  brunnen: { name: "Brunnen", schmuck: true, gold: 150, groesse: 4, max: 1, stufen: [S("brunnen", 0.81, 1)] },
+  golddrache: { name: "Goldener Drache", schmuck: true, gold: 600, groesse: 6, max: 1, stufen: [S("golddrache", 1, 0.82)] },
   // Schmuck: kostenlos, beliebig zu setzen, verschieben und wegzuräumen
   huette: { name: "Hütte", schmuck: true, groesse: 7, max: 4, stufen: [S("huette", 0.96, 0.98)] },
   fischerhuette: { name: "Fischerhütte", schmuck: true, groesse: 9, max: 2, stufen: [S("fischerhuette", 0.93, 0.98)] },
@@ -1280,6 +1285,8 @@ for (const g of Object.values(DORF_GEBAEUDE)) for (let s = 4; s <= MAX_STUFE; s+
   g.kosten[s] = Object.fromEntries(Object.entries(g.kosten[3]).map(([r, n]) => [r, rund(n * JE_STUFE ** (s - 3))]));
   g.zeit[s] = ZEIT_AB_4[s];
 }
+var ERSTBAU_GOLD = { holzfaeller: 10, lehmgrube: 10, eisenmine: 10, vorratshaus: 20, wachturm: 20, trainingsplatz: 40, schmiede: 40, kaserne: 60, werft: 60, methalle: 80 };
+for (const [g, n] of Object.entries(ERSTBAU_GOLD)) DORF_GEBAEUDE[g].kosten[1].gold = n;
 var LAGER_STUNDEN = 6;
 var GOLD_JE_MINUTE = 2;
 var GOLD_JE_STUNDE = 40;
@@ -1376,19 +1383,49 @@ function sammle(stand, geb) {
 function kosten(geb, stufe) {
   return DORF_GEBAEUDE[geb].kosten[stufe] ?? null;
 }
+function preisFuer(stand, geb, stufe) {
+  const k = kosten(geb, stufe);
+  if (!k?.gold) return k;
+  const gold = stand.ohneGold ? 0 : ERSTE_SCHRITTE.some((s) => s.geb === geb) ? Math.min(k.gold, Math.max(0, Math.floor(stand.roh.gold))) : k.gold;
+  return { ...k, gold };
+}
+var FUER_1_GOLD = { holz: 10, lehm: 8, eisen: 4 };
+function fuellPreis(stand, k) {
+  const f = {};
+  let g = 0;
+  for (const r of Object.keys(FUER_1_GOLD)) {
+    const n = Math.ceil((k?.[r] ?? 0) - stand.roh[r]);
+    if (n > 0) {
+      f[r] = n;
+      g += n / FUER_1_GOLD[r];
+    }
+  }
+  return Object.keys(f).length ? { fehlt: f, gold: Math.ceil(g - 1e-9) } : null;
+}
+var kannFuellen = (stand, k) => {
+  const f = fuellPreis(stand, k);
+  return !!f && stand.roh.gold >= f.gold + (k.gold ?? 0);
+};
+function fuelleAuf(stand, k) {
+  if (!kannFuellen(stand, k)) return false;
+  const f = fuellPreis(stand, k);
+  stand.roh.gold -= f.gold;
+  for (const [r, n] of Object.entries(f.fehlt)) stand.roh[r] += n;
+  return true;
+}
 function kannVerbessern(stand, geb) {
   const s = stand.stufe[geb], ziel = s + 1;
   if (s >= MAX_STUFE) return { ok: false, grund: "Höchste Stufe erreicht" };
   if (imBau(stand, geb)) return { ok: false, grund: "Wird schon gebaut" };
   if (baustellen(stand).length >= arbeiter(stand)) return arbeiter(stand) === 1 ? { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` } : { ok: false, grund: "Alle Bauarbeiter sind beschäftigt" };
   if (geb !== "langhaus" && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
-  const grund = fehlt(stand, kosten(geb, ziel));
-  return { ok: !grund, grund };
+  const grund = fehlt(stand, preisFuer(stand, geb, ziel));
+  return { ok: !grund, grund, roh: !!grund };
 }
 function verbessere(stand, geb, jetzt) {
   if (!kannVerbessern(stand, geb).ok) return false;
   aktualisiere(stand, jetzt);
-  const ziel = stand.stufe[geb] + 1, k = kosten(geb, ziel);
+  const ziel = stand.stufe[geb] + 1, k = preisFuer(stand, geb, ziel);
   for (const r of ROHSTOFFE) stand.roh[r] -= k[r] ?? 0;
   const b = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
   if (!stand.bau) stand.bau = b;
@@ -1992,7 +2029,7 @@ function eingabenGueltig(eingaben) {
 }
 
 // js/dorfserver.js
-var REGELN = 4;
+var REGELN = 5;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;
@@ -2061,6 +2098,7 @@ function feindVon(l) {
 }
 var kampfKlasse = (l) => l.art === "schlacht" ? Feldschlacht : Raubzug;
 var nurBis3 = (dorf) => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
+var fuerAlte = (stand, regeln) => regeln < 5 && stand?.orte ? { ...stand, orte: stand.orte.filter((o) => !BAUARTEN[o.art]?.gold) } : stand;
 var zuAlt = (stand, regeln) => regeln < 4 && Object.values(stand?.stufe ?? {}).some((n) => n > 3);
 function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   if (!raubzugFrei(s)) return nein("Zuerst ein Vorratshaus bauen");
@@ -2088,6 +2126,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   l.seed = 1 + Math.floor(wurf() * 1073741823);
   l.truppe = aufstellung(s);
   l.bonus = bonus(s);
+  if (regeln < 5 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 4) {
     if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) };
   } else if (art === "dorf" || art === "schlacht") l.kraft = kampfkraft(s);
@@ -2141,6 +2180,8 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   const s = stand ? kopie(stand) : neuesDorf(jetzt), d = aktion?.daten ?? {};
   ergaenze(s);
   aktualisiere(s, jetzt);
+  if (regeln < 5) s.ohneGold = true;
+  else delete s.ohneGold;
   const fertig = (ok, antwort2 = {}) => ok ? { ok: true, stand: s, antwort: antwort2 } : null;
   let e = null;
   switch (aktion?.name) {
@@ -2167,7 +2208,13 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
         if (!k.ok) return nein(k.grund);
         verbessere(s, b.geb, jetzt);
       } else if (b.stueck) {
-        if (!bezahle(s, b.stueck)) return nein("Zu wenig Rohstoffe");
+        if (!bezahle(s, s.ohneGold ? { ...b.stueck, gold: 0 } : b.stueck)) return nein("Zu wenig Rohstoffe");
+      } else if (b.gold) {
+        const hat = s.besitz?.[d.art] ?? 0;
+        if (anzahl(s.orte, d.art) >= hat) {
+          if (!bezahle(s, { gold: b.gold })) return nein("Zu wenig Gold");
+          s.besitz = { ...s.besitz, [d.art]: hat + 1 };
+        }
       } else if (!b.schmuck) return nein("Steht schon");
       s.orte.push(ort);
       e = fertig(true, { id: ort.id, ort });
@@ -2199,6 +2246,15 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       if (!k.ok) return nein(k.grund);
       verbessere(s, g, jetzt);
       e = fertig(true);
+      break;
+    }
+    // Fehlende Rohstoffe für den nächsten Bau mit Gold auffüllen: { geb } = nächste Stufe, { art } = Turm, Mauerstück oder Tor
+    case "auffuellen": {
+      const b = BAUARTEN[d.art], k = DORF_GEBAEUDE[d.geb] ? preisFuer(s, d.geb, s.stufe[d.geb] + 1) : b?.stueck;
+      if (!k || !fuellPreis(s, k)) return nein("Es fehlt nichts");
+      const f = fuellPreis(s, k);
+      if (!fuelleAuf(s, k)) return nein("Zu wenig Gold");
+      e = fertig(true, f);
       break;
     }
     case "sofort":
@@ -2274,6 +2330,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       return nein("Unbekannte Aktion");
   }
   s.server = REGELN;
+  delete s.ohneGold;
   return e;
 }
 
@@ -2536,7 +2593,7 @@ Deno.serve(async (req) => {
           const v2 = await speichere(ich, version, stand);
           if (v2 === null) continue;
         }
-        return antwort(200, { ok: false, fehler: e.fehler, stand, regeln: REGELN });
+        return antwort(200, { ok: false, fehler: e.fehler, stand: fuerAlte(stand, regeln), regeln: REGELN });
       }
       let extra = {};
       const u = e.antwort?.ueberfall;
@@ -2570,7 +2627,7 @@ Deno.serve(async (req) => {
         });
         if (kauf.abschliessen) extra = { ...extra, abgeschlossen: await kauf.abschliessen().catch(() => false) };
       }
-      return antwort(200, { ok: true, stand: e.stand, antwort: { ...e.antwort, ...extra, ueberfall: void 0 }, version: v, regeln: REGELN });
+      return antwort(200, { ok: true, stand: fuerAlte(e.stand, regeln), antwort: { ...e.antwort, ...extra, ueberfall: void 0 }, version: v, regeln: REGELN });
     }
     return antwort(409, { message: "Gerade zu viel los, bitte nochmal." });
   } catch (f) {

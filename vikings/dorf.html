@@ -117,7 +117,7 @@
   #fenster .reiter button { flex: none; height: 38px; padding: 0 19px 1px; pointer-events: auto; border-radius: 0; background: none !important; box-shadow: none; color: #ecd9b0; font: 700 13px/1 Georgia, 'Times New Roman', serif; white-space: nowrap; text-shadow: 0 1px 2px #000; border: 0 solid transparent; border-image: url(bilder/shop/plakette-holz.webp) 0 100 fill / 0 20px stretch; }
   #fenster .reiter button.an { color: #2a1503; text-shadow: 0 1px 0 rgba(255,240,190,.6); border-image-source: url(bilder/shop/plakette.webp); } #fenster .reiter .roh { height: 1.3em; vertical-align: -.35em; }
   .shopInhalt { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; }
-  .waren { --g: 5px; --n: 5; flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: var(--g); } .waren.vier { --n: 4; } .waren.vier .ware { padding-top: 3px; } .waren.vier .ware > img { margin: 0 0 -3px; } .waren.gross { --n: 3; }
+  .waren { --g: 5px; --n: 5; flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: var(--g); } .waren.vier { --n: 4; } .waren.vier .ware { padding-top: 3px; } .waren.vier .ware > img { margin: 0 0 -3px; } .waren.gross { --n: 3; } .waren.sechs { --n: 6; }
   .waren > .ware { flex: 0 0 calc((100% - (var(--n) - 1) * var(--g)) / var(--n) - .01px); height: calc((100% - var(--g)) / 2); } .waren.gross > .ware { height: 100%; }
   #fenster .ware { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 0; padding: 8px 8px 9px; box-sizing: border-box; border-radius: 0; background: none; color: #3a2008; text-align: center;
     border: 0 solid transparent; border-image: url(bilder/shop/karte.webp) 42 fill / 15px stretch; }
@@ -130,10 +130,11 @@
   .ware .preis .roh { height: 1.3em; margin-left: 4px; }
   .ware.da .preis { min-width: 0; border-image: none; color: #2f6b1c; font-size: 20px; }
   #fenster .ware .grund { flex: none; margin-top: 1px; font-size: 10.5px; font-weight: 600; line-height: 1.15; color: #ffcf9a; }
+  #fenster button.ware:not(:disabled) .grund { color: #96310c; } #fenster .ware .grund .roh { height: 1.3em; vertical-align: -.3em; }
   #fenster button.ware:disabled { background: none; color: #d9cdb8; border-image-source: url(bilder/shop/karte-zu.webp); border-image-slice: 60 fill; border-image-width: 18px; } #fenster .ware:disabled .kosten span.fehlt { color: #ff9a86; } #fenster .ware:disabled > img { filter: grayscale(.45) brightness(.8); }
   #fenster .ware:disabled .preis { color: #cdbf9f; border-image-source: url(bilder/shop/plakette-holz.webp); }
   #fenster .ware.best { border-image: url(bilder/shop/karte-gold.webp) 62 fill / 25px round; border-image-outset: 3px; }
-  .ware .stern { position: absolute; left: 13px; top: 10px; font-style: normal; font-size: 17px; line-height: 1; color: #f2b21c; text-shadow: 0 0 2px #4a2500, 0 1px 1px #4a2500; } .ware .anzahl { position: absolute; right: 13px; top: 11px; font-size: 11px; font-weight: 800; opacity: .85; }
+  .ware .stern { position: absolute; left: 13px; top: 10px; font-style: normal; font-size: 17px; line-height: 1; color: #f2b21c; text-shadow: 0 0 2px #4a2500, 0 1px 1px #4a2500; } .ware .stern, .ware .anzahl { z-index: 1; } .ware .anzahl { position: absolute; right: 9px; top: 8px; padding: 1px 4px; border-radius: 6px; background: rgba(243,222,174,.88); font-size: 10.5px; font-weight: 800; } .ware:disabled .anzahl { background: rgba(40,38,36,.85); }
   #fenster .shopFenster p.klein { flex: none; margin: 3px 8px 0; font-size: 10px; line-height: 1.25; text-align: center; color: #ecd9b0; opacity: .95; text-shadow: 0 1px 2px #000; }
   .shopFenster p.leer { margin: auto; font: 700 18px/1.4 Georgia, serif !important; color: #ffe3a6 !important; text-align: center; }
   #fenster .shopFenster .link { padding: 0; background: none; color: #ffd27a; font-size: inherit; font-weight: 600; text-decoration: underline; }

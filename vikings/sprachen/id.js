@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Amankan desamu",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Beginilah pemain lain melihatmu. Nama ini berlaku selamanya.",
 "Wie heißt du, Wikinger?": "Siapa namamu, Viking?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Hiasan istimewa. Milikmu selamanya: jika disimpan, kamu bisa memasangnya lagi gratis.",
+"Brunnen": "Sumur",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "Pembangunan pertama juga butuh sedikit emas. Untuk meningkatkan bangunan, ketuk bangunan itu di desamu; itu tanpa emas.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Masih kurang: {0}. Kamu bisa melengkapinya dengan emas dan langsung membangun.",
+"Es fehlt nichts": "Tidak ada yang kurang",
+"Goldener Drache": "Naga Emas",
+"Kriegsbanner": "Panji Perang",
+"Mit Gold auffüllen": "Lengkapi dengan emas",
+"gehört dir": "milikmu",
 };

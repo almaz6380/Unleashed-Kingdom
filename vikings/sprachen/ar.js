@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "أمّن قريتك",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "هكذا يراك اللاعبون الآخرون. الاسم دائم.",
 "Wie heißt du, Wikinger?": "ما اسمك أيها الفايكنغ؟",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "زينة مميزة. هي ملكك إلى الأبد: إذا أزلتها يمكنك وضعها من جديد مجانًا.",
+"Brunnen": "بئر",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "البناء الأول يكلف بعض الذهب أيضًا. لتطوير مبنى، المسه في قريتك، ولا يحتاج ذلك إلى ذهب.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "ما زال ينقصك: {0}. يمكنك إكماله بالذهب والبناء فورًا.",
+"Es fehlt nichts": "لا ينقص شيء",
+"Goldener Drache": "التنين الذهبي",
+"Kriegsbanner": "راية الحرب",
+"Mit Gold auffüllen": "أكمل بالذهب",
+"gehört dir": "ملكك",
 };

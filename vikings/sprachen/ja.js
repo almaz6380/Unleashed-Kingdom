@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "村を守ろう",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "他のプレイヤーに表示される名前です。後から変更できません。",
 "Wie heißt du, Wikinger?": "ヴァイキングよ、名は何という？",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "特別な飾りです。ずっとあなたのもの。片付けても、無料でまた置けます。",
+"Brunnen": "井戸",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "最初の建設にはゴールドも少し必要です。強化するには村の建物をタップします。強化にゴールドはかかりません。",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "不足分：{0}。ゴールドで補充して、すぐに建てられます。",
+"Es fehlt nichts": "不足はありません",
+"Goldener Drache": "黄金の竜",
+"Kriegsbanner": "戦旗",
+"Mit Gold auffüllen": "ゴールドで補充",
+"gehört dir": "所有済み",
 };

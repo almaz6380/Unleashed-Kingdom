@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "保护你的村庄",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "其他玩家会看到这个名字。名字永久不变。",
 "Wie heißt du, Wikinger?": "维京人，你叫什么名字？",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "特殊装饰。它永远属于你：收起后可以免费重新摆放。",
+"Brunnen": "水井",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "首次建造还需要少量金币。要升级建筑，请在村庄里点击它，升级不需要金币。",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "还缺：{0}。你可以用金币补足并立即建造。",
+"Es fehlt nichts": "什么都不缺",
+"Goldener Drache": "黄金巨龙",
+"Kriegsbanner": "战旗",
+"Mit Gold auffüllen": "用金币补足",
+"gehört dir": "已拥有",
 };

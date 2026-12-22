@@ -40,13 +40,18 @@ export const BAUARTEN = {
   // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
-  wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mehrAb: { stufe: 6, max: 3 }, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30 },
+  wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mehrAb: { stufe: 6, max: 3 }, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30, gold: 20 },
     stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5),
       N('wachturm-s4', 1.0, 0.965, 270, 4.5), N('wachturm-s7', 1.0, 0.875, 270, 5), N('wachturm-s10', 1.0, 0.928, 270, 6.4)] },
   palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 40, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
     stufen: [S('palisade', 0.98, 0.35), S('palisade-s2', 0.98, 0.53), S('palisade-s3', 0.98, 0.51),
       N('palisade-s4', 1.0, 0.19, 0, 6.4, 0.85), N('palisade-s7', 0.32, 1.0, 270, 6.4), N('palisade-s10', 1.0, 0.273, 0, 6.4, 1.6)] },
   tor:            { name: 'Tor', groesse: 10, max: 1, mauer: true, stueck: { holz: 120, eisen: 20 }, stufen: [S('tor', 0.59, 0.98)] },
+  // Besonderer Schmuck für Gold (seit 22.12., vom User bestätigt; Preise ein Vorschlag): nur schön, macht niemanden stärker.
+  // Einmal gekauft gehört er einem für immer (stand.besitz), Wegräumen und wieder Aufstellen kostet nichts.
+  kriegsbanner:   { name: 'Kriegsbanner', schmuck: true, gold: 80, hoehe: 5, max: 4, stufen: [S('teil-banner', 0.17, 0.38, 270)], fuss: 2 },
+  brunnen:        { name: 'Brunnen', schmuck: true, gold: 150, groesse: 4, max: 1, stufen: [S('brunnen', 0.81, 1)] },
+  golddrache:     { name: 'Goldener Drache', schmuck: true, gold: 600, groesse: 6, max: 1, stufen: [S('golddrache', 1, 0.82)] },
   // Schmuck: kostenlos, beliebig zu setzen, verschieben und wegzuräumen
   huette:         { name: 'Hütte', schmuck: true, groesse: 7, max: 4, stufen: [S('huette', 0.96, 0.98)] },
   fischerhuette:  { name: 'Fischerhütte', schmuck: true, groesse: 9, max: 2, stufen: [S('fischerhuette', 0.93, 0.98)] },

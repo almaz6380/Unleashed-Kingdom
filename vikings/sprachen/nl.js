@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Beveilig je dorp",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Zo zien andere spelers je. De naam blijft voor altijd.",
 "Wie heißt du, Wikinger?": "Hoe heet je, Viking?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Bijzondere versiering. Ze is voor altijd van jou: haal je haar weg, dan zet je haar gratis weer neer.",
+"Brunnen": "Waterput",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "De eerste bouw kost ook wat goud. Tik een gebouw in je dorp aan om het te verbeteren; dat kost geen goud.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Je mist nog: {0}. Je kunt het met goud aanvullen en meteen bouwen.",
+"Es fehlt nichts": "Er ontbreekt niets",
+"Goldener Drache": "Gouden draak",
+"Kriegsbanner": "Oorlogsbanier",
+"Mit Gold auffüllen": "Aanvullen met goud",
+"gehört dir": "van jou",
 };

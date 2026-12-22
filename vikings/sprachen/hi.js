@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "अपना गाँव सुरक्षित करें",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "दूसरे खिलाड़ी आपको इसी नाम से देखेंगे। नाम हमेशा के लिए रहेगा।",
 "Wie heißt du, Wikinger?": "तुम्हारा नाम क्या है, वाइकिंग?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "खास सजावट। यह हमेशा के लिए तुम्हारी है: हटाने पर इसे मुफ़्त में फिर से लगा सकते हो।",
+"Brunnen": "कुआँ",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "पहली बार बनाने में थोड़ा सोना भी लगता है। इमारत को बेहतर बनाने के लिए गाँव में उस पर टैप करो, उसमें सोना नहीं लगता।",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "अभी कमी है: {0}। तुम इसे सोने से पूरा करके तुरंत बना सकते हो।",
+"Es fehlt nichts": "कुछ भी कम नहीं है",
+"Goldener Drache": "सुनहरा ड्रैगन",
+"Kriegsbanner": "युद्ध ध्वज",
+"Mit Gold auffüllen": "सोने से पूरा करो",
+"gehört dir": "तुम्हारा",
 };

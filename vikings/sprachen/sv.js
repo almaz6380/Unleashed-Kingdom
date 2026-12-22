@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Säkra din by",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Så ser andra spelare dig. Namnet är för alltid.",
 "Wie heißt du, Wikinger?": "Vad heter du, viking?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Särskild utsmyckning. Den är din för alltid: tar du bort den kan du ställa upp den igen gratis.",
+"Brunnen": "Brunn",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "Det första bygget kostar också lite guld. Tryck på byggnaden i byn för att bygga ut den, det kostar inget guld.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Du saknar ännu: {0}. Du kan fylla på med guld och bygga direkt.",
+"Es fehlt nichts": "Inget saknas",
+"Goldener Drache": "Gyllene draken",
+"Kriegsbanner": "Krigsbaner",
+"Mit Gold auffüllen": "Fyll på med guld",
+"gehört dir": "din",
 };
