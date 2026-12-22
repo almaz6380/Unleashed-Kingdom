@@ -10,6 +10,26 @@
 Wunsch des Users: „Plan bis Stufe 10“. Heute hat jedes Gebäude 3 Stufen (`MAX_STUFE` 3 in `js/wirtschaft.js`).
 Alle Zahlen hier sind ein Vorschlag; vor dem Einbau mit den Prüfungen nachrechnen.
 
+## Entscheidung des Users (22.12.2026): „mach mit Schmuck“
+Neue Tripo-Gebäude auf Stufe 4, 7 und 10, dazwischen Schmuck-Teile (5, 6, 8, 9); Aussehen Stein → Rot → Gold wie in
+der Übersicht, die er am 22.12. bekam und mit „passt“ beantwortet hat. 44 Modelle × 40 = 1.760 Credits von rund 2.600.
+Zuerst Langhaus 4/7/10 als Probe (120 Credits), **erst nach seinem ausdrücklichen Ja**. Schwach in den heutigen Stufen:
+Wachturm St. 2, Eisenmine St. 2, Methalle St. 3, Holzfällerlager St. 3 (Neuversuch wäre 160 Credits, noch nicht entschieden).
+Bauzeiten (unten unter „Regeln“) sind weiter ein Vorschlag.
+
+**L.4 Langhaus Stufe 4 (Tripo)**
+```
+A single very long rectangular Viking longhouse, about two and a half times as long as wide, one straight ridge with a steep dark grey shingle roof and a carved dragon head at each gable end, no curved or upturned eaves, no tower, no pagoda, dark grey fitted stone ground floor and a timber upper floor, a row of round wooden shields under the eaves, a heavy double door with iron fittings in the middle of the long front side, a low stone base with a few steps. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors with accents of deep red, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**L.7 Langhaus Stufe 7 (Tripo)**
+```
+A single very long rectangular Viking longhouse, about two and a half times as long as wide, one straight ridge with a steep dark grey shingle roof and a carved dragon head at each gable end, no curved or upturned eaves, no tower, no pagoda, high dark grey stone walls with thick carved timber beams, a large carved entrance porch in the middle of the long front side with two tall carved wooden warrior figures beside the door, plain deep red cloth banners without symbols, a row of red shields under the eaves, the dragon heads on the gables gilded, a raised stone base with steps. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors with accents of deep red and a little gold, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+**L.10 Langhaus Stufe 10 (Tripo)**
+```
+A single very long rectangular Viking longhouse, about two and a half times as long as wide, one straight ridge with a steep dark grey shingle roof and a carved dragon head at each gable end, no curved or upturned eaves, no tower, no pagoda, the grandest royal great hall, massive walls of large dressed dark grey stones and dark carved timber, a golden ridge along the whole roof, big golden dragon heads on both gables, a grand entrance porch in the middle of the long front side with golden carved pillars and two tall golden statues of bearded Norse kings beside the door, long plain deep red banners with gold trim without symbols, a row of red and gold shields under the eaves, a high stone base with wide steps. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors with accents of deep red and gold, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.
+```
+
 ## Was dafür alles geändert werden muss
 - `js/wirtschaft.js`: `MAX_STUFE` 10, Kosten, Bauzeit und Wirkung je Stufe für alle 12 Gebäude.
 - `js/dorfserver.js` (`REGELN` hochzählen, Funktion neu bündeln, der User fügt sie neu ein).

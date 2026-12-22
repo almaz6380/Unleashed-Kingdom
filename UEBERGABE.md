@@ -1,5 +1,8 @@
 # Übergabe – Stand 22.12.2026
 
+> **22.12.: Gebäude bis Stufe 10 entschieden** („mach mit Schmuck“): neue Modelle auf 4/7/10, dazwischen Schmuck. Einzelheiten und
+> Langhaus-Prompts: `vikings/STUFEN-PLAN.md`. Tripo erst nach ausdrücklichem Ja. Formulare und Testkonten gab er an Muse weiter (Text im Chat).
+
 > **22.12., Auftrag 19: Google-Shop-Pakete ANGELEGT** (alle 7, 174 Regionen, 26 Sprachen). Ursache vorher: Version 3 lag
 > im internen Test nur als Entwurf; Google erkennt BILLING nur an freigegebenen Versionen. Jetzt internal versionCode 3
 > „completed“ (nur Tester). Neuer Modus `intern` in `vikings-play.yml` (`version_code`, `notes`). Händlerkonto bei Google
