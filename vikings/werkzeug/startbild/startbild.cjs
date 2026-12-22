@@ -1,5 +1,0 @@
-// node startbild.cjs <ziel.png> [Kamera, z. B. "y=1.4&z=12"] [Faktor]: nimmt startbild.html auf (Server im Repo-Ordner, Port 8791)
-const { chromium } = require('playwright');
-(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: (process.argv[3] ?? '').includes('haende') ? { width: 2160, height: 1100 } : { width: 1100, height: 540 }, deviceScaleFactor: +(process.argv[4] ?? 1) }); p.on('pageerror', e => { console.log('FEHLER', e.message); process.exit(1); }); p.on('response', r => r.status() >= 400 && console.log(r.status(), r.url()));
-  await p.goto('http://localhost:8791/vikings/werkzeug/startbild/startbild.html?' + (process.argv[3] ?? '')); await p.waitForFunction('window.FERTIG', null, { timeout: 280000 }); await p.screenshot({ path: process.argv[2], timeout: 90000, fullPage: (process.argv[3] ?? '').includes('haende') }); await b.close(); })().catch(e => { console.log(e.message); process.exit(1); });
