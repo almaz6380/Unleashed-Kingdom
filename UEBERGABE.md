@@ -1,5 +1,10 @@
 # Übergabe – Stand 22.12.2026
 
+> **22.12., Auftrag 18:** Apple-Vertrag „gebührenpflichtige Apps“ AKTIV (N26), Supabase-Funktion `dorf` am 16.12.
+> aktualisiert, Tabelle `kauf` da (Fotos vom User) → erledigt. Google-Pakete erneut abgelehnt: „request billing permission“.
+> Vermutung: Google-Zahlungsprofil (Händlerkonto) fehlt; zweite mögliche Ursache: Version 3 liegt im internen Test nur als
+> Entwurf („draft“). User prüft das Zahlungsprofil.
+
 > **22.12., Auftrag 17 (Supabase nur lesen):** `PLAY_DIENSTKONTO` ist gesetzt. Ob Funktion `dorf` neu ist und `kauf.sql`/
 > `loeschen.sql` liefen, ist von hier NICHT prüfbar: Der Zugangsschlüssel `SUPABASE_ACCESS_TOKEN` darf nur Secrets, nicht
 > Datenbank/Funktionen lesen („Missing required permission(s): database_read“). User schaut selbst nach (Tabelle `kauf`,
