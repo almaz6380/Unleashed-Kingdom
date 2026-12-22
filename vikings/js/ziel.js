@@ -14,11 +14,11 @@ import { BAUARTEN, grundflaeche, modellStufe } from './dorfplan.js';
 
 export const MASS = 0.5;                 // Meter im Kampf je Meter im eigenen Dorf
 export const BEUTE_ANTEIL = 0.2;         // so viel vom Lager kann man rauben (Vorschlag, der User kann ändern)
-const LEBEN_STUFE = [1, 1.3, 1.7];       // Leben der Gebäude je Stufe
-const WACHEN = [3, 4, 5];                // Wachen je Langhaus-Stufe
+const LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];   // Leben der Gebäude je Stufe (4–10 seit 22.12.)
+const WACHEN = [3, 4, 5, 5, 6, 6, 7, 7, 8, 8];                // Wachen je Langhaus-Stufe
 const RAND = 9;                          // Wiese rings um das Dorf (Meter im Kampf)
 
-const stufeVon = (stand, art) => { const g = BAUARTEN[art]?.geb ?? (art === 'tor' ? 'palisade' : null); return g ? Math.max(1, Math.min(3, stand.stufe?.[g] ?? 1)) : 1; };
+const stufeVon = (stand, art) => { const g = BAUARTEN[art]?.geb ?? (art === 'tor' ? 'palisade' : null); return g ? Math.max(1, Math.min(LEBEN_STUFE.length, stand.stufe?.[g] ?? 1)) : 1; };
 
 export function alsZiel(stand, name = 'Fremdes Dorf') {
   const roh = stand.roh ?? {}, raub = k => Math.floor((roh[k] ?? 0) * BEUTE_ANTEIL);

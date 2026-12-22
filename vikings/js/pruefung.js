@@ -3,13 +3,13 @@
 // `supabase/functions/pruefe-ueberfall`, die diese Datei von GitHub Pages lädt). Der Server glaubt dem Handy nur noch
 // Startzahl, Eingaben und Truppe; Runen und Beute rechnet er selbst aus.
 import { Raubzug, EINHEITEN, BEUTE, plaetzeVon } from './sim.js';
-import { DORF_GEBAEUDE, bonus, freieKrieger, plaetze } from './wirtschaft.js';
+import { DORF_GEBAEUDE, MAX_STUFE, bonus, freieKrieger, plaetze } from './wirtschaft.js';
 import { alsZiel } from './ziel.js';
 
 export const MAX_EINGABEN = 600;   // mehr Krieger als Plätze kann man ohnehin nicht absetzen; schützt die Rechenzeit
 
 // Stufen eines hochgeladenen Dorfs (spieler.dorf.stufe), fehlende Gebäude = 0
-export const stufenVon = dorf => Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, Math.max(0, Math.min(3, Math.floor(+(dorf?.stufe?.[k]) || 0)))]));
+export const stufenVon = dorf => Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, Math.max(0, Math.min(MAX_STUFE, Math.floor(+(dorf?.stufe?.[k]) || 0)))]));
 
 // Truppe prüfen: nur freigeschaltete Krieger, höchstens so viele Plätze wie das Dorf hat, genau ein Anführer
 export function truppeErlaubt(stand, truppe) {

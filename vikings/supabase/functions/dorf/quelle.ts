@@ -9,7 +9,7 @@
 // Das ist die Quelle. Eingefügt wird index.ts: `werkzeug/funktion-buendeln.mjs` packt diese Datei samt den Spielregeln
 // (js/dorfserver.js und alles, was es braucht) in eine einzige Datei. Supabase lädt beim Deploy keine Dateien von
 // fremden Seiten (11.12.: „Cannot import from almaz6380.github.io“). Ändern sich die Regeln: neu bündeln und neu einfügen.
-import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS } from '../../../js/dorfserver.js';
+import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS, zuAlt } from '../../../js/dorfserver.js';
 import { SHOP } from '../../../js/wirtschaft.js';
 import { pruefeApple, pruefeGoogle } from './kauf.js';
 
@@ -78,6 +78,7 @@ Deno.serve(async (req: Request) => {
   try { b = await req.json(); } catch { return antwort(400, { message: 'kaputte Anfrage' }); }
   if (typeof b.aktion !== 'string') return antwort(400, { message: 'Aktion fehlt' });
   let daten = b.daten ?? {}, aktion = b.aktion;
+  const regeln = Number.isInteger(b.regeln) ? b.regeln as number : REGELN;
   try {
     // Kauf: erst bei Apple bzw. Google prüfen, dann als Gutschrift verbuchen (nur mit erlaubt.kauf)
     // deno-lint-ignore no-explicit-any
@@ -97,7 +98,9 @@ Deno.serve(async (req: Request) => {
     let botRuhm: number | null | undefined; let gemeldet: { erlaubt: Stand; extra: Stand } | null = null;   // ein Überfall wird nur einmal gemeldet
     for (let versuch = 0; versuch < 3; versuch++) {
       const jetzt = Date.now(), { stand: roh, version } = await lade(ich), stand = erster(roh, b.alt, jetzt);
-      const umgebung: Stand = { jetzt, wurf: zufall, gegner, schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0,
+      // App älter als das Dorf (Stufe 4–10 seit Regeln 4): nichts tun und keinen Stand schicken, den sie falsch zeigen würde
+      if (zuAlt(stand, regeln)) return antwort(200, { ok: false, fehler: 'Bitte aktualisiere die App. · Please update the app.', regeln: REGELN });
+      const umgebung: Stand = { jetzt, regeln, wurf: zufall, gegner, schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0,
         erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : null };
       let e: Ergebnis = fuehreAus(stand, { name: aktion, daten }, umgebung);
       if (!e.ok) { if (version === 0 || stand !== roh) { const v = await speichere(ich, version, stand); if (v === null) continue; }
