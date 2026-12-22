@@ -19,7 +19,7 @@ on:
       mode:
         description: 'Was aktualisiert wird'
         type: choice
-        options: [status, texte, screenshots, grafiken, kaeufe, produktion]
+        options: [status, texte, screenshots, grafiken, kaeufe, produktion, intern]
         default: texte
       sprache:
         description: 'alle, oder ein Play-Code wie de-DE'
@@ -119,6 +119,14 @@ jobs:
           if [ "$MODE" = "status" ]; then
             # Nur lesen (22.12.): Stand von Produktion und internem Test
             for T in production internal; do echo "── Track $T"; python3 scripts/play-upload.py --status --track "$T" || true; done
+            exit 0
+          fi
+
+          if [ "$MODE" = "intern" ]; then
+            # Seit 22.12.: eine schon hochgeladene Version im internen Test freigeben (nur eingetragene Tester).
+            # Google erkennt die BILLING-Berechtigung erst an einer freigegebenen Version, nicht an einem Entwurf.
+            python3 scripts/play-upload.py --promote "$VC" --track internal --complete --notes "$NOTES"
+            python3 scripts/play-upload.py --status --track internal
             exit 0
           fi
 
