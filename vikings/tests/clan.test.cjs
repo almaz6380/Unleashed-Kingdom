@@ -167,8 +167,8 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
   ohneFehler(a, 'keine Fehler bei Ragnar'); await A.ctx.close();
 
   console.log('Ohne Konto');
-  { const C = await handy('id-3', false); await titel(C.p, 'Konto anlegen');
-    ok((await C.p.textContent('#fensterInhalt')).includes('brauchst du deshalb ein Konto'), 'ohne Konto (seit 10.12.): gleich „Konto anlegen“, kein Clan'); await C.ctx.close(); }
+  { const C = await handy('id-3', false); await C.p.waitForSelector('#kStartNeu');
+    ok(!(await C.p.$('#fenster .clanKopf')), 'ohne Konto (seit 10.12.): Startbild mit „Neues Dorf gründen“, kein Clan'); await C.ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

@@ -76,27 +76,30 @@ async function antworte(route) {
   console.log('Konto ist Pflicht (seit 10.12.): anlegen, bestätigen, Dorf auf dem Server');
   let ctxA = await kontext(), a = await seite(ctxA, '?neu&konto=test'); await a.waitForTimeout(1000);
   const t0 = await fenster(a);
-  ok(t0.includes('Konto anlegen') && t0.includes('Zum Spielen brauchst du deshalb ein Konto') && !(await a.$('#fZu')), 'beim ersten Öffnen gleich „Konto anlegen“, ohne Schließen-Knopf');
+  ok(t0.includes('Neues Dorf gründen') && t0.includes('Ich habe schon ein Dorf') && !(await a.$('#fZu')) && await a.evaluate(() => getComputedStyle(document.getElementById('lade')).display !== 'none' && document.body.classList.contains('imStart')),
+    'beim ersten Öffnen das Startbild mit zwei Knöpfen, ohne Schließen-Knopf');
   await a.evaluate(() => document.getElementById('raubzug').click()); await a.waitForTimeout(400);
-  ok((await fenster(a)).includes('Konto'), 'ohne Konto geht nichts: Raubzug führt zurück zum Konto');
-  if (await a.$('#kWechsel[data-ziel="neu"]')) await tippe(a, '#kWechsel');
+  ok(/Dorf gründen|Anmelden/.test(await fenster(a)), 'ohne Konto geht nichts: Raubzug führt zurück zum Konto');
   dienst.nutzer.set('astrid@beispiel.de', { id: 'id-9', email: 'astrid@beispiel.de', pw: 'xxxxxx', bestaetigt: true, name: 'Astrid' });
   ok(await a.evaluate(() => !!document.querySelector('#fensterInhalt a[href="impressum.html"]') && !!document.querySelector('#fensterInhalt a[href="datenschutz.html"]')), 'auch ohne Konto: Links zu Impressum und Datenschutz');
   for (const [datei, titel] of [['impressum.html', 'Impressum'], ['datenschutz.html', 'Datenschutzerklärung']]) {
     const r = await ctxA.newPage(); const antwort = await r.goto(BASIS + datei);
     ok(antwort.ok() && (await r.textContent('h1')).includes(titel) && (await r.textContent('body')).includes('St. Johann'), `${titel}: Seite antwortet, Angaben des Betreibers stehen drin`);
     await r.close(); }
-  ok(await a.evaluate(() => !!document.querySelector('#fensterInhalt .recht a[href="datenschutz.html"]')), 'Konto anlegen: Hinweis auf die Datenschutzerklärung');
-  await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await tippe(a, '#kLos');
-  ok((await a.textContent('#kMeld')).includes('Wikinger-Namen'), 'Registrieren ohne Wikinger-Namen geht nicht');
+  if (await a.$('#kStartNeu')) await tippe(a, '#kStartNeu'); else await tippe(a, '#kWechsel');
+  await tippe(a, '#kLos');
+  ok((await a.textContent('#kMeld')).includes('Wikinger-Namen'), 'Schritt 1: ohne Wikinger-Namen geht es nicht weiter');
   await a.fill('#kName', 'astrid'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('schon'));
   ok(true, 'vergebener Name (auch klein geschrieben): „Diesen Namen hat schon ein anderer Wikinger.“');
-  await a.fill('#kName', 'Ragnar'); await a.fill('#kPw', '123'); await tippe(a, '#kLos');
+  await a.fill('#kName', 'Ragnar'); await a.click('#kLos'); await a.waitForSelector('#kPw');
+  ok(await a.evaluate(() => { const k = document.getElementById('fensterInhalt'); return k.scrollHeight <= k.clientHeight + 1; }), 'Schritt 2 passt ohne Scrollen');
+  ok(await a.evaluate(() => !!document.querySelector('#fensterInhalt .recht a[href="datenschutz.html"]')), 'Konto anlegen: Hinweis auf die Datenschutzerklärung');
+  await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', '123'); await tippe(a, '#kLos');
   ok((await a.textContent('#kMeld')).includes('mindestens 6'), 'zu kurzes Passwort wird abgelehnt');
   await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Fast fertig');
   await bild(a, '18-konto-mail');
   ok(dienst.mails.some(m => m.art === 'signup' && m.zurueck.endsWith('/vikings/dorf.html')), 'Konto angelegt, Bestätigungs-Mail mit Rücksprung ins Dorf');
-  await tippe(a, '#fZu'); ok((await fenster(a)).includes('Anmelden') || (await fenster(a)).includes('Konto anlegen'), '„Fast fertig“ schließen führt zurück zum Konto');
+  await tippe(a, '#fZu'); ok((await fenster(a)).includes('Anmelden'), '„Fast fertig“ schließen führt zurück zum Konto');
   // der Link aus der Mail: Supabase hängt die Anmeldung hinter # an
   dienst.nutzer.get('wiking@beispiel.de').bestaetigt = true;
   await a.goto(BASIS + 'dorf.html?konto=test#access_token=T-id-1&refresh_token=R-id-1&expires_in=3600&type=signup');
@@ -131,7 +134,7 @@ async function antworte(route) {
   const ctxB = await kontext(altesDorf());
   const b = await seite(ctxB, '?konto=test'); await b.waitForTimeout(800);
   ok((await fenster(b)).includes('kommt beim ersten Anmelden mit'), 'altes Dorf auf dem Handy: Hinweis, dass es beim ersten Anmelden mitkommt');
-  await tippe(b, '#kWechsel'); await b.fill('#kMail', 'ragnar'); await b.fill('#kPw', 'falsch1');
+  await tippe(b, '#kStartAn'); await b.fill('#kMail', 'ragnar'); await b.fill('#kPw', 'falsch1');
   await b.click('#kLos'); await b.waitForFunction(() => document.querySelector('#kMeld')?.textContent.includes('stimmt nicht'));
   ok(true, 'Anmelden mit Namen, falsches Passwort: „… oder Passwort stimmt nicht.“');
   await b.fill('#kPw', 'drachenboot'); await b.click('#kLos');
@@ -160,7 +163,7 @@ async function antworte(route) {
   console.log('Umzug: ein Dorf nur auf dem Handy kommt beim ersten Anmelden einmal mit');
   { dienst.nutzer.set('sigrid@beispiel.de', { id: 'id-7', email: 'sigrid@beispiel.de', pw: 'schildmaid', bestaetigt: true, name: 'Sigrid' });
     const ctx = await kontext(altesDorf()); const p = await seite(ctx, '?konto=test'); await p.waitForTimeout(800);
-    await tippe(p, '#kWechsel'); await p.fill('#kMail', 'Sigrid'); await p.fill('#kPw', 'schildmaid'); await p.click('#kLos');
+    await tippe(p, '#kStartAn'); await p.fill('#kMail', 'Sigrid'); await p.fill('#kPw', 'schildmaid'); await p.click('#kLos');
     await p.waitForFunction(() => VD.server.netz.verbunden && !(document.getElementById('fenster').classList.contains('an') && document.getElementById('kForm')), null, { timeout: 20000 }); await p.waitForTimeout(500);
     const d = dienst.staende.get('id-7')?.daten, h = await p.evaluate(() => [VD.dorf.raubzuege, VD.dorf.stufe.langhaus, VD.dorf.server]);
     ok(d?.raubzuege === 9 && d.stufe.langhaus === 2 && h[0] === 9 && h[2] >= 1, `das Handy-Dorf liegt jetzt auf dem Server (9 Raubzüge, Langhaus Stufe ${d?.stufe.langhaus})`);
@@ -180,6 +183,15 @@ async function antworte(route) {
       'Konto gelöscht: im Dienst weg samt Dorf, auf dem Handy abgemeldet');
     ohneFehler(p, 'keine Fehler beim Löschen'); await ctx.close(); }
 
+  console.log('Startbild (seit 22.12.): bleibt, bis alles da ist');
+  { const ctx = await kontext(LOKAL); await ctx.route('**/*.glb', async r => { await new Promise(f => setTimeout(f, 1500)); await r.continue().catch(() => {}); });
+    const p = await ctx.newPage(); p.goto(BASIS + 'dorf.html?neu&startbild&grafik=sparsam').catch(() => {});
+    await p.waitForFunction(() => window.VD && parseInt(document.getElementById('startProzent').textContent) > 0, null, { timeout: 60000 }); await bild(p, '64-startbild');
+    const v = await p.evaluate(async () => { const w = []; for (;;) { const l = document.getElementById('lade'); w.push([parseInt(document.getElementById('startProzent').textContent), l.classList.contains('weg'), VD.bereit]);
+      if (getComputedStyle(l).display === 'none' || w.length > 900) return w; await new Promise(f => setTimeout(f, 100)); } });
+    ok(v.length < 900 && v.every((x, i) => !i || x[0] >= v[i - 1][0]) && v.at(-1)[0] === 100, `der Balken läuft nur vorwärts bis 100 % (erst ${v[0][0]} %)`);
+    ok(v.every(x => !x[1] || (x[2] && x[0] === 100)), 'das Startbild geht erst weg, wenn alles geladen ist'); await ctx.close(); }
+
   console.log('Ton (seit 9.12.): Musik und Geräusche');
   { const ctx = await kontext(LOKAL); const p = await seite(ctx, '?neu');
     const vor = await p.evaluate(() => VD.info().ton); ok(!vor.entsperrt && !vor.laeuft && vor.titel === 'dorf', 'vor dem ersten Tippen still (Browser verlangen ein Tippen), Dorfmusik vorgemerkt');
@@ -194,7 +206,7 @@ async function antworte(route) {
   console.log('Eingetragenes Supabase');
   { const echt = require('fs').readFileSync(path.join(__dirname, '../js/konto-einstellung.js'), 'utf8').match(/adresse: '([^']*)'/)[1];
     const ctx = await kontext(); const p = await seite(ctx, '?neu'); await p.waitForTimeout(1000); const t = await fenster(p);
-    ok(echt ? t.includes('Konto anlegen') : !t.includes('Konto anlegen'), echt ? `echtes Supabase eingetragen (${echt}): beim Öffnen „Konto anlegen“` : 'solange Supabase fehlt: ohne Konto');
+    ok(echt ? t.includes('Neues Dorf gründen') : !t.includes('Neues Dorf gründen'), echt ? `echtes Supabase eingetragen (${echt}): beim Öffnen „Konto anlegen“` : 'solange Supabase fehlt: ohne Konto');
     ok(!/sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{20}/.test(require('fs').readFileSync(path.join(__dirname, '../js/konto-einstellung.js'), 'utf8')), 'kein geheimer Schlüssel im Spiel'); await ctx.close(); }
 
   console.log('Nachbardorf 7 (gedreht aufgebaut)');

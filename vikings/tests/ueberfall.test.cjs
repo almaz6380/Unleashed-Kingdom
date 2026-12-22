@@ -148,7 +148,7 @@ const sitzung = id => JSON.stringify({ access_token: 'T-' + id, refresh_token: '
     await ctx.addInitScript(d => { if (location.protocol === 'http:' && !sessionStorage.getItem('gesetzt')) { sessionStorage.setItem('gesetzt', '1'); localStorage.setItem('vk_dorf', d); } }, JSON.stringify(stand(null, { holz: 10 })));
     const p = await ctx.newPage(); await p.goto(BASIS + 'dorf.html?konto=test'); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); await p.waitForTimeout(800);
     await p.evaluate(() => document.getElementById('raubzug').click()); await p.waitForTimeout(400);
-    ok((await fenster(p)).includes('brauchst du deshalb ein Konto') && !(await p.$('#fGegner')), 'ohne Konto (seit 10.12.): kein Raubzug, kein Gegner, nur „Konto anlegen“ oder „Anmelden“'); await ctx.close(); }
+    ok(/Neues Dorf gründen|Anmelden/.test(await fenster(p)) && !(await p.$('#fGegner')), 'ohne Konto (seit 10.12.): kein Raubzug, kein Gegner, nur „Konto anlegen“ oder „Anmelden“'); await ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');
