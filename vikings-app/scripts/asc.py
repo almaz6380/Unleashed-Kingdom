@@ -861,11 +861,58 @@ def zeige_status(tok):
         print(f'  {s["attributes"].get("state")}  id={s["id"]}')
 
 
+def testflight(tok):
+    """Interner Test (seit 22.12.): zeigt Builds und Testgruppen; legt, wenn noetig, die interne Gruppe „Intern“ an und
+    traegt NUR den Kontoinhaber ein. Keine E-Mail-Adressen ins Protokoll."""
+    aid = app_id(tok)
+    print('\n── Builds im Test ──')
+    for b in api(tok, f'builds?filter[app]={aid}&limit=5&sort=-version').get('data', []):
+        d = api(tok, f'builds/{b["id"]}/buildBetaDetail', fatal=False).get('data') or {}
+        print(f'  Build {b["attributes"].get("version")}  {b["attributes"].get("processingState")}  intern: {(d.get("attributes") or {}).get("internalBuildState")}')
+    gruppen = api(tok, f'apps/{aid}/betaGroups?limit=50').get('data', [])
+    print('\n── Testgruppen ──' + ('' if gruppen else ' keine'))
+    def tester(gid):
+        return api(tok, f'betaGroups/{gid}/betaTesters?limit=200').get('data', [])
+    for g in gruppen:
+        a = g['attributes']
+        print(f'  {a.get("name")!r}  intern={a.get("isInternalGroup")}  alle Builds={a.get("hasAccessToAllBuilds")}  Tester={len(tester(g["id"]))}')
+    inhaber = api(tok, 'users?filter[roles]=ACCOUNT_HOLDER&limit=1').get('data', [])
+    if not inhaber:
+        sys.exit('  Kontoinhaber nicht gefunden.')
+    u = inhaber[0]['attributes']
+    interne = [g for g in gruppen if g['attributes'].get('isInternalGroup')]
+    if TROCKEN:
+        print('  [trocken] interne Gruppe und Kontoinhaber wuerden eingetragen')
+        return
+    if interne:
+        gid = interne[0]['id']
+    else:
+        res = api(tok, 'betaGroups', 'POST', {'data': {'type': 'betaGroups',
+                  'attributes': {'name': 'Intern', 'isInternalGroup': True, 'hasAccessToAllBuilds': True},
+                  'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}}, fatal=False)
+        if res.get('_fehler'):
+            sys.exit(f'  FEHLER Gruppe: {fehler_text(res)}')
+        gid = res['data']['id']
+        print('  Gruppe „Intern“ angelegt')
+    da = {(t['attributes'].get('email') or '').lower() for t in tester(gid)}
+    if u['username'].lower() in da:
+        print('  Kontoinhaber ist schon Tester')
+    else:
+        res = api(tok, 'betaTesters', 'POST', {'data': {'type': 'betaTesters',
+                  'attributes': {'email': u['username'], 'firstName': u.get('firstName'), 'lastName': u.get('lastName')},
+                  'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': gid}]}}}}, fatal=False)
+        if res.get('_fehler'):
+            sys.exit('  FEHLER Tester: ' + fehler_text(res).replace(u['username'], '***'))
+        print('  Kontoinhaber als Tester eingetragen')
+    for t in tester(gid):
+        print(f'  Tester: Stand {t["attributes"].get("state")}  Einladung {t["attributes"].get("inviteType")}')
+
+
 def main():
     global TROCKEN
     p = argparse.ArgumentParser()
     for name in ('status', 'texte', 'screenshots', 'exportfrage', 'inhaberrechte',
-                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen', 'hauptsprache', 'kaeufe'):
+                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen', 'hauptsprache', 'kaeufe', 'testflight'):
         p.add_argument(f'--{name}', action='store_true')
     p.add_argument('--build', metavar='NUMMER')
     p.add_argument('--version-anlegen', metavar='VERSION')
@@ -895,6 +942,8 @@ def main():
         alter_setzen(tok)
     if a.vervollstaendigen:
         vervollstaendigen(tok)
+    if a.testflight:
+        testflight(tok)
     if a.kaeufe:
         kaeufe_einrichten(tok)
     if a.einreichen:

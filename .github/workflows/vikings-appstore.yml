@@ -7,6 +7,7 @@
 #   screenshots     iPhone-Bilder je Sprache ersetzen (store-assets/ios/<code>)
 #   build           Build <nummer> der offenen Version zuweisen
 #   pflicht         Exportfrage, Inhaberrechte, Alter, Copyright, Kategorie, Kontakt + Test-Konto, Preis, Laender
+#   testflight      interne Testgruppe anlegen, Kontoinhaber als Tester eintragen
 #   einreichen      Version zur Pruefung schicken
 #   aufraeumen      festhaengende Einreichung zurueckziehen
 #   profil          App-ID und Profil „vikings AppStore“ holen (legt sie an, wenn sie fehlen)
@@ -21,7 +22,7 @@ on:
       mode:
         description: 'Was getan wird'
         type: choice
-        options: [status, hauptsprache, version-anlegen, profil, texte, screenshots, build, pflicht, kaeufe, einreichen, aufraeumen]
+        options: [status, hauptsprache, version-anlegen, profil, texte, screenshots, build, pflicht, kaeufe, testflight, einreichen, aufraeumen]
         default: status
       nummer:
         description: 'Build-Nummer (build) bzw. Versionsnummer (version-anlegen, z. B. 1.1)'
