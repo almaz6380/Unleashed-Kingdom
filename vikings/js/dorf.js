@@ -400,7 +400,7 @@ function zeigeLoeschen() {
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort; seit 10.12. Pflicht ----------
 const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
+function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'kontoFenster'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
 // modus: 'neu' (Konto anlegen), 'an' (anmelden), 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail)
 function zeigeKonto(modus, meldung = '') {
   const titel = { neu: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Passwort vergessen'), passwort: T('Neues Passwort') }[modus];
@@ -413,12 +413,18 @@ function zeigeKonto(modus, meldung = '') {
   const unten = modus === 'an' ? `<button class="zwei" id="kWechsel" data-ziel="neu">${T('Neu hier? Konto anlegen')}</button><button class="zwei" id="kVerg">${T('Passwort vergessen?')}</button>`
     : modus === 'neu' ? `<button class="zwei" id="kWechsel" data-ziel="an">${T('Schon ein Konto? Anmelden')}</button>` : '';
   const pflicht = mussAnmelden() && (modus === 'neu' || modus === 'an') ? `<p class="pflicht">${T('Dein Dorf liegt auf dem Server, damit niemand schummeln kann. Zum Spielen brauchst du deshalb ein Konto.')}${modus === 'neu' && server.liesStand() && !server.liesStand().server ? ' ' + T('Dein bisheriges Dorf auf diesem Handy kommt beim ersten Anmelden mit.') : ''}</p>` : '';
-  zeigeFensterHtml(`<h2>${titel}</h2>` + pflicht + (modus === 'neu' ? `<p>${T('Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.')}</p>` : '')
-    + (modus === 'neu' ? `<p class="recht">${T`Mit dem Anlegen akzeptierst du die <a href="${rechtSeite('nutzungsbedingungen')}">Nutzungsbedingungen</a> und die <a href="${rechtSeite('datenschutz')}">Datenschutzerklärung</a>.`}</p>` : '')
-    + (modus === 'vergessen' ? `<p>${T('Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.')}</p>` : '')
-    + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
+  const infoNeu = modus === 'neu' ? `<p>${T('Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.')}</p>` : '';
+  const rechtNeu = modus === 'neu' ? `<p class="recht">${T`Mit dem Anlegen akzeptierst du die <a href="${rechtSeite('nutzungsbedingungen')}">Nutzungsbedingungen</a> und die <a href="${rechtSeite('datenschutz')}">Datenschutzerklärung</a>.`}</p>` : '';
+  const formular = `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
     + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button>${mussAnmelden() && modus !== 'vergessen' ? '' : `<button type="button" class="zwei" id="fZu">${T('Schließen')}</button>`}</div></form>`
-    + (unten ? `<div class="knoepfe">${unten}</div>` : '') + (pflicht ? RECHTLICHES : ''));
+    + (unten ? `<div class="knoepfe unten">${unten}</div>` : '');
+  // Anlegen und Anmelden (seit 22.12., Wunsch des Users: „übersichtlicher, nicht zum Scrollen, schöner“): zwei Spalten,
+  // links Anführer, Titel und Erklärung, rechts das Formular
+  if (modus === 'neu' || modus === 'an') {
+    zeigeFensterHtml(`<div class="kontoKarte"><div class="kLinks"><div class="kKopf"><img src="icons/icon-192.png" alt=""><h2>${titel}</h2></div>`
+      + pflicht + infoNeu + rechtNeu + (pflicht ? RECHTLICHES : '') + `</div><div class="kRechts">${formular}</div></div>`);
+    $('fensterInhalt').classList.add('kontoFenster');
+  } else zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'vergessen' ? `<p>${T('Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.')}</p>` : '') + formular);
   if ($('fZu')) $('fZu').onclick = schliesse;
   if ($('kWechsel')) $('kWechsel').onclick = () => zeigeKonto($('kWechsel').dataset.ziel);
   if ($('kVerg')) $('kVerg').onclick = () => zeigeKonto('vergessen');
@@ -627,7 +633,7 @@ function zeigeFenster(id) {
   if ($('fSofort')) $('fSofort').onclick = () => { tu('sofort', { geb }); };
   if ($('fArbeiter')) $('fArbeiter').onclick = () => zeigeShop();
 }
-function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(server.liesStand()?.server ? 'an' : 'neu'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(server.liesStand()?.server ? 'an' : 'neu'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'kontoFenster'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();

@@ -14,6 +14,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
+  /* iPhone vergrößert im Querformat sonst alle Texte (22.12., Konto-Fenster ragte aus dem Bild) */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #16242e; color: #fff;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
   canvas#bild { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -61,6 +63,27 @@
   #fenster form.konto input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid #4a5b6a;
     background: #16222c; color: #fff; font-size: 16px; }
   #fenster form.konto input:focus { outline: none; border-color: #ffd27a; }
+  /* Konto anlegen / anmelden (seit 22.12.): zwei Spalten, passt ohne Scrollen ins Querformat */
+  #fenster .karte.kontoFenster { width: min(780px, 96vw); padding: 0; overflow: auto; }
+  #fenster .kontoKarte { display: grid; grid-template-columns: 1fr 1.05fr; min-height: 100%; }
+  #fenster .kLinks { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 2px; border-radius: 18px 0 0 18px;
+    background: linear-gradient(165deg, rgba(150,86,34,.42), rgba(60,40,28,.25) 55%, rgba(20,30,40,0)); border-right: 1px solid rgba(255,210,122,.22); }
+  #fenster .kKopf { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  #fenster .kKopf img { width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 0 0 2px #ffd27a, 0 4px 12px rgba(0,0,0,.5); }
+  #fenster .kKopf h2 { margin: 0; font-size: 21px; color: #ffe3a6; }
+  #fenster .kLinks p { font-size: 12px; line-height: 1.35; margin: 4px 0; }
+  #fenster .kLinks p.pflicht { color: #fff; font-weight: 700; }
+  #fenster .kLinks .recht { text-align: left; margin: auto 0 0; padding-top: 6px; font-size: 11px; }
+  #fenster .kLinks .recht + .recht { margin-top: 2px; padding-top: 0; }
+  #fenster .kRechts { padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; }
+  #fenster .kRechts form.konto label { margin: 3px 0 6px; font-size: 12px; }
+  #fenster .kRechts form.konto input { padding: 7px 11px; margin-top: 2px; }
+  #fenster .kRechts #kMeld { margin: 2px 0; min-height: 0; }
+  #fenster .kRechts #kMeld:empty { display: none; }
+  #fenster .kRechts .knoepfe { margin-top: 4px; }
+  #fenster .kRechts #kLos { flex: 1; padding: 11px 18px; box-shadow: 0 4px 14px rgba(255,190,90,.25); }
+  #fenster .kRechts .knoepfe.unten { justify-content: center; gap: 4px; }
+  #fenster .kRechts .knoepfe.unten button { background: none; color: #e8c37a; padding: 6px 8px; font-size: 13px; text-decoration: underline; }
   /* Bauen (seit 1.12.): Liste zum Auswählen, dann selbst setzen */
   #bauen { position: fixed; right: calc(178px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px;
     padding: 12px 20px; font-size: 17px; font-weight: 900; background: #f4ead2; color: #2a1806; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
