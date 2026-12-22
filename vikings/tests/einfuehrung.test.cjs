@@ -27,7 +27,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
       const schnitt = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.u, b.u) - Math.max(a.o, b.o) > 1;
       const k = typeof t?.ziel === 'string' ? q(document.querySelector(t.ziel)) : null;
       return { rahmen: !k || (z.l < k.l && z.r > k.r && z.o < k.o && z.u > k.u && z.r - z.l < k.r - k.l + 16 && z.u - z.o < k.u - k.o + 16), ziel: !t?.ziel || !schnitt(b, z),
-        karten: ![...document.querySelectorAll('#aufstellung [data-k], #karten > *')].some(e => schnitt(b, q(e))), passt: b.l >= 0 && b.o >= 0 && b.r <= innerWidth && b.u <= innerHeight, b }; }, w);
+        karten: ![...document.querySelectorAll('#aufstellung [data-k], #karten > *, #baut')].some(e => schnitt(b, q(e))), passt: b.l >= 0 && b.o >= 0 && b.r <= innerWidth && b.u <= innerHeight, b }; }, w);
     ok(r.rahmen && r.ziel && r.karten && r.passt, `${name}: Rahmen passt, Blase verdeckt weder Ziel noch Krieger${r.rahmen && r.ziel && r.karten && r.passt ? '' : ' ' + JSON.stringify(r)}`); };
   const ohneFehler = (p, text) => ok(p.fehler.length === 0, text + (p.fehler.length ? ': ' + p.fehler[0] : ''));
 

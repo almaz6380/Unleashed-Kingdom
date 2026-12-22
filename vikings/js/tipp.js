@@ -37,7 +37,7 @@ export function tippAnzeige({ zielPunkt = () => null } = {}) {
     stelle();
   }
   // Platz der Blase: neben dem Ziel oder am Rand, dort wo sie am wenigsten verdeckt (Ziel, Krieger-Karten, Knöpfe, Anzeigen)
-  const SPERRE = '#aufstellung [data-k], .aFuss, #karten > *, #schrei, #roh, #beuteKasten, #mitte, #aufgeben, #bauen, #raubzug, #einst, #setz, #fenster.an button, #fenster.an [data-dorf], #fenster.an [data-bau], #start.an button, #start.an a';
+  const SPERRE = '#aufstellung [data-k], .aFuss, #karten > *, #schrei, #roh, #beuteKasten, #mitte, #aufgeben, #bauen, #raubzug, #einst, #setz, #baut, #schritte, #fenster.an button, #fenster.an [data-dorf], #fenster.an [data-bau], #start.an button, #start.an a';
   let wahl = null, zuletzt = 0;
   function plaetze(p, bw, bh, w, h) {
     const L = [], x = p && Math.max(8, Math.min(w - bw - 8, p.x - bw / 2)), y = p && Math.max(8, Math.min(h - bh - 8, p.y - bh / 2));
