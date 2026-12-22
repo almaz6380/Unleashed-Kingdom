@@ -19,7 +19,7 @@ on:
       mode:
         description: 'Was aktualisiert wird'
         type: choice
-        options: [texte, screenshots, grafiken, kaeufe, produktion]
+        options: [status, texte, screenshots, grafiken, kaeufe, produktion]
         default: texte
       sprache:
         description: 'alle, oder ein Play-Code wie de-DE'
@@ -114,6 +114,12 @@ jobs:
           if [ "$SPRACHE" != "alle" ]; then
             grep "^$SPRACHE " paare.txt > p2.txt || { echo "Unbekannte Sprache $SPRACHE"; exit 1; }
             mv p2.txt paare.txt
+          fi
+
+          if [ "$MODE" = "status" ]; then
+            # Nur lesen (22.12.): Stand von Produktion und internem Test
+            for T in production internal; do echo "── Track $T"; python3 scripts/play-upload.py --status --track "$T" || true; done
+            exit 0
           fi
 
           if [ "$MODE" = "kaeufe" ]; then
