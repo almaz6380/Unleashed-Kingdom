@@ -108,25 +108,38 @@
   #fenster form.konto input:focus { outline: none; border-color: #ffd27a; }
   /* Bauen (seit 1.12.): Liste zum Auswählen, dann selbst setzen */
   #fenster h3 { margin: 10px 0 4px; font-size: 14px; color: #ffd27a; }
-  /* Shop: Reiter oben, Karten mit Bild (seit 22.12.) */
-  #fenster .karte.shopFenster { width: min(820px, 96vw); min-height: min(378px, calc(100vh - 24px)); padding: 10px 14px 8px; box-sizing: border-box; }
-  .shopKopf { display: flex; align-items: center; gap: 8px; position: sticky; top: -10px; z-index: 2; margin: -10px -14px 8px; padding: 8px 14px; background: #1c2834; border-bottom: 1.5px solid rgba(255,210,122,.25); }
-  .shopKopf > img { width: 34px; height: 34px; } .shopKopf h2 { font: 700 20px/1 Georgia, 'Times New Roman', serif !important; color: #ffe3a6; }
-  .shopKopf .reiter { flex: 1; min-width: 0; display: flex; gap: 6px; justify-content: center; overflow-x: auto; scrollbar-width: none; }
-  #fenster .reiter button { flex: none; padding: 7px 12px; font-size: 13px; background: #2e4152; color: #dbe6ee; white-space: nowrap; } #fenster .reiter button.an { background: linear-gradient(180deg, #ffdf94, #e0a94e); color: #2a1806; }
-  #fenster .shopKopf .zu { flex: none; width: 34px; height: 34px; padding: 0; font-size: 22px; line-height: 1; background: #3a4b5a; color: #fff; }
-  .waren { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-  #fenster button.ware { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 5px 6px; border-radius: 12px; border: 1.5px solid rgba(255,210,122,.45); background: linear-gradient(180deg, #3a5064, #263644); color: #fff; font-size: 13px; }
-  #fenster .ware img:not(.roh) { height: 60px; margin: 0 0 1px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); } #fenster .ware b { max-width: 100%; line-height: 1.15; overflow-wrap: anywhere; }
-  #fenster .ware .kosten { justify-content: center; margin: 3px 0 0; gap: 3px; } #fenster .ware .kosten span { padding: 1px 6px; font-size: 11px; white-space: nowrap; } #fenster .ware .grund { margin-top: 2px; font-size: 10.5px; font-weight: 600; line-height: 1.2; }
-  #fenster button.ware:disabled { background: #24303b; color: #b4c0ca; border-color: rgba(255,255,255,.12); } #fenster .ware:disabled img:not(.roh) { filter: grayscale(.75) brightness(.75); }
-  .ware .stern { position: absolute; left: 7px; top: 3px; font-style: normal; font-size: 16px; color: #ffd27a; } .ware .anzahl { position: absolute; right: 8px; top: 5px; font-size: 11px; opacity: .8; }
-  .shopFenster .pakete { gap: 7px; } #fenster .shopFenster .paket { padding: 5px 5px; } #fenster .shopFenster h3 { margin: 6px 0 5px; }
-  @media (max-height: 380px), (max-width: 760px) { .shopKopf { padding: 5px 14px; } #fenster .reiter button { padding: 6px 9px; font-size: 12px; } .waren { gap: 5px; }
-    #fenster button.ware { padding: 2px 2px 4px; font-size: 11.5px; } #fenster .ware img:not(.roh) { height: 46px; } #fenster .ware .kosten { margin-top: 2px; gap: 2px; } #fenster .ware .kosten span { padding: 0 4px; font-size: 10px; }
-    #fenster .shopFenster .paket { font-size: 11.5px; padding: 3px; } #fenster .shopFenster .paket .pb { font-size: 19px; } #fenster .shopFenster .paket b { font-size: 12.5px; padding: 2px 10px; } #fenster .shopFenster p.klein { font-size: 10.5px; } }
-  .shopFenster p.leer { padding: 40px 20px; text-align: center; font-size: 16px; } .shopFenster h3 small { font-weight: 600; font-size: 11px; color: #dbe6ee; opacity: .8; }
-  #fenster .shopFenster .link, #fenster.an .link { padding: 0; background: none; color: #ffd27a; font-size: 12px; font-weight: 600; text-decoration: underline; }
+  /* Shop: gemalte Tafel, Karten und Knöpfe des Users (Muse, seit 22.12.), Bilder in bilder/shop/, gebaut mit werkzeug/shop-bilder.py */
+  #fenster .karte.shopFenster { --m: .3; position: relative; display: flex; flex-direction: column; width: min(850px, 98vw); height: min(440px, calc(100vh - 6px)); max-height: none; margin: 0; padding: calc(238px * var(--m)) calc(152px * var(--m)) calc(112px * var(--m)); box-sizing: border-box;
+    overflow: visible; border-radius: 0; box-shadow: none; background: none; filter: drop-shadow(0 8px 18px rgba(0,0,0,.6)); border: 0 solid transparent; border-image: url(bilder/shop/tafel.webp) 224 300 124 300 fill / calc(448px * var(--m)) calc(600px * var(--m)) calc(248px * var(--m)) stretch; }
+  .shopFenster h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #fenster .shopFenster .zu { position: absolute; right: -4px; top: calc(236px * var(--m)); z-index: 3; width: 44px; height: 44px; padding: 0; background: url(bilder/shop/zu.webp) center / contain no-repeat; }
+  .shopFenster .reiter { position: absolute; left: 0; right: 0; top: calc(168px * var(--m) - 20px); display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+  #fenster .reiter button { flex: none; height: 38px; padding: 0 19px 1px; pointer-events: auto; border-radius: 0; background: none !important; box-shadow: none; color: #ecd9b0; font: 700 13px/1 Georgia, 'Times New Roman', serif; white-space: nowrap; text-shadow: 0 1px 2px #000; border: 0 solid transparent; border-image: url(bilder/shop/plakette-holz.webp) 0 100 fill / 0 20px stretch; }
+  #fenster .reiter button.an { color: #2a1503; text-shadow: 0 1px 0 rgba(255,240,190,.6); border-image-source: url(bilder/shop/plakette.webp); } #fenster .reiter .roh { height: 1.3em; vertical-align: -.35em; }
+  .shopInhalt { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; }
+  .waren { --g: 5px; --n: 5; flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: var(--g); } .waren.vier { --n: 4; } .waren.vier .ware { padding-top: 3px; } .waren.vier .ware > img { margin: 0 0 -3px; } .waren.gross { --n: 3; }
+  .waren > .ware { flex: 0 0 calc((100% - (var(--n) - 1) * var(--g)) / var(--n) - .01px); height: calc((100% - var(--g)) / 2); } .waren.gross > .ware { height: 100%; }
+  #fenster .ware { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 0; padding: 8px 8px 9px; box-sizing: border-box; border-radius: 0; background: none; color: #3a2008; text-align: center;
+    border: 0 solid transparent; border-image: url(bilder/shop/karte.webp) 42 fill / 15px stretch; }
+  #fenster button.ware:not(:disabled):active { transform: scale(.96); }
+  .ware > img { flex: 1 1 0; min-height: 0; max-width: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 2px 2px rgba(60,30,0,.45)); }
+  .ware > b { flex: none; max-width: 100%; font: 700 13px/1.1 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+  .ware .inhalt { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; font-size: 12px; font-weight: 800; line-height: 1.3; white-space: nowrap; } .ware .inhalt.viel { font-size: 17px; }
+  #fenster .ware .kosten { flex: none; justify-content: center; gap: 0 6px; margin: 1px 0 0; } #fenster .ware .kosten span { padding: 0; background: none; font-size: 11.5px; line-height: 1.3; white-space: nowrap; } #fenster .ware .kosten span.fehlt { color: #b3200c; }
+  .ware .preis { flex: none; display: flex; align-items: center; justify-content: center; min-width: 84px; height: 29px; margin-top: 2px; padding: 0 18px 1px; box-sizing: border-box; font-size: 14px; font-weight: 900; color: #2a1503; white-space: nowrap; border: 0 solid transparent; border-image: url(bilder/shop/plakette.webp) 0 100 fill / 0 15px stretch; }
+  .ware .preis .roh { height: 1.3em; margin-left: 4px; }
+  .ware.da .preis { min-width: 0; border-image: none; color: #2f6b1c; font-size: 20px; }
+  #fenster .ware .grund { flex: none; margin-top: 1px; font-size: 10.5px; font-weight: 600; line-height: 1.15; color: #ffcf9a; }
+  #fenster button.ware:disabled { background: none; color: #d9cdb8; border-image-source: url(bilder/shop/karte-zu.webp); border-image-slice: 60 fill; border-image-width: 18px; } #fenster .ware:disabled .kosten span.fehlt { color: #ff9a86; } #fenster .ware:disabled > img { filter: grayscale(.45) brightness(.8); }
+  #fenster .ware:disabled .preis { color: #cdbf9f; border-image-source: url(bilder/shop/plakette-holz.webp); }
+  #fenster .ware.best { border-image: url(bilder/shop/karte-gold.webp) 62 fill / 25px round; border-image-outset: 3px; }
+  .ware .stern { position: absolute; left: 13px; top: 10px; font-style: normal; font-size: 17px; line-height: 1; color: #f2b21c; text-shadow: 0 0 2px #4a2500, 0 1px 1px #4a2500; } .ware .anzahl { position: absolute; right: 13px; top: 11px; font-size: 11px; font-weight: 800; opacity: .85; }
+  #fenster .shopFenster p.klein { flex: none; margin: 3px 8px 0; font-size: 10px; line-height: 1.25; text-align: center; color: #ecd9b0; opacity: .95; text-shadow: 0 1px 2px #000; }
+  .shopFenster p.leer { margin: auto; font: 700 18px/1.4 Georgia, serif !important; color: #ffe3a6 !important; text-align: center; }
+  #fenster .shopFenster .link { padding: 0; background: none; color: #ffd27a; font-size: inherit; font-weight: 600; text-decoration: underline; }
+  @media (max-height: 380px), (max-width: 760px) { #fenster .karte.shopFenster { --m: .25; } #fenster .reiter button { height: 32px; padding: 0 13px 1px; font-size: 11px; } .waren { --g: 3px; }
+    #fenster .ware { padding: 7px 6px 7px; } .ware > b { font-size: 11px; } #fenster .ware .kosten { gap: 0 4px; } #fenster .ware .kosten span { font-size: 10px; } .ware .inhalt { font-size: 10.5px; gap: 0 4px; } .ware .inhalt.viel { font-size: 14px; }
+    .ware .preis { height: 24px; min-width: 70px; font-size: 12px; } #fenster .shopFenster p.klein { font-size: 9.5px; } }
   #setz { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); display: none; align-items: center; gap: 8px;
     padding: 6px 8px 6px 14px; border-radius: 999px; background: rgba(14,22,30,.88); box-shadow: 0 6px 18px rgba(0,0,0,.5); white-space: nowrap; }
   #setz span { font-size: 13px; font-weight: 800; color: #b8f0a8; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; } #setz span.rot { color: #ffab9e; }
