@@ -10,37 +10,68 @@
 Wunsch des Users: „Plan bis Stufe 10“. Heute hat jedes Gebäude 3 Stufen (`MAX_STUFE` 3 in `js/wirtschaft.js`).
 Alle Zahlen hier sind ein Vorschlag; vor dem Einbau mit den Prüfungen nachrechnen.
 
-## STAND TRIPO (22.12.2026, 14:45) – hier geht es im neuen Chat weiter
-**Erlaubnis des Users (22.12.):** „du hast die erlaubnis alle figuren zu erstellen. du musst nicht für jede figur erneut fragen“.
-Gilt für die 44 geplanten Modelle. Zweitversuche und Modelle darüber hinaus vorher fragen. Die App zeigte im alten Chat
-trotzdem bei jedem Tripo-Aufruf eine Freigabe-Karte (nervt ihn sehr); darum der neue Chat. Kommt sie wieder: nicht weiter
-Aufrufe stapeln, sondern in einem Satz sagen, dass die Einstellung nicht greift, und mit ihm entscheiden.
+## STAND TRIPO (22.12.2026, abends): alle 44 Modelle fertig
+Alle 36 Gebäude (Stufe 4, 7, 10) und 8 Schmuck-Teile sind erzeugt, von vier Seiten angesehen und gesichert: Modell-Repo
+`Unleashed2`, `vorlagen/<name>-original.glb`. Verbraucht 44 × 40 = 1.760 Credits, Rest gerechnet etwa 995 (nicht abgelesen).
+**Noch nichts davon ist im Spiel**, der Einbau bekommt einen eigenen Plan. Bilder gingen am 22.12. an den User.
 
-14 von 44 in Auftrag gegeben (560 Credits), **30 fehlen** (Texte: `werkzeug/stufen/tripo-texte.json`, Abschnitt `offen`,
-wörtlich nehmen). Einstellungen: `tripo_text_to_model`, hd, `v3.5-20261108`, texture true, pbr false, texture_quality standard,
-Schlüssel `vikings-<name>-1` (z. B. `vikings-schmiede-s7-1`; gleicher Schlüssel berechnet nichts doppelt). 4 auf einmal gingen.
+**Erlaubnis:** galt für diese 44 und ist damit aufgebraucht. Zweitversuche (je 40 Credits) nur nach seinem Ja; offen gefragt für
+Werft 4, Methalle 4, Kaserne 10. Langhaus 4/7 und Wachturm 4 bleiben („Nein wir nehmen es so“).
 
-| Modell | Tripo | Stand |
-| --- | --- | --- |
-| langhaus-s4 | Modell `01a29dea-e706-75e4-a98c-bf3ec71304d2` | geladen; recht niedrig |
-| langhaus-s7 | Modell `01a29def-f7b7-767e-a395-e004eab8f488` | geladen; recht niedrig |
-| langhaus-s10 | Modell `01a29df0-4510-7a92-a4fe-c9c127d98870` | geladen; gut |
-| holzfaeller-s4 | Modell `01a29df8-dfa0-7849-bd11-97931ae53026` | geladen; gut |
-| schmiede-s4 | Modell `01a29df8-bb83-7b47-868a-511771f44425` | geladen; gut, aber schon viel Rot |
-| wachturm-s4 | Modell `01a29df8-7c93-7b65-8183-3fdd4fde3014` | geladen; gut, aber schon viel Rot |
-| lehmgrube-s4 | Modell `01a29dfc-6887-7925-aff1-1cf9dee658ee` | fertig auf Tripo, noch nicht geladen/angesehen |
-| eisenmine-s4 | Modell `01a29dfd-3e16-753d-bd56-58ca7f864617` | fertig auf Tripo, noch nicht geladen/angesehen |
-| trainingsplatz-s4 | Modell `01a29dfd-1b44-7866-936d-75e303d3c18d` | fertig auf Tripo, noch nicht geladen/angesehen |
-| palisade-s4 | Modell `01a29dfd-2bad-76f4-b5cf-9d748f3259ca` | fertig auf Tripo, noch nicht geladen/angesehen |
-| vorratshaus-s4 | Aufgabe `01a29dfd-b143-7093-83e7-ac3dd2075f6f` | in Arbeit, Modellnummer über die Aufgabe holen |
-| werft-s4 | Aufgabe `01a29dfd-df8e-7ca7-8365-f8843181d199` | in Arbeit, Modellnummer über die Aufgabe holen |
-| methalle-s4 | Aufgabe `01a29dfe-610f-75ad-b309-84c61d15ac08` | in Arbeit, Modellnummer über die Aufgabe holen |
-| kaserne-s4 | Aufgabe `01a29dfe-6ad5-7a65-ac32-30ff4adc02b5` | in Arbeit, Modellnummer über die Aufgabe holen |
+Texte und Modellnummern: `werkzeug/stufen/tripo-texte.json` (`erzeugt`). Verkleinern: `werkzeug/figur-stufen.mjs …
+--art=gebaeude --stufen=30000`. Ansehen: `werkzeug/stufen/` (Pfade zeigen auf den damaligen Arbeitsordner).
+„Vorn“ = Drehung, die die Schauseite nach vorn bringt (`vorn.json`).
 
-Geladene Originale: Modell-Repo `Unleashed2`, `vorlagen/<name>-original.glb`. Verkleinern:
-`werkzeug/figur-stufen.mjs … --art=gebaeude --stufen=30000`. Ansehen von vier Seiten: `werkzeug/stufen/` (`szene.html`,
-`vier.cjs`, `vblatt.py`; Pfade darin zeigen noch auf den alten Arbeitsordner). „accents of deep red“ färbt ganze Wände rot,
-darum bei Stufe 4 weggelassen. Noch nichts davon ist im Spiel eingebaut.
+**Lehren für Texte:** „accents of deep red“ färbt bei Stufe 4 ganze Wände. „long hall“ wird flach, besser „massive compact
+three-storey building, high walls“. Goldener First mit Drachenköpfen ergibt geschwungene Dächer, besser „simple steep Norse
+two-sided gable roof with straight flat slopes, no curved eaves, no pagoda“.
+
+| Modell | Tripo-Modell | vorn | Urteil |
+| --- | --- | --- | --- |
+| langhaus-s4 | `01a29dea-e706-75e4-a98c-bf3ec71304d2` | 0 | niedrig, vom User angenommen |
+| langhaus-s7 | `01a29def-f7b7-767e-a395-e004eab8f488` | 0 | niedrig, vom User angenommen |
+| langhaus-s10 | `01a29df0-4510-7a92-a4fe-c9c127d98870` | 180 | gut |
+| holzfaeller-s4 | `01a29df8-dfa0-7849-bd11-97931ae53026` | 90 | gut |
+| holzfaeller-s7 | `01a29e05-fbe0-7c03-8642-b04fdc1a3377` | 0 | gut |
+| holzfaeller-s10 | `01a29e51-693e-7477-b22e-0717ff30b316` | 270 | gut; im Vergleich kleiner als Stufe 7, beim Einbau vergrößern |
+| lehmgrube-s4 | `01a29dfc-6887-7925-aff1-1cf9dee658ee` | 270 | gut |
+| lehmgrube-s7 | `01a29e4a-6aa3-753f-b249-c89e723460ae` | 270 | gut |
+| lehmgrube-s10 | `01a29e58-fe3a-7bf5-ada6-cba02e58e83b` | 270 | Dach leicht geschwungen, sonst sehr gut |
+| eisenmine-s4 | `01a29dfd-3e16-753d-bd56-58ca7f864617` | 270 | gut |
+| eisenmine-s7 | `01a29e4d-4a27-732c-9569-db2437353ad6` | 270 | gut |
+| eisenmine-s10 | `01a29e55-8e33-7329-820b-aa90a10342e3` | 270 | gut; im Vergleich kleiner als Stufe 7, beim Einbau vergrößern |
+| vorratshaus-s4 | `01a29e00-1d70-7eb1-9920-9995f589773d` | 180 | gut |
+| vorratshaus-s7 | `01a29e46-bd43-7ea9-90a8-7717fc69cdf7` | 270 | gut |
+| vorratshaus-s10 | `01a29e51-3b3b-7b46-8273-cf20a6fc27cc` | 270 | gut |
+| schmiede-s4 | `01a29df8-bb83-7b47-868a-511771f44425` | 270 | gut |
+| schmiede-s7 | `01a29e46-a05f-7c60-bcd4-d169e3a849b6` | 0 | gut |
+| schmiede-s10 | `01a29e4f-e639-72e6-bf6e-e3e53174ced3` | 270 | gut; im Vergleich kleiner als Stufe 7, beim Einbau vergrößern |
+| trainingsplatz-s4 | `01a29dfd-1b44-7866-936d-75e303d3c18d` | 270 | gut |
+| trainingsplatz-s7 | `01a29e4d-8810-72cf-a371-908045ecac44` | 270 | etwas leer |
+| trainingsplatz-s10 | `01a29e55-5dc4-754a-a090-d27c9c614d58` | 270 | gut |
+| wachturm-s4 | `01a29df8-7c93-7b65-8183-3fdd4fde3014` | 270 | viel Rot, vom User angenommen |
+| wachturm-s7 | `01a29e49-9b44-7db4-a54d-0bceeef5924e` | 270 | gut |
+| wachturm-s10 | `01a29e55-67c1-7549-b0fe-66f1eb2168de` | 270 | gut; niedriger als Stufe 4, beim Einbau anpassen |
+| palisade-s4 | `01a29dfd-2bad-76f4-b5cf-9d748f3259ca` | 0 | gut |
+| palisade-s7 | `01a29e49-cde8-7209-9ac9-d0331ec0869e` | 270 | Brettdach steht etwas über |
+| palisade-s10 | `01a29e55-1885-7c95-94b4-dd2cb73b6c16` | 0 | gut, kleine Türme an beiden Enden; niedriger als Stufe 7, beim Einbau anpassen |
+| werft-s4 | `01a29e00-2bea-7d1e-a683-75374c3662a9` | 0 | SCHWACH: nur Boot mit Dach |
+| werft-s7 | `01a29e46-a680-7c48-8528-1918116c73d6` | 0 | gut |
+| werft-s10 | `01a29e4d-15a6-700b-b277-8eeb1adf7cc5` | 270 | Dach leicht geschwungen |
+| methalle-s4 | `01a29e00-7b61-7eeb-b24a-95c215c49bd7` | 270 | SCHWACH: flach, kaum mehr als Stufe 3 |
+| methalle-s7 | `01a29e46-63ce-7bb9-8d52-eef00737e8b0` | 270 | gut |
+| methalle-s10 | `01a29e4d-4b1a-76b0-8c99-6f71307cb074` | 0 | gut |
+| kaserne-s4 | `01a29e00-b097-77ed-a907-5ded7f8f3a64` | 180 | gut |
+| kaserne-s7 | `01a29e49-ca3b-70b1-9500-8871d08adeef` | 180 | gut |
+| kaserne-s10 | `01a29e50-b9b9-7307-9edb-ebd6d1603586` | 0 | SCHWACH: flach und schmal, Stufe 7 wirkt größer |
+| teil-fackel | `01a29e57-ce10-7ddc-b1c3-b09ce5c932a5` | – | gut |
+| teil-fellbuendel | `01a29e59-b1c3-7ac6-904e-ffe11bc1d0eb` | – | hoher Stapel, klein einsetzen |
+| teil-fellstange | `01a29e57-f1e2-7127-959e-2193d36cddcc` | – | gut |
+| teil-geweih | `01a29e5b-1dee-7192-a556-05493ea0f368` | – | ganzer Hirschkopf statt nur Geweih |
+| teil-schild-rot | `01a29e59-9a0f-7b45-9881-9c9f29e61801` | – | gut |
+| teil-stoffbahn | `01a29e59-c7b1-7d68-855d-c801e78e3abd` | – | gut |
+| teil-banner | `01a29e5a-a86a-78c5-9ada-ff24b0448d5f` | – | gut |
+| teil-schild-gold | `01a29e5b-b482-77e7-b9e5-064a5e284011` | – | gut |
 
 ## Entscheidung des Users (22.12.2026): „mach mit Schmuck“
 Neue Tripo-Gebäude auf Stufe 4, 7 und 10, dazwischen Schmuck-Teile (5, 6, 8, 9); Aussehen Stein → Rot → Gold wie in
