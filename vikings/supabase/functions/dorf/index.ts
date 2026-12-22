@@ -429,7 +429,7 @@ var beuteFaktor = (kraft) => 1 + 0.25 * Math.max(0, kraft - 3);
 function staerkerDorf(dorf, kraft = 3) {
   const m = Math.max(0, kraft - 3);
   if (!m) return dorf;
-  const kap = dorf.kapitel ?? 1, [wj, pj, nj] = kap === 3 ? [0.05, 0.04, 0.4] : kap === 2 || dorf.faktor > 2 ? [0.1, 0.08, 1] : [0.22, 0.12, 1.7];
+  const kap = dorf.kapitel ?? 1, [wj, pj, nj] = kap === 3 ? [0.05, 0.04, 0.4] : kap === 2 || dorf.faktor > 2 ? [0.1, 0.08, 1] : [0.16, 0.1, 1.45];
   const wache = wj * m, bau = 1 + 0.1 * m, pfeil = 1 + pj * m, n = Math.round(m * nj);
   const lh = dorf.bauten.find((b) => b.typ === "langhaus"), neu = [];
   for (let i = 0; i < n; i++) {
