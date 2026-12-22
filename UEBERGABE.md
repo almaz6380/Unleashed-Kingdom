@@ -1,4 +1,10 @@
-# Übergabe – Stand 21.12.2026
+# Übergabe – Stand 22.12.2026
+
+> **22.12.: Version 1.0 ist LIVE** (Auftrag 16, nur gelesen): Apple READY_FOR_SALE (Build 2), Google Produktion
+> versionCode 2 „completed“, intern versionCode 3 (mit Shop). Damit lassen sich die Google-Shop-Pakete jetzt anlegen.
+> Konto-Fenster (Anlegen/Anmelden) neu: zwei Spalten, passt ohne Scrollen ins Querformat (Wunsch: „übersichtlicher,
+> nicht zum Scrollen, schöner“); dazu `-webkit-text-size-adjust: 100%` in `dorf.html` und `index.html` (iPhone vergrößerte
+> im Querformat alle Texte). Google-Ablauf hat jetzt den Modus `status` (nur lesen).
 
 > **21.12. spät: Gebäudestufen EINGEBAUT** (Wunsch: „Alle und bau sie dann ein … im Modell-Repo hinterlegen … die
 > schwachen neu erstellen“). Neu erzeugt (3 × 40 Credits, Prompts mit „no tower, no pagoda“ bzw. „very long and wide, low
