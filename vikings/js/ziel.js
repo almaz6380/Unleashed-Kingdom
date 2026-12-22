@@ -1,7 +1,7 @@
 // Vikings – das eigene Dorf als Kampfplatz für andere Spieler (seit 6.12., Wunsch des Users: „andere Spieler überfallen“).
 // Reine Rechnung wie sim.js: kein Zufall, kein Date, kein document.
 //
-// alsZiel(stand) macht aus dem Spielstand (orte auf dem 56 × 56-Raster, Stufen, Lager) ein Dorf für Raubzug():
+// alsZiel(stand) macht aus dem Spielstand (orte auf dem Raster, Stufen, Lager) ein Dorf für Raubzug():
 // - alles auf halbe Größe (MASS 0,5): Im eigenen Dorf ist das Langhaus 16 m lang, im Kampf passen die Krieger zu
 //   Häusern von 4 bis 8 m (wie in den festen Dörfern).
 // - Langhaus → 'langhaus' (Hauptgebäude), Vorratshaus → 'vorrat', Wachturm → 'turm' (Pfeil wie im Dorf),

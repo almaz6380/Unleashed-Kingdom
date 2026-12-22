@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "सुझाव: ढालधारी आगे, तीरंदाज़ पीछे, और जब सेनाएँ भिड़ें तब युद्धघोष करें।",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "सुझाव: पहले ढालधारी, वे मीनारों के तीर झेलते हैं। युद्धघोष गाँव के अंदर करें।",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "ज़मीन पर वहाँ टैप करें जहाँ इसे रखना है। हरा मतलब: फ़िट है। फिर “यहाँ बनाएँ”।",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "किसी इमारत पर टैप करें · स्वाइप से घुमाएँ · दो उँगलियों से ज़ूम",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "इमारत पर टैप करो · घुमाने के लिए स्वाइप · दो उंगलियों से ज़ूम और खिसकाओ",
 "Tipps": "सुझाव",
 "Tipps für Neue": "नए खिलाड़ियों के लिए सुझाव",
 "Ton": "ध्वनि",

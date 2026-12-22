@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Порада: щитоносці попереду, лучники за ними, а бойовий клич — коли війська зійдуться.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Порада: щитоносці першими, вони приймають стріли веж. Бойовий клич використай у селі.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Натисни на землю, де вона має стояти. Зелений — підходить. Потім «Будувати тут».",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Натисни на будівлю · проведи — поворот · двома пальцями — масштаб",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Торкнися будівлі · проведи — поворот · двома пальцями — масштаб і зсув",
 "Tipps": "Підказки",
 "Tipps für Neue": "Підказки для новачків",
 "Ton": "Звук",

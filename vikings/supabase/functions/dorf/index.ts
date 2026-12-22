@@ -145,7 +145,7 @@ var BAUARTEN = {
   felsen: { name: "Felsen", schmuck: true, groesse: 4, max: 4, stufen: [S("felsen", 0.98, 0.8)] }
 };
 var ARTEN_GEBAEUDE = Object.keys(BAUARTEN).filter((a) => BAUARTEN[a].geb && !BAUARTEN[a].stueck);
-var RASTER = { feld: 1, x0: -28, z0: -31, n: 56 };
+var RASTER = { feld: 1, x0: -40, z0: -55, n: 80 };
 var LAND = { x0: RASTER.x0, x1: RASTER.x0 + RASTER.n, z0: RASTER.z0, z1: RASTER.z0 + RASTER.n, kueste: 24 };
 var FEST = [{ id: "langschiff", art: "fest", x: 4, z: 31, r: 90, flaeche: [10, 19] }];
 function grundflaeche(art) {

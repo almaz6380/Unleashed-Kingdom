@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Tip: Schilddragers vooraan, Boogschutters erachter, en gebruik de strijdkreet als de legers botsen.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Tip: Schilddragers eerst, zij vangen de pijlen van de torens op. Gebruik de strijdkreet in het dorp.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Tik op de grond waar het moet komen. Groen betekent: past. Dan ‘Hier bouwen’.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Tik op een gebouw · veeg om te draaien · twee vingers om te zoomen",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Tik op een gebouw · veeg om te draaien · twee vingers om te zoomen en schuiven",
 "Tipps": "Tips",
 "Tipps für Neue": "Tips voor nieuwkomers",
 "Ton": "Geluid",

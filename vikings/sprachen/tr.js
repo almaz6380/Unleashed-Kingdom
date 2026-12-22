@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "İpucu: Kalkancılar öne, Okçular arkaya; ordular çarpıştığında savaş narası at.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "İpucu: önce Kalkancılar, kulelerin oklarını onlar karşılar. Savaş narasını köyün içinde at.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Olmasını istediğin yere dokun. Yeşil: sığıyor demek. Sonra “Buraya İnşa Et”.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Bir binaya dokun · kaydırarak döndür · iki parmakla yakınlaştır",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Bir binaya dokun · kaydırarak döndür · iki parmakla yakınlaştır ve taşı",
 "Tipps": "İpuçları",
 "Tipps für Neue": "Yeni başlayanlara ipuçları",
 "Ton": "Ses",

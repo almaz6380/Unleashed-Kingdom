@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "เคล็ดลับ: ทหารโล่อยู่หน้า นักธนูอยู่หลัง และใช้เสียงโห่ศึกตอนกองทัพปะทะกัน",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "เคล็ดลับ: ส่งทหารโล่ก่อน พวกเขารับลูกธนูจากหอคอย ใช้เสียงโห่ศึกในหมู่บ้าน",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "แตะพื้นตรงที่จะวาง สีเขียวคือวางได้ แล้วแตะ “สร้างตรงนี้”",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "แตะสิ่งก่อสร้าง · ปัดเพื่อหมุน · สองนิ้วเพื่อซูม",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "แตะสิ่งก่อสร้าง · ปัดเพื่อหมุน · ใช้สองนิ้วซูมและเลื่อน",
 "Tipps": "คำแนะนำ",
 "Tipps für Neue": "คำแนะนำสำหรับมือใหม่",
 "Ton": "เสียง",

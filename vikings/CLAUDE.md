@@ -976,3 +976,9 @@ stehen, auch beim normalen Setzen). Steht etwas auf Rot, wird nichts gespeichert
 „Schmuck“ öffnet den Shop, danach geht es im Modus weiter. Wege und Gras werden erst bei „Fertig“ neu gerechnet. Keine neuen Regeln für den Server.
 Prüfung `tests/anpassen.test.cjs` (etwa 1 Minute, Bilder 67–69).
 Dazu: `registriere` in `js/konto.js` erkennt eine schon benutzte E-Mail an der leeren Liste `identities` (Supabase meldet sonst „ok“ und schickt keine Mail).
+
+## Größere Insel (seit 23.12., Wunsch des Users: „die insel könnte ruhig größer sein“)
+`RASTER` 80 × 80 Felder (x −40…40, z −55…25) statt 56 × 56; vorn bleibt die Küste, alte Dörfer stehen unverändert (Verschiebung um ganze Felder). `js/dorf.js`: Boden `B` 330 m,
+`INSEL` Mitte z −40, Halbmesser 99, flach auf dem ganzen `LAND`, mehr Gras und Bäume, Schatten- und Nebelbereich mitgewachsen. Zwei Finger zoomen **und schieben** (`schiebeKamera`).
+Gehört zu `REGELN` 5. Gemessen: weit verteiltes Dorf 1,1 Runen, mittel verteilt (so weit wie früher möglich) 1,0. Ältere Abschnitte mit 56 × 56 und 240 m sind überholt.
+Die E-Mail-Bestätigung bei Supabase **bleibt an** (User, 23.12.: wegen Tippfehlern in der Adresse).

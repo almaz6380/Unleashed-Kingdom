@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Tip: Shieldbearers up front, Archers behind, and use the war cry when the armies clash.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Tip: Shieldbearers first, they soak up the towers' arrows. Use the war cry inside the village.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Tap the ground where it should go. Green means it fits. Then tap “Build Here”.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Tap a building · swipe to rotate · two fingers to zoom",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Tap a building · swipe to rotate · two fingers to zoom and move",
 "Tipps": "Tips",
 "Tipps für Neue": "Tips for newcomers",
 "Ton": "Sound",

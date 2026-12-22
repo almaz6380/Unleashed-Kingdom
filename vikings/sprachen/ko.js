@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "팁: 방패병은 앞에, 궁수는 뒤에. 군대가 맞붙을 때 전투 함성을 쓰세요.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "팁: 방패병을 먼저 보내세요. 탑의 화살을 막아 줘요. 전투 함성은 마을 안에서 쓰세요.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "놓을 곳의 땅을 누르세요. 초록색이면 가능해요. 그다음 “여기에 건설”.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "건물 누르기 · 밀어서 회전 · 두 손가락으로 확대",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "건물을 누르세요 · 밀어서 회전 · 두 손가락으로 확대와 이동",
 "Tipps": "팁",
 "Tipps für Neue": "초보자 팁",
 "Ton": "소리",

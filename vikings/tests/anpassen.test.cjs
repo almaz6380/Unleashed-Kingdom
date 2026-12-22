@@ -38,6 +38,11 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
   ok(!!(await ort('brunnen1')) && await p.evaluate(() => !!VD.anpassen()) && await da() === 'apSchmuck,apFertig', 'Brunnen steht, weiter im Modus');
   await klick('#apFertig'); ok(await p.evaluate(() => !VD.anpassen() && !VD.gitter() && getComputedStyle(document.getElementById('setz')).display === 'none' && getComputedStyle(document.getElementById('shopKnopf')).display !== 'none'), 'Fertig: alles wieder normal');
   await tipp(h0.x, h0.z); ok(await p.evaluate(() => document.getElementById('fenster').classList.contains('an')), 'danach öffnet Antippen wieder das Fenster');
+  // größere Insel (seit 23.12.): zwei Finger schieben die Kamera, am hinteren Rand ist Bauland
+  const cdp = await c.newCDPSession(p), z0 = await p.evaluate(() => [VD.kam.ziel.x, VD.kam.ziel.z]), wisch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 350, y, id: 1 }, { x: 450, y, id: 2 }] });
+  await p.evaluate(() => document.getElementById('fZu')?.click()); await wisch('touchStart', 120); for (const y of [150, 190, 230]) await wisch('touchMove', y); await wisch('touchEnd');
+  const z1 = await p.evaluate(() => [VD.kam.ziel.x, VD.kam.ziel.z]); ok(z1[1] < z0[1] - 5, `zwei Finger schieben das Dorf (${z0.map(Math.round)} → ${z1.map(Math.round)})`);
+  ok(await p.evaluate(() => VD.tu('verschieben', { id: 'holzfaeller1', x: -34, z: -48, r: 0 }) !== null) && (await ort('holzfaeller1')).z < -45, 'Bauland bis weit nach hinten');
   for (const [w, h, s] of [[640, 360, 'de'], [640, 360, 'ru']]) { await p.setViewportSize({ width: w, height: h }); await p.goto(B + 'dorf.html?grafik=sparsam&still&neigung=60&abstand=70&sprache=' + s); await los(); await p.waitForTimeout(500);
     ok(await p.evaluate(() => { const a = document.getElementById('anpassKnopf').getBoundingClientRect(), b = document.getElementById('raubzug').getBoundingClientRect(); return a.bottom <= b.top + 1; }), `${w} × ${h} ${s}: Knopf frei`);
     await klick('#anpassKnopf'); const b = await ort('brunnen1'); await tipp(b.x, b.z); await klick('#setzDreh');

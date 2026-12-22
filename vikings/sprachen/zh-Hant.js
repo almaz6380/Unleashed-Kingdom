@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "提示：持盾兵在前，弓箭手在後，兩軍交鋒時使用戰吼。",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "提示：先派持盾兵，他們能擋住塔的箭。在村莊裡使用戰吼。",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "點擊要放置的地面。綠色表示可以放。然後點「建在這裡」。",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "點擊建築 · 滑動旋轉 · 雙指縮放",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "點擊建築 · 滑動旋轉 · 雙指縮放和移動",
 "Tipps": "提示",
 "Tipps für Neue": "新手提示",
 "Ton": "聲音",
