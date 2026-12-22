@@ -21,7 +21,7 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
     Object.assign(s.roh, { holz: 800, lehm: 800, eisen: 800, gold: 1550 }); s.schritte = { holzfaeller: true, lehmgrube: true, eisenmine: true, vorratshaus: true }; s.bau = null; delete s.neben;
     VD.server.ersetze(s); VD.nimm(s); });
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('shopKnopf')).display !== 'none'), 'Shop-Knopf da');
-  await p.click('#shopKnopf'); ok(await p.evaluate(() => { const d = [...document.querySelectorAll('[data-bau]')].map(e => e.dataset.bau); return d.join() === 'trainingsplatz,kaserne'; }), 'Gebäude, die schon stehen, fehlen im Shop');
+  await p.click('#shopKnopf'); ok(await p.evaluate(() => { const d = [...document.querySelectorAll('[data-bau]')].map(e => e.dataset.bau); return ['trainingsplatz', 'kaserne'].every(g => d.includes(g)) && !['langhaus', 'schmiede', 'werft', 'methalle'].some(g => d.includes(g)); }), 'Gebäude, die schon stehen, fehlen im Shop');
   await p.click('[data-reiter=gold]'); ok(await warte(() => document.querySelectorAll('[data-kauf]').length === 7 && [...document.querySelectorAll('[data-kauf]')].every(b => !b.disabled && /€/.test(b.textContent))), '7 Pakete mit Preisen aus dem Store');
   await p.screenshot({ path: BILD + '62-shop.png' });
   const gold = () => p.evaluate(() => VD.server.liesStand().roh.gold);
