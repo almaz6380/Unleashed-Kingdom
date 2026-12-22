@@ -38,7 +38,7 @@ import { T, TF, zahlText, uhrzeitText, SPRACHE, SPRACHEN, waehleSprache, rechtSe
 uebersetzeSeite();
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
-if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'bauen', 'raubzug']) document.getElementById(id).style.display = 'none'; });
+if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'shopKnopf', 'raubzug']) document.getElementById(id).style.display = 'none'; });
 const zufall = mulberry32(7);
 
 // ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
@@ -419,7 +419,7 @@ function zeigeLoeschen() {
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort; seit 10.12. Pflicht ----------
 const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'startKarte', 'gruss'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
+function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'startKarte', 'gruss'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
 // modus: 'start' (zwei Knöpfe auf dem Startbild), 'neu' (Schritt 1: Name), 'neu2' (Schritt 2: E-Mail und Passwort), 'an' (anmelden),
 // 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail). Seit 22.12. auf dem Startbild und in kleinen Schritten
 // (Wunsch des Users: „das Onboarding ist nicht schön“).
@@ -687,9 +687,9 @@ function zeigeFenster(id) {
   if ($('fSammeln')) $('fSammeln').onclick = () => { if (tu('sammeln', { geb })) klang('muenzen'); };
   if ($('fBauen')) $('fBauen').onclick = () => { if (tu('verbessern', { geb })) klang('bauen'); };
   if ($('fSofort')) $('fSofort').onclick = () => { tu('sofort', { geb }); };
-  if ($('fArbeiter')) $('fArbeiter').onclick = () => zeigeShop();
+  if ($('fArbeiter')) $('fArbeiter').onclick = () => zeigeShop('gold');
 }
-function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -716,21 +716,17 @@ function bauListe() {
     e.ok = !e.grund; L.push(e); }
   return L;
 }
-function zeigeBauListe() {
+// Karten im Shop (seit 22.12., Wunsch des Users: Gebäude, die man noch nicht hat, gibt es im Shop, ausgebaut wird am Gebäude selbst)
+const BAU_REITER = { haus: T('Gebäude'), mauer: T('Mauer und Türme'), schmuck: T('Schmuck') };
+function bauKarten(gruppe) {
   const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : `<span>${T('kostenlos')}</span>`;
-  const gr = { haus: T('Gebäude'), mauer: T('Mauer und Türme'), schmuck: T('Schmuck') };
-  let h = `<h2>${T('Bauen')}</h2><p>${T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
-  for (const g of Object.keys(gr)) { h += `<h3>${gr[g]}</h3><div class="liste">`;
-    for (const e of bauListe().filter(e => e.gruppe === g)) h += `<button class="eintrag" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}><b>${TF(e.name)}</b>${e.erst ? ` <span class="erst">★ ${T('Erste Schritte')}</span>` : ''}` +
-      `${e.max > 1 ? ` <small>${e.n}/${e.max}</small>` : ''}<div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${T`${e.zeit} Min.`}</span>` : ''}</div>` +
-      `${e.grund ? `<div class="grund">${e.grund}</div>` : ''}</button>`;
-    h += '</div>'; }
-  h += `<div class="knoepfe"><button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
-  offen = null; $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
-  $('fZu').onclick = schliesse;
-  for (const k of document.querySelectorAll('[data-bau]')) k.onclick = () => { schliesse(); starteSetzen(k.dataset.bau); };
+  const L = bauListe().filter(e => e.gruppe === gruppe && (gruppe !== 'haus' || e.n < e.max && !(e.n > 0)));   // Gebäude, die schon stehen oder gebaut werden, fehlen hier
+  if (!L.length) return `<p class="leer">${T('Du hast schon alle Gebäude. Tippe sie im Dorf an, um sie auszubauen.')}</p>`;
+  return `<div class="waren">` + L.map(e => `<button class="ware" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}>${e.erst ? '<i class="stern">★</i>' : ''}${e.max > 1 ? `<small class="anzahl">${e.n}/${e.max}</small>` : ''}`
+    + `<img src="bilder/shop/${e.art}.webp" alt=""><b>${TF(e.name)}</b><div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${T`${e.zeit} Min.`}</span>` : ''}</div>`
+    + `${e.grund ? `<div class="grund">${e.grund}</div>` : ''}</button>`).join('') + '</div>'
+    + `<p class="klein">${gruppe === 'haus' ? T('Gebäude, die du schon hast, tippst du im Dorf an, um sie auszubauen.') : T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
 }
-$('bauen').onclick = () => { if (!setz) zeigeBauListe(); };
 
 // Setzen und Verschieben: das Gebäude halb durchsichtig, darunter ein Rahmen (grün = passt, rot = nicht)
 let setz = null;   // { art, neu, ort, alt, ok, grund }
@@ -900,24 +896,29 @@ function paketHtml(id, i) {
   const inhalt = p.art === 'arbeiter' ? T('3. Bauarbeiter, für immer') : ROHSTOFFE.filter(r => p.inhalt[r]).map(r => `${rohBild(r)} ${zahl(p.inhalt[r])}`).join(' ');
   return `<button class="paket" data-kauf="${id}" ${preis && !kauftGerade ? '' : 'disabled'}><span class="pb">${bild}</span><span class="pi">${inhalt}</span><b>${preis ?? '…'}</b></button>`;
 }
-async function zeigeShop() {
+// reiter: 'haus', 'mauer', 'schmuck' (für Rohstoffe, überall) oder 'gold' (Bauarbeiter, dazu in der App Gold und Kisten)
+async function zeigeShop(reiter = 'haus') {
   if (setz) return;
   const geld = kauf.kaufMoeglich(), n = arbeiter(dorf);
   const ids = a => Object.keys(SHOP).filter(id => SHOP[id].art === a);
-  let h = `<h2><img src="bilder/zeichen/beutel.webp" alt="" style="height: 1.5em; vertical-align: -.4em"> ${T('Shop')}</h2>`;
-  h += `<h3>🔨 ${T`Bauarbeiter: ${n} von 3`}</h3><p class="klein">${T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')}</p><div class="pakete">`;
-  h += dorf.arbeiter2 ? `<div class="paket da"><span class="pb">✅</span><span class="pi">${T('2. Bauarbeiter')}</span></div>`
-    : `<button class="paket" id="sArbeiter2" ${dorf.roh.gold >= ARBEITER2_GOLD ? '' : 'disabled'}><span class="pb">🔨</span><span class="pi">${T('2. Bauarbeiter')}</span><b>${zahl(ARBEITER2_GOLD)} ${rohBild('gold')}</b></button>`;
-  if (dorf.arbeiter3) h += `<div class="paket da"><span class="pb">✅</span><span class="pi">${T('3. Bauarbeiter')}</span></div>`;
-  else if (geld) h += paketHtml('vikings.arbeiter3', 0);
-  h += '</div>';
-  if (geld) {
-    h += `<h3>${T('Gold-Säcke')}</h3><div class="pakete">${ids('gold').map(paketHtml).join('')}</div>`;
-    h += `<h3>${T('Rohstoff-Kisten')}</h3><div class="pakete">${ids('kiste').map(paketHtml).join('')}</div>`;
-    h += `<p class="klein">${T('Bezahlt wird über Apple bzw. Google. Gekauftes kommt ganz an, auch über die Grenze deines Lagers, und hat außerhalb des Spiels keinen Geldwert.')} <a href="${rechtSeite('nutzungsbedingungen')}" target="_blank">${T('Nutzungsbedingungen')}</a></p>`;
-  } else if (!dorf.arbeiter3) h += `<p class="klein">${T('Den 3. Bauarbeiter, Gold und Rohstoffe gibt es im Shop der App.')}</p>`;
-  h += `<div class="knoepfe">${geld ? `<button class="zwei" id="sWieder">${T('Käufe wiederherstellen')}</button>` : ''}<button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
-  zeigeFensterHtml(h); $('fensterInhalt').classList.add('clanFenster'); $('fZu').onclick = schliesse;
+  let h = `<div class="shopKopf"><img src="bilder/zeichen/beutel.webp" alt=""><h2>${T('Shop')}</h2><div class="reiter">`
+    + Object.entries({ ...BAU_REITER, gold: rohBild('gold') + ' ' + T('Gold') }).map(([k, v]) => `<button data-reiter="${k}" class="${k === reiter ? 'an' : ''}">${v}</button>`).join('')
+    + `</div><button class="zu" id="fZu" aria-label="${T('Schließen')}">×</button></div>`;
+  if (reiter !== 'gold') h += bauKarten(reiter);
+  else {
+    h += `<h3>🔨 ${T`Bauarbeiter: ${n} von 3`} <small>${T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')}</small></h3><div class="pakete">`;
+    h += dorf.arbeiter2 ? `<div class="paket da"><span class="pb">✅</span><span class="pi">${T('2. Bauarbeiter')}</span></div>`
+      : `<button class="paket" id="sArbeiter2" ${dorf.roh.gold >= ARBEITER2_GOLD ? '' : 'disabled'}><span class="pb">🔨</span><span class="pi">${T('2. Bauarbeiter')}</span><b>${zahl(ARBEITER2_GOLD)} ${rohBild('gold')}</b></button>`;
+    if (dorf.arbeiter3) h += `<div class="paket da"><span class="pb">✅</span><span class="pi">${T('3. Bauarbeiter')}</span></div>`;
+    else if (geld) h += paketHtml('vikings.arbeiter3', 0);
+    if (geld) {
+      h += ids('kiste').map(paketHtml).join('') + `</div><h3>${T('Gold-Säcke')}</h3><div class="pakete">${ids('gold').map(paketHtml).join('')}</div>`;
+      h += `<p class="klein">${T('Bezahlt wird über Apple bzw. Google. Gekauftes kommt ganz an, auch über die Grenze deines Lagers, und hat außerhalb des Spiels keinen Geldwert.')} <a href="${rechtSeite('nutzungsbedingungen')}" target="_blank">${T('Nutzungsbedingungen')}</a> · <button class="link" id="sWieder">${T('Käufe wiederherstellen')}</button></p>`;
+    } else h += '</div>' + (dorf.arbeiter3 ? '' : `<p class="klein">${T('Den 3. Bauarbeiter, Gold und Rohstoffe gibt es im Shop der App.')}</p>`);
+  }
+  zeigeFensterHtml(h); $('fensterInhalt').classList.add('clanFenster', 'shopFenster'); $('fZu').onclick = schliesse;
+  for (const k of document.querySelectorAll('[data-reiter]')) k.onclick = () => zeigeShop(k.dataset.reiter);
+  for (const k of document.querySelectorAll('[data-bau]')) k.onclick = () => { schliesse(); starteSetzen(k.dataset.bau); };
   if ($('sArbeiter2')) $('sArbeiter2').onclick = () => { if (tu('arbeiter')) { klang('bauen'); zeigeHinweis(T('Neuer Bauarbeiter'), T('Jetzt können zwei Gebäude zur selben Zeit gebaut werden.')); } };
   if ($('sWieder')) $('sWieder').onclick = async () => { $('sWieder').disabled = true; const r = await kauf.wiederherstellen();
     zeigeHinweis(T('Käufe wiederherstellen'), r.ok ? (r.n ? T('Dein 3. Bauarbeiter ist wieder da.') : T('Es gibt nichts wiederherzustellen.')) : schutz(r.fehler)); };
@@ -925,15 +926,14 @@ async function zeigeShop() {
     if (kauftGerade) return; kauftGerade = true; for (const x of document.querySelectorAll('[data-kauf]')) x.disabled = true;
     const r = await kauf.kaufe(k.dataset.kauf).catch(f => ({ ok: false, fehler: String(f?.message ?? f) })); kauftGerade = false;
     if (r.ok) { klang('muenzen'); vomServer(); zeigeHinweis(T('Danke!'), T('Dein Kauf ist gutgeschrieben.')); }
-    else if (r.abgebrochen) zeigeShop();
+    else if (r.abgebrochen) zeigeShop('gold');
     else zeigeHinweis(T('Kauf nicht gutgeschrieben'), schutz(TF(r.fehler ?? '')) + '<br>' + T('Wurde schon bezahlt, kommt er beim nächsten Öffnen des Spiels an.'));
   };
-  if (geld && !Object.keys(preise).length) { preise = await kauf.preise(); if ($('fenster').classList.contains('an') && document.querySelector('[data-kauf]')) zeigeShop(); }
+  if (geld && !Object.keys(preise).length) { preise = await kauf.preise(); if ($('fenster').classList.contains('an') && document.querySelector('[data-kauf]')) zeigeShop('gold'); }
 }
-if (kauf.kaufMoeglich()) $('shopKnopf').style.display = 'block';
 $('shopKnopf').onclick = () => zeigeShop();
-$('baut').onclick = () => { if (!setz) zeigeShop(); };
-$('roh').addEventListener('click', e => { if (!setz && kauf.kaufMoeglich() && e.target.closest('[data-roh]')) zeigeShop(); });
+$('baut').onclick = () => { if (!setz) zeigeShop('gold'); };
+$('roh').addEventListener('click', e => { if (!setz && kauf.kaufMoeglich() && e.target.closest('[data-roh]')) zeigeShop('gold'); });
 function zeigeName(meldung = '', danachSuchen = true) {
   zeigeFensterHtml(`<h2>${T('Dein Wikinger-Name')}</h2><p>${T('Unter diesem Namen sehen dich die anderen Spieler. Er lässt sich später nicht mehr ändern.')}</p>`
     + `<form id="nForm" class="konto" novalidate><label>${T('Name')}<input id="nName" maxlength="16" autocomplete="nickname"></label><p id="nMeld" class="grund">${schutz(meldung)}</p>`
@@ -1035,7 +1035,7 @@ function pruefeTipp() {
   if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
 }
 setInterval(pruefeTipp, 300);
-const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeBauListe, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);

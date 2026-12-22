@@ -11,7 +11,7 @@ const ZIEL = path.join(__dirname, '..', 'store-assets', 'ios', 'kauf-pruefung.pn
   const p = await c.newPage();
   await p.goto('http://localhost:8766/vikings/dorf.html?grafik=hoch&still&kaufvorschau&sprache=en');
   await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 300000 }); await p.waitForTimeout(2000);
-  await p.evaluate(() => document.getElementById('shopKnopf').click());
+  await p.evaluate(() => { document.getElementById('shopKnopf').click(); document.querySelector('[data-reiter=gold]').click(); });
   await p.waitForFunction(() => document.querySelectorAll('[data-kauf]').length === 7 && [...document.querySelectorAll('[data-kauf]')].every(b => !b.disabled), null, { timeout: 30000 });
   await p.waitForTimeout(500);
   await p.screenshot({ path: ZIEL, timeout: 120000 });

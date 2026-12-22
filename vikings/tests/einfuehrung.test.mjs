@@ -22,7 +22,7 @@ const g = new Set();
 let s = tu(null, 'laden', {});
 ok(id(s, 'dorf', g) === 'willkommen' && naechsterTipp(s, 'dorf', g).fenster, 'zuerst: Willkommen (als Fenster)');
 g.add('willkommen');
-let t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'bauen' && t.ziel === '#bauen' && t.text.includes('Holzfällerlager'), `dann: Zeiger auf „Bauen“ („${t?.text}“)`);
+let t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'bauen' && t.ziel === '#shopKnopf' && t.text.includes('Holzfällerlager'), `dann: Zeiger auf den Shop („${t?.text}“)`);
 t = naechsterTipp(s, 'liste', g); ok(t?.ziel === '[data-bau="holzfaeller"]', 'in der Bauliste: Zeiger auf das Holzfällerlager');
 ok(id(s, 'setzen', g) === 'setzen', 'beim Setzen: „Hier bauen“');
 s = tu(s, 'setzen', { art: 'holzfaeller', ...freierPlatz(s.orte, 'holzfaeller', 0, 0) });
