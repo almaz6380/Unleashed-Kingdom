@@ -21,6 +21,14 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   const tipp = (p, w = 'VD') => p.evaluate(w => window[w].tipp()?.id ?? null, w);
   const bild = (p, name) => p.screenshot({ path: path.join(SHOTS, name + '.png'), timeout: 90000 });
   const sichtbar = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none'; }, sel);
+  // Lage: Rahmen liegt rund um das Ziel, die Blase verdeckt weder Ziel noch Krieger-Karten und passt auf den Bildschirm
+  const lage = async (p, name, w = 'VD') => { await p.waitForTimeout(700);
+    const r = await p.evaluate(w => { const q = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, o: r.top, u: r.bottom }; }, t = window[w].tipp(), b = q(document.getElementById('tipp')), z = q(document.getElementById('zeiger'));
+      const schnitt = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.u, b.u) - Math.max(a.o, b.o) > 1;
+      const k = typeof t?.ziel === 'string' ? q(document.querySelector(t.ziel)) : null;
+      return { rahmen: !k || (z.l < k.l && z.r > k.r && z.o < k.o && z.u > k.u && z.r - z.l < k.r - k.l + 16 && z.u - z.o < k.u - k.o + 16), ziel: !t?.ziel || !schnitt(b, z),
+        karten: ![...document.querySelectorAll('#aufstellung [data-k], #karten > *')].some(e => schnitt(b, q(e))), passt: b.l >= 0 && b.o >= 0 && b.r <= innerWidth && b.u <= innerHeight, b }; }, w);
+    ok(r.rahmen && r.ziel && r.karten && r.passt, `${name}: Rahmen passt, Blase verdeckt weder Ziel noch Krieger${r.rahmen && r.ziel && r.karten && r.passt ? '' : ' ' + JSON.stringify(r)}`); };
   const ohneFehler = (p, text) => ok(p.fehler.length === 0, text + (p.fehler.length ? ': ' + p.fehler[0] : ''));
 
   console.log('Neues Dorf: Schritt für Schritt');
@@ -36,14 +44,14 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(z < 4, `der Zeiger sitzt auf dem Knopf „Bauen“ (${z.toFixed(1)} px daneben)`); }
   { const r = await p.evaluate(() => { const r = document.getElementById('tipp').getBoundingClientRect(); return { l: r.left, r: r.right, o: r.top, u: r.bottom }; });
     ok(r.l >= 0 && r.r <= 844 && r.o >= 0 && r.u <= 390, 'die Sprechblase passt ganz auf den Bildschirm'); }
-  await bild(p, '55-tipp-bauen');
+  await lage(p, 'Bauen', 'VD'); await bild(p, '55-tipp-bauen');
   // Tipps sperren nichts: unter der Blase lässt sich weiter tippen
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('tipp')).pointerEvents === 'none' && getComputedStyle(document.getElementById('zeiger')).pointerEvents === 'none'), 'Blase und Zeiger fangen keine Tipps ab (nur das ×)');
-  await p.click('#bauen'); ok(await warte(p, () => VD.tipp()?.id === 'liste'), 'Bauliste: Zeiger auf das Holzfällerlager');
-  await p.click('[data-bau=holzfaeller]'); ok(await warte(p, () => VD.tipp()?.id === 'setzen'), 'beim Setzen: Tipp „Hier bauen“');
-  await p.waitForTimeout(800); await p.click('#setzOk'); ok(await warte(p, () => VD.tipp()?.id === 'bauzeit'), 'Bau läuft: Tipp zur Bauzeit');
+  await p.click('#bauen'); ok(await warte(p, () => VD.tipp()?.id === 'liste'), 'Bauliste: Zeiger auf das Holzfällerlager'); await lage(p, 'Bauliste');
+  await p.click('[data-bau=holzfaeller]'); ok(await warte(p, () => VD.tipp()?.id === 'setzen'), 'beim Setzen: Tipp „Hier bauen“'); await lage(p, 'Setzen');
+  await p.waitForTimeout(800); await p.click('#setzOk'); ok(await warte(p, () => VD.tipp()?.id === 'bauzeit'), 'Bau läuft: Tipp zur Bauzeit'); await lage(p, 'Bauzeit');
   await p.evaluate(() => VD.spule(20 * 60000)); ok(await warte(p, () => VD.tipp()?.id === 'lohn'), 'Holzfällerlager fertig: Zeiger auf „abholen“');
-  await bild(p, '56-tipp-lohn');
+  await lage(p, 'abholen', 'VD'); await bild(p, '56-tipp-lohn');
   await p.click('[data-lohn=holzfaeller]'); ok(await warte(p, () => VD.tipp()?.id === 'bauen' && document.querySelector('#tipp').textContent.includes('Lehmgrube')), 'Lohn abgeholt: als Nächstes die Lehmgrube');
   // ×: dieser Tipp bleibt weg
   await p.click('#tipp .tZu'); ok(await warte(p, () => VD.tipp()?.id !== 'bauen') && await p.evaluate(() => JSON.parse(localStorage.getItem('vk_tippsGesehen')).includes('bauen')), '× schließt den Tipp, er bleibt weg');
@@ -52,30 +60,30 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   { const z = await p.evaluate(() => { const a = document.getElementById('zeiger').getBoundingClientRect(), o = VD.dorf.orte.find(q => q.art === 'holzfaeller'), b = VD.weltZuBild(o.x, 2.5, o.z);
       return Math.hypot(a.x + a.width / 2 - b.x, a.y + a.height / 2 - b.y); });
     ok(z < 6, `der Zeiger folgt dem Gebäude im Bild (${z.toFixed(1)} px daneben)`); }
-  await bild(p, '57-tipp-sammeln');
+  await lage(p, 'Sammeln', 'VD'); await bild(p, '57-tipp-sammeln');
   { const o = await p.evaluate(() => { const o = VD.dorf.orte.find(q => q.art === 'holzfaeller'); return VD.weltZuBild(o.x, 3, o.z); }); await p.mouse.click(o.x, o.y); }
-  ok(await warte(p, () => VD.tipp()?.id === 'einsammeln'), 'im Fenster: Zeiger auf „Einsammeln“');
+  ok(await warte(p, () => VD.tipp()?.id === 'einsammeln'), 'im Fenster: Zeiger auf „Einsammeln“'); await lage(p, 'Einsammeln');
   await p.click('#fSammeln'); await p.click('#fZu');
   // restliche ersten Schritte direkt im Stand (die Wege dahin sind dieselben)
   await p.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.stufe, { lehmgrube: 1, eisenmine: 1, vorratshaus: 1 }); s.bau = null; s.schritte = { holzfaeller: true, lehmgrube: true, eisenmine: true, vorratshaus: true };
     for (const [art, x, z] of [['lehmgrube', -14, 8], ['eisenmine', 16, 10], ['vorratshaus', 14, -8]]) if (!s.orte.some(o => o.art === art)) s.orte.push({ id: art + '1', art, x, z, r: 0 });
     VD.server.ersetze(s); VD.nimm(s); });
   ok(await warte(p, () => VD.tipp()?.id === 'raubzug'), 'Vorratshaus steht: Zeiger auf „Raubzug“');
-  await bild(p, '58-tipp-raubzug');
-  await p.click('#raubzug'); ok(await warte(p, () => VD.tipp()?.id === 'karte'), 'auf der Karte: Zeiger auf Moosbucht');
+  await lage(p, 'Raubzug', 'VD'); await bild(p, '58-tipp-raubzug');
+  await p.click('#raubzug'); ok(await warte(p, () => VD.tipp()?.id === 'karte'), 'auf der Karte: Zeiger auf Moosbucht'); await lage(p, 'Karte');
   ohneFehler(p, 'keine Fehler im Dorf');
 
   console.log('Erster Raubzug');
   await Promise.all([p.waitForURL(/index\.html\?dorf=1/), p.click('[data-dorf="1"]')]); await p.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
   ok(await warte(p, () => VK.tipp()?.id === 'start', null, 60000), 'Startfenster: Zeiger auf „Raubzug starten“');
-  await bild(p, '59-tipp-start');
+  await lage(p, 'Raubzug starten', 'VK'); await bild(p, '59-tipp-start');
   await p.click('#los'); await warte(p, () => VK.app.läuft, null, 120000);
   ok(await warte(p, () => !VK.tipp(), null, 10000), 'vor dem ersten Krieger: keine Blase (die Zeile des Spiels erklärt das Absetzen)');
   { const w = await p.evaluate(() => VK.weltZuBild(-14, 4)); await p.mouse.click(w.x, w.y); }
   ok(await warte(p, () => VK.tipp()?.id === 'halten'), 'nach dem ersten Krieger: „Finger halten“');
   await p.evaluate(() => { VK.app.karte = 'anfuehrer'; }); { const w = await p.evaluate(() => VK.weltZuBild(-14, 6)); await p.mouse.click(w.x, w.y); }
   ok(await warte(p, () => VK.tipp()?.id === 'schrei'), 'Anführer auf dem Feld: Zeiger auf den Kriegsschrei');
-  await bild(p, '60-tipp-schrei');
+  await lage(p, 'Kriegsschrei', 'VK'); await bild(p, '60-tipp-schrei');
   await p.click('#aufgeben'); ok(await warte(p, () => document.getElementById('ergebnis').classList.contains('an') && !!VK.app.gemeldet, null, 120000), 'Raubzug beendet und verbucht');
   ok(!(await sichtbar(p, '#tipp.an')), 'im Ergebnis keine Blase');
   ohneFehler(p, 'keine Fehler im Raubzug');

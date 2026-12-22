@@ -2,7 +2,7 @@
 
 > **22.12. spätabends: neuer Start auf dem Arbeitszweig, noch NICHT auf `main`.** Ladebildschirm mit Balken, Anmeldung in kleinen Schritten,
 > neue Begrüßung (`vikings/CLAUDE.md`, Abschnitt „Startbild“). Das Bild von Muse ist eingesetzt und
-> dem User gezeigt. Nach seinem Ja: auf `main`, App 1.1 neu bauen (Android 5, iOS 5, Auftrag 22, nur interner Test).
+> dem User gezeigt („Anmeldung passt so“). Danach auf seinen Wunsch die Tipps schöner gemacht (großer Anführer, passender Rahmen). Nach seinem Ja zu den Bildern: auf `main`, App 1.1 neu bauen (Android 5, iOS 5, Auftrag 22, nur interner Test).
 > TestFlight: Kontoinhaber ist jetzt als Tester eingetragen, Einladung kommt per Mail.
 
 > **22.12. abends: Stufe 4 bis 10 LIVE auf `main`.** Der User hat die Funktion `dorf` (`REGELN` 4) um 17:28 eingefügt. Alle Prüfungen grün

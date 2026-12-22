@@ -268,6 +268,9 @@ Raubzug hat und die Einführung nicht mitgemacht hat, sieht nichts.
   „karte“ gesehen hat). `naechsterTipp(stand, ort, gesehen, zusatz)` → `{ id, fenster, merkt, titel, text, ziel }` oder
   null. `ort`: dorf, liste, setzen, karte, `fenster:<geb>`, raubzug-start, raubzug. `merkt` = ids, die beim Erscheinen
   als erledigt gelten (Fenster mit „Einsammeln“ hakt „sammeln“ ab, die Karte „mitgemacht“).
+- **Aussehen seit 22.12. abends** (Wunsch des Users: „Tipps erst schöner machen“): Anführer groß links in der Blase; `#zeiger` ist bei Knöpfen ein
+  Rahmen in Knopfform (6 px Abstand), bei Gebäuden ein Kreis. `waehle()` sucht den Platz mit der kleinsten Überdeckung (`SPERRE` = Krieger-Karten,
+  Knöpfe, Anzeigen); neue Knöpfe dort eintragen. Anfang und Ende über `zeigeGruss` in `dorf.js`. `lage()` in der Prüfung misst beides.
 - **`js/tipp.js`, `tipp.css`**: `tippAnzeige({ zielPunkt })` legt `#tipp` und `#zeiger` an, Ziel = Knopf (Selektor) oder
   Gebäude (`zielPunkt` rechnet die Lage im Bild), Blase über bzw. unter dem Ziel. „×“ merkt den Tipp als gesehen.
   `tippsAn()`, `setzeTipps(an)`. Dorf: `pruefeTipp()` alle 0,3 s, Einstellungen „Tipps für Neue“ (aus / an / nochmal
