@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "戦旗",
 "Mit Gold auffüllen": "ゴールドで補充",
 "gehört dir": "所有済み",
+"Anpassen": "編集",
+"Dorf anpassen": "村を編集",
+"Fertig": "完了",
+"Rückgängig": "元に戻す",
+"Tippe an, was du verschieben willst": "動かしたいものをタップ",
 };

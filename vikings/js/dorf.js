@@ -38,7 +38,7 @@ import { T, TF, zahlText, uhrzeitText, SPRACHE, SPRACHEN, waehleSprache, rechtSe
 uebersetzeSeite();
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
-if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'shopKnopf', 'raubzug']) document.getElementById(id).style.display = 'none'; });
+if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'shopKnopf', 'anpassKnopf', 'raubzug']) document.getElementById(id).style.display = 'none'; });
 const zufall = mulberry32(7);
 
 // ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
@@ -357,8 +357,10 @@ canvas.addEventListener('pointermove', e => { const f = finger.get(e.pointerId);
   setzeKamera(); });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { const f = finger.get(e.pointerId);
   if (t === 'pointerup' && f && finger.size === 1 && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 10) {
-    if (setz) { const p = bodenPunkt(e.clientX, e.clientY); if (p) bewegeSetz(p.x, p.z); }   // beim Setzen: ein Tipp holt das Gebäude dorthin (auch innerhalb seiner Fläche)
+    if (anpassen && !setz?.neu) waehleOderHole(e.clientX, e.clientY);
+    else if (setz) { const p = bodenPunkt(e.clientX, e.clientY); if (p) bewegeSetz(p.x, p.z); }   // beim Setzen: ein Tipp holt das Gebäude dorthin (auch innerhalb seiner Fläche)
     else tippe(e.clientX, e.clientY); }
+  if (anpassen && f?.zieht) speichereSetz();   // im Modus „Dorf anpassen“ bleibt es dort, wo man loslässt
   finger.delete(e.pointerId); pinch = 0; });
 canvas.addEventListener('wheel', e => { kam.abstand = Math.min(120, Math.max(18, kam.abstand * (1 + e.deltaY * 0.001))); setzeKamera(); }, { passive: true });
 
@@ -631,7 +633,7 @@ function nimm(neu) {
   if (o !== orteVorher) { orteVorher = o;
     for (const id of [...objekte.keys()]) if (!dorf.orte.some(q => q.id === id) && setz?.ort.id !== id) entferneOrt(id);
     for (const q of dorf.orte) if (setz?.ort.id !== q.id) { const ob = objekte.get(q.id); if (!ob || ob.ort.x !== q.x || ob.ort.z !== q.z || ob.ort.r !== q.r || ob.ort !== q) zeigeOrt(q); }
-    orteGeaendert(); }
+    if (anpassen) anpassen.geaendert = true; else orteGeaendert(); }   // im Modus „Dorf anpassen“ Wege und Gras erst am Ende neu
   zeigeRoh(); zeigeStufen(); zeigeSchritte(); if (offen) zeigeFenster(offen.id);
 }
 server.beiStand(nimm);
@@ -697,10 +699,13 @@ $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') sch
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
 function tippe(cx, cy) {
   if (anzeige.art !== '3d' || setz) return null;
+  const id = unterTipp(cx, cy); if (id) zeigeFenster(id); return id;
+}
+function unterTipp(cx, cy) {   // welches Gebäude liegt unter dem Finger?
   _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera);
   const ziele = [...[...objekte.values()].map(ob => ob.g), ...Object.values(schilder)];
   for (const t of strahl.intersectObjects(ziele, true)) { if (!t.object.visible) continue; let o = t.object; while (o && !o.userData.id && !o.userData.geb) o = o.parent;
-    const id = o?.userData.id ?? (o && ersterOrt(o.userData.geb)?.id); if (id) { zeigeFenster(id); return id; } }
+    const id = o?.userData.id ?? (o && ersterOrt(o.userData.geb)?.id); if (id) return id; }
   return null;
 }
 
@@ -753,7 +758,7 @@ async function starteSetzen(art, id) {
   else { const m = bodenPunkt(innerWidth / 2, innerHeight / 2) ?? { x: 0, z: 0 }, f = freierPlatz(dorf.orte, art, Math.max(LAND.x0 + 6, Math.min(LAND.x1 - 6, m.x)), Math.max(LAND.z0 + 6, Math.min(LAND.z1 - 6, m.z)));
     ort = { ...(f ?? { x: m.x, z: m.z, r: 0 }), id: neueId(dorf.orte, art), art }; }
   setz = { art, neu: !id, ort, alt: { ...ort } };
-  document.body.classList.add('setzt'); gitter.visible = true; $('setzOk').textContent = id ? T('Hier hin') : T('Hier bauen');
+  document.body.classList.add('setzt'); gitter.visible = true; $('setzOk').textContent = id ? T('Hier hin') : T('Hier bauen'); zeigeLeiste();
   pruefeSetz(); const ob = await zeigeOrtGeist(ort); if (setz) pruefeSetz(); return ob;
 }
 async function zeigeOrtGeist(ort) { const vorher = objekte.get(ort.id); if (vorher) { vorher.geist = true; geisterhaft(vorher.g, true); }
@@ -767,7 +772,7 @@ function pruefeSetz() {
   rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
   $('setzText').textContent = p.ok ? T`${TF(BAUARTEN[o.art].name)}: hier ist Platz` : TF(p.grund); $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
 }
-function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; gitter.visible = false; document.body.classList.remove('setzt'); }
+function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; gitter.visible = !!anpassen; document.body.classList.toggle('setzt', !!anpassen); zeigeLeiste(); }
 function setzFertig() {
   if (!setz?.ok) return false;
   const { art, ort, neu } = setz;
@@ -779,14 +784,55 @@ function setzFertig() {
   zeigeRoh(); orteGeaendert(); return true;
 }
 function setzAbbrechen() { if (!setz) return; const { neu, ort, alt } = setz; endeSetzen(); if (neu) entferneOrt(ort.id); else zeigeOrt(Object.assign(dorf.orte.find(o => o.id === ort.id), alt)); }
-$('setzDreh').onclick = dreheSetz; $('setzOk').onclick = setzFertig; $('setzWeg').onclick = setzAbbrechen;
+$('setzDreh').onclick = () => { dreheSetz(); if (anpassen && !setz?.neu) speichereSetz(); }; $('setzOk').onclick = setzFertig; $('setzWeg').onclick = setzAbbrechen;
+
+// ---------- Modus „Dorf anpassen“ (seit 22.12., Wunsch des Users) ----------
+// Antippen wählt aus, ziehen oder daneben tippen verschiebt, jede gültige Lage geht sofort an den Server. Steht etwas am Ende auf Rot,
+// springt es an den letzten guten Platz zurück. zurueck: Lagen vor jeder Änderung, für „Rückgängig“.
+let anpassen = null;
+function starteAnpassen() {
+  if (setz || anpassen) return; if (mussAnmelden()) return zeigeKonto('start');
+  schliesse(); anpassen = { zurueck: [], geaendert: false }; document.body.classList.add('setzt'); gitter.visible = true; zeigeLeiste();
+}
+function beendeAnpassen() {
+  if (!anpassen) return; if (setz?.neu) setzAbbrechen(); else waehleAb();
+  const neu = anpassen.geaendert; anpassen = null; gitter.visible = false; document.body.classList.remove('setzt'); zeigeLeiste(); if (neu) orteGeaendert();
+}
+function zeigeLeiste() {
+  const da = (id, an) => { $(id).style.display = an ? '' : 'none'; }, neu = !!setz?.neu, wahl = !!anpassen && !!setz && !neu, b = setz && BAUARTEN[setz.art];
+  document.body.classList.toggle('passtAn', !!anpassen && !neu);
+  da('setzDreh', !!setz); da('setzOk', !anpassen || neu); da('setzWeg', !anpassen || neu);
+  da('apWeg', wahl && (b.schmuck || setz.art === 'palisade')); da('apSchmuck', !!anpassen && !setz); da('apZurueck', !!anpassen && !neu && anpassen.zurueck.length > 0); da('apFertig', !!anpassen && !neu);
+  if (anpassen && !setz) { $('setzText').textContent = T('Tippe an, was du verschieben willst'); $('setzText').classList.remove('rot'); }
+}
+function speichereSetz() {
+  if (!setz?.ok || setz.neu) return; const { ort, alt } = setz;
+  if (ort.x === alt.x && ort.z === alt.z && ort.r === alt.r) return;
+  if (!tu('verschieben', { id: ort.id, x: ort.x, z: ort.z, r: ort.r })) { waehleAb(); return; }
+  if (!setz) return; setz.alt = { ...ort }; anpassen.zurueck.push({ ...alt }); anpassen.geaendert = true; zeigeLeiste();
+}
+function waehleAb() { if (!setz) return; const id = setz.ort.id; if (setz.ok) { endeSetzen(); const q = dorf.orte.find(o => o.id === id); if (q) zeigeOrt(q); } else setzAbbrechen(); }
+function waehleOderHole(cx, cy) {
+  const id = unterTipp(cx, cy), p = bodenPunkt(cx, cy);
+  if (id && id !== setz?.ort.id) { waehleAb(); starteSetzen(dorf.orte.find(o => o.id === id).art, id); klang('klick'); }
+  else if (setz && p && !unterFinger(setz.ort, p)) { bewegeSetz(p.x, p.z); speichereSetz(); }
+}
+function nimmZurueck() {
+  if (setz && !setz.ok) return waehleAb();   // steht gerade auf Rot: nur das zurücknehmen
+  const v = anpassen?.zurueck.pop(); if (!v) return; if (setz) waehleAb();
+  if (dorf.orte.some(o => o.id === v.id)) { tu('verschieben', { id: v.id, x: v.x, z: v.z, r: v.r }); anpassen.geaendert = true; }
+  zeigeLeiste();
+}
+$('anpassKnopf').onclick = starteAnpassen; $('apFertig').onclick = beendeAnpassen; $('apZurueck').onclick = nimmZurueck;
+$('apSchmuck').onclick = () => zeigeShop('schmuck');
+$('apWeg').onclick = () => { if (!setz) return; const id = setz.ort.id; if (!setz.ok) setz.ok = true; endeSetzen(); if (tu('entfernen', { id })) { anpassen.zurueck = anpassen.zurueck.filter(v => v.id !== id); anpassen.geaendert = true; } zeigeLeiste(); };
 
 let gespeichert = 0;
 function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
   aktualisiere(dorf, jetzt());
   zeigeStufen();
   zeigeRoh(); zeigeSchritte(); if (offen) zeigeFenster(offen.id);
-  if (++gespeichert % 60 === 30 && !setz && !$('fenster').classList.contains('an')) vomServer();   // jede Minute: neuer Stand, Angriffe
+  if (++gespeichert % 60 === 30 && !setz && !anpassen && !$('fenster').classList.contains('an')) vomServer();   // jede Minute: neuer Stand, Angriffe
 }
 // Erste Schritte (seit 2.12.): Liste oben links, Belohnung abholen; „Raubzug“ gesperrt, bis das Vorratshaus steht
 let schritteAuf = (() => { try { return localStorage.getItem('vk_schritteAuf') === '1'; } catch (_) { return false; } })();
@@ -1022,7 +1068,7 @@ function masse(id) { const ob = objekte.get(id), m = ob?.modelle[ob.si]; if (!m)
 const tipp = tippAnzeige({ zielPunkt: z => { const o = z.geb && ersterOrt(z.geb); if (!o || anzeige.art !== '3d') return null;
   const v = new THREE.Vector3(o.x, 2.5, o.z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, r: 44 }; } });
 function tippOrt() {
-  if (setz) return setz.neu ? 'setzen' : 'anderes';
+  if (setz) return setz.neu ? 'setzen' : 'anderes'; if (anpassen) return 'anderes';
   if (!$('fenster').classList.contains('an')) return 'dorf';
   const f = $('fensterInhalt');
   if (f.querySelector('[data-bau]')) return 'liste';
@@ -1047,7 +1093,7 @@ function pruefeTipp() {
 }
 setInterval(pruefeTipp, 300);
 const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
-  setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
+  anpassen: () => anpassen && { zurueck: anpassen.zurueck.length }, setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); setTimeout(() => $('hinweis').classList.add('weg'), 12000);

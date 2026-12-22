@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "Oorlogsbanier",
 "Mit Gold auffüllen": "Aanvullen met goud",
 "gehört dir": "van jou",
+"Anpassen": "Aanpassen",
+"Dorf anpassen": "Dorp aanpassen",
+"Fertig": "Klaar",
+"Rückgängig": "Ongedaan",
+"Tippe an, was du verschieben willst": "Tik aan wat je wilt verplaatsen",
 };

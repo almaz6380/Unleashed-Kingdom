@@ -163,7 +163,12 @@
   #einst, #clanKnopf, #shopKnopf { width: 46px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer; }
   #einst img, #clanKnopf img, #shopKnopf img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); }
   #einst:active img, #clanKnopf:active img, #shopKnopf:active img { transform: scale(.92); }
-  body.setzt #einst, body.setzt #clanKnopf, body.setzt #shopKnopf { display: none !important; }
+  body.setzt #einst, body.setzt #clanKnopf, body.setzt #shopKnopf, body.setzt #anpassKnopf, body.imStart #anpassKnopf { display: none !important; }
+  /* Modus „Dorf anpassen“ (seit 22.12.) */
+  #anpassKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(200px + env(safe-area-inset-top)); width: 46px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+  #anpassKnopf img { display: block; width: 42px; height: 42px; margin: auto; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); } #anpassKnopf:active img { transform: scale(.92); }
+  #anpassKnopf small { display: block; margin: -4px -14px 0; font-size: 10px; font-weight: 800; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+  #setz { width: max-content; max-width: calc(100vw - 16px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; border-radius: 26px; } #setz button { white-space: nowrap; }
   /* Shop (seit 15.12., js/kauf.js) */
   #shopKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(148px + env(safe-area-inset-top)); }
   #fenster h3 { margin: 12px 0 6px; font-size: 15px; } #fenster p.klein { font-size: 12px; opacity: .8; margin: 4px 0; } #fenster p.klein a { color: #ffd27a; }
@@ -264,7 +269,7 @@
 <a id="raubzug" href="index.html">⚔️ Raubzug</a>
 <div id="raubzugHinweis">Bau zuerst das Vorratshaus – sonst geht die Beute verloren. Öffne den Shop.</div>
 <div id="schritte"></div>
-<div id="setz"><span id="setzText"></span><button class="zwei" id="setzDreh">↻ Drehen</button><button id="setzOk">Hier bauen</button><button class="zwei" id="setzWeg">Abbrechen</button></div>
+<div id="setz"><span id="setzText"></span><button class="zwei" id="setzDreh">↻ Drehen</button><button id="setzOk">Hier bauen</button><button class="zwei" id="setzWeg">Abbrechen</button><button class="zwei" id="apSchmuck">Schmuck</button><button class="zwei" id="apWeg">Wegräumen</button><button class="zwei" id="apZurueck">Rückgängig</button><button id="apFertig">Fertig</button></div>
 <div id="hinweis">Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen</div>
 <div id="fenster"><div class="karte" id="fensterInhalt"></div></div>
 <div id="alsApp"><span data-t style="display: contents">📲 Als App speichern: unten <b>Teilen ⬆️</b> → „Zum Home-Bildschirm“</span><button id="alsAppZu">OK</button></div>
@@ -272,6 +277,7 @@
 <button id="einst" aria-label="Einstellungen"><img src="bilder/zeichen/zahnrad.webp" alt=""></button>
 <button id="clanKnopf" aria-label="Clan"><img src="bilder/zeichen/schild.webp" alt=""><span id="clanZahl"></span></button>
 <button id="shopKnopf" aria-label="Shop"><img src="bilder/zeichen/beutel.webp" alt=""></button>
+<button id="anpassKnopf" aria-label="Dorf anpassen"><img src="bilder/shop/hammer.webp" alt=""><small>Anpassen</small></button>
 <div id="lade"><div id="startTitel"><b></b><span></span></div>
   <div id="startUnten"><div><span>Dorf wird geladen …</span><span id="startProzent">0 %</span></div><span id="startBalken"><i></i></span></div></div>
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>

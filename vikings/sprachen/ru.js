@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "Боевое знамя",
 "Mit Gold auffüllen": "Пополнить за золото",
 "gehört dir": "твоё",
+"Anpassen": "Изменить",
+"Dorf anpassen": "Изменить деревню",
+"Fertig": "Готово",
+"Rückgängig": "Отменить",
+"Tippe an, was du verschieben willst": "Нажми на то, что хочешь передвинуть",
 };

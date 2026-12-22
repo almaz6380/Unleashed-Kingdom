@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "Cờ Chiến",
 "Mit Gold auffüllen": "Bù bằng vàng",
 "gehört dir": "của bạn",
+"Anpassen": "Sắp xếp",
+"Dorf anpassen": "Sắp xếp làng",
+"Fertig": "Xong",
+"Rückgängig": "Hoàn tác",
+"Tippe an, was du verschieben willst": "Chạm vào thứ bạn muốn di chuyển",
 };

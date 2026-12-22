@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "ธงศึก",
 "Mit Gold auffüllen": "เติมด้วยทอง",
 "gehört dir": "ของคุณ",
+"Anpassen": "ปรับแต่ง",
+"Dorf anpassen": "ปรับแต่งหมู่บ้าน",
+"Fertig": "เสร็จ",
+"Rückgängig": "เลิกทำ",
+"Tippe an, was du verschieben willst": "แตะสิ่งที่ต้องการย้าย",
 };
