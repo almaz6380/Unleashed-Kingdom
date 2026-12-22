@@ -1,6 +1,8 @@
 {
-  "nr": 18,
-  "zweck": "Die 7 Shop-Pakete bei Google anlegen (Version 1.0 ist jetzt freigegeben) und den Stand bei Apple lesen. Nicht einreichen.",
-  "play": [ { "mode": "kaeufe" } ],
-  "appstore": [ { "mode": "status" } ]
+  "nr": 19,
+  "zweck": "Version 1.1 (versionCode 3) im internen Test bei Google freigeben (nur Tester, nicht der Store), danach die 7 Shop-Pakete anlegen.",
+  "play": [
+    { "mode": "intern", "version_code": "3", "notes": "Version 1.1: Shop" },
+    { "mode": "kaeufe" }
+  ]
 }
