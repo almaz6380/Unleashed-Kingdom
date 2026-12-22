@@ -1,5 +1,6 @@
 {
-  "nr": 15,
-  "zweck": "Apple: Shop-Pakete fertig anlegen (3. Bauarbeiter fehlte, Fehler im Skript behoben) und Zustand aller Pakete zeigen. Nicht einreichen.",
-  "appstore": [ { "mode": "kaeufe" } ]
+  "nr": 16,
+  "zweck": "Nur lesen: Stand von Version 1.0 bei Apple und Google und der Shop-Pakete bei Apple. Nichts wird geändert.",
+  "appstore": [ { "mode": "status" } ],
+  "play": [ { "mode": "status" } ]
 }
