@@ -1,5 +1,6 @@
 {
-  "nr": 17,
-  "zweck": "Nur lesen: ob bei Supabase die Funktion dorf (mit Kaufprüfung), kauf.sql und loeschen.sql eingespielt sind. Nichts wird geändert.",
-  "supabase": { "modus": "status" }
+  "nr": 18,
+  "zweck": "Die 7 Shop-Pakete bei Google anlegen (Version 1.0 ist jetzt freigegeben) und den Stand bei Apple lesen. Nicht einreichen.",
+  "play": [ { "mode": "kaeufe" } ],
+  "appstore": [ { "mode": "status" } ]
 }
