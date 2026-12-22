@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "Бойовий прапор",
 "Mit Gold auffüllen": "Поповнити за золото",
 "gehört dir": "твоє",
-"Anpassen": "Змінити",
 "Dorf anpassen": "Змінити село",
 "Fertig": "Готово",
 "Rückgängig": "Скасувати",

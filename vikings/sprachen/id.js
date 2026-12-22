@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "Panji Perang",
 "Mit Gold auffüllen": "Lengkapi dengan emas",
 "gehört dir": "milikmu",
-"Anpassen": "Atur",
 "Dorf anpassen": "Atur desa",
 "Fertig": "Selesai",
 "Rückgängig": "Urungkan",

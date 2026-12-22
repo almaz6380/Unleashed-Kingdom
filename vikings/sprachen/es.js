@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "Estandarte de guerra",
 "Mit Gold auffüllen": "Completar con oro",
 "gehört dir": "es tuyo",
-"Anpassen": "Ajustar",
 "Dorf anpassen": "Ajustar la aldea",
 "Fertig": "Listo",
 "Rückgängig": "Deshacer",

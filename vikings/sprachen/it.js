@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "Stendardo di guerra",
 "Mit Gold auffüllen": "Completa con l’oro",
 "gehört dir": "è tuo",
-"Anpassen": "Modifica",
 "Dorf anpassen": "Modifica villaggio",
 "Fertig": "Fatto",
 "Rückgängig": "Annulla",
