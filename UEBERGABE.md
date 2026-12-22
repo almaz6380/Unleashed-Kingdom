@@ -1,5 +1,11 @@
 # Übergabe – Stand 22.12.2026
 
+> **22.12., Auftrag 19: Google-Shop-Pakete ANGELEGT** (alle 7, 174 Regionen, 26 Sprachen). Ursache vorher: Version 3 lag
+> im internen Test nur als Entwurf; Google erkennt BILLING nur an freigegebenen Versionen. Jetzt internal versionCode 3
+> „completed“ (nur Tester). Neuer Modus `intern` in `vikings-play.yml` (`version_code`, `notes`). Händlerkonto bei Google
+> war also kein Problem. Offen: Formulare (Apple Datenschutz „Kaufverlauf“, Google Datensicherheit „Käufe“, Altersfreigabe
+> „digitale Käufe“), Testkonten (Apple Sandbox, Google Lizenztester), Probekauf, Version 1.1 einreichen nach „ja“.
+
 > **22.12., Auftrag 18:** Apple-Vertrag „gebührenpflichtige Apps“ AKTIV (N26), Supabase-Funktion `dorf` am 16.12.
 > aktualisiert, Tabelle `kauf` da (Fotos vom User) → erledigt. Google-Pakete erneut abgelehnt: „request billing permission“.
 > Vermutung: Google-Zahlungsprofil (Händlerkonto) fehlt; zweite mögliche Ursache: Version 3 liegt im internen Test nur als
