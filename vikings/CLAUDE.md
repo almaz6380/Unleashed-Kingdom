@@ -945,6 +945,6 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
   Anführers frei bleibt (geprüft bei 640 × 360, 844 × 390, 932 × 430). Neues Bild unter gleichem Namen → `FASSUNG` in `sw.js` hochzählen.
 - Prüfung: `konto.test.cjs` (Schritte, Abschnitt „Startbild“, Bild 64), `clan`, `ueberfall`, `einfuehrung`.
 - **Leiste im Dorf (seit 22.12. abends, Wunsch des Users: „das stern mit level sieht nicht schön aus, auch das einstellungssymbol“):** `#oben` ist ein Schild mit dem
-  Kopf des Anführers, Name, goldenem Level-Schildchen, Pokal mit Ruhm und Clan in eigener Zeile; `#roh` steht jetzt rechtsbündig. `#einst`, `#clanKnopf`, `#shopKnopf`
-  sind gezeichnete SVG-Zeichen (Verlauf `#goldV`) statt Emojis. Die Bedien-Zeile `#hinweis` blendet sich nach 12 s aus. Der User hat einen Prompt für 6 gemalte
-  Symbole auf grünem Grund (Zahnrad, Rundschild, Beutel, Level-Abzeichen, Trinkhorn, Pergament); kommt das Bild, mit dem Weg aus `werkzeug/roh-bilder.py` freistellen.
+  Kopf des Anführers, Name, Level im gemalten Abzeichen, Trinkhorn mit Ruhm und Clan in eigener Zeile;
+  `#roh` steht rechtsbündig. `#einst`, `#clanKnopf`, `#shopKnopf`, Aufgabenleiste und Shop-Titel nutzen die gemalten Zeichen des Users (Muse): `bilder/zeichen/`, gebaut mit
+  `python3 werkzeug/zeichen-bilder.py <bild>` (grüner Grund, 3 × 2). Neues Bild unter gleichem Namen → `FASSUNG` hochzählen. Die Bedien-Zeile `#hinweis` blendet sich nach 12 s aus.

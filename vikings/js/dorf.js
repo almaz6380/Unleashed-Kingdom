@@ -562,11 +562,12 @@ function zeigeGemaeldeFeuer(dt) {
 addEventListener('pageshow', () => { const s = server.liesStand(); if (s) nimm(s); });   // zurück aus dem Raubzug: Beute anzeigen (der Raubzug hat den Stand vom Server geholt)
 const zahl = n => zahlText(n);
 // Oben links: Wikinger-Name (mit Konto) oder „Dein Dorf“, darunter Level und Ruhm
-const POKAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v7c0 4-2.500 6.500-6 6.500S6 13 6 9z M10.500 15h3v4h-3z M7 19h10v3H7z" fill="url(#goldV)"/><path d="M6 4H2.500c0 4 1.500 6 4 6.500M18 4h3.500c0 4-1.500 6-4 6.500" fill="none" stroke="url(#goldV)" stroke-width="2"/></svg>';
+const RUHM_BILD = '<img src="bilder/zeichen/ruhm.webp" alt="">', ROLLE_BILD = '<img class="rolle" src="bilder/zeichen/rolle.webp" alt="">';   // vom User mit Muse gemalt (22.12.)
 function zeigeOben() {
   const n = wik.name ?? T('Dein Dorf'), ohne = mussAnmelden();
-  const i = `<span class="lev">${T`⭐ Level ${dorfLevel(dorf)}`.replace(/⭐\s*/, '')}</span>` + (wik.name ? `<span>${POKAL} ${T`${wik.ruhm} Ruhm`}</span>` : '')
+  const i = `<span class="lev">${T`⭐ Level ${dorfLevel(dorf)}`.replace(/⭐\s*/, '')}</span>` + (wik.name ? `<span>${RUHM_BILD} ${T`${wik.ruhm} Ruhm`}</span>` : '')
     + (wik.clan ? `<span class="clan">${schutz(wik.clan.zeichen)} ${schutz(wik.clan.name)}</span>` : '') + (ohne ? `<button id="obenAn">${T('Anmelden')} ›</button>` : '');
+  const lv = String(dorfLevel(dorf)); if ($('obenLevel').textContent !== lv) $('obenLevel').textContent = lv;
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
   if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
 }
@@ -808,8 +809,8 @@ function zeigeSchritte() {
   const naechste = alle.find(z => z.offen) ?? zeilen.find(z => !z.fertig) ?? woche.find(z => !z.fertig);
   const zeile = z => `<div class="${z.fertig ? 'fertig' : ''}">${z.html}</div>`;
   const h = schritteAuf
-    ? `<b data-klapp>📜 ${titel} ▾</b>` + zeilen.map(zeile).join('') + (woche.length ? `<b class="woche">🗓️ ${T('Diese Woche')}</b>` + woche.map(zeile).join('') : '')
-    : `<span data-klapp>📜 ${fertig}/${alle.length}</span>` + (naechste ? ` <span class="naechst">${naechste.html.replace(/^(✅|⬜) /, '')}</span>` : ` <small>${T('alles erledigt')} ✓</small>`) + ' <span data-klapp class="pfeil">›</span>';
+    ? `<b data-klapp>${ROLLE_BILD} ${titel} ▾</b>` + zeilen.map(zeile).join('') + (woche.length ? `<b class="woche">🗓️ ${T('Diese Woche')}</b>` + woche.map(zeile).join('') : '')
+    : `<span data-klapp>${ROLLE_BILD} ${fertig}/${alle.length}</span>` + (naechste ? ` <span class="naechst">${naechste.html.replace(/^(✅|⬜) /, '')}</span>` : ` <small>${T('alles erledigt')} ✓</small>`) + ' <span data-klapp class="pfeil">›</span>';
   const el = $('schritte'); if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; el.style.display = h && !Q.has('ohneui') ? 'block' : 'none';
     el.classList.toggle('klein', !schritteAuf);
     for (const k of el.querySelectorAll('[data-klapp], .naechst')) k.onclick = e => { if (e.target.closest('button')) return; schritteAuf = !schritteAuf;
@@ -903,7 +904,7 @@ async function zeigeShop() {
   if (setz) return;
   const geld = kauf.kaufMoeglich(), n = arbeiter(dorf);
   const ids = a => Object.keys(SHOP).filter(id => SHOP[id].art === a);
-  let h = `<h2>🛒 ${T('Shop')}</h2>`;
+  let h = `<h2><img src="bilder/zeichen/beutel.webp" alt="" style="height: 1.5em; vertical-align: -.4em"> ${T('Shop')}</h2>`;
   h += `<h3>🔨 ${T`Bauarbeiter: ${n} von 3`}</h3><p class="klein">${T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')}</p><div class="pakete">`;
   h += dorf.arbeiter2 ? `<div class="paket da"><span class="pb">✅</span><span class="pi">${T('2. Bauarbeiter')}</span></div>`
     : `<button class="paket" id="sArbeiter2" ${dorf.roh.gold >= ARBEITER2_GOLD ? '' : 'disabled'}><span class="pb">🔨</span><span class="pi">${T('2. Bauarbeiter')}</span><b>${zahl(ARBEITER2_GOLD)} ${rohBild('gold')}</b></button>`;

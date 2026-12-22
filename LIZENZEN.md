@@ -19,6 +19,7 @@ Arena-Boden, Steine, Feuerschein, Effekte und Töne entstehen im Code.
 - `modelle/schwert.glb` (aus `eingang/schwert.glb`): Schwert, vom User mit Tripo aus seinem eigenen Bild erzeugt (25.11.2026). Gehört dem User.
 - `vikings/bilder/figuren/schild.webp`, `axt.webp`, `anfuehrer.webp`, `bogen.webp`: Kartenbilder für den Raubzug, vom User mit Gemini gemalt (7.12.2026, Prompts K.1–K.4 in `vikings/FIGUREN.md`), von uns zugeschnitten und verkleinert. Gehören dem User.
 - `vikings/bilder/start.webp`: Bild des Ladebildschirms, vom User mit der KI Muse gemalt (22.12.2026). Gehört dem User.
+- `vikings/bilder/zeichen/*.webp`: Zahnrad, Schild, Beutel, Level-Abzeichen, Trinkhorn, Pergamentrolle, vom User mit der KI Muse gemalt (22.12.2026). Gehören dem User.
 - `vikings/bilder/boden/gras.webp`, `erde.webp`, `sand.webp`: Boden-Bilder, vom User mit Gemini erzeugt (30.11.2026), von uns nahtlos gemacht. Gehören dem User.
 - `vikings/bilder/roh/` (Holz, Lehm, Eisen, Gold): Rohstoff-Bilder, vom User mit Gemini gemalt (9.12.2026, Prompts R.1–R.4 in `vikings/FIGUREN.md`), von uns freigestellt und verkleinert. Gehören dem User.
 - `vikings-app/` (seit 9.12.2026): Capacitor 9 (`@capacitor/core`, `cli`, `android`, `ios`) von Ionic, MIT-Lizenz; nur das App-Gerüst, wird mit npm geholt. `vikings/bilder/karte2.webp`: vorläufig aus der Karte des Users gespiegelt und eingefärbt.
