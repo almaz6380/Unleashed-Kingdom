@@ -948,3 +948,8 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
   Kopf des Anführers, Name, Level im gemalten Abzeichen, Trinkhorn mit Ruhm und Clan in eigener Zeile;
   `#roh` steht rechtsbündig. `#einst`, `#clanKnopf`, `#shopKnopf`, Aufgabenleiste und Shop-Titel nutzen die gemalten Zeichen des Users (Muse): `bilder/zeichen/`, gebaut mit
   `python3 werkzeug/zeichen-bilder.py <bild>` (grüner Grund, 3 × 2). Neues Bild unter gleichem Namen → `FASSUNG` hochzählen. Die Bedien-Zeile `#hinweis` blendet sich nach 12 s aus.
+- **Bauen im Shop (seit 22.12. abends, Wunsch des Users: „die gebäude die man noch nicht hat, sollen im shop erwerbbar sein … dann kann der bauen button verschwinden“):**
+  `#bauen` und `zeigeBauListe` gibt es nicht mehr. `zeigeShop(reiter)` in `js/dorf.js` mit Reitern haus / mauer / schmuck (für Rohstoffe, `bauKarten`, überall) und gold
+  (Bauarbeiter, dazu nur in der App Gold und Kisten für Geld); `#shopKnopf` ist deshalb immer zu sehen. Gebäude, die stehen oder gebaut werden, fehlen im Shop, ausgebaut wird
+  am Gebäude selbst. `#baut`, Gold-Anzeige und „Mehr Bauarbeiter“ öffnen den Reiter gold. Bilder `bilder/shop/<art>.webp` aus den 3D-Modellen
+  (`werkzeug/shop-bilder.cjs`). Alles passt bei 640 × 360 und 844 × 390 ohne Wischen. Tipps und Hinweise zeigen auf den Shop.

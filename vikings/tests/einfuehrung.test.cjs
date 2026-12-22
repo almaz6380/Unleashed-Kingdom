@@ -39,15 +39,15 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await p.click('#fZu');
   ok(await warte(p, () => VD.tipp()?.id === 'bauen'), 'danach: Tipp „Bauen“');
   ok(await sichtbar(p, '#tipp.an') && await sichtbar(p, '#zeiger.an'), 'Sprechblase und Zeiger sind zu sehen');
-  { const z = await p.evaluate(() => { const a = document.getElementById('zeiger').getBoundingClientRect(), b = document.getElementById('bauen').getBoundingClientRect();
+  { const z = await p.evaluate(() => { const a = document.getElementById('zeiger').getBoundingClientRect(), b = document.getElementById('shopKnopf').getBoundingClientRect();
       return Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2)); });
-    ok(z < 4, `der Zeiger sitzt auf dem Knopf „Bauen“ (${z.toFixed(1)} px daneben)`); }
+    ok(z < 4, `der Zeiger sitzt auf dem Shop-Knopf (${z.toFixed(1)} px daneben)`); }
   { const r = await p.evaluate(() => { const r = document.getElementById('tipp').getBoundingClientRect(); return { l: r.left, r: r.right, o: r.top, u: r.bottom }; });
     ok(r.l >= 0 && r.r <= 844 && r.o >= 0 && r.u <= 390, 'die Sprechblase passt ganz auf den Bildschirm'); }
   await lage(p, 'Bauen', 'VD'); await bild(p, '55-tipp-bauen');
   // Tipps sperren nichts: unter der Blase lässt sich weiter tippen
   ok(await p.evaluate(() => getComputedStyle(document.getElementById('tipp')).pointerEvents === 'none' && getComputedStyle(document.getElementById('zeiger')).pointerEvents === 'none'), 'Blase und Zeiger fangen keine Tipps ab (nur das ×)');
-  await p.click('#bauen'); ok(await warte(p, () => VD.tipp()?.id === 'liste'), 'Bauliste: Zeiger auf das Holzfällerlager'); await lage(p, 'Bauliste');
+  await p.click('#shopKnopf'); ok(await warte(p, () => VD.tipp()?.id === 'liste'), 'Shop: Zeiger auf das Holzfällerlager'); await lage(p, 'Bauliste');
   await p.click('[data-bau=holzfaeller]'); ok(await warte(p, () => VD.tipp()?.id === 'setzen'), 'beim Setzen: Tipp „Hier bauen“'); await lage(p, 'Setzen');
   await p.waitForTimeout(800); await p.click('#setzOk'); ok(await warte(p, () => VD.tipp()?.id === 'bauzeit'), 'Bau läuft: Tipp zur Bauzeit'); await lage(p, 'Bauzeit');
   await p.evaluate(() => VD.spule(20 * 60000)); ok(await warte(p, () => VD.tipp()?.id === 'lohn'), 'Holzfällerlager fertig: Zeiger auf „abholen“');
@@ -55,7 +55,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   await p.click('[data-lohn=holzfaeller]'); ok(await warte(p, () => VD.tipp()?.id === 'bauen' && document.querySelector('#tipp').textContent.includes('Lehmgrube')), 'Lohn abgeholt: als Nächstes die Lehmgrube');
   // ×: dieser Tipp bleibt weg
   await p.click('#tipp .tZu'); ok(await warte(p, () => VD.tipp()?.id !== 'bauen') && await p.evaluate(() => JSON.parse(localStorage.getItem('vk_tippsGesehen')).includes('bauen')), '× schließt den Tipp, er bleibt weg');
-  await p.click('#bauen'); await p.click('[data-bau=lehmgrube]'); await p.waitForTimeout(800); await p.click('#setzOk');
+  await p.click('#shopKnopf'); await p.click('[data-bau=lehmgrube]'); await p.waitForTimeout(800); await p.click('#setzOk');
   ok(await warte(p, () => VD.tipp()?.id === 'sammeln'), 'Holzfällerlager hat gesammelt: Zeiger auf das Gebäude');
   { const z = await p.evaluate(() => { const a = document.getElementById('zeiger').getBoundingClientRect(), o = VD.dorf.orte.find(q => q.art === 'holzfaeller'), b = VD.weltZuBild(o.x, 2.5, o.z);
       return Math.hypot(a.x + a.width / 2 - b.x, a.y + a.height / 2 - b.y); });

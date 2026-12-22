@@ -6,7 +6,7 @@
 import { DORF_GEBAEUDE, ERSTE_SCHRITTE, ersteSchritte, raubzugFrei } from './wirtschaft.js';
 import { T, TF } from './sprache.js';
 
-// Orte: 'dorf' (nichts offen), 'liste' (Bauliste), 'setzen', 'fenster:<geb>' (Fenster eines Gebäudes), 'karte',
+// Orte: 'dorf' (nichts offen), 'liste' (Shop mit Gebäuden), 'setzen', 'fenster:<geb>' (Fenster eines Gebäudes), 'karte',
 // 'raubzug-start' (Startfenster), 'raubzug' (Kampf läuft). Ziel: CSS-Auswahl, { geb } (Gebäude im Dorf) oder null.
 const neu = s => (s.raubzuege ?? 0) === 0;
 const naechsterBau = s => ERSTE_SCHRITTE.map(e => e.geb).find(g => s.stufe[g] === 0 && !(s.orte ?? []).some(o => o.art === g) && s.bau?.geb !== g);
@@ -20,9 +20,9 @@ export const TIPPS = [
   // Lohn für einen erledigten ersten Schritt
   { id: 'lohn', wann: (s, o) => o === 'dorf' && neu(s) && ersteSchritte(s).some(e => e.fertig && !e.abgeholt), ziel: '#schritte [data-lohn]',
     text: T('Geschafft! Oben links wartet deine Belohnung: tippe auf „abholen“.') },
-  // Bauen: Knopf, Eintrag in der Liste, Setzen
-  { id: 'bauen', wann: (s, o) => o === 'dorf' && neu(s) && !s.bau && !!naechsterBau(s), ziel: '#bauen',
-    text: s => T`Bau als Nächstes: <b>${name(naechsterBau(s))}</b>. Tippe auf „Bauen“.` },
+  // Bauen: Shop, Eintrag in der Liste, Setzen
+  { id: 'bauen', wann: (s, o) => o === 'dorf' && neu(s) && !s.bau && !!naechsterBau(s), ziel: '#shopKnopf',
+    text: s => T`Bau als Nächstes: <b>${name(naechsterBau(s))}</b>. Öffne den Shop.` },
   { id: 'liste', wann: (s, o) => o === 'liste' && neu(s) && !s.bau && !!naechsterBau(s), ziel: s => `[data-bau="${naechsterBau(s)}"]`,
     text: s => T`Hier: <b>${name(naechsterBau(s))}</b>.` },
   { id: 'setzen', wann: (s, o) => o === 'setzen' && neu(s), ziel: '#setzOk',
