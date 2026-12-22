@@ -19,6 +19,7 @@ async function antworte(route) {
   if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: KOPF });
   const wer = () => { const t = (r.headers()['authorization'] || '').replace('Bearer ', ''); return [...dienst.nutzer.values()].find(n => 'T-' + n.id === t); };
   const sitzung = n => ({ access_token: 'T-' + n.id, refresh_token: 'R-' + n.id, expires_in: 3600, user: { id: n.id, email: n.email } });
+  if (u.pathname === '/auth/v1/signup' && body.email === 'schon@beispiel.de') return json(200, { id: 'x', email: body.email, identities: [] });   // so antwortet Supabase bei vergebener E-Mail
   if (u.pathname === '/auth/v1/signup') {
     if (dienst.nutzer.has(body.email)) return json(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
     const name = body.data?.name; if (name && [...dienst.nutzer.values()].some(x => x.name?.toLowerCase() === name.toLowerCase())) return json(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' });
@@ -96,6 +97,8 @@ async function antworte(route) {
   ok(await a.evaluate(() => !!document.querySelector('#fensterInhalt .recht a[href="datenschutz.html"]')), 'Konto anlegen: Hinweis auf die Datenschutzerklärung');
   await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', '123'); await tippe(a, '#kLos');
   ok((await a.textContent('#kMeld')).includes('mindestens 6'), 'zu kurzes Passwort wird abgelehnt');
+  await a.fill('#kMail', 'schon@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await a.click('#kLos');
+  ok(await a.waitForFunction(() => /schon ein Konto/.test(document.querySelector('#kMeld')?.textContent ?? ''), null, { timeout: 8000 }).then(() => true, () => false), 'E-Mail mit Konto: sagt es, statt eine Mail zu versprechen'); await a.fill('#kMail', 'wiking@beispiel.de');
   await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Fast fertig');
   await bild(a, '18-konto-mail');
   ok(dienst.mails.some(m => m.art === 'signup' && m.zurueck.endsWith('/vikings/dorf.html')), 'Konto angelegt, Bestätigungs-Mail mit Rücksprung ins Dorf');
