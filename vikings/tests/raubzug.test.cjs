@@ -323,7 +323,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(await page.evaluate(() => { const k = document.getElementById('fensterInhalt').getBoundingClientRect(), z = document.querySelector('.waren').getBoundingClientRect(); return z.bottom <= k.bottom + 1 && z.right <= k.right; }), 'alle Gebäude passen ohne Wischen ins Fenster');
     await bild(page, '10-dorf-bauliste');
     await page.click('[data-reiter=mauer]'); ok((await shop()).da.join() === 'wachturm,palisade,tor', 'Reiter „Mauer und Türme“');
-    await page.click('[data-reiter=schmuck]'); ok((await shop()).da.includes('feuerstelle') && (await shop()).da.length === 8, 'Reiter „Schmuck“'); await page.click('#fZu');
+    await page.click('[data-reiter=schmuck]'); ok((await shop()).da.includes('feuerstelle') && (await shop()).da.includes('golddrache') && (await shop()).da.length === 11, 'Reiter „Schmuck“ mit dem Schmuck für Gold'); await page.click('#fZu');
     await waehle('holzfaeller');
     ok(await page.isVisible('#setz') && !(await page.isVisible('#raubzug')) && (await setz()).ok, 'Setzen: das Holzfällerlager erscheint auf einem freien Platz, unten „Drehen / Hier bauen / Abbrechen“');
     ok(await page.evaluate(() => VD.gitter()), 'beim Setzen sind die Felder sichtbar');
