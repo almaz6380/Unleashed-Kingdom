@@ -12,11 +12,11 @@ Alle Zahlen hier sind ein Vorschlag; vor dem Einbau mit den Prüfungen nachrechn
 
 ## STAND TRIPO (22.12.2026, abends): alle 44 Modelle fertig
 Alle 36 Gebäude (Stufe 4, 7, 10) und 8 Schmuck-Teile sind erzeugt, von vier Seiten angesehen und gesichert: Modell-Repo
-`Unleashed2`, `vorlagen/<name>-original.glb`. Verbraucht 44 × 40 = 1.760 Credits, Rest gerechnet etwa 995 (nicht abgelesen).
+`Unleashed2`, `vorlagen/<name>-original.glb`. Dazu 3 Zweitversuche (sein Ja: „Drei neu erstellen“).
+Verbraucht 47 × 40 = 1.880 Credits, Rest gerechnet etwa 875 (nicht abgelesen).
 **Noch nichts davon ist im Spiel**, der Einbau bekommt einen eigenen Plan. Bilder gingen am 22.12. an den User.
 
-**Erlaubnis:** galt für diese 44 und ist damit aufgebraucht. Zweitversuche (je 40 Credits) nur nach seinem Ja; offen gefragt für
-Werft 4, Methalle 4, Kaserne 10. Langhaus 4/7 und Wachturm 4 bleiben („Nein wir nehmen es so“).
+**Erlaubnis:** galt für diese 44 und ist damit aufgebraucht. Zweitversuche (je 40 Credits) nur nach seinem Ja. Langhaus 4/7 und Wachturm 4 bleiben („Nein wir nehmen es so“).
 
 Texte und Modellnummern: `werkzeug/stufen/tripo-texte.json` (`erzeugt`). Verkleinern: `werkzeug/figur-stufen.mjs …
 --art=gebaeude --stufen=30000`. Ansehen: `werkzeug/stufen/` (Pfade zeigen auf den damaligen Arbeitsordner).
@@ -55,15 +55,18 @@ two-sided gable roof with straight flat slopes, no curved eaves, no pagoda“.
 | palisade-s4 | `01a29dfd-2bad-76f4-b5cf-9d748f3259ca` | 0 | gut |
 | palisade-s7 | `01a29e49-cde8-7209-9ac9-d0331ec0869e` | 270 | Brettdach steht etwas über |
 | palisade-s10 | `01a29e55-1885-7c95-94b4-dd2cb73b6c16` | 0 | gut, kleine Türme an beiden Enden; niedriger als Stufe 7, beim Einbau anpassen |
-| werft-s4 | `01a29e00-2bea-7d1e-a683-75374c3662a9` | 0 | SCHWACH: nur Boot mit Dach |
+| werft-s4 | `01a29e00-2bea-7d1e-a683-75374c3662a9` | 0 | ersetzt: nur Boot mit Dach |
+| **werft-s4-2 (nehmen)** | `01a29e61-6d92-7b69-9d8a-6d44b624888c` | 270 | zweiter Versuch, gut; Tor an der Giebelseite |
 | werft-s7 | `01a29e46-a680-7c48-8528-1918116c73d6` | 0 | gut |
 | werft-s10 | `01a29e4d-15a6-700b-b277-8eeb1adf7cc5` | 270 | Dach leicht geschwungen |
-| methalle-s4 | `01a29e00-7b61-7eeb-b24a-95c215c49bd7` | 270 | SCHWACH: flach, kaum mehr als Stufe 3 |
+| methalle-s4 | `01a29e00-7b61-7eeb-b24a-95c215c49bd7` | 270 | ersetzt: flach, kaum mehr als Stufe 3 |
+| **methalle-s4-2 (nehmen)** | `01a29e61-1b80-7cb2-b28e-ba9984c91a63` | 270 | zweiter Versuch, gut; Tür an der Giebelseite, recht dunkel |
 | methalle-s7 | `01a29e46-63ce-7bb9-8d52-eef00737e8b0` | 270 | gut |
 | methalle-s10 | `01a29e4d-4b1a-76b0-8c99-6f71307cb074` | 0 | gut |
 | kaserne-s4 | `01a29e00-b097-77ed-a907-5ded7f8f3a64` | 180 | gut |
 | kaserne-s7 | `01a29e49-ca3b-70b1-9500-8871d08adeef` | 180 | gut |
-| kaserne-s10 | `01a29e50-b9b9-7307-9edb-ebd6d1603586` | 0 | SCHWACH: flach und schmal, Stufe 7 wirkt größer |
+| kaserne-s10 | `01a29e50-b9b9-7307-9edb-ebd6d1603586` | 0 | ersetzt: flach und schmal, Stufe 7 wirkt größer |
+| **kaserne-s10-2 (nehmen)** | `01a29e62-495d-76e2-bd89-aee928197aef` | 270 | zweiter Versuch, sehr gut; Modell ohne Rückseite, darum mit `doppelt.mjs … -1 0.33` zweimal Rücken an Rücken gesetzt |
 | teil-fackel | `01a29e57-ce10-7ddc-b1c3-b09ce5c932a5` | – | gut |
 | teil-fellbuendel | `01a29e59-b1c3-7ac6-904e-ffe11bc1d0eb` | – | hoher Stapel, klein einsetzen |
 | teil-fellstange | `01a29e57-f1e2-7127-959e-2193d36cddcc` | – | gut |

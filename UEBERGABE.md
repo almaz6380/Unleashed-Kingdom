@@ -1,7 +1,7 @@
 # Übergabe – Stand 22.12.2026
 
 > **22.12.: Gebäude bis Stufe 10 entschieden** („mach mit Schmuck“): neue Modelle auf 4/7/10, dazwischen Schmuck. Einzelheiten und
-> Langhaus-Prompts: `vikings/STUFEN-PLAN.md`. **Alle 44 Modelle sind erzeugt und im Modell-Repo gesichert (22.12.), noch nicht im Spiel.** Liste und Urteil oben in `vikings/STUFEN-PLAN.md`. Offen: Zweitversuch für Werft 4, Methalle 4, Kaserne 10 (120 Credits, nur nach seinem Ja), danach Plan für den Einbau. Formulare und Testkonten gab er an Muse weiter (Text im Chat).
+> Langhaus-Prompts: `vikings/STUFEN-PLAN.md`. **Alle 44 Modelle sind erzeugt und im Modell-Repo gesichert (22.12.), noch nicht im Spiel.** Liste und Urteil oben in `vikings/STUFEN-PLAN.md`. Werft 4, Methalle 4 und Kaserne 10 wurden mit seinem Ja neu erzeugt und sind jetzt gut. Nächster Schritt: Plan für den Einbau. Formulare und Testkonten gab er an Muse weiter (Text im Chat).
 
 > **22.12., Auftrag 19: Google-Shop-Pakete ANGELEGT** (alle 7, 174 Regionen, 26 Sprachen). Ursache vorher: Version 3 lag
 > im internen Test nur als Entwurf; Google erkennt BILLING nur an freigegebenen Versionen. Jetzt internal versionCode 3
