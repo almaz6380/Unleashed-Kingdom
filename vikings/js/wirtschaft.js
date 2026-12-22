@@ -9,48 +9,57 @@ export const ROH_NAME = { holz: 'Holz', lehm: 'Lehm', eisen: 'Eisen', gold: 'Gol
 export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '🪙' };   // Ersatz und für reinen Text
 // Gemalte Rohstoff-Bilder des Users (Gemini, 9.12.) als HTML; alt = Zeichen, falls das Bild fehlt
 export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt="${ROH_BILD[k] ?? ''}" draggable="false">`;
-export const MAX_STUFE = 3;
+export const MAX_STUFE = 10;   // seit 22.12. (vorher 3), Werte und Zeiten vom User so bestätigt (STUFEN-PLAN.md)
 const MIN = 60 * 1000;
 import { startOrte, alteOrte, rasterOrt, passt, freierPlatz } from './dorfplan.js';
-import { mulberry32, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
+import { mulberry32, MAUER_LEBEN, TURM_SCHADEN, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
 export const DORF_GEBAEUDE = {
   langhaus:      { name: 'Langhaus', was: 'Dein Hauptgebäude. Andere Gebäude können höchstens eine Stufe höher sein als das Langhaus.',
     kosten: { 2: { holz: 600, lehm: 400, eisen: 150 }, 3: { holz: 1500, lehm: 1200, eisen: 500 } }, zeit: { 2: 10, 3: 40 } },
-  holzfaeller:   { name: 'Holzfällerlager', was: 'Schlägt Holz, auch wenn du nicht spielst.', prod: 'holz', proStunde: [0, 60, 120, 200],
+  holzfaeller:   { name: 'Holzfällerlager', was: 'Schlägt Holz, auch wenn du nicht spielst.', prod: 'holz', proStunde: [0, 60, 120, 200, 270, 365, 490, 660, 890, 1200, 1600],
     kosten: { 1: { holz: 100, lehm: 50 }, 2: { holz: 200, lehm: 150 }, 3: { holz: 600, lehm: 450, eisen: 100 } }, zeit: { 1: 1, 2: 3, 3: 15 } },
-  lehmgrube:     { name: 'Lehmgrube', was: 'Gräbt Lehm für Wände und Öfen, auch wenn du nicht spielst.', prod: 'lehm', proStunde: [0, 50, 100, 170],
+  lehmgrube:     { name: 'Lehmgrube', was: 'Gräbt Lehm für Wände und Öfen, auch wenn du nicht spielst.', prod: 'lehm', proStunde: [0, 50, 100, 170, 230, 310, 420, 570, 770, 1040, 1400],
     kosten: { 1: { holz: 120 }, 2: { holz: 250, lehm: 100 }, 3: { holz: 700, lehm: 350, eisen: 100 } }, zeit: { 1: 1, 2: 3, 3: 15 } },
-  eisenmine:     { name: 'Eisenmine', was: 'Fördert Eisen für Waffen und Beschläge, auch wenn du nicht spielst.', prod: 'eisen', proStunde: [0, 30, 60, 100],
+  eisenmine:     { name: 'Eisenmine', was: 'Fördert Eisen für Waffen und Beschläge, auch wenn du nicht spielst.', prod: 'eisen', proStunde: [0, 30, 60, 100, 135, 180, 245, 330, 445, 600, 800],
     kosten: { 1: { holz: 150, lehm: 80 }, 2: { holz: 300, lehm: 200 }, 3: { holz: 800, lehm: 600, eisen: 150 } }, zeit: { 1: 2, 2: 4, 3: 20 } },
-  vorratshaus:   { name: 'Vorratshaus', was: 'So viel passt von jedem Rohstoff in dein Lager.', lager: [800, 1000, 2500, 5000], gold: [300, 500, 1500, 4000],
+  vorratshaus:   { name: 'Vorratshaus', was: 'So viel passt von jedem Rohstoff in dein Lager.', lager: [800, 1000, 2500, 5000, 7500, 11000, 16000, 22000, 30000, 38000, 45000],
+    gold: [300, 500, 1500, 4000, 5500, 7500, 10000, 14000, 20000, 28000, 40000],
     kosten: { 1: { holz: 150, lehm: 100 }, 2: { holz: 400, lehm: 300, eisen: 50 }, 3: { holz: 1200, lehm: 900, eisen: 250 } }, zeit: { 1: 2, 2: 5, 3: 25 } },
-  schmiede:      { name: 'Schmiede', was: 'Macht aus Eisen Stahl: deine Krieger schlagen fester.', schaden: [0, 0, 0.1, 0.2],
+  schmiede:      { name: 'Schmiede', was: 'Macht aus Eisen Stahl: deine Krieger schlagen fester.', schaden: [0, 0, 0.1, 0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.45, 0.5],
     kosten: { 1: { holz: 250, lehm: 150, eisen: 50 }, 2: { holz: 300, lehm: 200, eisen: 300 }, 3: { holz: 800, lehm: 600, eisen: 900 } }, zeit: { 1: 3, 2: 6, 3: 30 } },
   // seit 8.12.: mehr Plätze im Langschiff (so viele, wie diese Krieger brauchen; ohne eigene Aufstellung kommen genau sie mit)
-  trainingsplatz: { name: 'Trainingsplatz', was: 'Mehr Plätze für Krieger je Raubzug, und sie halten mehr aus.', leben: [0, 0, 0.05, 0.1],
-    truppe: [{}, {}, { axt: 2, bogen: 1 }, { axt: 4, bogen: 2, schild: 1 }],
+  trainingsplatz: { name: 'Trainingsplatz', was: 'Mehr Plätze für Krieger je Raubzug, und sie halten mehr aus.', leben: [0, 0, 0.05, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.25],
+    truppe: [{}, {}, { axt: 2, bogen: 1 }, { axt: 4, bogen: 2, schild: 1 },
+      { axt: 5, bogen: 3, schild: 1 }, { axt: 6, bogen: 3, schild: 1 }, { axt: 6, bogen: 3, schild: 2 }, { axt: 8, bogen: 3, schild: 2 },
+      { axt: 8, bogen: 5, schild: 2 }, { axt: 9, bogen: 5, schild: 2 }, { axt: 9, bogen: 5, schild: 3 }],   // 22 → 34 Plätze
     kosten: { 1: { holz: 250, lehm: 100, eisen: 50 }, 2: { holz: 400, lehm: 250, eisen: 200 }, 3: { holz: 1000, lehm: 700, eisen: 600 } }, zeit: { 1: 3, 2: 6, 3: 30 } },
-  wachturm:      { name: 'Wachtürme', was: 'Bis zu zwei Türme, frei aufzustellen. Ihre Schützen schießen auf Angreifer, sobald andere Wikinger dein Dorf überfallen können (kommt mit dem Online-Spiel).',
-    pfeil: [0, 11, 15, 20],
+  wachturm:      { name: 'Wachtürme', was: 'Bis zu zwei Türme, ab Stufe 6 drei, frei aufzustellen. Ihre Schützen schießen auf Angreifer.',
+    pfeil: TURM_SCHADEN,
     kosten: { 1: { holz: 200, lehm: 50, eisen: 30 }, 2: { holz: 600, lehm: 200, eisen: 200 }, 3: { holz: 1000, lehm: 1400, eisen: 500 } }, zeit: { 1: 2, 2: 6, 3: 30 } },
-  palisade:      { name: 'Palisade', was: 'Die Mauer um dein Dorf. Sie hält Angreifer auf, sobald andere Wikinger dein Dorf überfallen können (kommt mit dem Online-Spiel).',
-    mauerLeben: [0, 300, 450, 650],
+  palisade:      { name: 'Palisade', was: 'Die Mauer um dein Dorf. Sie hält Angreifer auf.',
+    mauerLeben: MAUER_LEBEN,
     kosten: { 2: { holz: 500, lehm: 300, eisen: 100 }, 3: { holz: 900, lehm: 1200, eisen: 300 } }, zeit: { 2: 5, 3: 25 } },
-  werft:         { name: 'Werft', was: 'Größere Langschiffe: der Kriegsschrei des Anführers hält länger.', schrei: [6, 6, 7, 8],
+  werft:         { name: 'Werft', was: 'Größere Langschiffe: der Kriegsschrei des Anführers hält länger.', schrei: [6, 6, 7, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12],
     kosten: { 1: { holz: 300, lehm: 50, eisen: 50 }, 2: { holz: 700, lehm: 150, eisen: 200 }, 3: { holz: 1600, lehm: 400, eisen: 600 } }, zeit: { 1: 4, 2: 8, 3: 35 } },
   // Methalle (seit 5.12., Wirkung ein Vorschlag, der User kann umentscheiden): Feste nach dem Raubzug, mehr Beute
-  methalle:      { name: 'Methalle', was: 'Hier wird nach dem Raubzug gefeiert: deine Krieger bringen mehr Beute heim.', beute: [0, 0.1, 0.2, 0.3],
+  methalle:      { name: 'Methalle', was: 'Hier wird nach dem Raubzug gefeiert: deine Krieger bringen mehr Beute heim.', beute: [0, 0.1, 0.2, 0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.55, 0.6],
     kosten: { 1: { holz: 300, lehm: 100, eisen: 50 }, 2: { holz: 700, lehm: 300, eisen: 150 }, 3: { holz: 1600, lehm: 800, eisen: 500 } }, zeit: { 1: 4, 2: 8, 3: 35 } },
   // Kaserne (seit 8.12., Wunsch des Users): bildet neue Krieger aus. krieger[stufe] = was auf dieser Stufe dazukommt
-  kaserne:       { name: 'Kaserne', was: 'Hier lernen neue Krieger das Kämpfen. Jede Stufe bringt neue Krieger für deine Raubzüge.',
+  kaserne:       { name: 'Kaserne', was: 'Hier lernen neue Krieger das Kämpfen. Ab Stufe 4 werden sie mit jeder Stufe stärker.',
     krieger: [[], ['berserker'], ['speer', 'schildmaid'], ['seherin']],
+    staerke: [1, 1, 1, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35],   // Leben und Schaden dieser vier Krieger (seit 22.12.)
     kosten: { 1: { holz: 300, lehm: 150, eisen: 80 }, 2: { holz: 600, lehm: 400, eisen: 300 }, 3: { holz: 1400, lehm: 900, eisen: 800 } }, zeit: { 1: 4, 2: 10, 3: 35 } },
 };
+// Stufe 4 bis 10 (seit 22.12.): jede kostet 1,5-mal so viel wie die vorige, Bauzeit für alle gleich (Minuten)
+const JE_STUFE = 1.5, ZEIT_AB_4 = { 4: 60, 5: 120, 6: 240, 7: 480, 8: 720, 9: 1080, 10: 1440 };
+const rund = v => { const s = v < 1000 ? 10 : v < 3000 ? 50 : 100; return Math.round(v / s) * s; };
+for (const g of Object.values(DORF_GEBAEUDE)) for (let s = 4; s <= MAX_STUFE; s++) {
+  g.kosten[s] = Object.fromEntries(Object.entries(g.kosten[3]).map(([r, n]) => [r, rund(n * JE_STUFE ** (s - 3))])); g.zeit[s] = ZEIT_AB_4[s]; }
 export const LAGER_STUNDEN = 6;                       // so lange sammelt ein Gebäude, bevor sein eigenes Lager voll ist
-export const GOLD_JE_MINUTE = 2;                       // Bau sofort fertig: 2 Gold je verbleibende Minute (mindestens 1)
+export const GOLD_JE_MINUTE = 2, GOLD_JE_STUNDE = 40;   // Bau sofort fertig: 2 Gold je Minute, was über eine Stunde hinausgeht 40 Gold je Stunde
 
 // Stufe 0 = noch nicht gebaut (seit 1.12.: ein neues Dorf beginnt leer, nur das Langhaus steht; die Palisade hat von
 // Anfang an Stufe 1, ihre Stücke kauft man einzeln). orte: wo was steht (js/dorfplan.js).
@@ -88,7 +97,7 @@ export function holeLohn(stand, geb) {
   stand.schritte[geb] = true; return true;
 }
 export const raubzugFrei = stand => stand.stufe.vorratshaus >= 1;
-// Level des Spielers (seit 6.12., Vorschlag): Summe aller Gebäude-Stufen, mindestens 1 (neu 1, alles auf Stufe 3 = 32)
+// Level des Spielers (seit 6.12., Vorschlag): Summe aller Gebäude-Stufen, mindestens 1 (neu 1, alles auf Stufe 3 = 35, alles auf Stufe 10 = 119)
 export const dorfLevel = stand => Math.max(1, Object.keys(DORF_GEBAEUDE).reduce((n, g) => n + (stand.stufe?.[g] ?? 0), 0) - 1);   // −1: die Palisade hat von Anfang an Stufe 1
 // Reichen die Rohstoffe? '' oder der Grund
 export function fehlt(stand, k) {
@@ -144,7 +153,8 @@ export function verbessere(stand, geb, jetzt) {
 }
 // Sofort fertig: ohne geb der erste Bau (stand.bau), sonst der Bau dieses Gebäudes
 const sofortBau = (stand, geb) => geb ? imBau(stand, geb) : baustellen(stand)[0] ?? null;
-export function goldFuerSofort(stand, jetzt, geb) { const b = sofortBau(stand, geb); if (!b) return 0; return Math.max(1, Math.ceil(Math.max(0, b.bis - jetzt) / MIN * GOLD_JE_MINUTE)); }
+export function goldFuerSofort(stand, jetzt, geb) { const b = sofortBau(stand, geb); if (!b) return 0;
+  const m = Math.max(0, b.bis - jetzt) / MIN; return Math.max(1, Math.ceil(Math.min(60, m) * GOLD_JE_MINUTE + Math.max(0, m - 60) / 60 * GOLD_JE_STUNDE)); }
 export function sofort(stand, jetzt, geb) {
   const b = sofortBau(stand, geb), g = goldFuerSofort(stand, jetzt, geb); if (!b || stand.roh.gold < g) return false;
   stand.roh.gold -= g; b.bis = jetzt; aktualisiere(stand, jetzt); return true;
@@ -190,8 +200,11 @@ export function schreibeGut(stand, produkt) {
 export function bonus(stand) {
   const s = stand.stufe, D = DORF_GEBAEUDE;
   return { schaden: 1 + D.schmiede.schaden[s.schmiede], leben: 1 + D.trainingsplatz.leben[s.trainingsplatz],
-    truppe: D.trainingsplatz.truppe[s.trainingsplatz], schrei: D.werft.schrei[s.werft] };
+    truppe: D.trainingsplatz.truppe[s.trainingsplatz], schrei: D.werft.schrei[s.werft], kaserne: D.kaserne.staerke[s.kaserne ?? 0] };
 }
+// Kampfkraft (seit 22.12.): 3 bis 10, Mittel aus Schmiede, Trainingsplatz und Kaserne, Stufen bis 3 zählen als 3. Damit
+// wachsen die Gegner der Karte mit (sim.js staerker). Rohstoff-Gebäude zählen nicht: sie machen es nicht schwerer.
+export const kampfkraft = stand => 3 + ['schmiede', 'trainingsplatz', 'kaserne'].reduce((n, g) => n + Math.max(0, (stand?.stufe?.[g] ?? 0) - 3), 0) / 3;
 // ---------- Truppe selbst aufstellen (seit 8.12.) ----------
 export const GRUND_KRIEGER = ['schild', 'axt', 'bogen'];
 // Krieger, die das Dorf mitnehmen kann (Reihenfolge wie die Karten)
@@ -237,11 +250,11 @@ export function wirkung(geb, s, grundTruppe = 13) {
   if (geb === 'vorratshaus') return `${g.lager[s].toLocaleString('de')} je Rohstoff, ${g.gold[s].toLocaleString('de')} Gold`;
   if (geb === 'schmiede') return s > 1 ? `+${Math.round(g.schaden[s] * 100)} % Schaden` : 'noch kein Stahl (Stufe 2: +10 % Schaden)';
   if (geb === 'trainingsplatz') { const n = GRUND_PLAETZE + plaetzeVon(g.truppe[s]); return `${n} Plätze für Krieger` + (s > 1 ? `, +${Math.round(g.leben[s] * 100)} % Leben` : ''); }
-  if (geb === 'kaserne') { const neu = g.krieger.slice(1, s + 1).flat().map(k => EINHEITEN[k].name); return neu.length ? neu.join(', ') : 'noch keine neuen Krieger'; }
-  if (geb === 'werft') return `Kriegsschrei ${g.schrei[s]} Sekunden`;
+  if (geb === 'kaserne') { const neu = g.krieger.slice(1, s + 1).flat().map(k => EINHEITEN[k].name); return !neu.length ? 'noch keine neuen Krieger' : s > 3 ? `Alle Krieger, die neuen mit +${Math.round((g.staerke[s] - 1) * 100)} % Leben und Schaden` : neu.join(', '); }
+  if (geb === 'werft') return `Kriegsschrei ${g.schrei[s].toLocaleString('de')} Sekunden`;
   if (geb === 'methalle') return s ? `+${Math.round(g.beute[s] * 100)} % Beute je Raubzug` : 'noch keine Feste';
   if (geb === 'wachturm') return `${g.pfeil[s]} Schaden je Pfeil`;
-  if (geb === 'palisade') return `${g.mauerLeben[s]} Leben je Mauerstück` + (s === 1 ? ' (Holzpfähle)' : s === 2 ? ' (Pfähle auf Steinfundament)' : ' (Steinmauer mit Pfählen)');
+  if (geb === 'palisade') return `${g.mauerLeben[s]} Leben je Mauerstück` + (s === 1 ? ' (Holzpfähle)' : s === 2 ? ' (Pfähle auf Steinfundament)' : s === 3 ? ' (Steinmauer mit Pfählen)' : '');
   return '';
 }
 

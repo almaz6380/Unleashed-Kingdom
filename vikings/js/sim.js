@@ -59,6 +59,7 @@ export const EINHEITEN = {
 };
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
+const AUS_KASERNE = new Set(['berserker', 'speer', 'schildmaid', 'seherin']);   // js/wirtschaft.js kaserne.krieger
 export const TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
 // Plätze, die eine Truppe belegt (der Anführer zählt nicht)
 export const plaetzeVon = truppe => Object.entries(truppe ?? {}).reduce((s, [k, n]) => s + (EINHEITEN[k]?.platz ?? 0) * (n || 0), 0);
@@ -105,7 +106,7 @@ export function beispielDorf() {
 // Karte mit 6 Dörfern (seit 5.12., vom User gewählt): von Dorf zu Dorf stärkere Mauern, Türme und Wachen.
 // Mauer-Leben und Turm-Schaden je Stufe wie im eigenen Dorf (js/wirtschaft.js: palisade.mauerLeben, wachturm.pfeil).
 // Dorf 1 ist genau das Beispiel-Dorf. faktor: so viel mehr Beute bringt das Dorf.
-export const MAUER_LEBEN = [0, 300, 450, 650], TURM_SCHADEN = [0, 11, 15, 20];
+export const MAUER_LEBEN = [0, 300, 450, 650, 750, 870, 1000, 1130, 1270, 1430, 1600], TURM_SCHADEN = [0, 11, 15, 20, 22, 25, 28, 31, 34, 37, 40];   // Stufe 4–10 seit 22.12.
 const W = (x, z, typ) => typ ? { x, z, typ } : { x, z };
 const SEE = 23.6;   // hier liegt eine Seeschlange: im flachen Wasser am Strand (Feld bis z 25)
 const BOGEN3 = [W(-7, -9, 'feindbogen'), W(7, -9, 'feindbogen'), W(0, -4, 'feindbogen')];
@@ -158,6 +159,24 @@ export function dorfNr(n) {   // 1…24
   return { ...b, nr: DOERFER.indexOf(d) + 1, name: d.name, mauerStufe: d.mauer, turmStufe: d.turm, faktor: d.faktor, plan: d.plan ?? 'normal', staerke: d.staerke, kapitel: d.kapitel ?? 1, gelaende: d.gelaende ?? 'wiese', licht: d.licht, wachen };
 }
 
+// Alte Kapitel schwerer (seit 22.12., Wunsch des Users): Dörfer und Schlachten der Karte wachsen mit der Kampfkraft des
+// eigenen Dorfs (js/wirtschaft.js kampfkraft, 3 … 10). Bis 3 bleibt alles, wie es war. Gemessen in tests/stufen.test.mjs.
+// wache/heer: Leben und Schaden der Gegner; bau: Leben der Gebäude und der Mauer; pfeil: Turm-Schaden; mehr: zusätzliche Wachen.
+export const beuteFaktor = kraft => 1 + 0.25 * Math.max(0, kraft - 3);
+export function staerkerDorf(dorf, kraft = 3) {
+  const m = Math.max(0, kraft - 3); if (!m) return dorf;
+  const kap = dorf.kapitel ?? 1, [wj, pj, nj] = kap === 3 ? [0.05, 0.04, 0.4] : kap === 2 || dorf.faktor > 2 ? [0.1, 0.08, 1] : [0.22, 0.12, 1.7];   // je Punkt: Wachen, Pfeile, Anzahl; die ersten Dörfer wachsen am meisten
+  const wache = wj * m, bau = 1 + 0.1 * m, pfeil = 1 + pj * m, n = Math.round(m * nj);
+  const lh = dorf.bauten.find(b => b.typ === 'langhaus'), neu = [];
+  for (let i = 0; i < n; i++) { const w = i / n * Math.PI * 2 + 0.7; neu.push({ x: +(lh.x + Math.sin(w) * 3.6).toFixed(3), z: +(lh.z + Math.cos(w) * 3.6).toFixed(3), typ: i % 3 === 2 ? 'hauptmann' : (dorf.gelaende === 'schnee' ? 'draugr' : 'wache') }); }
+  return { ...dorf, staerke: (dorf.staerke ?? 1) + wache, faktor: (dorf.faktor ?? 1) * beuteFaktor(kraft), wachen: [...dorf.wachen, ...neu],
+    bauten: dorf.bauten.map(b => ({ ...b, leben: Math.round((b.leben ?? BAUTEN[b.typ].leben) * bau), ...(b.typ === 'turm' ? { schaden: Math.round((b.schaden ?? BAUTEN.turm.schaden) * pfeil) } : null) })) };
+}
+export function staerkereSchlacht(s, kraft = 3) {
+  const m = Math.max(0, kraft - 3); if (!m) return s;
+  return { ...s, staerke: s.staerke * (1 + 0.065 * m), beute: Object.fromEntries(Object.entries(s.beute).map(([k, n]) => [k, Math.round(n * beuteFaktor(kraft))])) };
+}
+
 export function mulberry32(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -175,7 +194,7 @@ export function darfAbsetzen(x, z, mauer = beispielDorf().mauer, feld = FELD) {
 export class Raubzug {
   // bonus: was das eigene Dorf mitgibt (js/wirtschaft.js bonus()): schaden- und leben-Faktor, Dauer des Kriegsschreis
   constructor(seed = 1, dorf = beispielDorf(), truppe = TRUPPE, bonus = null) {
-    this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, ...(bonus ?? {}) }; this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null; this.feld = dorf.feld ?? FELD;
+    this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, kaserne: 1, ...(bonus ?? {}) }; this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null; this.feld = dorf.feld ?? FELD;
     this.tick = 0; this.zeit = 0; this.fertig = false; this.grund = '';
     this.vorrat = { ...truppe };                      // noch nicht abgesetzte Krieger
     this.figuren = []; this.naechsteId = 0;
@@ -191,8 +210,11 @@ export class Raubzug {
       if (dorf.staerke) { f.staerke = dorf.staerke; f.leben = f.maxLeben = Math.round(f.leben * dorf.staerke); } }   // Kapitel 2: stärkere Wachen
   }
 
+  // Kaserne ab Stufe 4: ihre vier Krieger sind zäher und schlagen fester (die Seherin heilt mehr)
+  kaserne(typ) { return AUS_KASERNE.has(typ) ? this.bonus.kaserne : 1; }
+  eigenesLeben(typ) { return Math.round(EINHEITEN[typ].leben * this.bonus.leben * this.kaserne(typ)); }
   neueFigur(typ, team, x, z, mehr = {}) {
-    const t = EINHEITEN[typ], leben = team === 0 ? Math.round(t.leben * this.bonus.leben) : t.leben;
+    const t = EINHEITEN[typ], leben = team === 0 ? this.eigenesLeben(typ) : t.leben;
     const f = { id: this.naechsteId++, typ, team, x, z, r: team === 0 ? Math.PI : 0, radius: t.radius, leben, maxLeben: leben,
       zustand: 'steh', takt: 0.2, ziel: null, schreiBis: 0, schlagNr: 0, ...mehr };
     this.figuren.push(f); return f;
@@ -300,7 +322,7 @@ export class Raubzug {
     if (this.abstand(f, z) <= t.reichweite) {
       f.zustand = 'kampf'; f.r = Math.atan2(z.x - f.x, z.z - f.z);
       if (f.takt <= 0) { f.takt = t.takt; f.schlagNr++;
-        const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
+        const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden * this.kaserne(f.typ) : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
           this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
@@ -355,7 +377,7 @@ export class Raubzug {
     if (f.takt <= 0) {
       const geheilt = [];
       for (const g of this.figuren) { if (g.team !== f.team || g.zustand === 'tot' || g.leben >= g.maxLeben) continue;
-        if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) { const v = Math.min(t.heilt, g.maxLeben - g.leben); g.leben += v; geheilt.push(g.id); } }
+        if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) { const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.kaserne(f.typ)) : t.heilt, g.maxLeben - g.leben); g.leben += v; geheilt.push(g.id); } }
       if (geheilt.length) { f.takt = t.takt; f.schlagNr++; this.ereignisse.push({ art: 'heil', id: f.id, x: f.x, z: f.z, ziele: geheilt }, { art: 'schlag', id: f.id }); }
     }
     if (best && bd > 1.6) { f.zustand = 'lauf'; f.ziel = { fig: best.id }; this.laufe(f, best.x, best.z, t.tempo * eilig, null); }
@@ -522,7 +544,7 @@ export class Feldschlacht extends Raubzug {
     super(seed, { bauten: [], wachen: [], mauer: null }, truppe, bonus);
     this.schlacht = schlacht; this.heer = heerVon(schlacht); this.heerI = 0; this.sieg = false;
     this.truppeAnzahl = Object.values(truppe).reduce((s, n) => s + (n || 0), 0);
-    this.truppeLeben = Object.entries(truppe).reduce((s, [k, n]) => s + Math.round(EINHEITEN[k].leben * this.bonus.leben) * (n || 0), 0);
+    this.truppeLeben = Object.entries(truppe).reduce((s, [k, n]) => s + this.eigenesLeben(k) * (n || 0), 0);
     this.heerLeben = this.heer.reduce((s, h) => s + Math.round(EINHEITEN[h.typ].leben * schlacht.staerke), 0);
     this.ruecke();
   }
@@ -546,7 +568,7 @@ export class Feldschlacht extends Raubzug {
   }
   lebenAnteil(team) {
     if (team === 0) { let l = 0; for (const f of this.eigene()) l += f.leben;
-      for (const [k, n] of Object.entries(this.vorrat)) l += Math.round(EINHEITEN[k].leben * this.bonus.leben) * (n || 0); return l / (this.truppeLeben || 1); }
+      for (const [k, n] of Object.entries(this.vorrat)) l += this.eigenesLeben(k) * (n || 0); return l / (this.truppeLeben || 1); }
     let l = 0; for (const f of this.feinde()) l += f.leben;
     for (let i = this.heerI; i < this.heer.length; i++) l += Math.round(EINHEITEN[this.heer[i].typ].leben * this.schlacht.staerke);
     return l / (this.heerLeben || 1);

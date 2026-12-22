@@ -9,14 +9,18 @@
 // - botUeberfall rechnet aus, wie ein Bot das Dorf des Spielers überfällt (Raubzug mit dem klugen Computer-Spieler).
 //   Verlust wie bei echten Überfällen: höchstens BEUTE_ANTEIL aus zerstörten Lagern, danach SCHUTZ_STUNDEN Schutz.
 import { mulberry32, Raubzug, botEingaben } from './sim.js';
-import { DORF_GEBAEUDE, ROHSTOFFE, neuerSpielstand, dorfLevel, lagerGrenze, bonus, aufstellung, raubzugFrei, ersteSchritte } from './wirtschaft.js';
+import { DORF_GEBAEUDE, MAX_STUFE, ROHSTOFFE, neuerSpielstand, dorfLevel, lagerGrenze, bonus, aufstellung, raubzugFrei, ersteSchritte } from './wirtschaft.js';
 import { alteOrte, freierPlatz, neueId } from './dorfplan.js';
 import { alsZiel, angriffsOrt } from './ziel.js';
 
 export const BOT_ZAHL = 400;
 export const BOT_START = Date.UTC(2026, 11, 1);           // ab hier wachsen die Bots
 export const BOT_WACHSEN = 2 * 24 * 3600e3;                // alle 2 Tage ein Level mehr …
-export const BOT_MAX_LEVEL = 38;                           // … bis alles auf Stufe 3 ist (13 Gebäude × 3 − 1)
+export const BOT_MAX_LEVEL = 119;                          // alles auf Stufe 10 (12 Gebäude × 10 − 1)
+// Seit 22.12. (Stufe 4–10): vier Gruppen, damit es immer schwache und starke Gegner gibt. Bis BOT_GRUPPEN wachsen alle
+// gleich (höchstens Level 38, wie App 1.0 es rechnet), danach [Level je 2 Tage, höchstens]; Gruppe 0 bleibt auf ihrem Start-Level.
+export const BOT_GRUPPEN = Date.UTC(2027, 0, 1);
+const GRUPPE = [null, [1, 38], [2, 80], [4, BOT_MAX_LEVEL]];
 export const SCHUTZ_STUNDEN = 8;
 export const BOT_PAUSE = [10, 20];                         // Stunden bis zum nächsten Bot-Angriff (von … bis)
 const H = 3600e3;
@@ -54,7 +58,11 @@ export function botName(n) {
 
 // ---------- Level ----------
 const startLevel = n => 1 + Math.floor(mulberry32(31 + n * 104729)() * 30);   // 1 … 30
-export const botLevel = (n, jetzt) => Math.min(BOT_MAX_LEVEL, startLevel(n) + Math.max(0, Math.floor((jetzt - BOT_START) / BOT_WACHSEN)));
+export function botLevel(n, jetzt) {
+  const g = GRUPPE[n % 4], bis = Math.min(jetzt, BOT_GRUPPEN), alt = Math.min(38, startLevel(n) + Math.max(0, Math.floor((bis - BOT_START) / BOT_WACHSEN)));
+  if (jetzt < BOT_GRUPPEN) return alt; if (!g) return startLevel(n);
+  return Math.min(g[1], alt + Math.floor((jetzt - BOT_GRUPPEN) / BOT_WACHSEN * g[0]));
+}
 
 // Stufen der Gebäude für ein Level (Summe der Stufen − 1 = Level, wie dorfLevel). Reihenfolge je Bot etwas anders.
 // Regel wie beim Spieler: kein Gebäude mehr als eine Stufe über dem Langhaus.
@@ -63,7 +71,7 @@ function stufenFuer(level, r) {
   const zuerst = ['vorratshaus', 'holzfaeller', 'lehmgrube', 'eisenmine'], dann = ['schmiede', 'wachturm', 'trainingsplatz', 'werft', 'kaserne', 'methalle'];
   for (let i = dann.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [dann[i], dann[j]] = [dann[j], dann[i]]; }
   const ziel = Math.min(BOT_MAX_LEVEL, Math.max(1, level)) + 1, summe = () => Object.values(stufe).reduce((a, b) => a + b, 0);
-  for (let s = 1; s <= 3 && summe() < ziel; s++) {
+  for (let s = 1; s <= MAX_STUFE && summe() < ziel; s++) {
     if (s >= 2 && stufe.langhaus < s && summe() < ziel) stufe.langhaus = s;
     for (const g of [...zuerst, ...dann, 'palisade']) { if (summe() >= ziel) break; if (stufe[g] < s && s <= stufe.langhaus + 1) stufe[g] = s; }
   }

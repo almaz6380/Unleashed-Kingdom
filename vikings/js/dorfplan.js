@@ -27,7 +27,7 @@ export const BAUARTEN = {
   // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
-  wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30 },
+  wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mehrAb: { stufe: 6, max: 3 }, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30 },
     stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5)] },
   palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 40, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
     stufen: [S('palisade', 0.98, 0.35), S('palisade-s2', 0.98, 0.53), S('palisade-s3', 0.98, 0.51)] },
@@ -104,6 +104,8 @@ export function freierPlatz(orte, art, x, z, r = 0) {
       const o = rasterOrt({ id: '_neu', art, x: x + dx, z: z + dz, r }); if (passt(orte, o).ok) return o; }
   return null;
 }
+// Höchstzahl je Bauart; ab Stufe 6 ein dritter Wachturm (seit 22.12.). stufe: die Gebäude-Stufen des Dorfs
+export function hoechstens(art, stufe) { const b = BAUARTEN[art]; return b.mehrAb && (stufe?.[b.geb] ?? 0) >= b.mehrAb.stufe ? b.mehrAb.max : b.max; }
 export function anzahl(orte, art) { return orte.filter(o => o.art === art).length; }
 export function neueId(orte, art) { let n = 1; while (orte.some(o => o.id === art + n)) n++; return art + n; }
 
