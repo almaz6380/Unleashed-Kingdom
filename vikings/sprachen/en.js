@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "War Banner",
 "Mit Gold auffüllen": "Fill up with gold",
 "gehört dir": "yours",
+"Anpassen": "Customize",
+"Dorf anpassen": "Customize village",
+"Fertig": "Done",
+"Rückgängig": "Undo",
+"Tippe an, was du verschieben willst": "Tap what you want to move",
 };

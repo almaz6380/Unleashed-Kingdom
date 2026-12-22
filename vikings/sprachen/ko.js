@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "전쟁 깃발",
 "Mit Gold auffüllen": "골드로 채우기",
 "gehört dir": "보유 중",
+"Anpassen": "편집",
+"Dorf anpassen": "마을 편집",
+"Fertig": "완료",
+"Rückgängig": "되돌리기",
+"Tippe an, was du verschieben willst": "옮길 것을 누르세요",
 };

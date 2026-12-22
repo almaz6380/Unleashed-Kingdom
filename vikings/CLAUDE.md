@@ -968,3 +968,11 @@ Alle Preise sind mein Vorschlag. `REGELN` 5.
   `teil-banner`), Shop-Bilder `werkzeug/shop-bild-3d.cjs`. Netze brauchen einen Index, sonst stürzt `schatten()` ab.
 - **Ältere Apps** (Regeln < 5) kennen weder das Gold noch den Schmuck: `ohneGold` (nur während `fuehreAus`) erlässt es, `fuerAlte` blendet den Schmuck aus.
 - Prüfungen: `dorfserver.test.mjs` letzter Abschnitt, `shop.test.cjs` (Bilder 65, 66).
+
+## Modus „Dorf anpassen“ (seit 22.12. nachts, Wunsch des Users: „ein modi, dorf anpassen, damit alles dort individuell angepasst werden kann“)
+Knopf `#anpassKnopf` (gemalter Hammer) unter dem Shop. `js/dorf.js`: `anpassen` = `{ zurueck, geaendert }` oder null, `starteAnpassen`, `beendeAnpassen`, `waehleOderHole`
+(Tipp wählt aus oder holt hin), `speichereSetz` (nach Loslassen, Tippen, Drehen sofort `verschieben` an den Server), `nimmZurueck`, `zeigeLeiste` (welche Knöpfe in `#setz`
+stehen, auch beim normalen Setzen). Steht etwas auf Rot, wird nichts gespeichert und es springt beim Abwählen zurück. Wegräumen nur Schmuck und Palisade (ohne Rückgängig).
+„Schmuck“ öffnet den Shop, danach geht es im Modus weiter. Wege und Gras werden erst bei „Fertig“ neu gerechnet. Keine neuen Regeln für den Server.
+Prüfung `tests/anpassen.test.cjs` (etwa 1 Minute, Bilder 67–69).
+Dazu: `registriere` in `js/konto.js` erkennt eine schon benutzte E-Mail an der leeren Liste `identities` (Supabase meldet sonst „ok“ und schickt keine Mail).

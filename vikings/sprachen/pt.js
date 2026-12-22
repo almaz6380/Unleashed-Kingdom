@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "Estandarte de guerra",
 "Mit Gold auffüllen": "Completar com ouro",
 "gehört dir": "é seu",
+"Anpassen": "Ajustar",
+"Dorf anpassen": "Ajustar a aldeia",
+"Fertig": "Pronto",
+"Rückgängig": "Desfazer",
+"Tippe an, was du verschieben willst": "Toque no que quer mover",
 };

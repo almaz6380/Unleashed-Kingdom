@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "战旗",
 "Mit Gold auffüllen": "用金币补足",
 "gehört dir": "已拥有",
+"Anpassen": "布置",
+"Dorf anpassen": "布置村庄",
+"Fertig": "完成",
+"Rückgängig": "撤销",
+"Tippe an, was du verschieben willst": "点击你想移动的东西",
 };

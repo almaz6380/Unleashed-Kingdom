@@ -627,4 +627,9 @@ export default {
 "Kriegsbanner": "Krigsbaner",
 "Mit Gold auffüllen": "Fyll på med guld",
 "gehört dir": "din",
+"Anpassen": "Anpassa",
+"Dorf anpassen": "Anpassa byn",
+"Fertig": "Klar",
+"Rückgängig": "Ångra",
+"Tippe an, was du verschieben willst": "Tryck på det du vill flytta",
 };
