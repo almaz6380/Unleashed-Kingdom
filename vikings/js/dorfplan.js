@@ -9,28 +9,43 @@
 // Je Stufe: Modell, eigene Drehung (damit die Tür nach vorn zeigt) und Maße. groesse: längste Seite in Metern, in
 // allen Stufen gleich. hoehe statt groesse: Höhe in Metern (Bäume, Runenstein).
 const S = (m, x, z, r = 0, g, eng) => ({ m, xz: [x, z], r, g, eng });   // g: längste Seite dieser Stufe, falls kleiner als der Platz; eng: zählt für den Platz nur mit g (damit der Platz gleich bleibt)
+// Stufe 4, 7 und 10 (seit 22.12., Tripo-Modelle „mit Schmuck“): g so gewählt, dass die Stufe in den bisherigen Platz passt
+// und mit jeder Stufe höher wirkt; dehn: in der Höhe gestreckt. Stufe 5/6 und 8/9 zeigen 4 bzw. 7 mit Schmuck (js/schmuck.js).
+const N = (m, x, z, r, g, dehn = 1) => ({ m, xz: [x, z], r, g, eng: true, dehn });
 export const BAUARTEN = {
-  langhaus:       { name: 'Langhaus', geb: 'langhaus', groesse: 16, max: 1, stufen: [S('langhaus', 0.72, 0.98), S('langhaus-s2', 0.98, 0.61, 90), S('langhaus-s3', 0.43, 0.98, 90)] },
-  holzfaeller:    { name: 'Holzfällerlager', geb: 'holzfaeller', groesse: 10, max: 1, stufen: [S('holzfaellerlager', 0.87, 0.98), S('holzfaellerlager-s2', 0.87, 0.85, 270), S('holzfaellerlager-s3', 0.75, 1.0, 0, 9)] },
-  lehmgrube:      { name: 'Lehmgrube', geb: 'lehmgrube', groesse: 9, max: 1, stufen: [S('lehmgrube-s1', 0.98, 0.92), S('lehmgrube-s2', 0.98, 0.82), S('lehmgrube-s3', 0.98, 0.82)] },
-  eisenmine:      { name: 'Eisenmine', geb: 'eisenmine', groesse: 10, max: 1, stufen: [S('eisenmine', 0.84, 0.98), S('eisenmine-s2', 0.98, 0.84, 270, 9.2), S('eisenmine-s3', 1.0, 0.85, 270)] },
+  langhaus:       { name: 'Langhaus', geb: 'langhaus', groesse: 16, max: 1, stufen: [S('langhaus', 0.72, 0.98), S('langhaus-s2', 0.98, 0.61, 90), S('langhaus-s3', 0.43, 0.98, 90),
+      N('langhaus-s4', 1.0, 0.385, 0, 16), N('langhaus-s7', 1.0, 0.461, 0, 16), N('langhaus-s10', 1.0, 0.454, 180, 16)] },
+  holzfaeller:    { name: 'Holzfällerlager', geb: 'holzfaeller', groesse: 10, max: 1, stufen: [S('holzfaellerlager', 0.87, 0.98), S('holzfaellerlager-s2', 0.87, 0.85, 270), S('holzfaellerlager-s3', 0.75, 1.0, 0, 9),
+      N('holzfaellerlager-s4', 0.484, 1.0, 90, 10), N('holzfaellerlager-s7', 0.968, 1.0, 0, 7.2), N('holzfaellerlager-s10', 0.615, 1.0, 270, 10)] },
+  lehmgrube:      { name: 'Lehmgrube', geb: 'lehmgrube', groesse: 9, max: 1, stufen: [S('lehmgrube-s1', 0.98, 0.92), S('lehmgrube-s2', 0.98, 0.82), S('lehmgrube-s3', 0.98, 0.82),
+      N('lehmgrube-s4', 1.0, 0.979, 270, 9), N('lehmgrube-s7', 1.0, 0.935, 270, 8.4), N('lehmgrube-s10', 0.919, 1.0, 270, 9)] },
+  eisenmine:      { name: 'Eisenmine', geb: 'eisenmine', groesse: 10, max: 1, stufen: [S('eisenmine', 0.84, 0.98), S('eisenmine-s2', 0.98, 0.84, 270, 9.2), S('eisenmine-s3', 1.0, 0.85, 270),
+      N('eisenmine-s4', 0.733, 1.0, 270, 8.5), N('eisenmine-s7', 0.93, 1.0, 270, 8.2), N('eisenmine-s10', 1.0, 0.765, 270, 10)] },
   // Vorratshaus seit 11.12. auf 8 m (Wunsch des Users: „Größerer Platz“ für das lange Stufe-3-Modell); Stufe 1 und 2 bleiben 6 m
-  vorratshaus:    { name: 'Vorratshaus', geb: 'vorratshaus', groesse: 8, max: 1, stufen: [S('vorratshaus', 0.94, 0.99, 0, 6), S('vorratshaus-s2', 0.94, 0.99, 0, 6), S('vorratshaus-s3', 0.75, 0.99, 90)] },
-  schmiede:       { name: 'Schmiede', geb: 'schmiede', groesse: 8.5, max: 1, stufen: [S('schmiede', 0.98, 0.79), S('schmiede-s2', 0.98, 0.79, 0, 8), S('schmiede-s3', 0.76, 1.0, 270)] },
-  trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98), S('trainingsplatz-s2', 0.97, 0.98), S('trainingsplatz-s3', 1.0, 0.76)] },
-  werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54), S('werft-s2', 1.0, 0.33), S('werft-s3', 1.0, 0.71, 0, 12.6, true)] },
-  methalle:       { name: 'Methalle', geb: 'methalle', groesse: 14, max: 1, stufen: [S('methalle', 0.73, 0.98), S('methalle-s2', 1.0, 0.5, 270), S('methalle-s3', 1.0, 0.37, 270)] },
+  vorratshaus:    { name: 'Vorratshaus', geb: 'vorratshaus', groesse: 8, max: 1, stufen: [S('vorratshaus', 0.94, 0.99, 0, 6), S('vorratshaus-s2', 0.94, 0.99, 0, 6), S('vorratshaus-s3', 0.75, 0.99, 90),
+      N('vorratshaus-s4', 0.523, 1.0, 180, 8), N('vorratshaus-s7', 0.589, 1.0, 270, 8), N('vorratshaus-s10', 1.0, 0.728, 270, 8)] },
+  schmiede:       { name: 'Schmiede', geb: 'schmiede', groesse: 8.5, max: 1, stufen: [S('schmiede', 0.98, 0.79), S('schmiede-s2', 0.98, 0.79, 0, 8), S('schmiede-s3', 0.76, 1.0, 270),
+      N('schmiede-s4', 0.686, 1.0, 270, 7.6), N('schmiede-s7', 1.0, 0.968, 0, 6), N('schmiede-s10', 0.468, 1.0, 270, 9)] },
+  trainingsplatz: { name: 'Trainingsplatz', geb: 'trainingsplatz', groesse: 13, max: 1, stufen: [S('trainingsplatz', 0.97, 0.98), S('trainingsplatz-s2', 0.97, 0.98), S('trainingsplatz-s3', 1.0, 0.76),
+      N('trainingsplatz-s4', 0.927, 1.0, 270, 13), N('trainingsplatz-s7', 1.0, 1.0, 270, 13), N('trainingsplatz-s10', 1.0, 1.0, 270, 13)] },
+  werft:          { name: 'Werft', geb: 'werft', groesse: 16, max: 1, ufer: true, stufen: [S('werft', 0.98, 0.54), S('werft-s2', 1.0, 0.33), S('werft-s3', 1.0, 0.71, 0, 12.6, true),
+      N('werft-s4', 1.0, 0.632, 0, 12.5), N('werft-s7', 1.0, 0.652, 0, 12.5), N('werft-s10', 0.957, 1.0, 270, 9.4)] },
+  methalle:       { name: 'Methalle', geb: 'methalle', groesse: 14, max: 1, stufen: [S('methalle', 0.73, 0.98), S('methalle-s2', 1.0, 0.5, 270), S('methalle-s3', 1.0, 0.37, 270),
+      N('methalle-s4', 1.0, 0.389, 270, 14), N('methalle-s7', 0.588, 1.0, 270, 11), N('methalle-s10', 0.561, 1.0, 0, 14)] },
   // Stufe 3 bzw. 2 und 3 (21.12.): Tripo-Modelle über den Konnektor, Grundfläche aller Gebäude unverändert (Werft St. 3 dafür
   // kleiner gezeichnet). Drehung so, dass die schönste Seite nach vorn zeigt.
   // Kaserne (8.12.): Tripo-Modell des Users (nach einem Gemini-Bild), lang entlang z, Vordach nach −x, daher 270°
-  kaserne:        { name: 'Kaserne', geb: 'kaserne', groesse: 11, max: 1, stufen: [S('kaserne', 0.54, 0.98, 270), S('kaserne-s2', 0.6, 1.0, 270), S('kaserne-s3', 1.0, 0.51, 180)] },
+  kaserne:        { name: 'Kaserne', geb: 'kaserne', groesse: 11, max: 1, stufen: [S('kaserne', 0.54, 0.98, 270), S('kaserne-s2', 0.6, 1.0, 270), S('kaserne-s3', 1.0, 0.51, 180),
+      N('kaserne-s4', 1.0, 0.547, 180, 10), N('kaserne-s7', 1.0, 0.44, 180, 10.4), N('kaserne-s10', 0.363, 1.0, 270, 11, 1.1)] },
   // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
   wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mehrAb: { stufe: 6, max: 3 }, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30 },
-    stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5)] },
+    stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5),
+      N('wachturm-s4', 1.0, 0.965, 270, 4.5), N('wachturm-s7', 1.0, 0.875, 270, 5), N('wachturm-s10', 1.0, 0.928, 270, 6.4)] },
   palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 40, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
-    stufen: [S('palisade', 0.98, 0.35), S('palisade-s2', 0.98, 0.53), S('palisade-s3', 0.98, 0.51)] },
+    stufen: [S('palisade', 0.98, 0.35), S('palisade-s2', 0.98, 0.53), S('palisade-s3', 0.98, 0.51),
+      N('palisade-s4', 1.0, 0.19, 0, 6.4, 0.85), N('palisade-s7', 0.32, 1.0, 270, 6.4), N('palisade-s10', 1.0, 0.273, 0, 6.4, 1.6)] },
   tor:            { name: 'Tor', groesse: 10, max: 1, mauer: true, stueck: { holz: 120, eisen: 20 }, stufen: [S('tor', 0.59, 0.98)] },
   // Schmuck: kostenlos, beliebig zu setzen, verschieben und wegzuräumen
   huette:         { name: 'Hütte', schmuck: true, groesse: 7, max: 4, stufen: [S('huette', 0.96, 0.98)] },
@@ -63,7 +78,8 @@ export function grundflaeche(art) {
 }
 // Stufe eines Modells: welche der hinterlegten Stufen gezeigt wird (fehlt ein eigenes Modell, bleibt das letzte)
 export const laengsteSeite = (art, si) => BAUARTEN[art].stufen[si].g ?? BAUARTEN[art].groesse;
-export function modellStufe(art, stufe) { const n = BAUARTEN[art].stufen.length; return Math.max(0, Math.min(n, stufe) - 1); }
+const MODELL = [0, 0, 1, 2, 3, 3, 3, 4, 4, 4, 5];   // Stufe → Stelle in stufen: 1, 2, 3, 4 (auch 5 und 6), 7 (auch 8 und 9), 10
+export function modellStufe(art, stufe) { return Math.min(BAUARTEN[art].stufen.length - 1, MODELL[Math.max(0, Math.min(10, stufe))]); }
 
 // Ausmaß eines Orts auf dem Boden: [x von, x bis, z von, z bis] (Drehung nur in 90°-Schritten)
 export function ausmass(o) { const [b, t] = o.flaeche ?? grundflaeche(o.art), q = Math.abs(o.r % 180) === 90, w = q ? t : b, d = q ? b : t;

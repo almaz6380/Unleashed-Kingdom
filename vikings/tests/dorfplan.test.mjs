@@ -11,14 +11,14 @@ ok(Object.values(BAUARTEN).every(b => b.stufen.every(st => fs.existsSync(fileURL
 
 console.log('Gleicher Platz in jeder Stufe');
 // Platz = Vereinigung aller Stufen; keine Stufe ragt darüber hinaus
-for (const art of ['langhaus', 'lehmgrube', 'wachturm', 'palisade']) {
+for (const art of Object.keys(BAUARTEN).filter(a => BAUARTEN[a].stufen.length > 1)) {
   const [px, pz] = grundflaeche(art), b = BAUARTEN[art];
   const ragt = b.stufen.some((st, si) => { const quer = Math.abs(st.r % 180) === 90, [sx, sz] = quer ? [st.xz[1], st.xz[0]] : st.xz, f = laengsteSeite(art, si) / Math.max(sx, sz);
     return !b.flaeche && (sx * f > px + 1e-9 || sz * f > pz + 1e-9); });
   ok(!ragt, `${b.name}: alle ${b.stufen.length} Stufen passen in denselben Platz (${px.toFixed(1)} × ${pz.toFixed(1)} m)`);
 }
-ok(BAUARTEN.langhaus.stufen.every((_, si) => laengsteSeite('langhaus', si) === 16) && BAUARTEN.lehmgrube.stufen.every((_, si) => laengsteSeite('lehmgrube', si) === 9),
-  'Langhaus in jeder Stufe 16 m lang, Lehmgrube 9 m (vorher 14/16/21 und 7/9/10)');
+ok(BAUARTEN.langhaus.stufen.every((_, si) => laengsteSeite('langhaus', si) === 16) && BAUARTEN.lehmgrube.stufen.every((_, si) => laengsteSeite('lehmgrube', si) <= 9 && (si > 2 || laengsteSeite('lehmgrube', si) === 9)),
+  'Langhaus in jeder Stufe 16 m lang, Lehmgrube höchstens 9 m (vorher 14/16/21 und 7/9/10)');
 
 console.log('Felder (56 × 56, je 1 m)');
 ok(RASTER.n === 56 && RASTER.feld === 1 && LAND.x1 - LAND.x0 === 56 && LAND.z1 - LAND.z0 === 56, 'Bauland: 56 × 56 Felder zu je 1 m');

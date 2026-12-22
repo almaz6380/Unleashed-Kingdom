@@ -16,7 +16,7 @@ addEventListener('click', e => { if (e.target.closest?.('button')) klang('klick'
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
-import { mitWiederholung, zeigeFehlt } from './nachladen.js';
+import { mitWiederholung, zeigeFehlt, keinMetall } from './nachladen.js';
 import { tempoRegler } from './tempo.js';
 import * as konto from './konto.js';
 import * as server from './server.js';
@@ -27,7 +27,8 @@ import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_S
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei,
   baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP } from './wirtschaft.js';
 import * as kauf from './kauf.js';
-import { BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
+import { schmuckTeile } from './schmuck.js';
+import { hoechstens, BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
 import { TRUPPE, DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
 import { botGegner, alsGegner } from './bots.js';
 import { naechsterTipp } from './einfuehrung.js';
@@ -181,7 +182,7 @@ const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, 'ho
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const vorlagen = {};
 // zweiter Versuch nach 1,5 s (seit 11.12.); fehlt danach noch etwas: Hinweis „Seite neu laden“
-async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = mitWiederholung(() => loader.loadAsync(datei)).catch(e => { stand.fehlend.push(datei); zeigeFehlt(stand.fehlend.length); return null; }); return vorlagen[datei]; }
+async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = mitWiederholung(() => loader.loadAsync(datei)).then(g => { if (/\/dorf\//.test(datei)) keinMetall(g.scene); return g; }).catch(e => { stand.fehlend.push(datei); zeigeFehlt(stand.fehlend.length); return null; }); return vorlagen[datei]; }
 const bodenY = (x, z) => Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(x + a, z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
 function schatten(o) { o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; }); }
 async function baueKulisse() {
@@ -198,7 +199,24 @@ const stufeVon = art => { const g = BAUARTEN[art].geb; return g ? Math.max(1, do
 async function modellFuer(art, si) {
   const b = BAUARTEN[art], st = b.stufen[si], v = await lade(`modelle/dorf/${st.m}.glb`); if (!v) return null;
   const o = v.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), s = b.hoehe ? b.hoehe / gr.y : laengsteSeite(art, si) / Math.max(gr.x, gr.z);
-  o.scale.setScalar(s); o.rotation.y = st.r * Math.PI / 180; o.position.y = -(SENK[st.m] ?? 0); o.userData.hoehe = gr.y * s; schatten(o); stilFuer(o, { umriss: art !== 'kiefer' }); return o;
+  const dehn = st.dehn ?? 1;   // Stufe 4 bis 10: bei Bedarf in der Höhe gestreckt
+  o.scale.set(s, s * dehn, s); o.rotation.y = st.r * Math.PI / 180; o.position.y = -(SENK[st.m] ?? 0); o.userData.hoehe = gr.y * s * dehn; schatten(o); stilFuer(o, { umriss: art !== 'kiefer' }); return o;
+}
+// Schmuck der Stufen 5, 6, 8 und 9 (seit 22.12., js/schmuck.js): Fackeln, Felle, Tücher, Schilde, Banner. Alle Fackeln teilen
+// sich ein Flammen-Material, das zusammen flackert. Ohne Schatten und Umriss: bis zu 40 Mauerstücke haben welchen.
+const fackelMat = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), v = g.createRadialGradient(32, 40, 0, 32, 34, 30);
+  for (const [t, f] of [[0, '#fff3b0'], [0.35, '#ffb040'], [0.7, 'rgba(255,90,20,.7)'], [1, 'rgba(255,60,0,0)']]) v.addColorStop(t, f); g.fillStyle = v; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); })();
+function flackere(zeit) { const w = 1 + Math.sin(zeit * 11) * 0.06 + Math.sin(zeit * 17.3) * 0.05; fackelMat.map.repeat.set(1, w); fackelMat.map.offset.set(0, (1 - w) * 0.35); fackelMat.opacity = 0.93 + Math.sin(zeit * 21) * 0.07; }
+async function schmuecke(ob, stufe) {
+  if (ob.schmuckStufe === stufe) return; ob.schmuckStufe = stufe;
+  const g = new THREE.Group();
+  await Promise.all(schmuckTeile(ob.ort.art, stufe).map(async t => { const v = await lade(`modelle/dorf/${t.m}.glb`); if (!v) return;
+    const o = v.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+    o.scale.setScalar(t.h / gr.y); o.rotation.y = t.r * Math.PI / 180; o.position.set(t.x, t.y, t.z); o.traverse(k => { if (k.isMesh) { k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; } }); stilFuer(o, { umriss: false }); g.add(o);
+    if (t.feuer) { const f = new THREE.Sprite(fackelMat); f.scale.set(t.h * 0.3, t.h * 0.42, 1); f.position.set(t.x, t.y + t.h * 1.08, t.z); g.add(f); } }));
+  if (ob.schmuckStufe !== stufe) return;   // inzwischen schon wieder eine andere Stufe
+  if (ob.schmuck) ob.g.remove(ob.schmuck); ob.schmuck = g; if (ob.geist) geisterhaft(g, true); ob.g.add(g);
 }
 async function zeigeOrt(ort) {
   let ob = objekte.get(ort.id);
@@ -209,6 +227,7 @@ async function zeigeOrt(ort) {
   await ob.laden[si];
   const jetztSi = modellStufe(ort.art, stufeVon(ort.art)); if (jetztSi !== si && !ob.laden[jetztSi]) return zeigeOrt(ort);
   ob.si = jetztSi; for (const [i, o] of ob.modelle.entries()) if (o) o.visible = i === jetztSi;
+  ob.stufe = stufeVon(ort.art); await schmuecke(ob, ob.stufe);
   ob.hoehe = ob.modelle[jetztSi]?.userData.hoehe ?? ob.hoehe; stand.gebaeude = objekte.size;
   return ob;
 }
@@ -519,12 +538,16 @@ function zeigeOben() {
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
   if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
 }
+// Bauzeiten (seit 22.12. bis 24 Stunden): Restzeit als 4:05 oder 11:59:30, Dauer in Worten als „20 Min.“, „8 Std.“, „3 Std. 12 Min.“
+const uhrText = s => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}`) + ':' + String(s % 60).padStart(2, '0');
+const dauerText = min => { const h = Math.floor(min / 60), m = min % 60; return [h && T`${h} Std.`, (m || !h) && T`${m} Min.`].filter(Boolean).join(' '); };
 function zeigeRoh() { zeigeOben();
+  if (server.netz.veraltet && netzZeile.style.display !== 'block') { netzZeile.textContent = '⬆️ ' + T('Es gibt eine neue Fassung. Bitte die App aktualisieren oder die Seite neu laden.'); netzZeile.style.display = 'block'; clearTimeout(netzZeile.zu); }
   $('roh').innerHTML = ROHSTOFFE.map(r => { const g = lagerGrenze(dorf, r), v = dorf.roh[r] >= g;
     return `<span class="${v ? 'voll' : ''}" data-roh="${r}">${rohBild(r)} ${zahl(dorf.roh[r])}<small> / ${zahl(g)}</small></span>`; }).join('');
   // seit 15.12. mehrere Bauarbeiter: jeder Bau eine Zeile, mit mehr als einem Bauarbeiter oben „🔨 belegt/alle“
   const bs = baustellen(dorf), n = arbeiter(dorf); $('baut').style.display = bs.length ? 'block' : 'none';
-  const zeile = b => { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 1000)); return `${TF(DORF_GEBAEUDE[b.geb].name)} → ${T`Stufe ${b.stufe}`}: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`; };
+  const zeile = b => { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 1000)); return `${TF(DORF_GEBAEUDE[b.geb].name)} → ${T`Stufe ${b.stufe}`}: ${uhrText(rest)}`; };
   const h = bs.length ? (n > 1 ? `<div class="arb">🔨 ${T`Bauarbeiter ${bs.length}/${n}`}</div>` + bs.map(zeile).join('<br>') : '🔨 ' + zeile(bs[0])) : '';
   if ($('baut').dataset.html !== h) { $('baut').dataset.html = h; $('baut').innerHTML = h; }
 }
@@ -544,7 +567,7 @@ function schild(text, farbe = '#ffd27a', roh = null) {
 const schilder = {}, geruest = { o: null, geb: null };
 // Gebäude mit Schild: alle mit eigener Stufe (Langhaus … Werft, Wachtürme, Palisade); das Schild steht über dem ersten Ort
 function zeigeStufen() {
-  for (const ob of objekte.values()) if (ob.si >= 0 && ob.si !== modellStufe(ob.ort.art, stufeVon(ob.ort.art))) zeigeOrt(ob.ort);   // neue Stufe: anderes Modell, gleicher Platz
+  for (const ob of objekte.values()) if (ob.si >= 0 && ob.stufe !== stufeVon(ob.ort.art)) { ob.stufe = stufeVon(ob.ort.art); zeigeOrt(ob.ort); }   // neue Stufe: anderes Modell oder mehr Schmuck, gleicher Platz
   for (const geb of Object.keys(DORF_GEBAEUDE)) {   // die Mauer zeigt ihre Stufe nur im Fenster (sonst stehen Schilder an jedem Stück)
     const st = dorf.stufe[geb], o = geb === 'palisade' ? null : ersterOrt(geb), ob = o && objekte.get(o.id);
     const prod = DORF_GEBAEUDE[geb].prod, bereit = prod && st > 0 ? Math.floor(dorf.voll[geb]) : 0;
@@ -609,8 +632,8 @@ function zeigeFenster(id) {
     if (st > 0) h += `<p>${T`<b>Jetzt:</b> ${TF(wirkung(geb, st, grundTruppe))}`}</p>`;
     if (g.prod && st > 0) h += `<p>${T`<b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${TF(ROH_NAME[g.prod])} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})`}</p>`;
     if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)), was = b.stufe === 1 ? T('Wird gebaut') : T`Wird verbessert auf Stufe ${b.stufe}`;
-      h += `<p>${rest === 1 ? T`<b>${was}</b>, noch etwa ${rest} Minute.` : T`<b>${was}</b>, noch etwa ${rest} Minuten.`}</p>`; }
-    else if (k) { h += `<p>${T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, grundTruppe))} · Bauzeit ${g.zeit[ziel]} Minuten`}</p><div class="kosten">` +
+      h += rest < 60 ? `<p>${rest === 1 ? T`<b>${was}</b>, noch etwa ${rest} Minute.` : T`<b>${was}</b>, noch etwa ${rest} Minuten.`}</p>` : `<p><b>${was}</b> · ⏱ ${dauerText(rest)}</p>`; }
+    else if (k) { h += `<p>${g.zeit[ziel] < 60 ? T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, grundTruppe))} · Bauzeit ${g.zeit[ziel]} Minuten` : `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, grundTruppe))} · ⏱ ${dauerText(g.zeit[ziel])}`}</p><div class="kosten">` +
         ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(k[r])}</span>`).join('') + '</div>';
       if (!kann.ok) h += `<div class="grund">${TF(kann.grund)}</div>`; }
     h += '<div class="knoepfe">';
@@ -650,9 +673,9 @@ function tippe(cx, cy) {
 // Was man noch setzen kann: Gebäude (Stufe 0), Mauer, Türme, Tor, Schmuck. { art, ok, grund, preis, zeit, n }
 function bauListe() {
   const L = [];
-  for (const art of Object.keys(BAUARTEN)) { const b = BAUARTEN[art], n = anzahl(dorf.orte, art); if (art === 'langhaus') continue;
-    const e = { art, name: b.name, n, max: b.max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus', erst: ERSTE_SCHRITTE.some(s => s.geb === art) && dorf.stufe[art] === 0 };
-    if (n >= b.max) { e.grund = b.max === 1 ? T('Steht schon') : T`Alle ${b.max} gesetzt`; L.push(e); continue; }
+  for (const art of Object.keys(BAUARTEN)) { const b = BAUARTEN[art], n = anzahl(dorf.orte, art), max = hoechstens(art, dorf.stufe); if (art === 'langhaus') continue;
+    const e = { art, name: b.name, n, max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus', erst: ERSTE_SCHRITTE.some(s => s.geb === art) && dorf.stufe[art] === 0 };
+    if (n >= max) { e.grund = max === 1 ? T('Steht schon') : T`Alle ${max} gesetzt`; L.push(e); continue; }
     if (b.geb && dorf.stufe[b.geb] === 0) {   // erster Bau mit Bauzeit
       e.preis = kosten(b.geb, 1); e.zeit = DORF_GEBAEUDE[b.geb].zeit[1];
       e.grund = n > 0 ? T('Wird schon gebaut') : TF(kannVerbessern(dorf, b.geb).grund); }
@@ -939,7 +962,7 @@ function bild() {
   requestAnimationFrame(bild); const echt = uhr.getDelta(), dt = STILL ? 1 / 60 : Math.min(0.05, echt);
   if (anzeige.art === 'bild') { zeigeGemaeldeFeuer(dt); return; }
   regler.bild(echt); if (regler.wert() !== letzteSchaerfe) { letzteSchaerfe = regler.wert(); try { localStorage.setItem('vk_schaerfe', String(letzteSchaerfe)); } catch (_) {} }   // im Gemälde ruht die 3D-Szene
-  if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); zeigeFiguren(STILL ? 0 : dt); }
+  if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); flackere(zeit); zeigeFiguren(STILL ? 0 : dt); }
   wind.value = STILL ? 0.8 : zeit;
   welle.zeit.value = zeit;
   renderer.render(scene, camera);

@@ -77,6 +77,7 @@ export function TF(text) {
   if (text == null || !aktiv) return text;
   const s = String(text);
   if (W[s] != null) return W[s];
+  if (/^\d+,\d$/.test(s)) return (+s.replace(',', '.')).toLocaleString(GEBIETSCODE);   // „8,5“ in der Schreibweise der Sprache
   const rand = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
   if (rand[2] !== s && W[rand[2]] != null) return rand[1] + W[rand[2]] + rand[3];
   if (!muster) baueMuster();
