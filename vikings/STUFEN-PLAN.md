@@ -10,6 +10,38 @@
 Wunsch des Users: „Plan bis Stufe 10“. Heute hat jedes Gebäude 3 Stufen (`MAX_STUFE` 3 in `js/wirtschaft.js`).
 Alle Zahlen hier sind ein Vorschlag; vor dem Einbau mit den Prüfungen nachrechnen.
 
+## STAND TRIPO (22.12.2026, 14:45) – hier geht es im neuen Chat weiter
+**Erlaubnis des Users (22.12.):** „du hast die erlaubnis alle figuren zu erstellen. du musst nicht für jede figur erneut fragen“.
+Gilt für die 44 geplanten Modelle. Zweitversuche und Modelle darüber hinaus vorher fragen. Die App zeigte im alten Chat
+trotzdem bei jedem Tripo-Aufruf eine Freigabe-Karte (nervt ihn sehr); darum der neue Chat. Kommt sie wieder: nicht weiter
+Aufrufe stapeln, sondern in einem Satz sagen, dass die Einstellung nicht greift, und mit ihm entscheiden.
+
+14 von 44 in Auftrag gegeben (560 Credits), **31 fehlen** (Texte: `werkzeug/stufen/tripo-texte.json`, Abschnitt `offen`,
+wörtlich nehmen). Einstellungen: `tripo_text_to_model`, hd, `v3.5-20261108`, texture true, pbr false, texture_quality standard,
+Schlüssel `vikings-<name>-1` (z. B. `vikings-schmiede-s7-1`; gleicher Schlüssel berechnet nichts doppelt). 4 auf einmal gingen.
+
+| Modell | Tripo | Stand |
+| --- | --- | --- |
+| langhaus-s4 | Modell `01a29dea-e706-75e4-a98c-bf3ec71304d2` | geladen; recht niedrig |
+| langhaus-s7 | Modell `01a29def-f7b7-767e-a395-e004eab8f488` | geladen; recht niedrig |
+| langhaus-s10 | Modell `01a29df0-4510-7a92-a4fe-c9c127d98870` | geladen; gut |
+| holzfaeller-s4 | Modell `01a29df8-dfa0-7849-bd11-97931ae53026` | geladen; gut |
+| schmiede-s4 | Modell `01a29df8-bb83-7b47-868a-511771f44425` | geladen; gut, aber schon viel Rot |
+| wachturm-s4 | Modell `01a29df8-7c93-7b65-8183-3fdd4fde3014` | geladen; gut, aber schon viel Rot |
+| lehmgrube-s4 | Modell `01a29dfc-6887-7925-aff1-1cf9dee658ee` | fertig auf Tripo, noch nicht geladen/angesehen |
+| eisenmine-s4 | Modell `01a29dfd-3e16-753d-bd56-58ca7f864617` | fertig auf Tripo, noch nicht geladen/angesehen |
+| trainingsplatz-s4 | Modell `01a29dfd-1b44-7866-936d-75e303d3c18d` | fertig auf Tripo, noch nicht geladen/angesehen |
+| palisade-s4 | Modell `01a29dfd-2bad-76f4-b5cf-9d748f3259ca` | fertig auf Tripo, noch nicht geladen/angesehen |
+| vorratshaus-s4 | Aufgabe `01a29dfd-b143-7093-83e7-ac3dd2075f6f` | in Arbeit, Modellnummer über die Aufgabe holen |
+| werft-s4 | Aufgabe `01a29dfd-df8e-7ca7-8365-f8843181d199` | in Arbeit, Modellnummer über die Aufgabe holen |
+| methalle-s4 | Aufgabe `01a29dfe-610f-75ad-b309-84c61d15ac08` | in Arbeit, Modellnummer über die Aufgabe holen |
+| kaserne-s4 | Aufgabe `01a29dfe-6ad5-7a65-ac32-30ff4adc02b5` | in Arbeit, Modellnummer über die Aufgabe holen |
+
+Geladene Originale: Modell-Repo `Unleashed2`, `vorlagen/<name>-original.glb`. Verkleinern:
+`werkzeug/figur-stufen.mjs … --art=gebaeude --stufen=30000`. Ansehen von vier Seiten: `werkzeug/stufen/` (`szene.html`,
+`vier.cjs`, `vblatt.py`; Pfade darin zeigen noch auf den alten Arbeitsordner). „accents of deep red“ färbt ganze Wände rot,
+darum bei Stufe 4 weggelassen. Noch nichts davon ist im Spiel eingebaut.
+
 ## Entscheidung des Users (22.12.2026): „mach mit Schmuck“
 Neue Tripo-Gebäude auf Stufe 4, 7 und 10, dazwischen Schmuck-Teile (5, 6, 8, 9); Aussehen Stein → Rot → Gold wie in
 der Übersicht, die er am 22.12. bekam und mit „passt“ beantwortet hat. 44 Modelle × 40 = 1.760 Credits von rund 2.600.

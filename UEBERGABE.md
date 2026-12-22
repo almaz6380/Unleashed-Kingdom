@@ -1,7 +1,7 @@
 # Übergabe – Stand 22.12.2026
 
 > **22.12.: Gebäude bis Stufe 10 entschieden** („mach mit Schmuck“): neue Modelle auf 4/7/10, dazwischen Schmuck. Einzelheiten und
-> Langhaus-Prompts: `vikings/STUFEN-PLAN.md`. Tripo erst nach ausdrücklichem Ja. Formulare und Testkonten gab er an Muse weiter (Text im Chat).
+> Langhaus-Prompts: `vikings/STUFEN-PLAN.md`. **Tripo: Erlaubnis für alle 44 geplanten Modelle erteilt (22.12.), 14 in Auftrag, Stand und nächste Schritte ganz oben in `vikings/STUFEN-PLAN.md`.** Formulare und Testkonten gab er an Muse weiter (Text im Chat).
 
 > **22.12., Auftrag 19: Google-Shop-Pakete ANGELEGT** (alle 7, 174 Regionen, 26 Sprachen). Ursache vorher: Version 3 lag
 > im internen Test nur als Entwurf; Google erkennt BILLING nur an freigegebenen Versionen. Jetzt internal versionCode 3
@@ -37,7 +37,7 @@
 > 3 verworfene) in Unleashed2 `vorlagen/*-stufe2|3-original.glb`, Zweig `claude/vibrant-goodall-e5o0x8` (dort liegen
 > seit 10.12. alle Stufen-Originale; `main` von Unleashed2 ist älter). Brunnen noch nicht im Spiel.
 
-> **REGEL (21.12., User): Auf Tripo NICHTS erzeugen, exportieren oder ändern ohne seine ausdrückliche Anweisung**
+> **(Seit 22.12. aufgehoben für die 44 Stufen-Modelle, sonst gilt sie weiter.) REGEL (21.12., User): Auf Tripo NICHTS erzeugen, exportieren oder ändern ohne seine ausdrückliche Anweisung**
 > (je Modell bzw. je Schritt). Nur Lesen ist erlaubt.
 > **Geprüft 21.12.:** Erzeugen kostet 70 Credits je Modell mit PBR (HD v3.5, Textur standard), **ohne PBR nur 40** (S.4 Holzfällerlager St. 3, Modell `01a29a2e-b1cf-76bb-9504-636f3e72bc40`, noch nicht geladen) → künftig `pbr: false`; Herunterladen über den Konnektor ist mit seinem Abo
 > kostenlos (Credits blieben gleich). Brunnen D.1 erzeugt und geladen (Scratchpad, 2 Mio. Dreiecke, 30k-Fassung 1,1 MB,
