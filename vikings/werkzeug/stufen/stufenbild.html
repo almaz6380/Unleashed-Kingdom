@@ -1,0 +1,38 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0}</style>
+<!-- Bilder der Gebäude-Stufen wie im Spiel (js/dorfplan.js, js/schmuck.js). Im Repo-Ordner: python3 -m http.server, dann stufenbild.cjs -->
+<script type="importmap">{"imports":{"three":"/lib/three.module.min.js","three/addons/":"/lib/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { BAUARTEN, modellStufe, laengsteSeite, grundflaeche } from '/vikings/js/dorfplan.js';
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const cache = {};
+const lade = m => cache[m] ??= L.loadAsync(`/vikings/modelle/dorf/${m}.glb`).then(g => g.scene);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(R.domElement);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; R.shadowMap.enabled = true;
+let schmuck = null; try { schmuck = (await import('/vikings/js/schmuck.js')).schmuckTeile; } catch (_) {}
+const fc = document.createElement('canvas'); fc.width = fc.height = 64; { const g = fc.getContext('2d'), v = g.createRadialGradient(32, 40, 0, 32, 34, 30); v.addColorStop(0, '#fff3b0'); v.addColorStop(.35, '#ffb040'); v.addColorStop(.7, 'rgba(255,90,20,.7)'); v.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = v; g.fillRect(0, 0, 64, 64); }
+const flamme = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(fc), transparent: true, depthWrite: false });
+async function haus(art, stufe) {
+  const si = modellStufe(art, stufe), st = BAUARTEN[art].stufen[si], o = (await lade(st.m)).clone(true), v = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), s = laengsteSeite(art, si) / Math.max(v.x, v.z);
+  o.scale.set(s, s * (st.dehn ?? 1), s); o.rotation.y = st.r * Math.PI / 180; const g = new THREE.Group(); g.add(o); g.userData = { h: v.y * s * (st.dehn ?? 1), haus: o };
+  for (const t of schmuck?.(art, stufe) ?? []) { const q = (await lade(t.m)).clone(true), w = new THREE.Box3().setFromObject(q).getSize(new THREE.Vector3()); q.scale.setScalar(t.h / w.y); q.rotation.y = (t.r ?? 0) * Math.PI / 180; q.position.set(t.x, t.y, t.z); g.add(q); if (t.feuer) { const f = new THREE.Sprite(flamme); f.scale.set(t.h * .3, t.h * .42, 1); f.position.set(t.x, t.y + t.h * 1.08, t.z); g.add(f); } }
+  g.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material.metalness = 0; } }); return g;
+}
+function szene() { const s = new THREE.Scene(); s.background = new THREE.Color(0xb9c3c4); s.add(new THREE.HemisphereLight(0xeef3f8, 0x6b6252, 1.8)); const l = new THREE.DirectionalLight(0xffe6c4, 2.8); l.position.set(-30, 50, 40); l.castShadow = true; l.shadow.mapSize.set(2048, 2048);
+  Object.assign(l.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, far: 200 }); l.shadow.bias = -0.0008; s.add(l); const b = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7f8b5c, roughness: 1 })); b.receiveShadow = true; s.add(b); return s; }
+// Vorderseite gerade von vorn mit Meter-Gitter (zum Anbringen des Schmucks)
+window.front = async (art, stufe, px = 620) => { const s = szene(), g = await haus(art, stufe); s.add(g); const w = grundflaeche(art)[0] / 2 + 1, h = 2 * w, c = new THREE.OrthographicCamera(-w, w, h - .6, -.6, .1, 200); c.position.set(0, 0, 60);
+  const gi = []; for (let x = Math.ceil(-w); x <= w; x++) gi.push(x, 0, 30, x, h, 30); for (let y = 0; y <= h; y++) gi.push(-w, y, 30, w, y, 30);
+  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(gi, 3)); s.add(new THREE.LineSegments(ge, new THREE.LineBasicMaterial({ color: 0xffff00, transparent: true, opacity: .45 })));
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 31, 0, h, 31, -w, 0, 31, w, 0, 31, -w, 5, 31, w, 5, 31], 3)); s.add(new THREE.LineSegments(m, new THREE.LineBasicMaterial({ color: 0xff0000 })));
+  R.setPixelRatio(1); R.setSize(px, px); R.render(s, c); return R.domElement.toDataURL('image/webp', .85); };
+// Wo trifft man von vorn auf das Haus? punkte [[x, y], …] → z (oder null)
+window.wand = async (art, stufe, punkte) => { const g = (await haus(art, stufe)).userData.haus; g.updateMatrixWorld(true); const r = new THREE.Raycaster(); return punkte.map(([x, y]) => { r.set(new THREE.Vector3(x, y, 60), new THREE.Vector3(0, 0, -1)); const t = r.intersectObject(g, true)[0]; return t ? +t.point.z.toFixed(2) : null; }); };
+// Alle Stufen in einer Reihe schräg von vorn
+window.reihe = async (art, stufen, bw = 420) => { const G = await Promise.all(stufen.map(n => haus(art, n))), [fx, fz] = grundflaeche(art), H = Math.max(...G.map(g => g.userData.h)), a = Math.max(fx, fz) * 1.05, hoch = Math.round(bw * Math.min(1.5, Math.max(.8, (H * .95 + a * .55) / a)));
+  const aus = document.createElement('canvas'); aus.width = bw * stufen.length; aus.height = hoch; const k = aus.getContext('2d'); R.setPixelRatio(1); R.setSize(bw, hoch);
+  G.forEach((g, i) => { const s = szene(); s.add(g); const w = a / 2 * 1.12, c = new THREE.OrthographicCamera(-w, w, w * 2 * hoch / bw * .5, -w * 2 * hoch / bw * .5, 1, 300); const ziel = new THREE.Vector3(0, H * .42, 0); c.position.set(38, 45, 95); c.lookAt(ziel); c.position.add(ziel.clone().multiplyScalar(0)); R.render(s, c); k.drawImage(R.domElement, i * bw, 0);
+    k.font = 'bold 26px sans-serif'; k.fillStyle = '#fff'; k.strokeStyle = '#000'; k.lineWidth = 5; k.strokeText('Stufe ' + stufen[i], i * bw + 12, 32); k.fillText('Stufe ' + stufen[i], i * bw + 12, 32); }); return aus.toDataURL('image/webp', .86); };
+window.fertig = true;
+</script>

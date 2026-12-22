@@ -12,6 +12,10 @@ export async function mitWiederholung(fn, versuche = 2, pause = PAUSE) {
   for (let i = 1; ; i++) { try { return await fn(i); } catch (e) { if (i >= versuche) throw e; await warte(pause); } }
 }
 
+// Gebäude sind nicht aus Metall (22.12.): Fehlt einem Modell die Karte für Glanz und Metall, gilt in der Datei „ganz Metall“,
+// und das Haus wird fast schwarz (alle neuen Stufen, dazu einige der Stufen 2 und 3). Hier auf „kein Metall“ gesetzt.
+export function keinMetall(wurzel) { wurzel.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.metalness === 1 && !m.metalnessMap) m.metalness = 0; }); return wurzel; }
+
 // Kleiner Hinweis oben in der Mitte mit Knopf „Neu laden“; anzahl 0 blendet ihn aus
 export function zeigeFehlt(anzahl) {
   let h = document.getElementById('fehltHinweis');

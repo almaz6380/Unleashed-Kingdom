@@ -18,10 +18,10 @@ import * as konto from './konto.js';
 import * as server from './server.js';
 import { naechsterTipp } from './einfuehrung.js';
 import { tippAnzeige } from './tipp.js';
-import { mitWiederholung, zeigeFehlt } from './nachladen.js';
-import { BAUARTEN, laengsteSeite } from './dorfplan.js';
-import { ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
-import { DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
+import { mitWiederholung, zeigeFehlt, keinMetall } from './nachladen.js';
+import { BAUARTEN, laengsteSeite, modellStufe } from './dorfplan.js';
+import { kampfkraft, ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
+import { staerkerDorf, staerkereSchlacht, DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
 import { T, TF, uebersetzeSeite } from './sprache.js';
 uebersetzeSeite();   // feste Texte aus index.html
 
@@ -42,10 +42,13 @@ const SCHLACHT = !SPIELER && Q.has('schlacht') ? schlachtNr(Math.round(+Q.get('s
 // Schnee: Schlachten im Schnee und seit 9.12. die Dörfer von Kapitel 2 („Eisküste“, js/sim.js DOERFER gelaende)
 const SCHNEE = (SCHLACHT ? SCHLACHT.gelaende : !SPIELER && DOERFER[DORF_NR - 1]?.gelaende) === 'schnee';
 const LICHT = SCHLACHT ? SCHLACHT.licht : !SPIELER ? DOERFER[DORF_NR - 1]?.licht : undefined;   // Kapitel 3 (seit 10.12.): auch Dörfer mit eigenem Licht
+const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER) || Q.has('neu')) return null; const d = server.liesStand(); return d ? ergaenze(d) : null; } };
+// Kampfkraft des eigenen Dorfs (seit 22.12.): ab Stufe 4 wachsen Dörfer und Schlachten der Karte mit; im Kampf gilt der Wert vom Server
+let KRAFT = (() => { const s = dorfSpeicher.lies(); return s && raubzugFrei(s) ? kampfkraft(s) : 3; })();
 let ZIEL_SERVER = null;   // seit 10.12.: Dorf und Lager des Gegners, wie der Server sie bei kampfStart festgelegt hat
 const neuesFeind = () => SCHLACHT ? { name: SCHLACHT.name, bauten: [], wachen: [], deko: [], mauer: null, mauerStufe: 1, turmStufe: 1, faktor: 1, plan: 'normal' }
-  : ZIEL_SERVER ? alsZiel({ ...ZIEL_SERVER.dorf, roh: ZIEL_SERVER.lager ?? {} }, GEGNER?.name ?? T('Fremdes Dorf')) : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : T('Dein Dorf')) : dorfNr(DORF_NR);
-const neuerKampf = (seed, truppe = TRUPPE, b = null) => SCHLACHT ? new Feldschlacht(seed, SCHLACHT, truppe, b) : new Raubzug(seed, neuesFeind(), truppe, b);
+  : ZIEL_SERVER ? alsZiel({ ...ZIEL_SERVER.dorf, roh: ZIEL_SERVER.lager ?? {} }, GEGNER?.name ?? T('Fremdes Dorf')) : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : T('Dein Dorf')) : staerkerDorf(dorfNr(DORF_NR), KRAFT);
+const neuerKampf = (seed, truppe = TRUPPE, b = null) => SCHLACHT ? new Feldschlacht(seed, staerkereSchlacht(SCHLACHT, KRAFT), truppe, b) : new Raubzug(seed, neuesFeind(), truppe, b);
 const FEIND = neuesFeind(), MAUER = SPIELER ? FEIND.mauer : beispielDorf().mauer;   // Feldschlacht: MAUER bleibt nur für Bildteile, die es dort nicht gibt
 // Name des Ziels zum Anzeigen: feste Dörfer und Schlachten aus sim.js übersetzt, Spieler-Namen roh (Ersatznamen sind schon mit T übersetzt)
 const feindName = () => SPIELER ? FEIND.name : TF(FEIND.name);
@@ -182,14 +185,16 @@ zoneRand.position.copy(zone.position); zoneRand.position.y = 0.06; scene.add(zon
 // ---------- Gebäude, Langschiff und Bäume aus den Tripo-Modellen des Users (seit 30.11.) ----------
 // breite: längste waagerechte Seite in Metern (oder hoehe), r: Drehung um y in Grad (Tür zum Strand), senk: Erdplatte in den Boden.
 // Fehlt eine Datei oder mit ?ohne=modelle, bleiben die alten Platzhalter aus Klötzen.
+// Mauer und Turm in anderen Dörfern ab Stufe 4: Modelle, Drehung und Größe aus js/dorfplan.js, passend zur Stufe 3 im Kampf
+const hoehere = (art, stufe, breite3) => { const si = modellStufe(art, stufe), st = BAUARTEN[art].stufen[si]; return { datei: `modelle/dorf/${st.m}.glb`, r: st.r, dehn: st.dehn, breite: breite3 * laengsteSeite(art, si) / laengsteSeite(art, 2) }; };
 const GEBAEUDE = {
-  palisade: { datei: ['modelle/dorf/palisade-leicht.glb', 'modelle/dorf/palisade-s2.glb', 'modelle/dorf/palisade-s3.glb'][FEIND.mauerStufe - 1], breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
+  palisade: { datei: ['modelle/dorf/palisade-leicht.glb', 'modelle/dorf/palisade-s2.glb', 'modelle/dorf/palisade-s3.glb'][FEIND.mauerStufe - 1], breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true, ...(FEIND.mauerStufe > 3 ? { ...hoehere('palisade', FEIND.mauerStufe), breite: 1.6 * 1.18, hoch: 3 } : null) },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
   // gross: so viel größer als die Grundfläche im Kampf wird das Modell gezeigt (nur Bild)
   langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06, gross: 1.25 },
   vorrat:   { datei: 'modelle/dorf/vorratshaus-leicht.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },
   huette:   { datei: 'modelle/dorf/huette-leicht.glb', breite: 2.9, r: 0, senk: 0.1, gross: 1.45 },
   // Wachturm je Stufe des Dorfs; Stufe 2 hat breite Beine, deshalb breiter, damit er gleich hoch wirkt (wie js/dorfplan.js)
-  turm:     { datei: ['modelle/dorf/wachturm.glb', 'modelle/dorf/wachturm-s2.glb', 'modelle/dorf/wachturm-s3.glb'][FEIND.turmStufe - 1], breite: [2.6, 3.6, 3.0][FEIND.turmStufe - 1], r: 0, senk: 0.02, gross: 1.45 },
+  turm:     { datei: ['modelle/dorf/wachturm.glb', 'modelle/dorf/wachturm-s2.glb', 'modelle/dorf/wachturm-s3.glb'][FEIND.turmStufe - 1], breite: [2.6, 3.6, 3.0][FEIND.turmStufe - 1], r: 0, senk: 0.02, gross: 1.45, ...(FEIND.turmStufe > 3 ? hoehere('wachturm', FEIND.turmStufe, 3.0) : null) },
 };
 const KULISSE = { schiff: { datei: 'modelle/dorf/langschiff-leicht.glb', breite: 7.2, r: 90, senk: -0.3 }, kiefer: { datei: 'modelle/dorf/kiefer-leicht.glb' } };
 // Kleinkram für ?probe: Palisade hinten und an den Seiten, Lagerfeuer, Baumaterial, Truhe, Felsen, Runenstein (nur Bild,
@@ -212,21 +217,22 @@ async function ladeBauten() {
   // Spieler-Dorf: Gebäude und Schmuck mit den Modellen aus dem eigenen Dorf (nur die, die vorkommen)
   if (SPIELER) for (const b of [...FEIND.bauten, ...FEIND.deko]) if (b.art && !['palisade', 'tor', 'wachturm'].includes(b.art)) deko.push(dorfModell(b.art, b.si ?? 0));
   await Promise.all([...(SCHLACHT ? [KULISSE.kiefer] : [...Object.values(GEBAEUDE), ...Object.values(KULISSE)]), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
-    try { const v = await mitWiederholung(() => loader.loadAsync(g.datei)); v.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
+    try { const v = await mitWiederholung(() => loader.loadAsync(g.datei)); keinMetall(v.scene).traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
     catch (e) { bauVorlagen[g.datei] = null; } }));
 }
 // Modell eines Gebäudes aus dem eigenen Dorf (js/dorfplan.js), im Kampf auf MASS verkleinert
-const dorfModell = (art, si) => { const st = BAUARTEN[art].stufen[si]; return { datei: `modelle/dorf/${st.m}.glb`, r: st.r, senk: 0.08 * MASS }; };
+const dorfModell = (art, si) => { const st = BAUARTEN[art].stufen[si]; return { datei: `modelle/dorf/${st.m}.glb`, r: st.r, dehn: st.dehn, senk: 0.08 * MASS }; };
 const dorfMass = (art, si) => BAUARTEN[art].hoehe ? { hoehe: BAUARTEN[art].hoehe * MASS } : { breite: laengsteSeite(art, si) * MASS };
 // Klon eines Modells auf Maß gebracht; gibt die Gruppe und ihre Höhe zurück (oder null)
 function modell(g, mass = {}) {
   const v = bauVorlagen[g.datei]; if (!v) return null;
   const o = v.clone(true), box = new THREE.Box3().setFromObject(o), gr = box.getSize(new THREE.Vector3());
   const k = mass.hoehe ? mass.hoehe / gr.y : (mass.breite ?? g.breite) / Math.max(gr.x, gr.z); o.scale.setScalar(k);
+  if (g.dehn) o.scale.y *= g.dehn;
   if (g.hoch) o.scale.y = g.hoch / gr.y;   // z. B. Palisaden-Stück: schmal, aber mannshoch
   o.rotation.y = (g.r ?? 0) * Math.PI / 180; o.position.y = -(g.senk ?? 0);
   if (SCHNEE && /kiefer/.test(g.datei)) o.traverse(m => { if (m.isMesh && m.material?.emissive) { m.material = m.material.clone(); m.material.emissive.setHex(0x6f7c8c); m.material.emissiveIntensity = 0.55; } });   // Raureif
-  stilFuer(o, { umriss: !/kiefer/.test(g.datei) }); const grp = new THREE.Group(); grp.add(o); return { grp, hoehe: (g.hoch ?? gr.y * k) - (g.senk ?? 0) };
+  stilFuer(o, { umriss: !/kiefer/.test(g.datei) }); const grp = new THREE.Group(); grp.add(o); return { grp, hoehe: (g.hoch ?? gr.y * k * (g.dehn ?? 1)) - (g.senk ?? 0) };
 }
 
 const feuer = { licht: null };
@@ -681,7 +687,7 @@ function zeichneKarten() {
 }
 // Mögliche Beute: was die noch stehenden Gebäude hergeben, gerechnet wie die Gutschrift im Ergebnis (seit 7.12.)
 function moeglicheBeute() {
-  if (SCHLACHT) return app.dorf ? schlachtLohn(app.dorf, SCHLACHT.beute, SCHLACHT.nr, 1) : { ...SCHLACHT.beute };   // Lohn für einen Sieg
+  if (SCHLACHT) { const lohn = staerkereSchlacht(SCHLACHT, KRAFT).beute; return app.dorf ? schlachtLohn(app.dorf, lohn, SCHLACHT.nr, 1) : { ...lohn }; }   // Lohn für einen Sieg
   const roh = Object.fromEntries(BEUTE.map(k => [k, 0]));
   for (const b of app.r.bauten) if (!b.zerstoert) for (const k of BEUTE) roh[k] += b.beute?.[k] ?? 0;
   return app.dorf ? mehrBeute(app.dorf, roh, SPIELER ? 1 : app.beuteFaktor ?? 1) : roh;
@@ -712,7 +718,6 @@ function raeumeAuf() { for (const s of app.figBild?.values() ?? []) scene.remove
 // Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
 // Seit 10.12. liegt das Dorf auf dem Server (js/server.js): vk_dorf ist nur die Anzeige-Kopie. Ein Kampf mit Dorf beginnt
 // mit kampfStart (Startzahl, Truppe, Bonus vom Server) und endet mit kampfEnde (der Server rechnet nach und verbucht).
-const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER) || Q.has('neu')) return null; const d = server.liesStand(); return d ? ergaenze(d) : null; } };
 // Gesperrt (seit 8.12., Wunsch des Users „abdichten“): eine auf der Karte noch gesperrte Schlacht oder ein gesperrtes Dorf
 // lässt sich nicht über die Adresse spielen. Nur mit eigenem Dorf samt Vorratshaus; ohne bleibt es der Probekampf.
 function gesperrt() {
@@ -744,9 +749,10 @@ async function starte(opt = {}) {
     const a = e.antwort; app.kampf = a; truppe = a.truppe; b = a.bonus; app.seed = a.seed;
     if (server.LOKAL && Q.get('seed')) { app.seed = +Q.get('seed'); const st = server.liesStand(); st.laufend.seed = app.seed; server.ersetze(st); }   // nur Prüfungen: feste Startzahl
     if (a.ziel) ZIEL_SERVER = a.ziel;
+    if ((a.kraft ?? 3) !== KRAFT) { KRAFT = a.kraft ?? 3; for (const w of neuesFeind().wachen) BRAUCHT.add(w.typ ?? 'wache'); await ladeVorlagen(); }   // Dorf inzwischen ausgebaut: weitere Wachen nachladen
   }
   raeumeAuf(); app.truppe = truppe;
-  app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = FEIND.faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
+  app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = neuesFeind().faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
   app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.feuerstoesse = 0; app.taucher = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(neuesFeind()) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
