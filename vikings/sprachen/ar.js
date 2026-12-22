@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "راية الحرب",
 "Mit Gold auffüllen": "أكمل بالذهب",
 "gehört dir": "ملكك",
-"Anpassen": "تعديل",
 "Dorf anpassen": "تعديل القرية",
 "Fertig": "تم",
 "Rückgängig": "تراجع",

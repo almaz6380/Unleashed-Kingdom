@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "युद्ध ध्वज",
 "Mit Gold auffüllen": "सोने से पूरा करो",
 "gehört dir": "तुम्हारा",
-"Anpassen": "बदलो",
 "Dorf anpassen": "गाँव बदलो",
 "Fertig": "हो गया",
 "Rückgängig": "वापस लो",

@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "Sztandar wojenny",
 "Mit Gold auffüllen": "Uzupełnij złotem",
 "gehört dir": "twoje",
-"Anpassen": "Dostosuj",
 "Dorf anpassen": "Dostosuj wioskę",
 "Fertig": "Gotowe",
 "Rückgängig": "Cofnij",

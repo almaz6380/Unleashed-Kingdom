@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "Bannière de guerre",
 "Mit Gold auffüllen": "Compléter avec de l’or",
 "gehört dir": "à toi",
-"Anpassen": "Aménager",
 "Dorf anpassen": "Aménager le village",
 "Fertig": "Terminé",
 "Rückgängig": "Annuler",

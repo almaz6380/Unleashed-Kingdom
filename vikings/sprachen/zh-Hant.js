@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "戰旗",
 "Mit Gold auffüllen": "用金幣補足",
 "gehört dir": "已擁有",
-"Anpassen": "佈置",
 "Dorf anpassen": "佈置村莊",
 "Fertig": "完成",
 "Rückgängig": "復原",

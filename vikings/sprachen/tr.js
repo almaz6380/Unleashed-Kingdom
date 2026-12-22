@@ -627,7 +627,6 @@ export default {
 "Kriegsbanner": "Savaş Sancağı",
 "Mit Gold auffüllen": "Altınla tamamla",
 "gehört dir": "senin",
-"Anpassen": "Düzenle",
 "Dorf anpassen": "Köyü düzenle",
 "Fertig": "Bitti",
 "Rückgängig": "Geri al",
