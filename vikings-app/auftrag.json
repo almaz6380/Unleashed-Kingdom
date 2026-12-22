@@ -1,6 +1,5 @@
 {
-  "nr": 20,
-  "zweck": "Version 1.1 mit Shop und Gebäuden bis Stufe 10 bauen und hochladen, nur intern (Android versionCode 4 im internen Test, iOS Build 4 zu TestFlight). Nicht einreichen.",
-  "android": { "upload": true, "track": "internal", "entwurf": false, "notes": "Neu: Gebäude bis Stufe 10, Shop mit Gold, Rohstoffen und Bauarbeitern." },
-  "ios": { "upload": true }
+  "nr": 21,
+  "zweck": "TestFlight: interne Testgruppe anlegen und nur den Kontoinhaber eintragen. Nichts einreichen.",
+  "appstore": [ { "mode": "testflight" } ]
 }
