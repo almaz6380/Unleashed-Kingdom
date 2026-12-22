@@ -1,6 +1,5 @@
 {
-  "nr": 16,
-  "zweck": "Nur lesen: Stand von Version 1.0 bei Apple und Google und der Shop-Pakete bei Apple. Nichts wird geändert.",
-  "appstore": [ { "mode": "status" } ],
-  "play": [ { "mode": "status" } ]
+  "nr": 17,
+  "zweck": "Nur lesen: ob bei Supabase die Funktion dorf (mit Kaufprüfung), kauf.sql und loeschen.sql eingespielt sind. Nichts wird geändert.",
+  "supabase": { "modus": "status" }
 }
