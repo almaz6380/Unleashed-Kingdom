@@ -370,7 +370,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const h1 = await page.evaluate(() => VD.dorf.roh.holz); await page.evaluate(() => document.getElementById('fBauen').click());
     ok((await page.evaluate(() => VD.dorf.roh.holz)) === h1 - 200, 'Verbessern auf Stufe 2 kostet 200 Holz');
     await page.evaluate(() => VD.spule(3 * 60000 + 1000));
-    ok((await page.evaluate(() => VD.dorf.stufe.holzfaeller)) === 2 && /Stufe 2 von 3/.test(await page.textContent('#fenster')), 'nach der Bauzeit hat das Holzfällerlager Stufe 2');
+    ok((await page.evaluate(() => VD.dorf.stufe.holzfaeller)) === 2 && /Stufe 2 von 10/.test(await page.textContent('#fenster')), 'nach der Bauzeit hat das Holzfällerlager Stufe 2');
     await page.evaluate(() => document.getElementById('fZu').click());
     // Mauer: fünf Stücke grob nebeneinander getippt, sie rasten bündig an
     await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 790 }); VD.server.ersetze(s); VD.nimm(s); });
