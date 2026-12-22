@@ -562,9 +562,11 @@ function zeigeGemaeldeFeuer(dt) {
 addEventListener('pageshow', () => { const s = server.liesStand(); if (s) nimm(s); });   // zurück aus dem Raubzug: Beute anzeigen (der Raubzug hat den Stand vom Server geholt)
 const zahl = n => zahlText(n);
 // Oben links: Wikinger-Name (mit Konto) oder „Dein Dorf“, darunter Level und Ruhm
+const POKAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v7c0 4-2.500 6.500-6 6.500S6 13 6 9z M10.500 15h3v4h-3z M7 19h10v3H7z" fill="url(#goldV)"/><path d="M6 4H2.500c0 4 1.500 6 4 6.500M18 4h3.500c0 4-1.500 6-4 6.500" fill="none" stroke="url(#goldV)" stroke-width="2"/></svg>';
 function zeigeOben() {
   const n = wik.name ?? T('Dein Dorf'), ohne = mussAnmelden();
-  const i = T`⭐ Level ${dorfLevel(dorf)}` + (wik.name ? ' · ' + T`🏆 ${wik.ruhm} Ruhm` : '') + (wik.clan ? ` · ${schutz(wik.clan.zeichen)} ${schutz(wik.clan.name)}` : '') + (ohne ? ` · <button id="obenAn">${T('Anmelden')} ›</button>` : '');
+  const i = `<span class="lev">${T`⭐ Level ${dorfLevel(dorf)}`.replace(/⭐\s*/, '')}</span>` + (wik.name ? `<span>${POKAL} ${T`${wik.ruhm} Ruhm`}</span>` : '')
+    + (wik.clan ? `<span class="clan">${schutz(wik.clan.zeichen)} ${schutz(wik.clan.name)}</span>` : '') + (ohne ? `<button id="obenAn">${T('Anmelden')} ›</button>` : '');
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
   if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
 }
@@ -1036,6 +1038,6 @@ const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, 
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
-Promise.all([baueDorf(), baueFiguren()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); });
+Promise.all([baueDorf(), baueFiguren()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); setTimeout(() => $('hinweis').classList.add('weg'), 12000); });   // die Bedien-Zeile blendet sich nach 12 s aus
 // Bilder der Fenster schon jetzt holen, damit beim ersten Öffnen nichts nachlädt
 for (const b of ['figuren/anfuehrer', 'karte', 'roh/holz-64', 'roh/lehm-64', 'roh/eisen-64', 'roh/gold-64']) new Image().src = `bilder/${b}.webp`;
