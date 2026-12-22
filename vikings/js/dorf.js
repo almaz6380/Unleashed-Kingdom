@@ -542,7 +542,7 @@ function zeigeOben() {
 const uhrText = s => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}`) + ':' + String(s % 60).padStart(2, '0');
 const dauerText = min => { const h = Math.floor(min / 60), m = min % 60; return [h && T`${h} Std.`, (m || !h) && T`${m} Min.`].filter(Boolean).join(' '); };
 function zeigeRoh() { zeigeOben();
-  if (server.netz.veraltet && netzZeile.style.display !== 'block') { netzZeile.textContent = '⬆️ ' + T('Es gibt eine neue Fassung. Bitte die App aktualisieren oder die Seite neu laden.'); netzZeile.style.display = 'block'; clearTimeout(netzZeile.zu); }
+  if (server.netz.veraltet && !netzZeile.gesagt) { netzZeile.gesagt = true; netzZeile.textContent = '⬆️ ' + T('Es gibt eine neue Fassung. Bitte die App aktualisieren oder die Seite neu laden.'); netzZeile.style.display = 'block'; clearTimeout(netzZeile.zu); netzZeile.zu = setTimeout(() => { netzZeile.style.display = 'none'; }, 12000); }
   $('roh').innerHTML = ROHSTOFFE.map(r => { const g = lagerGrenze(dorf, r), v = dorf.roh[r] >= g;
     return `<span class="${v ? 'voll' : ''}" data-roh="${r}">${rohBild(r)} ${zahl(dorf.roh[r])}<small> / ${zahl(g)}</small></span>`; }).join('');
   // seit 15.12. mehrere Bauarbeiter: jeder Bau eine Zeile, mit mehr als einem Bauarbeiter oben „🔨 belegt/alle“

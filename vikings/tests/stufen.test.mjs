@@ -44,6 +44,10 @@ ok([0, 1, 2, 3].every(n => kampfkraft(alle(n)) === 3) && kampfkraft(alle(10)) ==
 ok(DOERFER.every((_, i) => JSON.stringify(staerkerDorf(dorfNr(i + 1), 3)) === JSON.stringify(dorfNr(i + 1))) && staerkereSchlacht(SCHLACHTEN[4], 3) === SCHLACHTEN[4], 'Kampfkraft 3: genau die alten Dörfer und Schlachten');
 { const v = JSON.stringify(SCHLACHTEN); const a = staerkereSchlacht(SCHLACHTEN[4], 10); ok(JSON.stringify(SCHLACHTEN) === v && a.staerke > SCHLACHTEN[4].staerke && a.beute.holz === Math.round(SCHLACHTEN[4].beute.holz * beuteFaktor(10)), 'stärkere Schlacht: mehr Lohn, die Vorlage bleibt unberührt'); }
 
+{ // auch die vorgeschlagene Truppe (ohne Krieger der Kaserne) schafft auf Stufe 10 die ersten Dörfer (22.12.: erste Werte waren dafür zu hart)
+  const s = alle(10), b = bonus(s), t = aufstellung(s), mittel = n => [1, 2, 3, 4].reduce((a, i) => a + Raubzug.wiederhole(i * 7919, staerkerDorf(dorfNr(n), 10), t, botEingaben('klug', t), b).runen(), 0) / 4, w = [1, 3, 4, 7].map(mittel);
+  ok(w.every(x => x >= 1), `vorgeschlagene Truppe auf Stufe 10: Dorf 1, 3, 4, 7 mit ${w.map(x => x.toFixed(1)).join(' / ')} Runen`); }
+
 console.log('Server');
 { const J = Date.UTC(2026, 11, 22), tu = (st, name, daten, u = {}) => fuehreAus(st, { name, daten }, { jetzt: J, wurf: () => 0.3, ...u }), g = alle(10); g.zeit = J; g.orte = alteOrte();
   const a = tu(g, 'kampfStart', { art: 'dorf', nr: 1 }), e = tu(a.stand, 'kampfEnde', { eingaben: botEingaben('klug', a.antwort.truppe) });

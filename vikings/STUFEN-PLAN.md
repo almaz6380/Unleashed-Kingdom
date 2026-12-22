@@ -14,7 +14,7 @@ Alle Zahlen hier sind ein Vorschlag; vor dem Einbau mit den Prüfungen nachrechn
 Alle 36 Gebäude (Stufe 4, 7, 10) und 8 Schmuck-Teile sind erzeugt, von vier Seiten angesehen und gesichert: Modell-Repo
 `Unleashed2`, `vorlagen/<name>-original.glb`. Dazu 3 Zweitversuche (sein Ja: „Drei neu erstellen“).
 Verbraucht 47 × 40 = 1.880 Credits, Rest gerechnet etwa 875 (nicht abgelesen).
-**Noch nichts davon ist im Spiel**, der Einbau bekommt einen eigenen Plan. Bilder gingen am 22.12. an den User.
+**Eingebaut am 22.12.** (Einzelheiten: `CLAUDE.md`, Abschnitt „Gebäude bis Stufe 10“). Bilder aller Stufen gingen an den User.
 
 **Erlaubnis:** galt für diese 44 und ist damit aufgebraucht. Zweitversuche (je 40 Credits) nur nach seinem Ja. Langhaus 4/7 und Wachturm 4 bleiben („Nein wir nehmen es so“).
 

@@ -915,3 +915,18 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
   Das alte Spiel muss grün bleiben: `node tests/sim.test.js`.
 - Nach grünen Tests auf `main` pushen; GitHub Pages liefert `main` aus. Danach prüfen, dass der Link antwortet.
 - Nach jeder größeren Änderung diese Datei und `../UEBERGABE.md` nachführen.
+
+## Gebäude bis Stufe 10 (seit 22.12., Plan vom User bestätigt; erscheint mit Version 1.1)
+- **Regeln:** `MAX_STUFE` 10 in `js/wirtschaft.js`; Stufe 1–3 unverändert, Kosten ab 4 je Stufe × 1,5, Bauzeit 1/2/4/8/12/18/24 Std.
+  `goldFuerSofort`: 2 Gold je Minute, ab der zweiten Stunde 40 je Stunde. Kaserne ab 4: +5 % Leben und Schaden je Stufe nur für ihre vier Krieger.
+  Dritter Wachturm ab Stufe 6 (`hoechstens` in `js/dorfplan.js`).
+- **Gegner wachsen mit:** `kampfkraft(stand)` (3…10, Mittel aus Schmiede, Trainingsplatz, Kaserne) → `staerkerDorf`, `staerkereSchlacht`
+  in `js/sim.js`. Der Server merkt sich `kraft` bei `kampfStart` und rechnet damit nach; `js/spiel.js` benutzt `KRAFT`.
+  Bis 3 genau wie vorher. Werte gemessen mit gemischter **und** vorgeschlagener Truppe (`tests/stufen.test.mjs`).
+- **`REGELN` 4:** App 1.0 (Fassung < 4) bekommt `kraft` 3 und Gegner-Dörfer höchstens auf Stufe 3; ein eigenes Dorf über 3 bittet dort um
+  das Update. `server.netz.veraltet` zeigt ab 1.1 einen Hinweis (12 s, einmal je Laden).
+- **Aussehen:** eigene Modelle auf 1, 2, 3, 4, 7, 10 (`modellStufe`); 5/6 und 8/9 bekommen Schmuck aus `js/schmuck.js`
+  (`modelle/dorf/teil-*.glb`). Diese Datei baut `werkzeug/stufen/schmuck-bauen.cjs` (misst die Wand mit Strahlen), Bilder:
+  `stufenbild.cjs` (Reihen je Gebäude), `dorfbild.cjs` (ganzes Dorf). Fackeln teilen ein Flammen-Material (`flackere`). Im Kampf kein Schmuck.
+- **`keinMetall`** (`js/nachladen.js`): Tripo-Modelle ohne Metall-Karte gelten in der Datei als ganz aus Metall und wurden fast schwarz.
+- Ganzes Dorf auf Stufe 9: 211 MB Grafikspeicher, etwa 1 Mio. Dreiecke (Stufe 3: 0,68 Mio.). Auf einem echten Handy nicht geprüft.

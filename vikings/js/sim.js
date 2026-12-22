@@ -165,7 +165,7 @@ export function dorfNr(n) {   // 1…24
 export const beuteFaktor = kraft => 1 + 0.25 * Math.max(0, kraft - 3);
 export function staerkerDorf(dorf, kraft = 3) {
   const m = Math.max(0, kraft - 3); if (!m) return dorf;
-  const kap = dorf.kapitel ?? 1, [wj, pj, nj] = kap === 3 ? [0.05, 0.04, 0.4] : kap === 2 || dorf.faktor > 2 ? [0.1, 0.08, 1] : [0.22, 0.12, 1.7];   // je Punkt: Wachen, Pfeile, Anzahl; die ersten Dörfer wachsen am meisten
+  const kap = dorf.kapitel ?? 1, [wj, pj, nj] = kap === 3 ? [0.05, 0.04, 0.4] : kap === 2 || dorf.faktor > 2 ? [0.1, 0.08, 1] : [0.16, 0.1, 1.45];   // je Punkt: Wachen, Pfeile, Anzahl; die ersten Dörfer wachsen am meisten
   const wache = wj * m, bau = 1 + 0.1 * m, pfeil = 1 + pj * m, n = Math.round(m * nj);
   const lh = dorf.bauten.find(b => b.typ === 'langhaus'), neu = [];
   for (let i = 0; i < n; i++) { const w = i / n * Math.PI * 2 + 0.7; neu.push({ x: +(lh.x + Math.sin(w) * 3.6).toFixed(3), z: +(lh.z + Math.cos(w) * 3.6).toFixed(3), typ: i % 3 === 2 ? 'hauptmann' : (dorf.gelaende === 'schnee' ? 'draugr' : 'wache') }); }
