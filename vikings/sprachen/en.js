@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Secure your village",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "This is how other players see you. The name is permanent.",
 "Wie heißt du, Wikinger?": "What is your name, Viking?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Special decoration. It is yours forever: if you put it away, you can place it again for free.",
+"Brunnen": "Well",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "The first build also costs some gold. To upgrade a building, tap it in your village; that needs no gold.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "You still need: {0}. You can fill it up with gold and build right away.",
+"Es fehlt nichts": "Nothing is missing",
+"Goldener Drache": "Golden Dragon",
+"Kriegsbanner": "War Banner",
+"Mit Gold auffüllen": "Fill up with gold",
+"gehört dir": "yours",
 };

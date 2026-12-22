@@ -43,6 +43,18 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
   await p.click('#shopKnopf'); await p.click('[data-reiter=gold]'); await warte(() => !!document.querySelector('[data-kauf="vikings.arbeiter3"]:not(:disabled)'));
   await p.click('[data-kauf="vikings.arbeiter3"]'); ok(await warte(() => VD.server.liesStand().arbeiter3 === true), '3. Bauarbeiter gekauft');
   await p.click('#fZu'); ok(await tu('verbessern', { geb: 'methalle' }), 'drei Bauten gleichzeitig');
+  console.log('Gold beim ersten Bau, Auffüllen, Schmuck für Gold');
+  await p.evaluate(() => { const s = VD.server.liesStand(); s.roh = { holz: 100, lehm: 100, eisen: 50, gold: 400 }; s.stufe.methalle = 1; delete s.bau; s.neben = []; s.orte = s.orte.filter(o => o.art === 'langhaus'); s.stufe.trainingsplatz = 0; VD.server.ersetze(s); });
+  await p.reload(); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 });
+  const roh = () => p.evaluate(() => VD.server.liesStand().roh), an = s => p.evaluate(s => document.querySelector(s).click(), s);
+  await an('#shopKnopf'); await an('[data-reiter=haus]');
+  ok(await p.evaluate(() => /40/.test(document.querySelector('[data-bau=trainingsplatz] .kosten').textContent) && !!document.querySelector('[data-bau=trainingsplatz] .grund')), 'Karte zeigt 40 Gold für den ersten Bau und den Preis fürs Auffüllen');
+  await p.screenshot({ path: BILD + '65-shop-gold.png' });
+  await an('[data-bau=trainingsplatz]'); ok(await warte(() => !!document.getElementById('gFuellen')), 'fehlende Rohstoffe: fragt nach dem Auffüllen'); await p.screenshot({ path: BILD + '66-auffuellen.png' });
+  await an('#gFuellen'); let r1 = await roh(); ok(r1.gold === 385 && r1.holz >= 250, `aufgefüllt für 15 Gold (${JSON.stringify(r1)})`);   // 150 Holz
+  ok(await warte(() => !!VD.setz()?.ok) && await p.evaluate(() => { document.getElementById('setzOk').click(); return VD.server.liesStand().roh.gold; }) === 345, 'gebaut, der erste Bau kostet 40 Gold');
+  await an('#shopKnopf'); await an('[data-reiter=schmuck]'); await an('[data-bau=brunnen]');
+  ok(await warte(() => !!VD.setz()?.ok) && await p.evaluate(() => { document.getElementById('setzOk').click(); const s = VD.server.liesStand(); return s.roh.gold === 195 && s.besitz.brunnen === 1; }), 'Brunnen für 150 Gold aufgestellt');
   ok(!fehlerSeite.length, 'keine Fehler auf der Seite' + (fehlerSeite.length ? ': ' + fehlerSeite.join(' | ') : ''));
   await br.close();
   console.log(fehler ? `\n${fehler} Fehler` : '\nAlles grün'); process.exit(fehler ? 1 : 0);

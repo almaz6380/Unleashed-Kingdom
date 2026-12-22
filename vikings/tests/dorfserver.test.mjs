@@ -174,5 +174,28 @@ console.log('Gebündelte Funktion (supabase/functions/dorf/index.ts)');
   ok(!/^\s*import\s/m.test(t) && !/https:\/\/almaz6380/.test(t), 'eine einzige Datei ohne Abruf von außen (Supabase lädt beim Deploy nichts von fremden Seiten)');
   ok(t.includes(`Regeln-Fassung ${REGELN}.`) && t.includes(`REGELN = ${REGELN}`), `mit den aktuellen Regeln (Fassung ${REGELN}); sonst: node werkzeug/funktion-buendeln.mjs`); }
 
+// ---------- Gold beim ersten Bau, Auffüllen, Schmuck für Gold (Regeln 5, 22.12.) ----------
+{ const D = await import('../js/dorfserver.js'), W = await import('../js/wirtschaft.js'), P = await import('../js/dorfplan.js'), t0 = Date.UTC(2026, 11, 22), los = (s, name, daten, mehr = {}) => D.fuehreAus(s, { name, daten }, { jetzt: t0, ...mehr });
+  const ort = (s, art) => { const o = P.freierPlatz(s.orte, art, 0, art === 'werft' ? 22 : 4); return { art, x: o.x, z: o.z, r: o.r }; };
+  const setze = (s, art, mehr) => los(s, 'setzen', ort(s, art), mehr), fertig = (s, geb) => { const b = W.imBau(s, geb); b.bis = t0; return W.aktualisiere(s, t0); };
+  let s = D.neuesDorf(t0), e = setze(s, 'holzfaeller'); ok(e.ok && e.stand.roh.gold === 40 && !('ohneGold' in e.stand), 'erster Bau kostet Gold (50 → 40)');
+  ok(setze(s, 'holzfaeller', { regeln: 4 }).stand.roh.gold === 50, 'App vor Regeln 5: kein Gold, das sie nicht anzeigt');
+  s.roh.gold = 0; e = setze(s, 'holzfaeller'); ok(e.ok && e.stand.roh.gold === 0, 'ohne Gold gehen die Ersten Schritte trotzdem: niemand bleibt stecken');
+  s = D.neuesDorf(t0); for (const g of ['holzfaeller', 'lehmgrube', 'eisenmine', 'vorratshaus']) { s.roh = { ...s.roh, holz: 800, lehm: 800, eisen: 800 }; e = setze(s, g); s = fertig(e.stand, g); }
+  ok(s.roh.gold === 0 && s.stufe.vorratshaus === 1, 'das Startgold reicht genau für die vier Ersten Schritte');
+  s.roh = { holz: 900, lehm: 900, eisen: 900, gold: 39 }; ok(!setze(s, 'schmiede').ok, 'Schmiede mit 39 Gold abgewiesen'); s.roh.gold = 40; ok(setze(s, 'schmiede').ok, 'mit 40 Gold gebaut');
+  ok(Object.values(W.DORF_GEBAEUDE).every(g => Object.entries(g.kosten).every(([st, k]) => +st === 1 || !k.gold)), 'der Ausbau kostet nirgends Gold');
+  s.roh = { holz: 100, lehm: 100, eisen: 0, gold: 500 }; e = los(s, 'auffuellen', { geb: 'holzfaeller' });   // Stufe 2: 200 Holz, 150 Lehm
+  ok(e.ok && e.stand.roh.holz === 200 && e.stand.roh.lehm === 150 && e.stand.roh.gold === 500 - Math.ceil(100 / 10 + 50 / 8), 'Auffüllen: genau das Fehlende, zum richtigen Preis');
+  ok(los(e.stand, 'verbessern', { geb: 'holzfaeller' }).ok && !los(e.stand, 'auffuellen', { geb: 'holzfaeller' }).ok, 'danach geht der Ausbau, nochmal Auffüllen nicht');
+  s.roh.gold = 16; ok(!los(s, 'auffuellen', { geb: 'holzfaeller' }).ok, 'zu wenig Gold: kein Auffüllen');
+  s.roh = { holz: 0, lehm: 0, eisen: 0, gold: 88 }; ok(!los(s, 'auffuellen', { geb: 'schmiede' }).ok, 'Auffüllen lässt das Gold für den Bau selbst übrig');
+  ok(!los(s, 'auffuellen', { geb: 'quatsch' }).ok && !los(s, 'auffuellen', { art: 'huette' }).ok, 'Auffüllen für Unsinn abgewiesen');
+  s.roh.gold = 200; e = setze(s, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50 && e.stand.besitz.brunnen === 1, 'Brunnen für 150 Gold');
+  const weg = los(e.stand, 'entfernen', { id: 'brunnen1' }).stand; e = setze(weg, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50, 'weggeräumt und kostenlos wieder aufgestellt');
+  ok(!setze(s, 'golddrache').ok, 'Goldener Drache mit 200 Gold abgewiesen');
+  ok(D.fuerAlte(e.stand, 4).orte.every(o => o.art !== 'brunnen') && D.fuerAlte(e.stand, 5) === e.stand, 'ältere Apps sehen den neuen Schmuck nicht');
+  const feind = { name: 'Gegner', dorf: { orte: [...D.neuesDorf(t0).orte, { id: 'brunnen1', art: 'brunnen', x: 24, z: 20, r: 0 }], stufe: D.neuesDorf(t0).stufe }, lager: {} }, k = r => los({ ...s, stufe: { ...s.stufe, vorratshaus: 1 } }, 'kampfStart', { art: 'spieler' }, { regeln: r, wurf: () => 0.5, gegner: feind });
+  const alt = k(4), neu = k(5); ok(alt.ok && neu.ok && alt.stand.laufend.ziel.dorf.orte.length === 1 && neu.stand.laufend.ziel.dorf.orte.length === 2, 'Überfall mit alter App: Server und Handy rechnen beide ohne den neuen Schmuck' + (alt.fehler ?? '')); }
 console.log(fehler ? `\n${fehler} Fehler` : '\nAlles grün');
 process.exit(fehler ? 1 : 0);

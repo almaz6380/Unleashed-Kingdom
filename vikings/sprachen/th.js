@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "ปกป้องหมู่บ้านของคุณ",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "ผู้เล่นคนอื่นจะเห็นคุณในชื่อนี้ ชื่อนี้เปลี่ยนไม่ได้",
 "Wie heißt du, Wikinger?": "ท่านชื่ออะไร ไวกิ้ง?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "ของตกแต่งพิเศษ เป็นของคุณตลอดไป ถ้าเก็บออก ก็วางใหม่ได้ฟรี",
+"Brunnen": "บ่อน้ำ",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "การสร้างครั้งแรกใช้ทองเล็กน้อยด้วย หากต้องการอัปเกรด ให้แตะสิ่งก่อสร้างในหมู่บ้าน โดยไม่ต้องใช้ทอง",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "ยังขาด: {0} คุณใช้ทองเติมให้ครบแล้วสร้างได้ทันที",
+"Es fehlt nichts": "ไม่ขาดอะไร",
+"Goldener Drache": "มังกรทอง",
+"Kriegsbanner": "ธงศึก",
+"Mit Gold auffüllen": "เติมด้วยทอง",
+"gehört dir": "ของคุณ",
 };

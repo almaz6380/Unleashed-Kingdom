@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Захисти своє село",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Так тебе бачать інші гравці. Ім’я назавжди.",
 "Wie heißt du, Wikinger?": "Як тебе звати, вікінгу?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Особлива прикраса. Вона твоя назавжди: якщо прибрати, її можна безкоштовно поставити знову.",
+"Brunnen": "Колодязь",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "Перше будівництво коштує й трохи золота. Щоб поліпшити будівлю, торкнися її в селі — золото не потрібне.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Ще бракує: {0}. Можна поповнити за золото й одразу будувати.",
+"Es fehlt nichts": "Нічого не бракує",
+"Goldener Drache": "Золотий дракон",
+"Kriegsbanner": "Бойовий прапор",
+"Mit Gold auffüllen": "Поповнити за золото",
+"gehört dir": "твоє",
 };

@@ -9,7 +9,7 @@
 // Das ist die Quelle. Eingefügt wird index.ts: `werkzeug/funktion-buendeln.mjs` packt diese Datei samt den Spielregeln
 // (js/dorfserver.js und alles, was es braucht) in eine einzige Datei. Supabase lädt beim Deploy keine Dateien von
 // fremden Seiten (11.12.: „Cannot import from almaz6380.github.io“). Ändern sich die Regeln: neu bündeln und neu einfügen.
-import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS, zuAlt } from '../../../js/dorfserver.js';
+import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS, zuAlt, fuerAlte } from '../../../js/dorfserver.js';
 import { SHOP } from '../../../js/wirtschaft.js';
 import { pruefeApple, pruefeGoogle } from './kauf.js';
 
@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
         erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : null };
       let e: Ergebnis = fuehreAus(stand, { name: aktion, daten }, umgebung);
       if (!e.ok) { if (version === 0 || stand !== roh) { const v = await speichere(ich, version, stand); if (v === null) continue; }
-        return antwort(200, { ok: false, fehler: e.fehler, stand, regeln: REGELN }); }
+        return antwort(200, { ok: false, fehler: e.fehler, stand: fuerAlte(stand, regeln), regeln: REGELN }); }
       let extra: Stand = {};
       // Überfall auf einen Spieler: verbuchen (Ruhm, Schutz, Bericht), dann die Beute vom Dorf des Opfers abziehen
       const u = e.antwort?.ueberfall;
@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
           body: JSON.stringify({ transaktion: kauf.transaktion, nutzer: ich, produkt: kauf.produkt, plattform: kauf.plattform, umgebung: kauf.umgebung ?? null }) });
         if (kauf.abschliessen) extra = { ...extra, abgeschlossen: await kauf.abschliessen().catch(() => false) };
       }
-      return antwort(200, { ok: true, stand: e.stand, antwort: { ...e.antwort, ...extra, ueberfall: undefined }, version: v, regeln: REGELN });
+      return antwort(200, { ok: true, stand: fuerAlte(e.stand, regeln), antwort: { ...e.antwort, ...extra, ueberfall: undefined }, version: v, regeln: REGELN });
     }
     return antwort(409, { message: 'Gerade zu viel los, bitte nochmal.' });
   } catch (f) { return antwort(500, { message: String((f as Error)?.message ?? f) }); }

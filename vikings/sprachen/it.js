@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Metti al sicuro il tuo villaggio",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Così ti vedono gli altri giocatori. Il nome è per sempre.",
 "Wie heißt du, Wikinger?": "Come ti chiami, vichingo?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Decorazione speciale. È tua per sempre: se la togli, puoi rimetterla gratis.",
+"Brunnen": "Pozzo",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "La prima costruzione costa anche un po’ d’oro. Per migliorare un edificio, toccalo nel villaggio: non serve oro.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Ti manca ancora: {0}. Puoi completare con l’oro e costruire subito.",
+"Es fehlt nichts": "Non manca nulla",
+"Goldener Drache": "Drago d’oro",
+"Kriegsbanner": "Stendardo di guerra",
+"Mit Gold auffüllen": "Completa con l’oro",
+"gehört dir": "è tuo",
 };

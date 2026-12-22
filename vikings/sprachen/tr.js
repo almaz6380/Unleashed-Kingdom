@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Köyünü güvenceye al",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Diğer oyuncular seni böyle görür. İsim kalıcıdır.",
 "Wie heißt du, Wikinger?": "Adın ne, Viking?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Özel süs. Sonsuza dek senin: kaldırırsan ücretsiz olarak yeniden yerleştirebilirsin.",
+"Brunnen": "Kuyu",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "İlk inşaat biraz altın da ister. Bir binayı geliştirmek için köyünde ona dokun; bunun için altın gerekmez.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Hâlâ eksik: {0}. Altınla tamamlayıp hemen inşa edebilirsin.",
+"Es fehlt nichts": "Eksik bir şey yok",
+"Goldener Drache": "Altın Ejderha",
+"Kriegsbanner": "Savaş Sancağı",
+"Mit Gold auffüllen": "Altınla tamamla",
+"gehört dir": "senin",
 };

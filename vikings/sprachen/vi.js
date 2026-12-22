@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Bảo vệ làng của bạn",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Người chơi khác sẽ thấy bạn với tên này. Tên không thể đổi.",
 "Wie heißt du, Wikinger?": "Bạn tên gì, Viking?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Đồ trang trí đặc biệt. Nó là của bạn mãi mãi: nếu cất đi, bạn có thể đặt lại miễn phí.",
+"Brunnen": "Giếng",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "Lần xây đầu tiên cũng tốn một ít vàng. Để nâng cấp, hãy chạm vào công trình trong làng; việc đó không tốn vàng.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Bạn còn thiếu: {0}. Bạn có thể bù bằng vàng và xây ngay.",
+"Es fehlt nichts": "Không thiếu gì",
+"Goldener Drache": "Rồng Vàng",
+"Kriegsbanner": "Cờ Chiến",
+"Mit Gold auffüllen": "Bù bằng vàng",
+"gehört dir": "của bạn",
 };

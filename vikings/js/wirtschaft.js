@@ -58,6 +58,10 @@ const JE_STUFE = 1.5, ZEIT_AB_4 = { 4: 60, 5: 120, 6: 240, 7: 480, 8: 720, 9: 10
 const rund = v => { const s = v < 1000 ? 10 : v < 3000 ? 50 : 100; return Math.round(v / s) * s; };
 for (const g of Object.values(DORF_GEBAEUDE)) for (let s = 4; s <= MAX_STUFE; s++) {
   g.kosten[s] = Object.fromEntries(Object.entries(g.kosten[3]).map(([r, n]) => [r, rund(n * JE_STUFE ** (s - 3))])); g.zeit[s] = ZEIT_AB_4[s]; }
+// Der allererste Bau kostet zusätzlich Gold, der Ausbau nie (seit 22.12., Wunsch des Users; Höhe ein Vorschlag). Die vier
+// Ersten Schritte zusammen genau das Startgold (50).
+export const ERSTBAU_GOLD = { holzfaeller: 10, lehmgrube: 10, eisenmine: 10, vorratshaus: 20, wachturm: 20, trainingsplatz: 40, schmiede: 40, kaserne: 60, werft: 60, methalle: 80 };
+for (const [g, n] of Object.entries(ERSTBAU_GOLD)) DORF_GEBAEUDE[g].kosten[1].gold = n;
 export const LAGER_STUNDEN = 6;                       // so lange sammelt ein Gebäude, bevor sein eigenes Lager voll ist
 export const GOLD_JE_MINUTE = 2, GOLD_JE_STUNDE = 40;   // Bau sofort fertig: 2 Gold je Minute, was über eine Stunde hinausgeht 40 Gold je Stunde
 
@@ -130,7 +134,28 @@ export function sammle(stand, geb) {
 }
 
 export function kosten(geb, stufe) { return DORF_GEBAEUDE[geb].kosten[stufe] ?? null; }
-// Kann man verbessern? { ok, grund }
+// Was der Bau auf diese Stufe hier und jetzt kostet. Damit niemand steckenbleibt: Die Ersten Schritte kosten höchstens das Gold,
+// das da ist (ohne Vorratshaus kein Raubzug, ohne Raubzug kein Gold). ohneGold: App-Fassungen vor Regeln 5 kennen das Gold nicht.
+export function preisFuer(stand, geb, stufe) {
+  const k = kosten(geb, stufe); if (!k?.gold) return k;
+  const gold = stand.ohneGold ? 0 : ERSTE_SCHRITTE.some(s => s.geb === geb) ? Math.min(k.gold, Math.max(0, Math.floor(stand.roh.gold))) : k.gold;
+  return { ...k, gold };
+}
+// Fehlende Rohstoffe mit Gold auffüllen (seit 22.12., vom User bestätigt; Kurs ein Vorschlag: so viel gibt es für 1 Gold)
+export const FUER_1_GOLD = { holz: 10, lehm: 8, eisen: 4 };
+// { fehlt: { holz: n … }, gold } oder null, wenn nichts zum Auffüllen fehlt. gold = Preis fürs Auffüllen (ohne das Gold für den Bau)
+export function fuellPreis(stand, k) {
+  const f = {}; let g = 0;
+  for (const r of Object.keys(FUER_1_GOLD)) { const n = Math.ceil((k?.[r] ?? 0) - stand.roh[r]); if (n > 0) { f[r] = n; g += n / FUER_1_GOLD[r]; } }
+  return Object.keys(f).length ? { fehlt: f, gold: Math.ceil(g - 1e-9) } : null;
+}
+// Auffüllen geht nur, wenn danach auch das Gold für den Bau selbst noch da ist
+export const kannFuellen = (stand, k) => { const f = fuellPreis(stand, k); return !!f && stand.roh.gold >= f.gold + (k.gold ?? 0); };
+export function fuelleAuf(stand, k) {
+  if (!kannFuellen(stand, k)) return false;
+  const f = fuellPreis(stand, k); stand.roh.gold -= f.gold; for (const [r, n] of Object.entries(f.fehlt)) stand.roh[r] += n; return true;
+}
+// Kann man verbessern? { ok, grund, roh } (roh: es scheitert nur an den Kosten)
 export function kannVerbessern(stand, geb) {
   const s = stand.stufe[geb], ziel = s + 1;
   if (s >= MAX_STUFE) return { ok: false, grund: 'Höchste Stufe erreicht' };
@@ -138,13 +163,13 @@ export function kannVerbessern(stand, geb) {
   if (baustellen(stand).length >= arbeiter(stand)) return arbeiter(stand) === 1
     ? { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` } : { ok: false, grund: 'Alle Bauarbeiter sind beschäftigt' };
   if (geb !== 'langhaus' && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
-  const grund = fehlt(stand, kosten(geb, ziel));
-  return { ok: !grund, grund };
+  const grund = fehlt(stand, preisFuer(stand, geb, ziel));
+  return { ok: !grund, grund, roh: !!grund };
 }
 export function verbessere(stand, geb, jetzt) {
   if (!kannVerbessern(stand, geb).ok) return false;
   aktualisiere(stand, jetzt);
-  const ziel = stand.stufe[geb] + 1, k = kosten(geb, ziel);
+  const ziel = stand.stufe[geb] + 1, k = preisFuer(stand, geb, ziel);
   for (const r of ROHSTOFFE) stand.roh[r] -= k[r] ?? 0;
   const b = { geb, stufe: ziel, bis: jetzt + DORF_GEBAEUDE[geb].zeit[ziel] * MIN };
   if (!stand.bau) stand.bau = b; else (stand.neben ??= []).push(b);

@@ -23,7 +23,7 @@ import * as server from './server.js';
 import { neuesDorf } from './dorfserver.js';
 import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
-import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort,
+import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, verbessere, sofort, goldFuerSofort, preisFuer, fuellPreis, kannFuellen,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei,
   baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP } from './wirtschaft.js';
 import * as kauf from './kauf.js';
@@ -656,10 +656,10 @@ function zeigeFenster(id) {
   const art = BAUARTEN[o.art], geb = art.geb; offen = { id };
   let h;
   if (!geb) {   // Tor und Schmuck: nur Verschieben (Schmuck auch Wegräumen)
-    h = `<h2>${TF(art.name)}</h2><p>${art.schmuck ? T('Schmuck für dein Dorf. Kostenlos, du kannst es jederzeit verschieben oder wegräumen.') : T('Das Tor in deiner Mauer.')}</p><div class="knoepfe">` +
+    h = `<h2>${TF(art.name)}</h2><p>${art.gold ? T('Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.') : art.schmuck ? T('Schmuck für dein Dorf. Kostenlos, du kannst es jederzeit verschieben oder wegräumen.') : T('Das Tor in deiner Mauer.')}</p><div class="knoepfe">` +
       `<button id="fVerschieben">${T('Verschieben')}</button>${art.schmuck ? `<button class="zwei" id="fWeg">${T('Wegräumen')}</button>` : ''}<button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
   } else {
-    const g = DORF_GEBAEUDE[geb], st = dorf.stufe[geb], ziel = st + 1, k = st > 0 ? kosten(geb, ziel) : null, kann = kannVerbessern(dorf, geb), b = imBau(dorf, geb);
+    const g = DORF_GEBAEUDE[geb], st = dorf.stufe[geb], ziel = st + 1, k = st > 0 ? preisFuer(dorf, geb, ziel) : null, f = k && fuellPreis(dorf, k), kann = kannVerbessern(dorf, geb), b = imBau(dorf, geb);
     const grundTruppe = Object.values(TRUPPE).reduce((a, c) => a + c, 0);
     h = `<h2>${TF(g.name)}</h2><div class="stufe">${st === 0 ? T('Wird gebaut') : T`Stufe ${st} von ${MAX_STUFE}`}</div><p>${TF(g.was)}</p>`;
     if (st > 0) h += `<p>${T`<b>Jetzt:</b> ${TF(wirkung(geb, st, grundTruppe))}`}</p>`;
@@ -673,6 +673,7 @@ function zeigeFenster(id) {
     if (g.prod && st > 0) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>${T('Einsammeln')}</button>`;
     if (b) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt(), geb) ? 'disabled' : ''}>${T`Sofort fertig (${goldFuerSofort(dorf, jetzt(), geb)} ${rohBild('gold')})`}</button>`;
     else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>${T('Verbessern')}</button>`;
+    if (!b && f && kann.roh) h += `<button id="fFuellen" ${kannFuellen(dorf, k) || kauf.kaufMoeglich() ? '' : 'disabled'}>${T('Mit Gold auffüllen')} (${zahl(f.gold)} ${rohBild('gold')})</button>`;
     if (!b && k && !kann.ok && baustellen(dorf).length >= arbeiter(dorf) && arbeiter(dorf) < 3) h += `<button class="zwei" id="fArbeiter">${T('Mehr Bauarbeiter')}</button>`;
     h += `<button class="zwei" id="fVerschieben">${o.art === 'palisade' ? T('Dieses Stück verschieben') : T('Verschieben')}</button>`;
     if (o.art === 'palisade') h += `<button class="zwei" id="fWeg">${T('Wegräumen')}</button>`;
@@ -686,6 +687,7 @@ function zeigeFenster(id) {
   if ($('fWeg')) $('fWeg').onclick = () => { schliesse(); tu('entfernen', { id }); };
   if ($('fSammeln')) $('fSammeln').onclick = () => { if (tu('sammeln', { geb })) klang('muenzen'); };
   if ($('fBauen')) $('fBauen').onclick = () => { if (tu('verbessern', { geb })) klang('bauen'); };
+  if ($('fFuellen')) $('fFuellen').onclick = () => { if (!kannFuellen(dorf, preisFuer(dorf, geb, dorf.stufe[geb] + 1))) return zeigeShop('gold'); if (tu('auffuellen', { geb })) klang('muenzen'); };
   if ($('fSofort')) $('fSofort').onclick = () => { tu('sofort', { geb }); };
   if ($('fArbeiter')) $('fArbeiter').onclick = () => zeigeShop('gold');
 }
@@ -710,22 +712,25 @@ function bauListe() {
     const e = { art, name: b.name, n, max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus', erst: ERSTE_SCHRITTE.some(s => s.geb === art) && dorf.stufe[art] === 0 };
     if (n >= max) { e.grund = max === 1 ? T('Steht schon') : T`Alle ${max} gesetzt`; L.push(e); continue; }
     if (b.geb && dorf.stufe[b.geb] === 0) {   // erster Bau mit Bauzeit
-      e.preis = kosten(b.geb, 1); e.zeit = DORF_GEBAEUDE[b.geb].zeit[1];
-      e.grund = n > 0 ? T('Wird schon gebaut') : TF(kannVerbessern(dorf, b.geb).grund); }
-    else if (b.stueck) { e.preis = b.stueck; e.grund = TF(fehlt(dorf, b.stueck)); }
+      e.preis = preisFuer(dorf, b.geb, 1); e.zeit = DORF_GEBAEUDE[b.geb].zeit[1];
+      const kann = kannVerbessern(dorf, b.geb); e.grund = n > 0 ? T('Wird schon gebaut') : TF(kann.grund); e.nurRoh = !n && kann.roh; }
+    else if (b.stueck) { e.preis = b.stueck; e.grund = TF(fehlt(dorf, b.stueck)); e.nurRoh = !!e.grund; }
+    else if (b.gold) { e.gehoert = n < (dorf.besitz?.[art] ?? 0); if (!e.gehoert) { e.preis = { gold: b.gold }; e.grund = TF(fehlt(dorf, e.preis)); } }
+    // Fehlen nur Holz, Lehm oder Eisen und das Gold reicht: mit Gold auffüllen (seit 22.12.)
+    if (e.nurRoh && kannFuellen(dorf, e.preis)) { e.fuellen = fuellPreis(dorf, e.preis); e.grund = ''; }
     e.ok = !e.grund; L.push(e); }
   return L;
 }
 // Karten im Shop (seit 22.12., Wunsch des Users: Gebäude, die man noch nicht hat, gibt es im Shop, ausgebaut wird am Gebäude selbst)
 const BAU_REITER = { haus: T('Gebäude'), mauer: T('Mauer und Türme'), schmuck: T('Schmuck') };
 function bauKarten(gruppe) {
-  const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : `<span>${T('kostenlos')}</span>`;
+  const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : `<span>${e.gehoert ? T('gehört dir') : T('kostenlos')}</span>`;
   const L = bauListe().filter(e => e.gruppe === gruppe && (gruppe !== 'haus' || e.n < e.max && !(e.n > 0)));   // Gebäude, die schon stehen oder gebaut werden, fehlen hier
   if (!L.length) return `<p class="leer">${T('Du hast schon alle Gebäude. Tippe sie im Dorf an, um sie auszubauen.')}</p>`;
-  return `<div class="waren${gruppe === 'mauer' ? ' gross' : ''}">` + L.map(e => `<button class="ware" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}>${e.erst ? '<i class="stern">★</i>' : ''}${e.max > 1 ? `<small class="anzahl">${e.n}/${e.max}</small>` : ''}`
-    + `<img src="bilder/shop/${e.art}.webp" alt=""><b>${TF(e.name)}</b><div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${T`${e.zeit} Min.`}</span>` : ''}</div>`
-    + `${e.grund ? `<div class="grund">${e.grund}</div>` : ''}</button>`).join('') + '</div>'
-    + `<p class="klein">${gruppe === 'haus' ? T('Gebäude, die du schon hast, tippst du im Dorf an, um sie auszubauen.') : T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
+  return `<div class="waren${gruppe === 'mauer' ? ' gross' : L.length > 10 ? ' sechs' : ''}">` + L.map(e => `<button class="ware" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}>${e.erst ? '<i class="stern">★</i>' : ''}${e.max > 1 ? `<small class="anzahl">${e.n}/${e.max}</small>` : e.zeit ? `<small class="anzahl">⏱ ${T`${e.zeit} Min.`}</small>` : ''}`
+    + `<img src="bilder/shop/${e.art}.webp" alt=""><b>${TF(e.name)}</b><div class="kosten">${e.n >= e.max ? '' : preis(e)}</div>`
+    + `${e.fuellen ? `<div class="grund">+ ${zahl(e.fuellen.gold)} ${rohBild('gold')}</div>` : e.grund && !e.nurRoh && !(e.preis && BAUARTEN[e.art].gold && e.n < e.max) ? `<div class="grund">${e.grund}</div>` : ''}</button>`).join('') + '</div>'
+    + `<p class="klein">${gruppe === 'haus' ? T('Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.') : T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
 }
 
 // Setzen und Verschieben: das Gebäude halb durchsichtig, darunter ein Rahmen (grün = passt, rot = nicht)
@@ -895,6 +900,14 @@ function paketHtml(id) {
   const inhalt = p.art === 'arbeiter' ? `<b>${T('3. Bauarbeiter, für immer')}</b>` : `<div class="inhalt${einzeln ? ' viel' : ''}">${ROHSTOFFE.filter(r => p.inhalt[r]).map(r => `<span>${rohBild(r)} ${zahl(p.inhalt[r])}</span>`).join('')}</div>`;
   return `<button class="ware${id === 'vikings.gold4' ? ' best' : ''}" data-kauf="${id}" ${preis && !kauftGerade ? '' : 'disabled'}><img src="bilder/shop/${id.split('.')[1]}.webp" alt="">${inhalt}<span class="preis">${preis ?? '…'}</span></button>`;
 }
+// Karte im Shop angetippt: fehlen Rohstoffe, erst fragen, ob sie mit Gold aufgefüllt werden sollen, dann setzen
+function baueNeu(art) {
+  const e = bauListe().find(x => x.art === art); if (!e?.ok) return;
+  if (!e.fuellen) { schliesse(); return starteSetzen(art); }
+  zeigeHinweis(T('Mit Gold auffüllen'), T`Dir fehlt noch: ${Object.entries(e.fuellen.fehlt).map(([r, n]) => `${rohBild(r)} ${zahl(n)}`).join(' ')}. Du kannst es mit Gold auffüllen und sofort bauen.`,
+    `<button id="gFuellen">${T('Mit Gold auffüllen')} (${zahl(e.fuellen.gold)} ${rohBild('gold')})</button><button class="zwei" id="fZu">${T('Schließen')}</button>`);
+  $('gFuellen').onclick = () => { if (!tu('auffuellen', BAUARTEN[art].geb && dorf.stufe[BAUARTEN[art].geb] === 0 ? { geb: BAUARTEN[art].geb } : { art })) return; klang('muenzen'); schliesse(); starteSetzen(art); };
+}
 // reiter: 'haus', 'mauer', 'schmuck' (für Rohstoffe, überall) oder 'gold' (Bauarbeiter, dazu in der App Gold und Kisten)
 async function zeigeShop(reiter = 'haus') {
   if (setz) return;
@@ -916,7 +929,7 @@ async function zeigeShop(reiter = 'haus') {
   h += '</div>';
   zeigeFensterHtml(h); $('fensterInhalt').classList.add('clanFenster', 'shopFenster'); $('fZu').onclick = schliesse;
   for (const k of document.querySelectorAll('[data-reiter]')) k.onclick = () => zeigeShop(k.dataset.reiter);
-  for (const k of document.querySelectorAll('[data-bau]')) k.onclick = () => { schliesse(); starteSetzen(k.dataset.bau); };
+  for (const k of document.querySelectorAll('[data-bau]')) k.onclick = () => baueNeu(k.dataset.bau);
   if ($('sArbeiter2')) $('sArbeiter2').onclick = () => { if (tu('arbeiter')) { klang('bauen'); zeigeHinweis(T('Neuer Bauarbeiter'), T('Jetzt können zwei Gebäude zur selben Zeit gebaut werden.')); } };
   if ($('sWieder')) $('sWieder').onclick = async () => { $('sWieder').disabled = true; const r = await kauf.wiederherstellen();
     zeigeHinweis(T('Käufe wiederherstellen'), r.ok ? (r.n ? T('Dein 3. Bauarbeiter ist wieder da.') : T('Es gibt nichts wiederherzustellen.')) : schutz(r.fehler)); };

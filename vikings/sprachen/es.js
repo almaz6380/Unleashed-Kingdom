@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Protege tu aldea",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Así te ven los demás jugadores. El nombre es para siempre.",
 "Wie heißt du, Wikinger?": "¿Cómo te llamas, vikingo?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Decoración especial. Es tuya para siempre: si la guardas, puedes volver a colocarla gratis.",
+"Brunnen": "Pozo",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "La primera construcción también cuesta algo de oro. Para mejorar un edificio, tócalo en tu aldea; eso no cuesta oro.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Aún te falta: {0}. Puedes completarlo con oro y construir enseguida.",
+"Es fehlt nichts": "No falta nada",
+"Goldener Drache": "Dragón dorado",
+"Kriegsbanner": "Estandarte de guerra",
+"Mit Gold auffüllen": "Completar con oro",
+"gehört dir": "es tuyo",
 };

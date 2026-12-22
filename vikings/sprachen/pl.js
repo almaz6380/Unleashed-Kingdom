@@ -618,4 +618,13 @@ export default {
 "Sichere dein Dorf": "Zabezpiecz swoją wioskę",
 "So sehen dich die anderen Spieler. Der Name bleibt für immer.": "Tak widzą cię inni gracze. Imię jest na zawsze.",
 "Wie heißt du, Wikinger?": "Jak masz na imię, wikingu?",
+"Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.": "Wyjątkowa ozdoba. Jest twoja na zawsze: jeśli ją schowasz, możesz ustawić ją znowu za darmo.",
+"Brunnen": "Studnia",
+"Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.": "Pierwsza budowa kosztuje też trochę złota. Aby ulepszyć budynek, dotknij go w wiosce; to nie wymaga złota.",
+"Dir fehlt noch: {0}. Du kannst es mit Gold auffüllen und sofort bauen.": "Brakuje ci jeszcze: {0}. Możesz uzupełnić to złotem i od razu budować.",
+"Es fehlt nichts": "Niczego nie brakuje",
+"Goldener Drache": "Złoty smok",
+"Kriegsbanner": "Sztandar wojenny",
+"Mit Gold auffüllen": "Uzupełnij złotem",
+"gehört dir": "twoje",
 };
