@@ -16,7 +16,7 @@ Gilt für die 44 geplanten Modelle. Zweitversuche und Modelle darüber hinaus vo
 trotzdem bei jedem Tripo-Aufruf eine Freigabe-Karte (nervt ihn sehr); darum der neue Chat. Kommt sie wieder: nicht weiter
 Aufrufe stapeln, sondern in einem Satz sagen, dass die Einstellung nicht greift, und mit ihm entscheiden.
 
-14 von 44 in Auftrag gegeben (560 Credits), **31 fehlen** (Texte: `werkzeug/stufen/tripo-texte.json`, Abschnitt `offen`,
+14 von 44 in Auftrag gegeben (560 Credits), **30 fehlen** (Texte: `werkzeug/stufen/tripo-texte.json`, Abschnitt `offen`,
 wörtlich nehmen). Einstellungen: `tripo_text_to_model`, hd, `v3.5-20261108`, texture true, pbr false, texture_quality standard,
 Schlüssel `vikings-<name>-1` (z. B. `vikings-schmiede-s7-1`; gleicher Schlüssel berechnet nichts doppelt). 4 auf einmal gingen.
 
