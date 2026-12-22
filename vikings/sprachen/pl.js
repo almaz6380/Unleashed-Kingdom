@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Wskazówka: tarczownicy z przodu, łucznicy za nimi, a okrzyk bojowy, gdy armie się zetrą.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Wskazówka: najpierw tarczownicy, przyjmują strzały wież. Okrzyku bojowego użyj w wiosce.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Stuknij ziemię, gdzie ma stać. Zielony oznacza, że pasuje. Potem „Buduj tutaj”.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Stuknij budynek · przesuń, by obrócić · dwa palce: zoom",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Dotknij budynku · przesuń, by obrócić · dwa palce: zoom i przesuwanie",
 "Tipps": "Wskazówki",
 "Tipps für Neue": "Wskazówki dla nowych",
 "Ton": "Dźwięk",

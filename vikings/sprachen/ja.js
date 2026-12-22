@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "ヒント:盾兵を前に、弓兵を後ろに。軍勢がぶつかったら雄叫びを使おう。",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "ヒント:まず盾兵を出そう。塔の矢を受け止めてくれます。雄叫びは村の中で使おう。",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "置きたい場所の地面をタップ。緑なら置けます。そして「ここに建設」。",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "建物をタップ · スワイプで回転 · 2本指でズーム",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "建物をタップ · スワイプで回転 · 2本指でズームと移動",
 "Tipps": "ヒント",
 "Tipps für Neue": "初心者向けヒント",
 "Ton": "サウンド",

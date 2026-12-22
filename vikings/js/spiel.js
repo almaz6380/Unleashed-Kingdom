@@ -98,7 +98,7 @@ function setzeGrafik(stufe) { grafik.stufe = stufe; regler.setzeMax(stufe === 's
 // rot = Wege aus Erde (aus der Lage der Gebäude), grün = Strand, grün und blau = Meer mit Schaum am Ufer.
 const bodenStand = { bodenBilder: 0, fehlend: [], buesche: 0, blumen: 0, steine: 0 }; let bodenUniforms = {};
 function maleBoden(bauten) {
-  const BW = 2 * HX + 90, BT = 2 * HZ + 90, W = 2048, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const RINGS = SPIELER ? 150 : 90, BW = 2 * HX + RINGS, BT = 2 * HZ + RINGS, W = 2048, H = Math.round(W * BT / BW), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), X = x => (x + BW / 2) / BW * W, Z = z => (z + BT / 2) / BT * H, M = m => m / BW * W;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   if (SCHLACHT) return maleSchlachtfeld(c, g, X, Z, M, BW, BT);
@@ -127,7 +127,7 @@ function maleBoden(bauten) {
   const maske = maskeAus(c, BW, BT);
   const { material, uniforms } = bodenMaterial({ maske, blau: 'wasser', nass: [HZ - 1.6, HZ + 0.2], wasser: [HZ, HZ + 16], stand: bodenStand, gras: 3.2, erde: 2.6, sand: 3.4, schnee: SCHNEE });
   const boden = new THREE.Mesh(new THREE.PlaneGeometry(BW, BT).rotateX(-Math.PI / 2), material); boden.receiveShadow = true; scene.add(boden); bodenUniforms = uniforms;
-  const weit = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), lambert(SCHNEE ? 0xc9d2dc : 0x4c6638)); weit.position.y = -0.05; scene.add(weit);
+  const weit = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), lambert(SCHNEE ? 0xc9d2dc : 0x4c6638)); weit.position.y = -0.05; scene.add(weit);
   // Grasbüschel, Blumen und Steine auf der Wiese, nicht in Häusern und nicht auf Wegen
   const sparsam = grafik.stufe === 'sparsam', frei = (x, z) => maske.grund(x, z) === 'gras' && !bauten.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < Math.max(b.radius + 0.4, GEBAEUDE[b.typ] ? GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross * 0.45 : 0.5) : b.radius * 1.2) ** 2);
   Object.assign(bodenStand, streue(scene, { buesche: SCHNEE ? 0 : sparsam ? 500 : 1500, blumen: SCHNEE ? 0 : sparsam ? 40 : 110, steine: sparsam ? 40 : 120,

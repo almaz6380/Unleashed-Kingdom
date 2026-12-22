@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Consiglio: Portascudo davanti, Arcieri dietro, e usa il grido di guerra quando gli eserciti si scontrano.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Consiglio: prima i Portascudo, assorbono le frecce delle torri. Usa il grido di guerra dentro il villaggio.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Tocca il terreno dove vuoi metterlo. Verde vuol dire che c'è spazio. Poi «Costruisci qui».",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Tocca un edificio · scorri per ruotare · due dita per lo zoom",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Tocca un edificio · scorri per ruotare · due dita per zoom e spostamento",
 "Tipps": "Consigli",
 "Tipps für Neue": "Consigli per i nuovi",
 "Ton": "Audio",

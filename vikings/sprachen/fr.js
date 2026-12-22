@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Conseil : Porte-boucliers devant, Archers derrière, et lance le cri de guerre quand les armées se heurtent.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Conseil : Porte-boucliers d'abord, ils encaissent les flèches des tours. Lance le cri de guerre dans le village.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Touche le sol à l'endroit voulu. Vert signifie que ça rentre. Puis « Construire ici ».",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Touche un bâtiment · glisse pour tourner · deux doigts pour zoomer",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Touche un bâtiment · glisse pour tourner · deux doigts pour zoomer et déplacer",
 "Tipps": "Conseils",
 "Tipps für Neue": "Conseils pour débutants",
 "Ton": "Son",

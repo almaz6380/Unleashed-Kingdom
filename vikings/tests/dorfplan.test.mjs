@@ -21,7 +21,7 @@ ok(BAUARTEN.langhaus.stufen.every((_, si) => laengsteSeite('langhaus', si) === 1
   'Langhaus in jeder Stufe 16 m lang, Lehmgrube höchstens 9 m (vorher 14/16/21 und 7/9/10)');
 
 console.log('Felder (56 × 56, je 1 m)');
-ok(RASTER.n === 56 && RASTER.feld === 1 && LAND.x1 - LAND.x0 === 56 && LAND.z1 - LAND.z0 === 56, 'Bauland: 56 × 56 Felder zu je 1 m');
+ok(RASTER.n === 80 && RASTER.feld === 1 && LAND.x1 - LAND.x0 === 80 && LAND.z1 - LAND.z0 === 80 && LAND.z1 === 25, 'Bauland: 80 × 80 Felder zu je 1 m');
 ok(Object.keys(BAUARTEN).every(a => grundflaeche(a).every(v => Number.isInteger(v) && v >= 1)), `jede Grundfläche in ganzen Feldern (Langhaus ${grundflaeche('langhaus').join('×')}, Holzfäller ${grundflaeche('holzfaeller').join('×')}, Mauerstück ${grundflaeche('palisade').join('×')})`);
 const aufFeld = o => { const [x0, , z0] = ausmass(o); return Math.abs((x0 - RASTER.x0) - Math.round(x0 - RASTER.x0)) < 1e-9 && Math.abs((z0 - RASTER.z0) - Math.round(z0 - RASTER.z0)) < 1e-9 && o.r % 90 === 0; };
 const roh = [{ art: 'lehmgrube', x: 3.37, z: -7.81, r: 31 }, { art: 'langhaus', x: -2.2, z: 4.6, r: 133 }, { art: 'palisade', x: 10.4, z: 1.1, r: 260 }];

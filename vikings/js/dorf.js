@@ -60,12 +60,12 @@ const mussAnmelden = () => !server.LOKAL && !konto.angemeldet();
 const canvas = $('bild'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fa6b8); scene.fog = new THREE.Fog(0x8fa6b8, 90, 200);
-const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 400);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fa6b8); scene.fog = new THREE.Fog(0x8fa6b8, 120, 270);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 520);
 scene.environment = umgebung(renderer); scene.environmentIntensity = 0.55;
 const himmel = new THREE.HemisphereLight(0xdfe6f0, 0x4a4436, 0.9); scene.add(himmel);
-const sonne = new THREE.DirectionalLight(0xffe0b8, 2.0); sonne.position.set(-35, 45, 25); sonne.castShadow = true;
-sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 5, far: 140 });
+const sonne = new THREE.DirectionalLight(0xffe0b8, 2.0); sonne.position.set(-35, 45, 10); sonne.target.position.set(0, 0, -15); scene.add(sonne.target); sonne.castShadow = true;
+sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -56, right: 56, top: 50, bottom: -50, near: 1, far: 150 });
 sonne.shadow.bias = -0.0005; sonne.shadow.normalBias = 0.05; scene.add(sonne);
 wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/stil.js, ?stil=)
 
@@ -73,13 +73,13 @@ wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/s
 // Die Maske ist im Code gemalt (rot = Erde von Dorfplatz und Wegen, grün = Sand, blau = Weg etwas dunkler). Jedes
 // Bild wird zweimal in verschiedener Größe und leicht gedreht gelegt und über große, sanfte Flecken gemischt, damit
 // man das Wiederholen nicht sieht. Außerhalb der Palisade steigt das Land zu leichten Hügeln an.
-const B = 240, KUESTE = 24;   // Bodengröße (seit 6.12. 240 statt 140 m), Strand vorn beginnt bei z = KUESTE
+const B = 330, KUESTE = 24;   // Bodengröße (seit 23.12. 330 m für die größere Insel), Strand vorn beginnt bei z = KUESTE
 // Insel (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“; seit 8.12. „eine richtige
 // Insel, nicht quadratisch“): natürliche Form um die Mitte (0, INSEL.cz) mit Buchten und einer Landzunge (Halbmesser je
 // Richtung aus wenigen Wellen, `inselHalb`). Vorn bleibt der Strand mit Langschiff und Werft (Küste bei z ≈ 32, zu den
 // Seiten sanft zurückgebogen), beide Formen weich verbunden. inselRand: ungefähr Meter bis zum Ufer (positiv an Land).
-const INSEL = { cz: -28, halb: 74, front: 32 }, WASSER_Y = -0.4;   // Wellen heben das Meer um bis zu 0,14 m: muss unter dem flachen Land (0) bleiben
-// Halbmesser der Insel in Richtung w (0 = nach vorn zum Meer, +x rechts): 58 … 104 m
+const INSEL = { cz: -40, halb: 99, front: 32 }, WASSER_Y = -0.4;   // Wellen heben das Meer um bis zu 0,14 m: muss unter dem flachen Land (0) bleiben
+// Halbmesser der Insel in Richtung w (0 = nach vorn zum Meer, +x rechts): etwa 80 … 130 m
 function inselHalb(w) {
   const bucht = (mitte, breite) => Math.exp(-((((w - mitte + 3 * Math.PI) % (2 * Math.PI) - Math.PI) / breite) ** 2));
   return INSEL.halb + 6 * Math.sin(2 * w + 0.7) + 5 * Math.sin(3 * w + 2.1) + 3 * Math.sin(5 * w + 0.4) + 2 * Math.sin(7 * w + 1.9)
@@ -91,7 +91,7 @@ const weichMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; 
 function inselRand(x, z) {
   const dz = z - INSEL.cz, d = Math.hypot(x, dz), w = Math.atan2(x, dz);
   const form = (inselHalb(w) - d) * 0.92;                          // etwas kleiner gerechnet: die Form ist nicht ganz rund
-  const vorn = INSEL.front - 0.003 * x * x - z;                    // Strand vorn, zu den Seiten zurückgebogen
+  const vorn = INSEL.front + 1 - 0.001 * x * x - z;                    // Strand vorn, zu den Seiten zurückgebogen
   return weichMin(form, vorn, 14);
 }
 const GRAFIK = (() => { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q;
@@ -102,10 +102,10 @@ const regler = tempoRegler(renderer, { max: GRAFIK === 'sparsam' ? 1.25 : 2, sta
 regler.aus = STILL || Q.has('grafik');
 const stand = { gebaeude: 0, dreiecke: 0, figuren: 0, fehlend: [], bereit: false, bilder: 0, bodenBilder: 0, buesche: 0, blumen: 0, steine: 0, grafik: GRAFIK };
 const glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// Höhe des Landes: im Dorf (x −28…28, z −29…Küste) flach, draußen sanft ansteigend, zum Strand hin wieder flach,
+// Höhe des Landes: auf dem Bauland (LAND) flach, draußen sanft ansteigend, zum Strand hin wieder flach,
 // am Ufer ringsum unter Wasser abfallend
 function hoehe(x, z) {
-  const dx = Math.max(Math.abs(x) - 28, 0), dz = Math.max(-29 - z, 0), d = Math.hypot(dx, dz), ufer = inselRand(x, z);
+  const dx = Math.max(Math.abs(x) - LAND.x1, 0), dz = Math.max(LAND.z0 + 2 - z, 0), d = Math.hypot(dx, dz), ufer = inselRand(x, z);
   const t = glatt(2, 16, d) * glatt(9, 22, ufer);
   return t * Math.max(0, 2.4 + 1.5 * Math.sin(x * 0.09 + 1.3) * Math.cos(z * 0.11) + 0.8 * Math.sin(x * 0.23 + z * 0.17 + 2)) - 2.5 * (1 - glatt(-8, 2, ufer));
 }
@@ -140,7 +140,7 @@ function platz() { const f = dorf.orte.find(o => o.art === 'feuerstelle'); if (f
 const maske = maskeAus(maleMaske(), B, B), grund = maske.grund;
 const { material: bodenMat, uniforms: bodenU } = bodenMaterial({ maske, blau: 'weg', nassHoehe: [WASSER_Y - 0.6, WASSER_Y + 0.35], stand });
 setTimeout(() => zeigeFehlt(stand.fehlend.length), 6000);   // Boden-Bilder melden ihren zweiten Fehlversuch erst später
-const bodenGeo = new THREE.PlaneGeometry(B, B, 200, 200).rotateX(-Math.PI / 2);
+const bodenGeo = new THREE.PlaneGeometry(B, B, 240, 240).rotateX(-Math.PI / 2);
 { const p = bodenGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hoehe(p.getX(i), p.getZ(i))); bodenGeo.computeVertexNormals(); }
 const boden = new THREE.Mesh(bodenGeo, bodenMat); boden.receiveShadow = true; scene.add(boden);
 // ---------- Grasbüschel, Blumen und Steine (js/boden.js) ----------
@@ -152,11 +152,11 @@ function imOrt(x, z, rand = 0.4) {
 let gras = null;
 function streueDorf() {
   const sparsam = GRAFIK === 'sparsam'; gras?.weg();
-  gras = streue(scene, { buesche: sparsam ? 3000 : 9000, blumen: sparsam ? 150 : 400, steine: sparsam ? 150 : 450,
-    bereich: [-75, 75, -92, 30], istGras: (x, z) => grund(x, z) === 'gras' && !imOrt(x, z) && !baumDa(x, z), hoehe });
+  gras = streue(scene, { buesche: sparsam ? 4500 : 14000, blumen: sparsam ? 220 : 650, steine: sparsam ? 220 : 700,
+    bereich: [-100, 100, -135, 30], istGras: (x, z) => grund(x, z) === 'gras' && !imOrt(x, z) && !baumDa(x, z), hoehe });
   Object.assign(stand, gras);
 }
-const wasserGeo = new THREE.PlaneGeometry(600, 600, 150, 150).rotateX(-Math.PI / 2);   // Meer rings um die Insel
+const wasserGeo = new THREE.PlaneGeometry(800, 800, 200, 200).rotateX(-Math.PI / 2);   // Meer rings um die Insel
 const wasser = new THREE.Mesh(wasserGeo, new THREE.MeshStandardMaterial({ color: 0x2f5f74, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }));
 wasser.position.set(0, WASSER_Y, -28); wasser.receiveShadow = true; scene.add(wasser);
 // Wellen im Grafik-Chip statt jedes Bild auf dem Prozessor (seit 6.12., gleiche Formel wie vorher)
@@ -171,9 +171,9 @@ wasser.material.onBeforeCompile = sh => { sh.uniforms.wZeit = welle.zeit; sh.uni
 // groesse: längste waagerechte Seite in Metern (oder hoehe: Höhe in Metern), r: Drehung um y in Grad
 const KULISSE = [{ m: 'langschiff', x: 4, z: 31, groesse: 19, r: 90 }];
 // Wald und Felsen außerhalb des Baulands
-const BAUM = []; for (let i = 0; i < 44; i++) { const w = zufall() * Math.PI * 2, d = 33 + zufall() * 42, x = Math.cos(w) * d, z = Math.sin(w) * d * 0.9 - 8;
+const BAUM = []; for (let i = 0; i < 76; i++) { const w = zufall() * Math.PI * 2, d = 43 + zufall() * 58, x = Math.cos(w) * d, z = Math.sin(w) * d * 0.95 - 24;
   if (z > KUESTE - 6 || inselRand(x, z) < 13) continue; if (x > LAND.x0 - 3 && x < LAND.x1 + 3 && z > LAND.z0 - 3) continue; BAUM.push({ m: 'kiefer', x, z, hoehe: 10 + zufall() * 5, r: zufall() * 360 }); }
-KULISSE.push(...BAUM, { m: 'felsen', x: 31, z: -12, groesse: 4, r: 120 }, { m: 'felsen', x: -33, z: -22, groesse: 4.5, r: 210 });
+KULISSE.push(...BAUM, { m: 'felsen', x: 44, z: -14, groesse: 4, r: 120 }, { m: 'felsen', x: -45, z: -26, groesse: 4.5, r: 210 });
 const baumDa = (x, z) => BAUM.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < 1.44);
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
@@ -334,7 +334,12 @@ function zeigeFiguren(dt) {
   }
 }
 
-// ---------- Kamera: wischen dreht, zwei Finger zoomen ----------
+// ---------- Kamera: wischen dreht, zwei Finger zoomen und (seit 23.12.) schieben ----------
+// Bildpunkte in Meter am Boden umrechnen; die Mitte des Bilds bleibt über dem Bauland
+function schiebeKamera(dx, dy) {
+  const m = 2 * kam.abstand * Math.tan(camera.fov * Math.PI / 360) / innerHeight, s = Math.sin(kam.dreh), c = Math.cos(kam.dreh), v = dy * m / Math.max(0.5, Math.sin(kam.neigung)), z = kam.ziel;
+  z.x = Math.max(LAND.x0, Math.min(LAND.x1, z.x - c * dx * m - s * v)); z.z = Math.max(LAND.z0, Math.min(LAND.z1, z.z + s * dx * m - c * v));
+}
 const kam = { dreh: +(Q.get('dreh') ?? 18) * Math.PI / 180, neigung: +(Q.get('neigung') ?? 38) * Math.PI / 180, abstand: +(Q.get('abstand') ?? 80), ziel: new THREE.Vector3(0, 0, -2) };
 function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(regler.wert()); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -342,7 +347,7 @@ function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixe
   camera.position.set(kam.ziel.x + Math.sin(kam.dreh) * Math.cos(kam.neigung) * d, Math.sin(kam.neigung) * d, kam.ziel.z + Math.cos(kam.dreh) * Math.cos(kam.neigung) * d);
   camera.lookAt(kam.ziel); }
 addEventListener('resize', setzeKamera);
-const finger = new Map(); let pinch = 0;
+const finger = new Map(); let pinch = 0, pinchMitte = [0, 0];
 // Boden unter einem Bildpunkt (das Dorf ist flach)
 const boden0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _b = new THREE.Vector3();
 function bodenPunkt(cx, cy) { _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera); return strahl.ray.intersectPlane(boden0, _b) ? { x: _b.x, z: _b.z } : null; }
@@ -353,7 +358,8 @@ canvas.addEventListener('pointermove', e => { const f = finger.get(e.pointerId);
   if (f.zieht && finger.size === 1) { const p = bodenPunkt(e.clientX, e.clientY); if (p) bewegeSetz(p.x + f.zieht.dx, p.z + f.zieht.dz); f.x = e.clientX; f.y = e.clientY; return; }
   if (finger.size === 1) { kam.dreh -= (e.clientX - f.x) * 0.006; kam.neigung = Math.min(1.35, Math.max(0.3, kam.neigung + (e.clientY - f.y) * 0.004)); }
   f.x = e.clientX; f.y = e.clientY;
-  if (finger.size === 2) { const [a, b] = [...finger.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) kam.abstand = Math.min(120, Math.max(18, kam.abstand * pinch / d)); pinch = d; }
+  if (finger.size === 2) { const [a, b] = [...finger.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (pinch) { kam.abstand = Math.min(150, Math.max(18, kam.abstand * pinch / d)); schiebeKamera(mx - pinchMitte[0], my - pinchMitte[1]); } pinch = d; pinchMitte = [mx, my]; }
   setzeKamera(); });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { const f = finger.get(e.pointerId);
   if (t === 'pointerup' && f && finger.size === 1 && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 10) {
@@ -362,7 +368,7 @@ for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => 
     else tippe(e.clientX, e.clientY); }
   if (anpassen && f?.zieht) speichereSetz();   // im Modus „Dorf anpassen“ bleibt es dort, wo man loslässt
   finger.delete(e.pointerId); pinch = 0; });
-canvas.addEventListener('wheel', e => { kam.abstand = Math.min(120, Math.max(18, kam.abstand * (1 + e.deltaY * 0.001))); setzeKamera(); }, { passive: true });
+canvas.addEventListener('wheel', e => { kam.abstand = Math.min(150, Math.max(18, kam.abstand * (1 + e.deltaY * 0.001))); setzeKamera(); }, { passive: true });
 
 // ---------- Gemälde: Bild des Users, darauf das Feuer als flackernde Funken ----------
 // Datei und Lage des Feuers im Bild (Anteile von Breite und Höhe), sobald das Gemälde da ist

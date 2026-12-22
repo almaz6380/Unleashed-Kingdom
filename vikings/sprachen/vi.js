@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Mẹo: Lính Khiên đi trước, Cung Thủ phía sau, và dùng tiếng thét xung trận khi hai đạo quân giáp nhau.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Mẹo: Lính Khiên đi trước, họ đỡ tên của các tháp. Dùng tiếng thét xung trận bên trong làng.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Chạm vào mặt đất nơi muốn đặt. Màu xanh nghĩa là đặt được. Rồi chạm “Xây ở đây”.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Chạm vào công trình · vuốt để xoay · hai ngón tay để phóng to",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Chạm vào công trình · vuốt để xoay · hai ngón để thu phóng và di chuyển",
 "Tipps": "Mẹo",
 "Tipps für Neue": "Mẹo cho người mới",
 "Ton": "Âm thanh",

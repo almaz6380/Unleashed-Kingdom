@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Consejo: Portaescudos delante, Arqueros detrás, y usa el grito de guerra cuando choquen los ejércitos.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Consejo: primero los Portaescudos, que paran las flechas de las torres. Usa el grito de guerra dentro de la aldea.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Toca el suelo donde quieras colocarlo. Verde significa que cabe. Luego «Construir aquí».",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Toca un edificio · desliza para girar · dos dedos para zoom",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Toca un edificio · desliza para girar · dos dedos para zoom y mover",
 "Tipps": "Consejos",
 "Tipps für Neue": "Consejos para novatos",
 "Ton": "Sonido",

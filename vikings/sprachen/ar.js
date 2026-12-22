@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "نصيحة: حاملو الدروع في المقدمة، والرماة خلفهم، وأطلق صيحة الحرب حين يلتقي الجيشان.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "نصيحة: حاملو الدروع أولًا، فهم يتلقون سهام الأبراج. أطلق صيحة الحرب داخل القرية.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "اضغط على الأرض حيث تريد وضعه. الأخضر يعني: يتسع. ثم «ابنِ هنا».",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "اضغط على مبنى · اسحب للتدوير · إصبعان للتكبير",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "المس مبنى · اسحب للتدوير · إصبعان للتكبير والتحريك",
 "Tipps": "نصائح",
 "Tipps für Neue": "نصائح للمبتدئين",
 "Ton": "الصوت",

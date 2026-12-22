@@ -66,7 +66,9 @@ export const ARTEN_GEBAEUDE = Object.keys(BAUARTEN).filter(a => BAUARTEN[a].geb 
 
 // Raster (seit 2.12., Wunsch des Users: „Platzierungsvierecke“, gewählt: 56 × 56 Felder zu je 1 m, Drehen nur in
 // 90°-Schritten). Bauland = die Felder x −28…28, z −31…25; dahinter steigen Hügel an, vorn beginnt bei z = 24 der Strand.
-export const RASTER = { feld: 1, x0: -28, z0: -31, n: 56 };
+// seit 23.12. 80 × 80 statt 56 × 56 (Wunsch des Users: „die insel könnte ruhig größer sein“): nach hinten und zu den Seiten, vorn bleibt die Küste.
+// Verschoben nur um ganze Felder, darum liegen alte Dörfer weiter genau auf dem Raster.
+export const RASTER = { feld: 1, x0: -40, z0: -55, n: 80 };
 export const LAND = { x0: RASTER.x0, x1: RASTER.x0 + RASTER.n, z0: RASTER.z0, z1: RASTER.z0 + RASTER.n, kueste: 24 };
 // Fest stehende Hindernisse (Langschiff im Wasser)
 export const FEST = [{ id: 'langschiff', art: 'fest', x: 4, z: 31, r: 90, flaeche: [10, 19] }];

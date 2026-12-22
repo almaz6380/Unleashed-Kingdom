@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Tips: Sköldbärare längst fram, Bågskyttar bakom, och använd stridsropet när härarna möts.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Tips: Sköldbärare först, de fångar upp tornens pilar. Använd stridsropet inne i byn.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Tryck på marken där den ska stå. Grönt betyder att den får plats. Sedan ”Bygg här”.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Tryck på en byggnad · svep för att vrida · två fingrar zoomar",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Tryck på en byggnad · svep för att vrida · två fingrar för zoom och flytt",
 "Tipps": "Tips",
 "Tipps für Neue": "Tips för nybörjare",
 "Ton": "Ljud",

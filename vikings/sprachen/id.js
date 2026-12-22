@@ -494,7 +494,7 @@ export default {
 "Tipp: Schildträger nach vorn, Bogenschützen dahinter, und den Kriegsschrei rufen, wenn die Heere aufeinandertreffen.": "Tips: Pembawa Perisai di depan, Pemanah di belakang, dan gunakan pekik perang saat pasukan bertemu.",
 "Tipp: Schildträger zuerst, sie fangen die Pfeile der Türme ab. Den Kriegsschrei im Dorf auslösen.": "Tips: Pembawa Perisai dulu, mereka menahan panah menara. Gunakan pekik perang di dalam desa.",
 "Tippe auf den Boden, wo es stehen soll. Grün heißt: passt. Dann „Hier bauen“.": "Ketuk tanah tempat bangunan diletakkan. Hijau berarti muat. Lalu ketuk “Bangun di Sini”.",
-"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen": "Ketuk bangunan · geser untuk memutar · dua jari untuk zoom",
+"Tippe auf ein Gebäude · wischen dreht · zwei Finger zoomen und schieben": "Ketuk bangunan · geser untuk memutar · dua jari untuk zoom dan menggeser",
 "Tipps": "Tips",
 "Tipps für Neue": "Tips untuk pemula",
 "Ton": "Suara",
