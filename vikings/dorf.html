@@ -67,13 +67,21 @@
   #fenster .grussKarte { display: grid; grid-template-columns: 38% 1fr; } #fenster .grussText { padding: 20px 22px 16px 10px; align-self: center; }
   #fenster .grussText h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 25px; color: #ffe3a6; } #fenster .grussText p { font-size: 15px; line-height: 1.45; margin: 8px 0 14px; }
   /* Querformat wie der Raubzug: oben Rohstoffe, unten rechts Raubzug, Umschalter oben rechts */
-  #oben { top: calc(6px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); right: auto; } #oben b { font-size: 17px; } #mess { font-size: 11px; }
-  #roh { position: fixed; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+  /* Schild oben links: Bild des Anführers, Name, Level und Ruhm (seit 22.12.) */
+  #oben { top: calc(6px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: auto; display: flex; align-items: center; gap: 8px; max-width: min(230px, 27vw); box-sizing: border-box; padding-right: 14px;
+    border-radius: 26px 12px 12px 26px; background: linear-gradient(90deg, rgba(34,26,18,.9), rgba(18,26,36,.72) 60%, rgba(18,26,36,.25)); }
+  #oben > img { width: 48px; height: 48px; flex: none; box-sizing: border-box; border-radius: 50%; object-fit: cover; object-position: 50% 6%; border: 2px solid #e0a94e; box-shadow: 0 2px 8px rgba(0,0,0,.6), 0 0 0 1px #3a2410; }
+  #oben .wer { min-width: 0; padding: 3px 0; } #oben b { display: block; font: 700 16px/1.2 Georgia, 'Times New Roman', serif; color: #ffe3a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #mess { font-size: 11px; }
+  #obenInfo { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; font-size: 12px; white-space: nowrap; }
+  #obenInfo .lev { padding: 0 8px; border-radius: 999px; background: linear-gradient(180deg, #ffdf94, #d9983a); color: #2a1806; font-size: 11px; font-weight: 800; line-height: 16px; text-shadow: none; }
+  #obenInfo svg { width: 13px; height: 13px; vertical-align: -2px; } #obenInfo .clan { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; line-height: 1.25; opacity: .9; }
+  #roh { position: fixed; top: calc(6px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); display: flex; gap: 6px; }
   #roh span { padding: 4px 10px; border-radius: 999px; background: rgba(14,22,30,.78); box-shadow: inset 0 0 0 1.5px rgba(255,220,150,.3); font-size: 13px; font-weight: 800; white-space: nowrap; }
+  @media (max-width: 760px) { #roh { gap: 4px; } #roh span { padding: 4px 7px; font-size: 11.5px; } #roh small { font-size: 9.5px; } }
   #roh span.voll { box-shadow: inset 0 0 0 2px #ff9a6a; } #roh small { font-weight: 600; opacity: .7; font-size: 11px; }
   #umschalter { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; top: calc(44px + env(safe-area-inset-top)); bottom: auto; }
   #umschalter button { padding: 6px 14px; font-size: 12px; }
-  #hinweis { top: calc(44px + env(safe-area-inset-top)); bottom: auto; left: calc(10px + env(safe-area-inset-left)); right: auto; text-align: left; }
+  #hinweis { top: calc(104px + env(safe-area-inset-top)); bottom: auto; left: calc(14px + env(safe-area-inset-left)); right: auto; text-align: left; transition: opacity .8s; } #hinweis.weg { opacity: 0; }
   #raubzug { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px;
     padding: 12px 22px; font-size: 17px; font-weight: 900; background: #ffd27a; color: #2a1806; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
   #baut { position: fixed; left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 13px; font-weight: 800;
@@ -122,12 +130,14 @@
   #stilWahl button.an { background: #ffd27a; color: #2a1806; }
   body.setzt #stilWahl { display: none; }
   /* Menü „Einstellungen“ (seit 2.12., Wunsch des Users: Stil im Menü wählbar) */
-  #einst { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(44px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 50%;
-    font-size: 22px; background: rgba(14,22,30,.85); box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.4); }
+  #einst { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(44px + env(safe-area-inset-top)); }
+  /* runde Knöpfe rechts oben: gezeichnete Zeichen in Gold statt Emojis (seit 22.12.) */
+  #einst, #clanKnopf, #shopKnopf { width: 44px; height: 44px; padding: 0; border: 1.5px solid #c98f3c; border-radius: 50%; cursor: pointer;
+    background: radial-gradient(circle at 50% 28%, #3a4654, #18212b 72%); box-shadow: 0 4px 14px rgba(0,0,0,.55), inset 0 0 0 2px rgba(0,0,0,.45), inset 0 2px 5px rgba(255,235,190,.25); }
+  #einst svg, #clanKnopf svg, #shopKnopf svg { display: block; width: 25px; height: 25px; margin: auto; filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
   body.setzt #einst, body.setzt #clanKnopf, body.setzt #shopKnopf { display: none !important; }
   /* Shop (seit 15.12., js/kauf.js) */
-  #shopKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(148px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 50%;
-    font-size: 21px; background: rgba(14,22,30,.85); box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.4); display: none; }
+  #shopKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(148px + env(safe-area-inset-top)); display: none; }
   #fenster h3 { margin: 12px 0 6px; font-size: 15px; } #fenster p.klein { font-size: 12px; opacity: .8; margin: 4px 0; } #fenster p.klein a { color: #ffd27a; }
   .pakete { display: flex; flex-wrap: wrap; gap: 8px; }
   #fenster .paket { flex: 1 1 110px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border-radius: 12px; border: 1.5px solid rgba(255,210,122,.45);
@@ -137,8 +147,7 @@
   #fenster .paket:disabled { background: #26323c; color: #9aa8b3; } #fenster .paket:disabled b { background: #5d6b76; color: #cfd7dd; }
   #baut { cursor: pointer; } #baut .arb { font-size: 11px; opacity: .8; }
   /* Clans mit Chat (seit 7.12., js/clan.js) */
-  #clanKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(96px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 50%;
-    font-size: 21px; background: rgba(14,22,30,.85); box-shadow: 0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.4); display: none; }
+  #clanKnopf { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(96px + env(safe-area-inset-top)); display: none; }
   #clanZahl { position: absolute; right: -3px; top: -3px; min-width: 19px; height: 19px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; display: none; place-items: center;
     background: #e5484d; color: #fff; font-size: 11px; font-weight: 900; }
   #fenster .karte.clanFenster { width: min(680px, 94vw); }
@@ -163,7 +172,7 @@
   #fenster .wahl button { border-radius: 12px; padding: 8px 10px; text-align: left; background: #2e4152; color: #fff; font-size: 14px; }
   #fenster .wahl button.an { background: #ffd27a; color: #2a1806; } #fenster .wahl small { display: block; font-weight: 600; font-size: 11px; opacity: .8; margin-top: 2px; }
   /* Erste Schritte und gesperrter Raubzug (seit 2.12.) */
-  #schritte { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(64px + env(safe-area-inset-top)); display: none; padding: 8px 12px; border-radius: 14px;
+  #schritte { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(68px + env(safe-area-inset-top)); display: none; padding: 8px 12px; border-radius: 14px;
     background: rgba(14,22,30,.85); box-shadow: inset 0 0 0 1.5px rgba(255,210,122,.35); font-size: 12px; line-height: 1.7; }
   #schritte b { color: #ffd27a; font-size: 13px; } #schritte .fertig { color: #b8f0a8; }
   #schritte.klein { padding: 3px 10px; border-radius: 999px; background: rgba(14,22,30,.5); box-shadow: none; font-size: 11.5px; line-height: 1.5; opacity: .9; cursor: pointer; }
@@ -220,7 +229,8 @@
 <canvas id="bild"></canvas>
 <div id="gemaelde"><img id="gemaeldeBild" alt=""><canvas id="gemaeldeFeuer"></canvas>
   <div id="fehlt">Das gemalte Dorf fehlt noch.<br>Den Prompt dafür findest du im Chat.</div></div>
-<div id="oben"><b id="obenName">Dein Dorf</b><div id="obenInfo"></div><div id="mess"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="goldV" x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff0c0"/><stop offset=".5" stop-color="#f0bf5a"/><stop offset="1" stop-color="#a8641f"/></linearGradient></defs></svg>
+<div id="oben"><img src="bilder/figuren/anfuehrer.webp" alt=""><div class="wer"><b id="obenName">Dein Dorf</b><div id="obenInfo"></div><div id="mess"></div></div></div>
 <div id="roh"></div>
 <div id="baut"></div>
 <a id="raubzug" href="index.html">⚔️ Raubzug</a>
@@ -232,9 +242,9 @@
 <div id="fenster"><div class="karte" id="fensterInhalt"></div></div>
 <div id="alsApp"><span data-t style="display: contents">📲 Als App speichern: unten <b>Teilen ⬆️</b> → „Zum Home-Bildschirm“</span><button id="alsAppZu">OK</button></div>
 <div id="drehen"><div class="pfeil">📱</div>Bitte dreh dein Handy quer.</div>
-<button id="einst" aria-label="Einstellungen">⚙️</button>
-<button id="clanKnopf" aria-label="Clan">🛡️<span id="clanZahl"></span></button>
-<button id="shopKnopf" aria-label="Shop">🛒</button>
+<button id="einst" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><g fill="url(#goldV)"><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(0 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(45 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(90 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(135 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(180 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(225 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(270 12 12)"/><rect x="10.2" y="1.6" width="3.6" height="5" rx="1" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="5.6" fill="none" stroke="url(#goldV)" stroke-width="3.6"/></svg></button>
+<button id="clanKnopf" aria-label="Clan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5b1f18"/><path d="M12 12V3a9 9 0 0 1 9 9zM12 12v9a9 9 0 0 1-9-9z" fill="#f3e2b8"/><circle cx="12" cy="12" r="9.500" fill="none" stroke="url(#goldV)" stroke-width="2.200"/><circle cx="12" cy="12" r="3.300" fill="url(#goldV)" stroke="#2a1806" stroke-width=".8"/></svg><span id="clanZahl"></span></button>
+<button id="shopKnopf" aria-label="Shop"><svg viewBox="0 0 24 24"><path d="M8.6 7.4 6.6 3.2c1.8-.9 3.4.6 5.4-.4 2 1 3.6-.5 5.4.4l-2 4.2z" fill="url(#goldV)"/><path d="M8.4 8.8h7.2c3.4 3 5.2 6.400 5.200 9 0 2.700-1.900 3.800-4.300 3.800H7.500c-2.400 0-4.300-1.100-4.300-3.800 0-2.600 1.800-6 5.200-9z" fill="url(#goldV)"/><circle cx="12" cy="15.200" r="3.100" fill="#1a222c"/><circle cx="12" cy="15.200" r="1.500" fill="url(#goldV)"/></svg></button>
 <div id="lade"><div id="startTitel"><b></b><span></span></div>
   <div id="startUnten"><div><span>Dorf wird geladen …</span><span id="startProzent">0 %</span></div><span id="startBalken"><i></i></span></div></div>
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>

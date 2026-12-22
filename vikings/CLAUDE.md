@@ -944,3 +944,7 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - **Bild:** seit 22.12. vom User mit Muse gemalt (2000 × 843, unverändert). Ausschnitt `25% 60%`, Schriftzug nur so breit, dass die Axt des
   Anführers frei bleibt (geprüft bei 640 × 360, 844 × 390, 932 × 430). Neues Bild unter gleichem Namen → `FASSUNG` in `sw.js` hochzählen.
 - Prüfung: `konto.test.cjs` (Schritte, Abschnitt „Startbild“, Bild 64), `clan`, `ueberfall`, `einfuehrung`.
+- **Leiste im Dorf (seit 22.12. abends, Wunsch des Users: „das stern mit level sieht nicht schön aus, auch das einstellungssymbol“):** `#oben` ist ein Schild mit dem
+  Kopf des Anführers, Name, goldenem Level-Schildchen, Pokal mit Ruhm und Clan in eigener Zeile; `#roh` steht jetzt rechtsbündig. `#einst`, `#clanKnopf`, `#shopKnopf`
+  sind gezeichnete SVG-Zeichen (Verlauf `#goldV`) statt Emojis. Die Bedien-Zeile `#hinweis` blendet sich nach 12 s aus. Der User hat einen Prompt für 6 gemalte
+  Symbole auf grünem Grund (Zahnrad, Rundschild, Beutel, Level-Abzeichen, Trinkhorn, Pergament); kommt das Bild, mit dem Weg aus `werkzeug/roh-bilder.py` freistellen.
