@@ -128,7 +128,7 @@ jobs:
           EOP
 
       - name: AAB bauen
-        run: cd android && chmod +x gradlew && ./gradlew --no-daemon bundleRelease
+        run: cd android && chmod +x gradlew && ./gradlew --no-daemon --init-script ../scripts/maven-spiegel.gradle bundleRelease
 
       - name: AAB als Artefakt ablegen
         uses: actions/upload-artifact@v4

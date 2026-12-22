@@ -1,0 +1,7 @@
+// Bausteine zuerst von Googles offizieller Kopie von Maven Central holen: Das Original weist GitHubs Rechner zeitweise
+// mit „429 Too Many Requests“ ab (23.12.). Nur für den Ablauf auf GitHub: ./gradlew --init-script ../scripts/maven-spiegel.gradle
+def spiegel = 'https://maven-central.storage-download.googleapis.com/maven2/'
+allprojects {
+    buildscript.repositories { google(); maven { url = spiegel } }
+    repositories { google(); maven { url = spiegel } }
+}
