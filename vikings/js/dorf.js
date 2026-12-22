@@ -722,7 +722,7 @@ function bauKarten(gruppe) {
   const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : `<span>${T('kostenlos')}</span>`;
   const L = bauListe().filter(e => e.gruppe === gruppe && (gruppe !== 'haus' || e.n < e.max && !(e.n > 0)));   // Gebäude, die schon stehen oder gebaut werden, fehlen hier
   if (!L.length) return `<p class="leer">${T('Du hast schon alle Gebäude. Tippe sie im Dorf an, um sie auszubauen.')}</p>`;
-  return `<div class="waren">` + L.map(e => `<button class="ware" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}>${e.erst ? '<i class="stern">★</i>' : ''}${e.max > 1 ? `<small class="anzahl">${e.n}/${e.max}</small>` : ''}`
+  return `<div class="waren${gruppe === 'mauer' ? ' gross' : ''}">` + L.map(e => `<button class="ware" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}>${e.erst ? '<i class="stern">★</i>' : ''}${e.max > 1 ? `<small class="anzahl">${e.n}/${e.max}</small>` : ''}`
     + `<img src="bilder/shop/${e.art}.webp" alt=""><b>${TF(e.name)}</b><div class="kosten">${e.n >= e.max ? '' : preis(e)}${e.zeit ? `<span>⏱ ${T`${e.zeit} Min.`}</span>` : ''}</div>`
     + `${e.grund ? `<div class="grund">${e.grund}</div>` : ''}</button>`).join('') + '</div>'
     + `<p class="klein">${gruppe === 'haus' ? T('Gebäude, die du schon hast, tippst du im Dorf an, um sie auszubauen.') : T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
@@ -890,32 +890,30 @@ $('clanKnopf').onclick = () => { if (!setz) clan.oeffne(); };
 // Mit echtem Geld nur in der App (js/kauf.js); der 2. Bauarbeiter für Gold geht überall. Gutgeschrieben wird nur
 // auf dem Server, nachdem er den Beleg bei Apple bzw. Google geprüft hat.
 let preise = {}, kauftGerade = false;
-const PAKET_BILD = { gold: ['🪙', '💰', '👑', '🏆'], kiste: ['📦', '🛳️'], arbeiter: ['👷'] };
-function paketHtml(id, i) {
-  const p = SHOP[id], bild = PAKET_BILD[p.art]?.[i] ?? '🛒', preis = preise[id];
-  const inhalt = p.art === 'arbeiter' ? T('3. Bauarbeiter, für immer') : ROHSTOFFE.filter(r => p.inhalt[r]).map(r => `${rohBild(r)} ${zahl(p.inhalt[r])}`).join(' ');
-  return `<button class="paket" data-kauf="${id}" ${preis && !kauftGerade ? '' : 'disabled'}><span class="pb">${bild}</span><span class="pi">${inhalt}</span><b>${preis ?? '…'}</b></button>`;
+function paketHtml(id) {
+  const p = SHOP[id], preis = preise[id], einzeln = p.art === 'gold';
+  const inhalt = p.art === 'arbeiter' ? `<b>${T('3. Bauarbeiter, für immer')}</b>` : `<div class="inhalt${einzeln ? ' viel' : ''}">${ROHSTOFFE.filter(r => p.inhalt[r]).map(r => `<span>${rohBild(r)} ${zahl(p.inhalt[r])}</span>`).join('')}</div>`;
+  return `<button class="ware${id === 'vikings.gold4' ? ' best' : ''}" data-kauf="${id}" ${preis && !kauftGerade ? '' : 'disabled'}><img src="bilder/shop/${id.split('.')[1]}.webp" alt="">${inhalt}<span class="preis">${preis ?? '…'}</span></button>`;
 }
 // reiter: 'haus', 'mauer', 'schmuck' (für Rohstoffe, überall) oder 'gold' (Bauarbeiter, dazu in der App Gold und Kisten)
 async function zeigeShop(reiter = 'haus') {
   if (setz) return;
   const geld = kauf.kaufMoeglich(), n = arbeiter(dorf);
   const ids = a => Object.keys(SHOP).filter(id => SHOP[id].art === a);
-  let h = `<div class="shopKopf"><img src="bilder/zeichen/beutel.webp" alt=""><h2>${T('Shop')}</h2><div class="reiter">`
-    + Object.entries({ ...BAU_REITER, gold: rohBild('gold') + ' ' + T('Gold') }).map(([k, v]) => `<button data-reiter="${k}" class="${k === reiter ? 'an' : ''}">${v}</button>`).join('')
-    + `</div><button class="zu" id="fZu" aria-label="${T('Schließen')}">×</button></div>`;
+  const da = (bild, name) => `<div class="ware da"><img src="bilder/shop/${bild}.webp" alt=""><b>${name}</b><span class="preis">✓</span></div>`;
+  let h = `<h2>${T('Shop')}</h2><button class="zu" id="fZu" aria-label="${T('Schließen')}"></button><div class="reiter">`
+    + Object.entries({ ...BAU_REITER, gold: rohBild('gold') + ' ' + T('Gold') }).map(([k, v]) => `<button data-reiter="${k}" class="${k === reiter ? 'an' : ''}">${v}</button>`).join('') + `</div><div class="shopInhalt">`;
   if (reiter !== 'gold') h += bauKarten(reiter);
   else {
-    h += `<h3>🔨 ${T`Bauarbeiter: ${n} von 3`} <small>${T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')}</small></h3><div class="pakete">`;
-    h += dorf.arbeiter2 ? `<div class="paket da"><span class="pb">✅</span><span class="pi">${T('2. Bauarbeiter')}</span></div>`
-      : `<button class="paket" id="sArbeiter2" ${dorf.roh.gold >= ARBEITER2_GOLD ? '' : 'disabled'}><span class="pb">🔨</span><span class="pi">${T('2. Bauarbeiter')}</span><b>${zahl(ARBEITER2_GOLD)} ${rohBild('gold')}</b></button>`;
-    if (dorf.arbeiter3) h += `<div class="paket da"><span class="pb">✅</span><span class="pi">${T('3. Bauarbeiter')}</span></div>`;
-    else if (geld) h += paketHtml('vikings.arbeiter3', 0);
-    if (geld) {
-      h += ids('kiste').map(paketHtml).join('') + `</div><h3>${T('Gold-Säcke')}</h3><div class="pakete">${ids('gold').map(paketHtml).join('')}</div>`;
-      h += `<p class="klein">${T('Bezahlt wird über Apple bzw. Google. Gekauftes kommt ganz an, auch über die Grenze deines Lagers, und hat außerhalb des Spiels keinen Geldwert.')} <a href="${rechtSeite('nutzungsbedingungen')}" target="_blank">${T('Nutzungsbedingungen')}</a> · <button class="link" id="sWieder">${T('Käufe wiederherstellen')}</button></p>`;
-    } else h += '</div>' + (dorf.arbeiter3 ? '' : `<p class="klein">${T('Den 3. Bauarbeiter, Gold und Rohstoffe gibt es im Shop der App.')}</p>`);
+    h += `<div class="waren ${geld ? 'vier' : 'gross'}">` + (dorf.arbeiter2 ? da('arbeiter2', T('2. Bauarbeiter'))
+      : `<button class="ware" id="sArbeiter2" ${dorf.roh.gold >= ARBEITER2_GOLD ? '' : 'disabled'}><img src="bilder/shop/arbeiter2.webp" alt=""><b>${T('2. Bauarbeiter')}</b><span class="preis">${zahl(ARBEITER2_GOLD)} ${rohBild('gold')}</span></button>`);
+    if (dorf.arbeiter3) h += da('arbeiter3', T('3. Bauarbeiter')); else if (geld) h += paketHtml('vikings.arbeiter3');
+    if (geld) h += [...ids('kiste'), ...ids('gold')].map(paketHtml).join('');
+    h += `</div><p class="klein">${T`Bauarbeiter: ${n} von 3`}. ${T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')}` + (geld
+      ? ` ${T('Bezahlt wird über Apple bzw. Google. Gekauftes kommt ganz an, auch über die Grenze deines Lagers, und hat außerhalb des Spiels keinen Geldwert.')} <a href="${rechtSeite('nutzungsbedingungen')}" target="_blank" class="link">${T('Nutzungsbedingungen')}</a> · <button class="link" id="sWieder">${T('Käufe wiederherstellen')}</button>`
+      : dorf.arbeiter3 ? '' : ' ' + T('Den 3. Bauarbeiter, Gold und Rohstoffe gibt es im Shop der App.')) + '</p>';
   }
+  h += '</div>';
   zeigeFensterHtml(h); $('fensterInhalt').classList.add('clanFenster', 'shopFenster'); $('fZu').onclick = schliesse;
   for (const k of document.querySelectorAll('[data-reiter]')) k.onclick = () => zeigeShop(k.dataset.reiter);
   for (const k of document.querySelectorAll('[data-bau]')) k.onclick = () => { schliesse(); starteSetzen(k.dataset.bau); };
@@ -1039,6 +1037,8 @@ const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, 
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
-Promise.all([baueDorf(), baueFiguren()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); setTimeout(() => $('hinweis').classList.add('weg'), 12000); });   // die Bedien-Zeile blendet sich nach 12 s aus
+Promise.all([baueDorf(), baueFiguren()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); setTimeout(() => $('hinweis').classList.add('weg'), 12000);
+  setTimeout(() => { for (const b of ['tafel', 'karte', 'karte-zu', 'karte-gold', 'plakette', 'plakette-holz', 'zu', 'holzfaeller', 'lehmgrube', 'eisenmine', 'vorratshaus', 'schmiede', 'trainingsplatz', 'werft', 'methalle', 'kaserne']) new Image().src = `bilder/shop/${b}.webp`; }, 1500);   // damit der Shop sofort fertig aufgeht
+  });   // die Bedien-Zeile blendet sich nach 12 s aus
 // Bilder der Fenster schon jetzt holen, damit beim ersten Öffnen nichts nachlädt
 for (const b of ['figuren/anfuehrer', 'karte', 'roh/holz-64', 'roh/lehm-64', 'roh/eisen-64', 'roh/gold-64']) new Image().src = `bilder/${b}.webp`;

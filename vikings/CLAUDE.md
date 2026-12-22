@@ -951,5 +951,7 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - **Bauen im Shop (seit 22.12. abends, Wunsch des Users: „die gebäude die man noch nicht hat, sollen im shop erwerbbar sein … dann kann der bauen button verschwinden“):**
   `#bauen` und `zeigeBauListe` gibt es nicht mehr. `zeigeShop(reiter)` in `js/dorf.js` mit Reitern haus / mauer / schmuck (für Rohstoffe, `bauKarten`, überall) und gold
   (Bauarbeiter, dazu nur in der App Gold und Kisten für Geld); `#shopKnopf` ist deshalb immer zu sehen. Gebäude, die stehen oder gebaut werden, fehlen im Shop, ausgebaut wird
-  am Gebäude selbst. `#baut`, Gold-Anzeige und „Mehr Bauarbeiter“ öffnen den Reiter gold. Bilder `bilder/shop/<art>.webp` aus den 3D-Modellen
-  (`werkzeug/shop-bilder.cjs`). Alles passt bei 640 × 360 und 844 × 390 ohne Wischen. Tipps und Hinweise zeigen auf den Shop.
+  am Gebäude selbst. `#baut`, Gold-Anzeige und „Mehr Bauarbeiter“ öffnen den Reiter gold. Aussehen: von
+  Muse gemalte Tafel, Karten, Knöpfe, Gebäude und Pakete des Users (seine Reaktion auf die erste Fassung mit dunkelblauen Kästen und Emojis: „sieht schrecklich aus“).
+  `bilder/shop/*.webp` baut `python3 werkzeug/shop-bilder.py <tafel> <bauteile> <gebaeude> <schmuck> <pakete>` (grüner Grund); Tafel, Karten und Plaketten sind
+  dehnbare Rahmen (`border-image`, Schnittlinien im CSS von `dorf.html`, `--m` = Maßstab der Tafel), `karte-gold` für das größte Paket. Alles passt bei 640 × 360 und 844 × 390 ohne Wischen. Tipps und Hinweise zeigen auf den Shop.
