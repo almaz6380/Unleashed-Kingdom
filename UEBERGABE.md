@@ -1,5 +1,10 @@
 # Übergabe – Stand 22.12.2026
 
+> **22.12., Auftrag 17 (Supabase nur lesen):** `PLAY_DIENSTKONTO` ist gesetzt. Ob Funktion `dorf` neu ist und `kauf.sql`/
+> `loeschen.sql` liefen, ist von hier NICHT prüfbar: Der Zugangsschlüssel `SUPABASE_ACCESS_TOKEN` darf nur Secrets, nicht
+> Datenbank/Funktionen lesen („Missing required permission(s): database_read“). User schaut selbst nach (Tabelle `kauf`,
+> Datum der Funktion `dorf` nach 15.12.). Ablauf `vikings-supabase-secret.yml` hat Modus `status` (`"supabase": {"modus": "status"}`).
+
 > **22.12.: Version 1.0 ist LIVE** (Auftrag 16, nur gelesen): Apple READY_FOR_SALE (Build 2), Google Produktion
 > versionCode 2 „completed“, intern versionCode 3 (mit Shop). Damit lassen sich die Google-Shop-Pakete jetzt anlegen.
 > Konto-Fenster (Anlegen/Anmelden) neu: zwei Spalten, passt ohne Scrollen ins Querformat (Wunsch: „übersichtlicher,
