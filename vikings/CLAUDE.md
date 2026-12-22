@@ -938,7 +938,6 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - **Ohne Anmeldung** liegt alles auf dem Startbild (`body.imStart`): `zeigeKonto('start')` (zwei Knöpfe `#kStartNeu`, `#kStartAn`), `'neu'`
   (Schritt 1: Name, gleich mit `nameFrei` geprüft), `'neu2'` (E-Mail, Passwort), `'an'`. Die 3D-Szene ruht dahinter.
 - Begrüßung „Willkommen, Jarl!“: Klasse `gruss`, gemalter Anführer groß links.
-- **Das Bild selbst ist nur ein Platzhalter:** Szene aus den 3D-Figuren (`werkzeug/startbild/`, `greifen.js` schließt Fäuste um Griffe); der User
-  fand es „schlecht“ und lässt ein gemaltes Bild von Muse machen (21:9, ohne Schrift). Danach `bilder/start.webp` ersetzen, Ausschnitt am Handy-Format prüfen,
-  `FASSUNG` in `sw.js` hochzählen, falls 'vikings-21' schon veröffentlicht war. **Erst danach auf `main`.**
+- **Bild:** seit 22.12. vom User mit Muse gemalt (2000 × 843, unverändert). Ausschnitt `25% 60%`, Schriftzug nur so breit, dass die Axt des
+  Anführers frei bleibt (geprüft bei 640 × 360, 844 × 390, 932 × 430). Neues Bild unter gleichem Namen → `FASSUNG` in `sw.js` hochzählen.
 - Prüfung: `konto.test.cjs` (Schritte, Abschnitt „Startbild“, Bild 64), `clan`, `ueberfall`, `einfuehrung`.
