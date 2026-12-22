@@ -930,3 +930,15 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
   `stufenbild.cjs` (Reihen je Gebäude), `dorfbild.cjs` (ganzes Dorf). Fackeln teilen ein Flammen-Material (`flackere`). Im Kampf kein Schmuck.
 - **`keinMetall`** (`js/nachladen.js`): Tripo-Modelle ohne Metall-Karte gelten in der Datei als ganz aus Metall und wurden fast schwarz.
 - Ganzes Dorf auf Stufe 9: 211 MB Grafikspeicher, etwa 1 Mio. Dreiecke (Stufe 3: 0,68 Mio.). Auf einem echten Handy nicht geprüft.
+
+## Startbild, Anmeldung und Begrüßung (seit 22.12., Wunsch des Users: „erst ein Ladebildschirm … das Onboarding ist nicht schön“)
+- **`#lade` in `dorf.html`** ist das Startbild (`bilder/start.webp`, Titel per CSS, Balken mit Prozent). `start` / `pruefeStart` in
+  `js/dorf.js`: es bleibt, bis Modelle, Bilder (`THREE.DefaultLoadingManager`) und der erste Stand vom Server samt dessen Häusern da sind;
+  antwortet der Server nicht, nach 12 s trotzdem weiter. In Prüfungen (`navigator.webdriver`) sofort weg, außer mit `?startbild`.
+- **Ohne Anmeldung** liegt alles auf dem Startbild (`body.imStart`): `zeigeKonto('start')` (zwei Knöpfe `#kStartNeu`, `#kStartAn`), `'neu'`
+  (Schritt 1: Name, gleich mit `nameFrei` geprüft), `'neu2'` (E-Mail, Passwort), `'an'`. Die 3D-Szene ruht dahinter.
+- Begrüßung „Willkommen, Jarl!“: Klasse `gruss`, gemalter Anführer groß links.
+- **Das Bild selbst ist nur ein Platzhalter:** Szene aus den 3D-Figuren (`werkzeug/startbild/`, `greifen.js` schließt Fäuste um Griffe); der User
+  fand es „schlecht“ und lässt ein gemaltes Bild von Muse machen (21:9, ohne Schrift). Danach `bilder/start.webp` ersetzen, Ausschnitt am Handy-Format prüfen,
+  `FASSUNG` in `sw.js` hochzählen, falls 'vikings-21' schon veröffentlicht war. **Erst danach auf `main`.**
+- Prüfung: `konto.test.cjs` (Schritte, Abschnitt „Startbild“, Bild 64), `clan`, `ueberfall`, `einfuehrung`.
