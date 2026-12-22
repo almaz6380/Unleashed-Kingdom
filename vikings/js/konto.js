@@ -74,6 +74,8 @@ export async function registriere(email, passwort, name) {
     return { ok: false, fehler: a.fehler };
   }
   if (nimmSitzung(a.j)) return { ok: true, angemeldet: true };
+  // Hat die E-Mail schon ein bestätigtes Konto, sagt Supabase trotzdem „ok“, schickt aber keine Mail. Erkennbar nur an der leeren Liste identities.
+  if ((a.j?.identities ?? a.j?.user?.identities)?.length === 0) return { ok: false, fehler: text(400, { code: 'user_already_exists' }) };
   return { ok: true, bestaetigen: true };   // Supabase schickt eine Mail mit Bestätigungs-Link
 }
 // Anmelden mit E-Mail oder Wikinger-Name: zum Namen gibt die Datenbank die E-Mail nur heraus, wenn das Passwort stimmt
