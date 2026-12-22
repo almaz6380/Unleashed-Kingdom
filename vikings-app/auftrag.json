@@ -1,5 +1,6 @@
 {
-  "nr": 21,
-  "zweck": "TestFlight: interne Testgruppe anlegen und nur den Kontoinhaber eintragen. Nichts einreichen.",
-  "appstore": [ { "mode": "testflight" } ]
+  "nr": 22,
+  "zweck": "Version 1.1 neu bauen: neuer Start, Shop, Gold, Dorf anpassen, größere Insel. Nur intern (Android versionCode 5 im internen Test, iOS Build 5 zu TestFlight). Nicht einreichen.",
+  "android": { "upload": true, "track": "internal", "entwurf": false, "notes": "Neu: Startbild, schönerer Shop, Dorf anpassen, größere Insel, Schmuck für Gold." },
+  "ios": { "upload": true }
 }
