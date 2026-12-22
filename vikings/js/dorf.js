@@ -419,31 +419,35 @@ function zeigeLoeschen() {
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort; seit 10.12. Pflicht ----------
 const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'kontoFenster'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
-// modus: 'neu' (Konto anlegen), 'an' (anmelden), 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail)
+function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'startKarte', 'gruss'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
+// modus: 'start' (zwei Knöpfe auf dem Startbild), 'neu' (Schritt 1: Name), 'neu2' (Schritt 2: E-Mail und Passwort), 'an' (anmelden),
+// 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail). Seit 22.12. auf dem Startbild und in kleinen Schritten
+// (Wunsch des Users: „das Onboarding ist nicht schön“).
+let neuName = '', neuMail = '';
 function zeigeKonto(modus, meldung = '') {
-  const titel = { neu: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Passwort vergessen'), passwort: T('Neues Passwort') }[modus];
-  // Registrieren mit Wikinger-Name (Pflicht), Anmelden mit E-Mail oder Name (seit 6.12., Wunsch des Users)
-  const name = modus === 'neu' ? `<label>${T('Wikinger-Name')}<input id="kName" maxlength="16" autocomplete="username" autocapitalize="words"></label>` : '';
+  if (mussAnmelden()) starteStartbild();
+  if (modus === 'start') {
+    const alt = server.liesStand() && !server.liesStand().server;
+    zeigeFensterHtml(`<button class="gross" id="kStartNeu">${T('Neues Dorf gründen')}</button><button class="gross" id="kStartAn">${T('Ich habe schon ein Dorf')}</button>`
+      + (alt ? `<p>${T('Dein bisheriges Dorf auf diesem Handy kommt beim ersten Anmelden mit.')}</p>` : '') + RECHTLICHES);
+    $('fensterInhalt').classList.add('startKarte'); $('kStartNeu').onclick = () => zeigeKonto('neu'); $('kStartAn').onclick = () => zeigeKonto('an'); return;
+  }
+  const titel = { neu: T('Wie heißt du, Wikinger?'), neu2: T('Sichere dein Dorf'), an: T('Anmelden'), vergessen: T('Passwort vergessen'), passwort: T('Neues Passwort') }[modus];
+  const name = modus === 'neu' ? `<label>${T('Wikinger-Name')}<input id="kName" maxlength="16" autocomplete="username" autocapitalize="words" value="${schutz(neuName)}"></label>` : '';
   const mail = modus === 'an' ? `<label>${T('E-Mail oder Wikinger-Name')}<input id="kMail" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`
-    : modus !== 'passwort' ? `<label>${T('E-Mail')}<input id="kMail" type="email" autocomplete="email" inputmode="email"></label>` : '';
-  const pw = modus !== 'vergessen' ? `<label>${modus === 'passwort' ? T('Neues Passwort') : T('Passwort')}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
-  const knopf = { neu: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Link schicken'), passwort: T('Speichern') }[modus];
-  const unten = modus === 'an' ? `<button class="zwei" id="kWechsel" data-ziel="neu">${T('Neu hier? Konto anlegen')}</button><button class="zwei" id="kVerg">${T('Passwort vergessen?')}</button>`
-    : modus === 'neu' ? `<button class="zwei" id="kWechsel" data-ziel="an">${T('Schon ein Konto? Anmelden')}</button>` : '';
-  const pflicht = mussAnmelden() && (modus === 'neu' || modus === 'an') ? `<p class="pflicht">${T('Dein Dorf liegt auf dem Server, damit niemand schummeln kann. Zum Spielen brauchst du deshalb ein Konto.')}${modus === 'neu' && server.liesStand() && !server.liesStand().server ? ' ' + T('Dein bisheriges Dorf auf diesem Handy kommt beim ersten Anmelden mit.') : ''}</p>` : '';
-  const infoNeu = modus === 'neu' ? `<p>${T('Unter deinem Wikinger-Namen sehen dich die anderen Spieler (später nicht änderbar). Du bekommst eine E-Mail mit einem Link, tippe ihn an, dann ist dein Konto fertig.')}</p>` : '';
-  const rechtNeu = modus === 'neu' ? `<p class="recht">${T`Mit dem Anlegen akzeptierst du die <a href="${rechtSeite('nutzungsbedingungen')}">Nutzungsbedingungen</a> und die <a href="${rechtSeite('datenschutz')}">Datenschutzerklärung</a>.`}</p>` : '';
-  const formular = `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
-    + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button>${mussAnmelden() && modus !== 'vergessen' ? '' : `<button type="button" class="zwei" id="fZu">${T('Schließen')}</button>`}</div></form>`
-    + (unten ? `<div class="knoepfe unten">${unten}</div>` : '');
-  // Anlegen und Anmelden (seit 22.12., Wunsch des Users: „übersichtlicher, nicht zum Scrollen, schöner“): zwei Spalten,
-  // links Anführer, Titel und Erklärung, rechts das Formular
-  if (modus === 'neu' || modus === 'an') {
-    zeigeFensterHtml(`<div class="kontoKarte"><div class="kLinks"><div class="kKopf"><img src="icons/icon-192.png" alt=""><h2>${titel}</h2></div>`
-      + pflicht + infoNeu + rechtNeu + (pflicht ? RECHTLICHES : '') + `</div><div class="kRechts">${formular}</div></div>`);
-    $('fensterInhalt').classList.add('kontoFenster');
-  } else zeigeFensterHtml(`<h2>${titel}</h2>` + (modus === 'vergessen' ? `<p>${T('Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.')}</p>` : '') + formular);
+    : modus === 'neu2' || modus === 'vergessen' ? `<label>${T('E-Mail')}<input id="kMail" type="email" autocomplete="email" inputmode="email" value="${schutz(neuMail)}"></label>` : '';
+  const pw = modus === 'an' || modus === 'neu2' || modus === 'passwort' ? `<label>${modus === 'passwort' ? T('Neues Passwort') : T('Passwort')}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
+  const knopf = { neu: T('Weiter'), neu2: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Link schicken'), passwort: T('Speichern') }[modus];
+  const unten = { an: `<button id="kWechsel" data-ziel="neu">${T('Neu hier? Konto anlegen')}</button><button id="kVerg">${T('Passwort vergessen?')}</button>`,
+    neu: `<button id="kWechsel" data-ziel="an">${T('Schon ein Konto? Anmelden')}</button>`, neu2: `<button id="kWechsel" data-ziel="neu">${T('Zurück')}</button>`,
+    vergessen: mussAnmelden() ? `<button id="kWechsel" data-ziel="an">${T('Zurück')}</button>` : '' }[modus] ?? '';
+  const info = { neu: T('So sehen dich die anderen Spieler. Der Name bleibt für immer.'), neu2: T('Du bekommst eine E-Mail mit einem Link. Tippe ihn an, dann ist dein Dorf fertig.'),
+    vergessen: T('Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.') }[modus];
+  const recht = modus === 'neu2' ? `<p class="recht">${T`Mit dem Anlegen akzeptierst du die <a href="${rechtSeite('nutzungsbedingungen')}">Nutzungsbedingungen</a> und die <a href="${rechtSeite('datenschutz')}">Datenschutzerklärung</a>.`}</p>` : '';
+  zeigeFensterHtml((modus === 'neu' || modus === 'neu2' ? `<span class="kSchritt">${modus === 'neu' ? 1 : 2} / 2</span>` : '') + `<h2>${titel}</h2>` + (info ? `<p>${info}</p>` : '')
+    + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
+    + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button>${mussAnmelden() ? '' : `<button type="button" class="zwei" id="fZu">${T('Schließen')}</button>`}</div></form>`
+    + (unten ? `<div class="knoepfe unten">${unten}</div>` : '') + recht);
   if ($('fZu')) $('fZu').onclick = schliesse;
   if ($('kWechsel')) $('kWechsel').onclick = () => zeigeKonto($('kWechsel').dataset.ziel);
   if ($('kVerg')) $('kVerg').onclick = () => zeigeKonto('vergessen');
@@ -452,17 +456,20 @@ function zeigeKonto(modus, meldung = '') {
     const wname = ($('kName')?.value ?? '').trim().replace(/\s+/g, ' ');
     if (modus === 'neu' && !konto.NAME_REGEL.test(wname)) return meld(wname ? T('Name: 3 bis 16 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, - und _.') : T('Bitte wähle deinen Wikinger-Namen.'));
     if (modus === 'an' && email.length < 3) return meld(T('Bitte gib deine E-Mail oder deinen Wikinger-Namen ein.'));
+    if (modus === 'neu') {   // Schritt 1: ist der Name frei?
+      $('kLos').disabled = true; meld(T('Einen Moment …')); const f = await konto.nameFrei(wname); if (!$('kName')) return; $('kLos').disabled = false;
+      if (!f.ok) return meld(TF(f.fehler)); neuName = wname; return zeigeKonto('neu2'); }
     if (modus !== 'passwort' && modus !== 'an' && !email.includes('@')) return meld(T('Bitte gib deine E-Mail-Adresse ein.'));
     if (modus !== 'vergessen' && pw.length < 6) return meld(T('Das Passwort braucht mindestens 6 Zeichen.'));
     $('kLos').disabled = true; meld(T('Einen Moment …'));
     let a;
-    if (modus === 'neu') a = await konto.registriere(email, pw, wname);
+    if (modus === 'neu2') { neuMail = email; a = await konto.registriere(email, pw, neuName); }
     else if (modus === 'an') a = await konto.meldeAn(email, pw);
     else if (modus === 'vergessen') a = await konto.vergessen(email);
     else a = await konto.neuesPasswort(pw);
     if (!$('kLos')) return; $('kLos').disabled = false;
     if (!a.ok) return meld(TF(a.fehler));
-    if (modus === 'neu' && a.bestaetigen) return zeigeHinweis(T('Fast fertig'), T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`);
+    if (modus === 'neu2' && a.bestaetigen) return zeigeHinweis(T('Fast fertig'), T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`);
     if (modus === 'vergessen') return zeigeHinweis(T('Link verschickt'), T`Falls es zu <b>${schutz(email)}</b> ein Konto gibt, kommt gleich eine E-Mail mit dem Link.`);
     if (modus === 'passwort') { zeigeHinweis(T('Gespeichert'), T('Dein neues Passwort gilt ab sofort.'), `<button id="kWeiter">${T('Weiter')}</button>`); $('kWeiter').onclick = () => { schliesse(); vomServer(); }; return; }
     schliesse(); vomServer();
@@ -472,10 +479,33 @@ function zeigeHinweis(titel, html, knoepfe = `<button class="zwei" id="fZu">${T(
   zeigeFensterHtml(`<h2>${titel}</h2><p>${html}</p><div class="knoepfe">${knoepfe}</div>`); if ($('fZu')) $('fZu').onclick = schliesse; }
 // Stand vom Server holen (beim Öffnen, nach dem Anmelden, jede Minute): dabei rechnet er auch Angriffe von
 // Computer-Wikingern aus. Danach den eigenen Wikinger laden (Name, Ruhm, Schutz, Überfälle auf mich).
+// Startbild (seit 22.12.): bleibt, bis Modelle, Bilder und der Stand vom Server da sind (samt der Häuser dieses Stands), dann
+// blendet es ins fertige Dorf über. Der Balken zählt alle Dateien, die three.js lädt, und läuft nie zurück. Antwortet der Server
+// nicht, geht es nach 12 s trotzdem weiter. In Prüfungen sofort weg, außer mit ?startbild.
+const start = { basis: false, server: false, fertig: false, zahl: 0, alle: 0, bilder: 0, anteil: 0, seit: 0, sofort: navigator.webdriver && !Q.has('startbild') };
+THREE.DefaultLoadingManager.onStart = THREE.DefaultLoadingManager.onProgress = (_, da, alle) => { start.zahl = da; start.alle = alle; };
+function starteStartbild() {   // auch nach dem Abmelden: Konto liegt immer auf dem Startbild
+  start.fertig = false; start.server = false; document.body.classList.add('imStart'); $('lade').classList.add('konto'); $('lade').classList.remove('weg'); $('lade').style.display = ''; }
+function pruefeStart() {
+  if (start.fertig) return;
+  const ruhig = start.basis && start.zahl >= start.alle;
+  // beim ersten Mal kennt der Balken die Zahl der Dateien noch nicht: mindestens 60 ansetzen
+  start.anteil = Math.max(start.anteil, ruhig && (start.server || mussAnmelden()) ? 1 : Math.min(0.97, start.zahl / Math.max(60, start.alle)));
+  const pz = Math.round(start.anteil * 100); $('startProzent').textContent = pz + ' %'; $('startBalken').firstElementChild.style.width = pz + '%';
+  $('lade').classList.toggle('voll', pz >= 100);
+  if (mussAnmelden() || !start.basis) { start.seit = performance.now(); start.bilder = 0; return; }
+  document.body.classList.remove('imStart'); $('lade').classList.remove('konto');
+  if (!start.sofort && !(ruhig && start.server) && performance.now() - start.seit < 12000) { start.bilder = 0; return; }
+  if (!start.sofort && ++start.bilder < 5) return;   // ein paar Bilder hinter dem Startbild, damit es danach nicht ruckelt
+  start.fertig = true; $('lade').classList.add('weg');
+  setTimeout(() => { if (start.fertig) $('lade').style.display = 'none'; }, start.sofort ? 0 : 650);
+}
+setInterval(pruefeStart, 100);
 let geladen = false;   // erst nach dem ersten Stand vom Server Tipps zeigen (sonst sähe ein alter Spieler kurz „Willkommen“)
 async function vomServer() {
   if (mussAnmelden()) return zeigeKonto('an');
   const a = await server.lade(); if (a.ok && a.stand) { nimm(a.stand); geladen = true; }
+  start.server = true;
   if (a.ok && a.antwort?.bericht) zeigeBotBericht(a.antwort.bericht);
   if (!server.LOKAL && a.status !== 0) await ladeWikinger();
   if (a.ok) kauf.nachholen().then(n => { if (n) { klang('muenzen'); zeigeHinweis(T('Kauf gutgeschrieben'), T('Ein bezahlter Kauf ist jetzt in deinem Dorf.')); } });
@@ -504,9 +534,9 @@ async function ladeWikinger() {
 }
 const uhrzeit = t => uhrzeitText(t);
 // Beim Öffnen: Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), sonst anmelden, dann vom Server laden
-(async () => { if (server.LOKAL) { pruefeBotAngriff(); return; } const l = await konto.ausLink();
+(async () => { if (server.LOKAL) { start.server = true; pruefeBotAngriff(); return; } const l = await konto.ausLink();
   // Direkter Link zum Anmelden (seit 6.12.): dorf.html?konto=neu öffnet gleich „Konto anlegen“
-  if (!l && !konto.angemeldet()) { zeigeKonto(Q.get('konto') === 'neu' || !server.liesStand()?.server ? 'neu' : 'an'); return; }
+  if (!l && !konto.angemeldet()) { zeigeKonto(Q.get('konto') === 'neu' ? 'neu' : server.liesStand()?.server ? 'an' : 'start'); return; }
   if (l?.fehler) zeigeHinweis(T('Link abgelaufen'), schutz(TF(l.fehler)));
   else if (l?.art === 'recovery') { zeigeKonto('passwort'); return; }   // Abgleich nach dem Speichern
   else if (l?.art) zeigeHinweis(T('Willkommen'), T('Deine E-Mail ist bestätigt, du bist angemeldet.'));
@@ -656,7 +686,7 @@ function zeigeFenster(id) {
   if ($('fSofort')) $('fSofort').onclick = () => { tu('sofort', { geb }); };
   if ($('fArbeiter')) $('fArbeiter').onclick = () => zeigeShop();
 }
-function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(server.liesStand()?.server ? 'an' : 'neu'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'kontoFenster'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -952,16 +982,17 @@ function zeigeKarte(kap) {
   for (const k of document.querySelectorAll('[data-kap]')) k.onclick = () => { const n = +k.dataset.kap;
     if (!kapitelFrei(dorf, n)) { const z = $('kapitelZu'); z.textContent = T`Kapitel ${n} wird frei, sobald du eine Rune in ${TF(DOERFER[KAPITEL[n - 1].ab - 1].name)} holst.`; z.style.display = 'block'; return; } zeigeKarte(n); };
 }
-$('raubzug').addEventListener('click', e => { if (mussAnmelden()) { e.preventDefault(); zeigeKonto(server.liesStand()?.server ? 'an' : 'neu'); return; } if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
+$('raubzug').addEventListener('click', e => { if (mussAnmelden()) { e.preventDefault(); zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });
 setInterval(wirtschaftTakt, 1000); zeigeRoh(); zeigeSchritte();
 
 const uhr = new THREE.Clock(); let zeit = +(Q.get('zeit') || 0), mt = 0, mn = 0, letzteSchaerfe = regler.wert();
 const MESS = Q.has('fps');   // Anzeige „Bilder pro Sekunde“ nur noch zum Messen (seit 6.12., Wunsch des Users)
 function bild() {
-  requestAnimationFrame(bild); const echt = uhr.getDelta(), dt = STILL ? 1 / 60 : Math.min(0.05, echt);
+  requestAnimationFrame(bild); const echt = uhr.getDelta(); if (!start.sofort && mussAnmelden()) return;   // hinter dem Startbild ruht die 3D-Szene
+  const dt = STILL ? 1 / 60 : Math.min(0.05, echt);
   if (anzeige.art === 'bild') { zeigeGemaeldeFeuer(dt); return; }
-  regler.bild(echt); if (regler.wert() !== letzteSchaerfe) { letzteSchaerfe = regler.wert(); try { localStorage.setItem('vk_schaerfe', String(letzteSchaerfe)); } catch (_) {} }   // im Gemälde ruht die 3D-Szene
+  if (start.fertig) regler.bild(echt); if (regler.wert() !== letzteSchaerfe) { letzteSchaerfe = regler.wert(); try { localStorage.setItem('vk_schaerfe', String(letzteSchaerfe)); } catch (_) {} }   // im Gemälde ruht die 3D-Szene
   if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); flackere(zeit); zeigeFiguren(STILL ? 0 : dt); }
   wind.value = STILL ? 0.8 : zeit;
   welle.zeit.value = zeit;
@@ -986,13 +1017,15 @@ function tippOrt() {
   return geb ? 'fenster:' + geb : 'anderes';
 }
 function pruefeTipp() {
-  if (!geladen || mussAnmelden() || anzeige.art !== '3d') return tipp.zeige(null);
+  if (!geladen || !start.fertig || mussAnmelden() || anzeige.art !== '3d') return tipp.zeige(null);
   const t = naechsterTipp(dorf, tippOrt(), tipp.gesehen());
   if (!t?.fenster) return tipp.zeige(t);
   tipp.zeige(null); if (!tipp.erlaubt()) return;
   tipp.merke(t.id);
   zeigeHinweis(TF(t.titel), `<img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt="">${TF(t.text)}`,
     t.id === 'willkommen' ? `<button id="fZu">${T('Los geht’s')}</button><button class="zwei" id="tAus">${T('Ohne Tipps spielen')}</button>` : `<button id="fZu">${T('Weiter')}</button>`);
+  if (t.id === 'willkommen') { $('fensterInhalt').innerHTML = `<div class="grussKarte"><img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt=""><div class="grussText"><h2>${TF(t.titel)}</h2><p>${TF(t.text)}</p>`
+    + `<div class="knoepfe"><button id="fZu">${T('Los geht’s')}</button><button class="zwei" id="tAus">${T('Ohne Tipps spielen')}</button></div></div></div>`; $('fensterInhalt').classList.add('gruss'); $('fZu').onclick = schliesse; }
   if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
 }
 setInterval(pruefeTipp, 300);
@@ -1000,4 +1033,6 @@ const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, 
   setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
-Promise.all([baueDorf(), baueFiguren()]).then(() => { $('lade').style.display = 'none'; VD.bereit = true; requestAnimationFrame(bild); });
+Promise.all([baueDorf(), baueFiguren()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); });
+// Bilder der Fenster schon jetzt holen, damit beim ersten Öffnen nichts nachlädt
+for (const b of ['figuren/anfuehrer', 'karte', 'roh/holz-64', 'roh/lehm-64', 'roh/eisen-64', 'roh/gold-64']) new Image().src = `bilder/${b}.webp`;

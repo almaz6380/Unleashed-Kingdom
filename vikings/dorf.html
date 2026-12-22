@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="tipp.css">
+<link rel="preload" as="image" href="bilder/start.webp">
 <meta name="apple-mobile-web-app-title" content="Vikings">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
@@ -32,7 +33,39 @@
   #umschalter button.an { background: #ffd27a; color: #2a1806; }
   #hinweis { position: fixed; left: 0; right: 0; bottom: calc(70px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; opacity: .75;
     text-shadow: 0 2px 5px #000; pointer-events: none; }
-  #lade { position: fixed; inset: 0; display: grid; place-items: center; font-size: 16px; background: #16242e; }
+  /* Startbild (seit 22.12., Wunsch des Users: „erst ein Ladebildschirm, damit alles gleich beim Eintritt geladen ist“): Schlachtbild aus
+     den eigenen Figuren (werkzeug/startbild), Titel, Balken; ohne Anmeldung liegen die Knöpfe und das Konto direkt auf dem Bild */
+  #lade { position: fixed; inset: 0; z-index: 50; background: #16100e url(bilder/start.webp) 42% 60% / cover no-repeat; transition: opacity .6s; }
+  #lade::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,18,.55), rgba(8,10,18,0) 38%, rgba(8,10,18,0) 68%, rgba(8,10,18,.82)); }
+  #lade.weg { opacity: 0; pointer-events: none; }
+  #lade.konto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,10,18,0) 38%, rgba(8,10,18,.72) 78%); }
+  #startTitel { position: absolute; z-index: 1; left: calc(26px + env(safe-area-inset-left)); top: calc(16px + env(safe-area-inset-top)); font-family: Georgia, 'Times New Roman', serif; line-height: 1;
+    filter: drop-shadow(0 3px 5px rgba(0,0,0,.85)); }
+  #startTitel b::before { content: 'VIKINGS'; } #startTitel span::before { content: 'UNLEASHED KINGDOM'; }   /* Name des Spiels: nie übersetzen */
+  #startTitel b { display: block; font-size: min(15vh, 62px); font-weight: 900; letter-spacing: .06em; background: linear-gradient(180deg, #fff3cf 12%, #f0bf5a 52%, #9c5a1c 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #startTitel span { display: block; margin-top: 5px; font-size: min(4vh, 16px); font-weight: 700; letter-spacing: .3em; color: #ffe6ae; }
+  #startUnten { position: absolute; z-index: 1; left: calc(26px + env(safe-area-inset-left)); right: calc(26px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
+  #startUnten div { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; text-shadow: 0 1px 4px #000; margin-bottom: 6px; }
+  #startBalken { display: block; height: 7px; border-radius: 9px; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(255,220,150,.35); overflow: hidden; }
+  #startBalken i { display: block; width: 0; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #c9701f, #ffd27a); box-shadow: 0 0 12px #ffb14a; transition: width .3s; }
+  #lade.konto #startUnten { right: 56%; } #lade.konto.voll #startUnten { display: none; }
+  body.imStart #fenster { z-index: 55; background: none; justify-content: flex-end; box-sizing: border-box; padding-right: calc(5vw + env(safe-area-inset-right)); }
+  body.imStart #fenster .karte { width: min(360px, 60vw); max-height: calc(100vh - 16px); box-sizing: border-box; padding: 16px 20px 12px; border: 1px solid rgba(255,214,130,.4); background: rgba(18,16,18,.84); box-shadow: 0 14px 40px rgba(0,0,0,.6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  body.imStart #fenster .karte.startKarte { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.imStart #fenster h2 { color: #ffe3a6; font-size: 21px; font-family: Georgia, 'Times New Roman', serif; }
+  body.imStart #fenster p { margin: 5px 0; }
+  body.imStart #fenster form.konto label { margin: 6px 0; font-size: 12px; } body.imStart #fenster form.konto input { background: rgba(0,0,0,.45); border-color: rgba(255,214,130,.35); }
+  body.imStart #fenster #kLos, #fenster .startKarte .gross { width: 100%; padding: 13px 18px; font-size: 17px; background: linear-gradient(180deg, #ffe09a, #eda53f); box-shadow: 0 5px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6); }
+  #fenster .startKarte .gross + .gross { margin-top: 12px; background: rgba(18,16,18,.72); color: #ffe6ae; box-shadow: 0 5px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,214,130,.6); }
+  #fenster .startKarte p { text-align: center; text-shadow: 0 1px 4px #000; }
+  #fenster .knoepfe.unten { justify-content: center; gap: 2px; } #fenster .knoepfe.unten button { background: none; color: #ffdf9e; padding: 5px 8px; font-size: 13px; text-decoration: underline; }
+  #fenster #kMeld:empty { display: none; }
+  #fenster .kSchritt { float: right; font-size: 12px; font-weight: 700; opacity: .7; margin-top: 6px; }
+  /* Begrüßung: Anführer groß links, wenig Text */
+  #fenster .karte.gruss { width: min(560px, 92vw); padding: 0; overflow: hidden; border: 1px solid rgba(255,214,130,.45); }
+  #fenster .gruss .tippBild { float: none; display: block; width: 100%; height: 100%; min-height: 250px; margin: 0; border: 0; border-radius: 0; object-position: 50% 0; -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent); mask-image: linear-gradient(90deg, #000 78%, transparent); }
+  #fenster .grussKarte { display: grid; grid-template-columns: 38% 1fr; } #fenster .grussText { padding: 20px 22px 16px 10px; align-self: center; }
+  #fenster .grussText h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 25px; color: #ffe3a6; } #fenster .grussText p { font-size: 15px; line-height: 1.45; margin: 8px 0 14px; }
   /* Querformat wie der Raubzug: oben Rohstoffe, unten rechts Raubzug, Umschalter oben rechts */
   #oben { top: calc(6px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); right: auto; } #oben b { font-size: 17px; } #mess { font-size: 11px; }
   #roh { position: fixed; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
@@ -63,27 +96,6 @@
   #fenster form.konto input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid #4a5b6a;
     background: #16222c; color: #fff; font-size: 16px; }
   #fenster form.konto input:focus { outline: none; border-color: #ffd27a; }
-  /* Konto anlegen / anmelden (seit 22.12.): zwei Spalten, passt ohne Scrollen ins Querformat */
-  #fenster .karte.kontoFenster { width: min(780px, 96vw); padding: 0; overflow: auto; }
-  #fenster .kontoKarte { display: grid; grid-template-columns: 1fr 1.05fr; min-height: 100%; }
-  #fenster .kLinks { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 2px; border-radius: 18px 0 0 18px;
-    background: linear-gradient(165deg, rgba(150,86,34,.42), rgba(60,40,28,.25) 55%, rgba(20,30,40,0)); border-right: 1px solid rgba(255,210,122,.22); }
-  #fenster .kKopf { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
-  #fenster .kKopf img { width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 0 0 2px #ffd27a, 0 4px 12px rgba(0,0,0,.5); }
-  #fenster .kKopf h2 { margin: 0; font-size: 21px; color: #ffe3a6; }
-  #fenster .kLinks p { font-size: 12px; line-height: 1.35; margin: 4px 0; }
-  #fenster .kLinks p.pflicht { color: #fff; font-weight: 700; }
-  #fenster .kLinks .recht { text-align: left; margin: auto 0 0; padding-top: 6px; font-size: 11px; }
-  #fenster .kLinks .recht + .recht { margin-top: 2px; padding-top: 0; }
-  #fenster .kRechts { padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; }
-  #fenster .kRechts form.konto label { margin: 3px 0 6px; font-size: 12px; }
-  #fenster .kRechts form.konto input { padding: 7px 11px; margin-top: 2px; }
-  #fenster .kRechts #kMeld { margin: 2px 0; min-height: 0; }
-  #fenster .kRechts #kMeld:empty { display: none; }
-  #fenster .kRechts .knoepfe { margin-top: 4px; }
-  #fenster .kRechts #kLos { flex: 1; padding: 11px 18px; box-shadow: 0 4px 14px rgba(255,190,90,.25); }
-  #fenster .kRechts .knoepfe.unten { justify-content: center; gap: 4px; }
-  #fenster .kRechts .knoepfe.unten button { background: none; color: #e8c37a; padding: 6px 8px; font-size: 13px; text-decoration: underline; }
   /* Bauen (seit 1.12.): Liste zum Auswählen, dann selbst setzen */
   #bauen { position: fixed; right: calc(178px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px;
     padding: 12px 20px; font-size: 17px; font-weight: 900; background: #f4ead2; color: #2a1806; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
@@ -223,7 +235,8 @@
 <button id="einst" aria-label="Einstellungen">⚙️</button>
 <button id="clanKnopf" aria-label="Clan">🛡️<span id="clanZahl"></span></button>
 <button id="shopKnopf" aria-label="Shop">🛒</button>
-<div id="lade">Dorf wird geladen …</div>
+<div id="lade"><div id="startTitel"><b></b><span></span></div>
+  <div id="startUnten"><div><span>Dorf wird geladen …</span><span id="startProzent">0 %</span></div><span id="startBalken"><i></i></span></div></div>
 <script type="importmap">{ "imports": { "three": "../lib/three.module.min.js", "three/addons/": "../lib/jsm/" } }</script>
 <script type="module" src="js/dorf.js"></script>
 <script>
