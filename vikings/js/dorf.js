@@ -1016,16 +1016,19 @@ function tippOrt() {
   const o = offen && dorf.orte.find(q => q.id === offen.id), geb = o && BAUARTEN[o.art]?.geb;
   return geb ? 'fenster:' + geb : 'anderes';
 }
+// Anfang und Ende der Einführung: gemalter Anführer groß links, daneben Text und Knöpfe
+function zeigeGruss(titel, text, knoepfe) {
+  zeigeHinweis(titel, text, knoepfe);
+  $('fensterInhalt').innerHTML = `<div class="grussKarte"><img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt=""><div class="grussText"><h2>${titel}</h2><p>${text}</p><div class="knoepfe">${knoepfe}</div></div></div>`;
+  $('fensterInhalt').classList.add('gruss'); $('fZu').onclick = schliesse;
+}
 function pruefeTipp() {
   if (!geladen || !start.fertig || mussAnmelden() || anzeige.art !== '3d') return tipp.zeige(null);
   const t = naechsterTipp(dorf, tippOrt(), tipp.gesehen());
   if (!t?.fenster) return tipp.zeige(t);
   tipp.zeige(null); if (!tipp.erlaubt()) return;
   tipp.merke(t.id);
-  zeigeHinweis(TF(t.titel), `<img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt="">${TF(t.text)}`,
-    t.id === 'willkommen' ? `<button id="fZu">${T('Los geht’s')}</button><button class="zwei" id="tAus">${T('Ohne Tipps spielen')}</button>` : `<button id="fZu">${T('Weiter')}</button>`);
-  if (t.id === 'willkommen') { $('fensterInhalt').innerHTML = `<div class="grussKarte"><img class="tippBild" src="bilder/figuren/anfuehrer.webp" alt=""><div class="grussText"><h2>${TF(t.titel)}</h2><p>${TF(t.text)}</p>`
-    + `<div class="knoepfe"><button id="fZu">${T('Los geht’s')}</button><button class="zwei" id="tAus">${T('Ohne Tipps spielen')}</button></div></div></div>`; $('fensterInhalt').classList.add('gruss'); $('fZu').onclick = schliesse; }
+  zeigeGruss(TF(t.titel), TF(t.text), t.id === 'willkommen' ? `<button id="fZu">${T('Los geht’s')}</button><button class="zwei" id="tAus">${T('Ohne Tipps spielen')}</button>` : `<button id="fZu">${T('Weiter')}</button>`);
   if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
 }
 setInterval(pruefeTipp, 300);
