@@ -1,8 +1,9 @@
 # Übergabe – Stand 22.12.2026
 
-> **22.12. nachts: Stufe 4 bis 10 FERTIG EINGEBAUT, nur auf dem Arbeitszweig** `claude/vibrant-goodall-e5o0x8`. **`main` erst aktualisieren,
-> wenn der User die Funktion `dorf` neu eingefügt hat** (Text vom Arbeitszweig, `REGELN` 4), sonst lehnt der Server Stufe 4 ab.
-> Danach: `main` pushen, Link prüfen, App 1.1 neu bauen (interner Test). Einreichen erst nach seinem „ja“.
+> **22.12. abends: Stufe 4 bis 10 LIVE auf `main`.** Der User hat die Funktion `dorf` (`REGELN` 4) um 17:28 eingefügt. Alle Prüfungen grün
+> (die große Raubzug-Prüfung in Teilen). Auftrag 20 baut App 1.1 (Android 4, iOS Build 4) für den internen Test.
+> Einreichen erst nach seinem „ja“. Er fragt nach **Reitern** (Pferd als Probe, etwa 40 Credits) und hat noch 755 Credits; Vorschlag dazu:
+> vier schwache alte Stufen neu (160). Nichts davon ist freigegeben.
 
 > **22.12.: Gebäude bis Stufe 10 entschieden** („mach mit Schmuck“): neue Modelle auf 4/7/10, dazwischen Schmuck. Einzelheiten und
 > Langhaus-Prompts: `vikings/STUFEN-PLAN.md`. **Alle 44 Modelle sind erzeugt und im Modell-Repo gesichert (22.12.), noch nicht im Spiel.** Liste und Urteil oben in `vikings/STUFEN-PLAN.md`. Werft 4, Methalle 4 und Kaserne 10 wurden mit seinem Ja neu erzeugt und sind jetzt gut. Nächster Schritt: Plan für den Einbau. Formulare und Testkonten gab er an Muse weiter (Text im Chat).
