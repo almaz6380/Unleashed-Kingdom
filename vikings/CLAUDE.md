@@ -1012,3 +1012,7 @@ Prüfung `tests/kaufapp.test.cjs` (nachgebaute App und nachgebauter Apple-Store,
 Fehler gefunden. Wahrscheinlichste Ursache, nicht bewiesen: Apple verbindet das Apple-Konto des Entwicklers nicht mit dem Test-Store (im Geräteprotokoll „Authenticate failed for testflight“, -5000).
 Bei anderen Entwicklern seit November gleich, mit dem Apple-Konto einer anderen Person klappte derselbe Build sofort, Apple hat die App trotzdem freigegeben
 (community.revenuecat.com, Thema 7907). Nächster Schritt: Probekauf mit dem zweiten Tester der Gruppe „Vikings Tester“. Die ersten Fehlversuche waren also vermutlich nie echte Käufe.
+**Nummer 10 (23.12., User: „Du sollst es reparieren“):** eigener Kauf-Baustein `VikingsKauf` in `vikings-app/ios/App/App/CapacitorView.swift` (angemeldet in `VikingsViewController`), in `js/kauf.js` als `EK`:
+`kaufe` (StoreKit 2 mit `purchase(confirmIn:)`, Fenster ausdrücklich in der Szene des Spiels) und `kaufeAlt` (ältere Schnittstelle, liefert Apples Fehlernummern). Schlägt es fehl, zeigt nur die
+Testversion (Sandbox-Beleg) den Bericht und den Knopf „Weg 2 testen“; im Store bleibt es bei „Kauf abgebrochen“. Abschließen weiter über `@capgo/native-purchases`. Swift hier nicht übersetzbar, erst der Bau zeigt Fehler.
+`asc.py --status` zeigt jetzt Rechte der App-ID und Zustand der Kauf-Pakete. Prüfung: `kaufapp.test.cjs` Abschnitt „Eigener Kauf-Baustein“ (Bild 73).

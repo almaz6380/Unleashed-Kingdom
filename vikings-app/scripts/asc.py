@@ -856,6 +856,14 @@ def zeige_status(tok):
     for b in api(tok, f'builds?filter[app]={aid}&limit=5&sort=-version').get('data', []):
         a = b['attributes']
         print(f'  Build {a.get("version"):4} {a.get("processingState")}  {a.get("uploadedDate")}')
+    print('\n── Kaeufe ──')
+    for b in api(tok, 'bundleIds?filter[identifier]=app.wellapps.vikings&limit=5').get('data', []):
+        if b['attributes'].get('identifier') == 'app.wellapps.vikings':
+            k = api(tok, f'bundleIds/{b["id"]}/bundleIdCapabilities', fatal=False).get('data', [])
+            print('  App-ID darf: ' + ', '.join(x['attributes'].get('capabilityType', '?') for x in k))
+    for k in api(tok, f'apps/{aid}/inAppPurchasesV2?limit=50', fatal=False).get('data', []):
+        a = k['attributes']
+        print(f'  Kauf {a.get("productId")}  {a.get("inAppPurchaseType")}  {a.get("state")}')
     print('\n── Einreichungen ──')
     for s in api(tok, f'apps/{aid}/reviewSubmissions?limit=5', fatal=False).get('data', []):
         print(f'  {s["attributes"].get("state")}  id={s["id"]}')

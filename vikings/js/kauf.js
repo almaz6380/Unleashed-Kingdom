@@ -24,14 +24,14 @@ const SCHEIN = {
   purchaseProduct: async ({ productIdentifier }) => ({ productIdentifier, transactionId: 'vorschau-' + Date.now() + '-' + (++scheinNr) }),
   finishTransaction: async () => {}, getUnfinishedTransactions: async () => ({ transactions: [] }), getPurchases: async () => ({ purchases: [] }), restorePurchases: async () => {},
 };
-let NP = null, laden = null;
+let NP = null, EK = null, laden = null;   // EK: eigener Kauf-Baustein der iPhone-App (CapacitorView.swift), nennt Apples Grund
 // lädt die Capacitor-Brücke (www/vikings/js/capacitor.js, legt baue-www.mjs an) und meldet das Plugin an; true = bereit
 function bereit() {
   if (NP) return Promise.resolve(true);
   if (VORSCHAU) { NP = SCHEIN; return Promise.resolve(true); }
   if (!nativ()) return Promise.resolve(false);
   laden ??= new Promise(fertig => {
-    const anmelden = () => { const reg = window.capacitorExports?.registerPlugin ?? window.Capacitor?.registerPlugin; if (reg) NP = reg('NativePurchases');
+    const anmelden = () => { const reg = window.capacitorExports?.registerPlugin ?? window.Capacitor?.registerPlugin; if (reg) NP = reg('NativePurchases'); if (reg && plattform() === 'ios' && window.Capacitor?.isPluginAvailable?.('VikingsKauf')) EK = reg('VikingsKauf');
       // Manche Käufe meldet Apple erst nachträglich (Freigabe durch Eltern, hängendes Kauffenster): auch die gutschreiben
       try { NP?.addListener('transactionUpdated', t => { if (SHOP[t?.productIdentifier] && !t.revocationDate && plattform() === 'ios') melde(t, t.productIdentifier).then(a => { if (a.ok && !a.antwort?.doppelt) hoerer(); }).catch(() => {}); }); } catch (_) { /* dann eben nicht */ }
       fertig(!!NP); };
@@ -73,10 +73,16 @@ async function meldeJetzt(t, produkt) {
 }
 
 // Ein Paket kaufen: { ok } oder { ok: false, abgebrochen } oder { ok: false, fehler }
-export async function kaufe(produkt) {
+// bericht: Apples genauer Grund, nur in der Testversion (TestFlight); alt = zweiter Weg über die ältere Kauf-Schnittstelle
+export async function kaufe(produkt, alt = false) {
   if (!SHOP[produkt] || !kaufMoeglich() || !(await bereit())) return { ok: false, fehler: T('Einkaufen geht nur in der App.') };
   const id = konto.sitzung()?.id;
   let t;
+  if (EK) {
+    try { t = await EK[alt ? 'kaufeAlt' : 'kaufe']({ produkt, konto: id ?? '' }); } catch (f) { return { ok: false, fehler: String(f?.message ?? f) }; }
+    if (t.fehlschlag) return { ok: false, abgebrochen: t.abgebrochen, fehler: t.text || T('Der Kauf hat nicht geklappt.'), bericht: t.test ? t.bericht : '' };
+    return melde(t, produkt);
+  }
   try { t = await NP.purchaseProduct({ productIdentifier: produkt, productType: 'inapp', isConsumable: false, autoAcknowledgePurchases: false, ...(id ? { appAccountToken: id } : {}) }); }
   catch (f) { const m = String(f?.message ?? f ?? ''); return /cancel|abbr/i.test(m) || f?.code === 'USER_CANCELLED' ? { ok: false, abgebrochen: true } : { ok: false, fehler: m || T('Der Kauf hat nicht geklappt.') }; }
   return melde(t, produkt);
