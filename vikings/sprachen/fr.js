@@ -631,4 +631,10 @@ export default {
 "Fertig": "Terminé",
 "Rückgängig": "Annuler",
 "Tippe an, was du verschieben willst": "Touche ce que tu veux déplacer",
+"Ich habe bestätigt": "J’ai confirmé",
+"Mail nochmal schicken": "Renvoyer l’e-mail",
+"E-Mail war falsch": "L’e-mail était faux",
+"Die Mail ist unterwegs.": "L’e-mail est en route.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Ce compte est déjà confirmé. Connecte-toi simplement.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Attends une minute, puis réessaie.",
 };

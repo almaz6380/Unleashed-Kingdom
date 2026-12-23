@@ -631,4 +631,10 @@ export default {
 "Fertig": "Bitti",
 "Rückgängig": "Geri al",
 "Tippe an, was du verschieben willst": "Taşımak istediğine dokun",
+"Ich habe bestätigt": "Onayladım",
+"Mail nochmal schicken": "E-postayı tekrar gönder",
+"E-Mail war falsch": "E-posta yanlıştı",
+"Die Mail ist unterwegs.": "E-posta yolda.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Bu hesap zaten onaylı. Sadece giriş yap.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Lütfen bir dakika bekle ve tekrar dene.",
 };

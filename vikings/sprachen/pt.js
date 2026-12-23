@@ -631,4 +631,10 @@ export default {
 "Fertig": "Pronto",
 "Rückgängig": "Desfazer",
 "Tippe an, was du verschieben willst": "Toque no que quer mover",
+"Ich habe bestätigt": "Já confirmei",
+"Mail nochmal schicken": "Reenviar e-mail",
+"E-Mail war falsch": "O e-mail estava errado",
+"Die Mail ist unterwegs.": "O e-mail está a caminho.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Esta conta já está confirmada. Basta entrar.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Aguarde um minuto e tente novamente.",
 };

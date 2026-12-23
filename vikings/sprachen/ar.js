@@ -631,4 +631,10 @@ export default {
 "Fertig": "تم",
 "Rückgängig": "تراجع",
 "Tippe an, was du verschieben willst": "المس ما تريد نقله",
+"Ich habe bestätigt": "لقد أكّدت",
+"Mail nochmal schicken": "إرسال البريد مجددًا",
+"E-Mail war falsch": "البريد كان خاطئًا",
+"Die Mail ist unterwegs.": "الرسالة في الطريق.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "هذا الحساب مؤكَّد بالفعل. سجّل الدخول فقط.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "انتظر دقيقة ثم حاول مرة أخرى.",
 };

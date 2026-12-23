@@ -35,6 +35,9 @@ async function antworte(route) {
   }
   if (u.pathname === '/auth/v1/user') { const n = wer(); if (!n) return json(401, { msg: 'invalid JWT' });
     if (m === 'PUT') n.pw = body.password; return json(200, { id: n.id, email: n.email }); }
+  if (u.pathname === '/auth/v1/resend') { dienst.mails.push({ an: body.email, art: 'nochmal-' + body.type, zurueck: u.searchParams.get('redirect_to') }); return json(200, {}); }
+  if (u.pathname === '/rest/v1/rpc/konto_verwerfen') { const n = [...dienst.nutzer.values()].find(x => x.name?.toLowerCase() === body.n.toLowerCase());   // supabase/verwerfen.sql
+    if (!n || n.pw !== body.passwort) return json(200, 'falsch'); if (n.bestaetigt) return json(200, 'bestaetigt'); dienst.nutzer.delete(n.email); dienst.zaehler--; return json(200, 'ok'); }
   if (u.pathname === '/auth/v1/logout') return json(204);
   if (u.pathname === '/auth/v1/recover') { dienst.mails.push({ an: body.email, art: 'recovery' }); return json(200, {}); }
   // Namen (supabase/namen.sql) und Wikinger (supabase/ueberfall.sql), so weit dieser Test sie braucht
@@ -99,7 +102,23 @@ async function antworte(route) {
   ok((await a.textContent('#kMeld')).includes('mindestens 6'), 'zu kurzes Passwort wird abgelehnt');
   await a.fill('#kMail', 'schon@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await a.click('#kLos');
   ok(await a.waitForFunction(() => /schon ein Konto/.test(document.querySelector('#kMeld')?.textContent ?? ''), null, { timeout: 8000 }).then(() => true, () => false), 'E-Mail mit Konto: sagt es, statt eine Mail zu versprechen'); await a.fill('#kMail', 'wiking@beispiel.de');
-  await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); await a.waitForFunction(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Fast fertig');
+  // Hilfe bei falscher E-Mail (seit 23.12.): erst vertippt, dann verwerfen und mit der richtigen E-Mail neu
+  const warte = f => a.waitForFunction(f, null, { timeout: 8000 }).then(() => true, () => false), fast = () => warte(() => document.querySelector('#fensterInhalt h2')?.textContent === 'Fast fertig');
+  await a.fill('#kMail', 'wikng@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); await fast();
+  ok(await a.evaluate(() => document.getElementById('kNochmal').disabled && /\(\d+\)/.test(document.getElementById('kNochmal').textContent)), '„Mail nochmal schicken“ ist gleich nach dem Registrieren gesperrt und zählt herunter');
+  for (const [w, h] of [[640, 360], [844, 390]]) { await a.setViewportSize({ width: w, height: h }); await a.waitForTimeout(400);
+    ok(await a.evaluate(() => { const k = document.getElementById('fensterInhalt'), r = k.getBoundingClientRect(); return k.scrollHeight <= k.clientHeight + 1 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; }), `„Fast fertig“ passt bei ${w} × ${h}`);
+    await bild(a, w === 640 ? '70-email-hilfe-klein' : '70-email-hilfe'); }
+  await a.click('#kBestaetigt'); ok(await warte(() => /bestätige zuerst/.test(document.getElementById('kMeld')?.textContent ?? '')), '„Ich habe bestätigt“ ohne Bestätigung: sagt, was fehlt');
+  await tippe(a, '#fZu'); if (await a.$('#kStartAn')) await tippe(a, '#kStartAn');
+  await a.fill('#kMail', 'wikng@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); await fast();
+  ok(!(await a.$('#kFalsch')), 'mit der E-Mail angemeldet: kein „E-Mail war falsch“'); await tippe(a, '#fZu');
+  await a.fill('#kMail', 'Ragnar'); await a.fill('#kPw', 'drachenboot'); await a.click('#kLos');
+  ok(await fast() && (await fenster(a)).includes('wikng@beispiel.de'), 'später mit dem Namen angemeldet: dasselbe Fenster mit der falschen Adresse');
+  await a.click('#kNochmal'); ok(await warte(() => /unterwegs/.test(document.getElementById('kMeld')?.textContent ?? '') && document.getElementById('kNochmal').disabled) && dienst.mails.some(m => m.art === 'nochmal-signup' && m.an === 'wikng@beispiel.de' && m.zurueck.endsWith('/vikings/dorf.html')), 'Mail nochmal geschickt, Knopf wieder gesperrt');
+  ok(await a.evaluate(() => !JSON.stringify({ ...localStorage }).includes('drachenboot')), 'das Passwort wird nirgends gespeichert');
+  await a.click('#kFalsch'); ok(await warte(() => document.querySelector('#kMail')?.type === 'email') && !dienst.nutzer.has('wikng@beispiel.de') && await a.inputValue('#kMail') === 'wikng@beispiel.de', '„E-Mail war falsch“: Konto verworfen, zurück zur E-Mail (zum Ausbessern eingetragen)');
+  await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); ok(await fast(), 'gleicher Name mit der richtigen E-Mail geht');
   await bild(a, '18-konto-mail');
   ok(dienst.mails.some(m => m.art === 'signup' && m.zurueck.endsWith('/vikings/dorf.html')), 'Konto angelegt, Bestätigungs-Mail mit Rücksprung ins Dorf');
   await tippe(a, '#fZu'); ok((await fenster(a)).includes('Anmelden'), '„Fast fertig“ schließen führt zurück zum Konto');

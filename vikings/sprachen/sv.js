@@ -631,4 +631,10 @@ export default {
 "Fertig": "Klar",
 "Rückgängig": "Ångra",
 "Tippe an, was du verschieben willst": "Tryck på det du vill flytta",
+"Ich habe bestätigt": "Jag har bekräftat",
+"Mail nochmal schicken": "Skicka mejlet igen",
+"E-Mail war falsch": "E-posten var fel",
+"Die Mail ist unterwegs.": "Mejlet är på väg.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Det här kontot är redan bekräftat. Logga bara in.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Vänta en minut och försök sedan igen.",
 };

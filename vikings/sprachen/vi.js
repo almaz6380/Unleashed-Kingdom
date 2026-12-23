@@ -631,4 +631,10 @@ export default {
 "Fertig": "Xong",
 "Rückgängig": "Hoàn tác",
 "Tippe an, was du verschieben willst": "Chạm vào thứ bạn muốn di chuyển",
+"Ich habe bestätigt": "Tôi đã xác nhận",
+"Mail nochmal schicken": "Gửi lại email",
+"E-Mail war falsch": "Email bị sai",
+"Die Mail ist unterwegs.": "Email đang được gửi.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Tài khoản này đã được xác nhận. Chỉ cần đăng nhập.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Hãy đợi một phút rồi thử lại.",
 };

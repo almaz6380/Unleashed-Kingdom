@@ -631,4 +631,10 @@ export default {
 "Fertig": "Gotowe",
 "Rückgängig": "Cofnij",
 "Tippe an, was du verschieben willst": "Dotknij, co chcesz przenieść",
+"Ich habe bestätigt": "Potwierdzone",
+"Mail nochmal schicken": "Wyślij e-mail ponownie",
+"E-Mail war falsch": "E-mail był błędny",
+"Die Mail ist unterwegs.": "E-mail jest w drodze.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "To konto jest już potwierdzone. Po prostu się zaloguj.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Poczekaj minutę i spróbuj ponownie.",
 };

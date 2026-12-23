@@ -631,4 +631,10 @@ export default {
 "Fertig": "हो गया",
 "Rückgängig": "वापस लो",
 "Tippe an, was du verschieben willst": "जिसे खिसकाना है उस पर टैप करो",
+"Ich habe bestätigt": "मैंने पुष्टि कर दी",
+"Mail nochmal schicken": "ईमेल फिर भेजो",
+"E-Mail war falsch": "ईमेल गलत था",
+"Die Mail ist unterwegs.": "ईमेल भेज दिया गया है।",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "यह खाता पहले से पुष्ट है। बस लॉग इन करो।",
+"Bitte warte eine Minute und versuch es dann nochmal.": "एक मिनट रुको और फिर कोशिश करो।",
 };

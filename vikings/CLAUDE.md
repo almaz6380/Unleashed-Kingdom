@@ -982,3 +982,9 @@ Dazu: `registriere` in `js/konto.js` erkennt eine schon benutzte E-Mail an der l
 `INSEL` Mitte z −40, Halbmesser 99, flach auf dem ganzen `LAND`, mehr Gras und Bäume, Schatten- und Nebelbereich mitgewachsen. Zwei Finger zoomen **und schieben** (`schiebeKamera`).
 Gehört zu `REGELN` 5. Gemessen: weit verteiltes Dorf 1,1 Runen, mittel verteilt (so weit wie früher möglich) 1,0. Ältere Abschnitte mit 56 × 56 und 240 m sind überholt.
 Die E-Mail-Bestätigung bei Supabase **bleibt an** (User, 23.12.: wegen Tippfehlern in der Adresse).
+
+## Hilfe bei falscher E-Mail (seit 23.12., vom User gewählt)
+Die Bestätigung bleibt an; wer sich vertippt, hilft sich selbst. `zeigeBestaetigen({ email, name, pw, frisch })` in `js/dorf.js` („Fast fertig“): „Ich habe bestätigt“, „Mail nochmal schicken“
+(`konto.nochmalSenden`, 60 s Sperre), „E-Mail war falsch“ (`konto.verwirf`). Erscheint nach dem Registrieren und beim Anmelden mit unbestätigtem Konto (`meldeAn` → `unbestaetigt`, `email`);
+mit der E-Mail angemeldet fehlt der dritte Knopf. Passwort nur im Speicher. **`supabase/verwerfen.sql`** (User führt sie einmal aus): `konto_verwerfen(n, passwort)` prüft über
+`email_fuer_name` (samt Sperre nach 5 Fehlern) und löscht nur nie bestätigte Konten. Ohne die Datei geht nur der dritte Knopf nicht. Prüfungen: `datenbank.test.sh`, `konto.test.cjs` (Bilder 70).

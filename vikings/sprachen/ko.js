@@ -631,4 +631,10 @@ export default {
 "Fertig": "완료",
 "Rückgängig": "되돌리기",
 "Tippe an, was du verschieben willst": "옮길 것을 누르세요",
+"Ich habe bestätigt": "확인했어요",
+"Mail nochmal schicken": "메일 다시 보내기",
+"E-Mail war falsch": "이메일이 틀렸어요",
+"Die Mail ist unterwegs.": "메일을 보냈어요.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "이미 확인된 계정이에요. 바로 로그인하세요.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "1분 기다린 뒤 다시 시도하세요.",
 };

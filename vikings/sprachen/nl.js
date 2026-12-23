@@ -631,4 +631,10 @@ export default {
 "Fertig": "Klaar",
 "Rückgängig": "Ongedaan",
 "Tippe an, was du verschieben willst": "Tik aan wat je wilt verplaatsen",
+"Ich habe bestätigt": "Ik heb bevestigd",
+"Mail nochmal schicken": "E-mail opnieuw sturen",
+"E-Mail war falsch": "E-mail was fout",
+"Die Mail ist unterwegs.": "De e-mail is onderweg.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Dit account is al bevestigd. Log gewoon in.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Wacht een minuut en probeer het dan opnieuw.",
 };

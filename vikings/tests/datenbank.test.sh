@@ -19,7 +19,7 @@ do \$\$ begin create role anon nologin; exception when duplicate_object then nul
 do \$\$ begin create role authenticated nologin; exception when duplicate_object then null; end \$\$;
 do \$\$ begin create role service_role nologin; exception when duplicate_object then null; end \$\$; alter role service_role bypassrls;   -- wie bei Supabase
 create schema auth; create schema extensions; create extension pgcrypto schema extensions;
-create table auth.users (id uuid primary key, email text, encrypted_password text, raw_user_meta_data jsonb);
+create table auth.users (id uuid primary key, email text, encrypted_password text, raw_user_meta_data jsonb, email_confirmed_at timestamptz);
 create table public.spielstand (nutzer uuid primary key references auth.users on delete cascade, daten jsonb, geaendert timestamptz default now());
 create function auth.uid() returns uuid language sql stable as \$f\$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid \$f\$;
 grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
@@ -29,10 +29,10 @@ create policy \"eigenen anlegen\" on public.spielstand for insert to authenticat
 create policy \"eigenen aendern\" on public.spielstand for update to authenticated using (nutzer = auth.uid());
 grant select, insert, update on public.spielstand to authenticated; grant all on all tables in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;" >/dev/null
-for f in ueberfall namen clans clans bots bots server server kauf kauf loeschen loeschen; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
+for f in ueberfall namen clans clans bots bots server server kauf kauf loeschen loeschen verwerfen verwerfen; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
   cp "supabase/$f.sql" "$SQL"; out=$($P "psql -X -q -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1) || { echo "  ✗ supabase/$f.sql: $out"; exit 1; }
 done
-echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, server.sql, kauf.sql und loeschen.sql (zweimal) laufen ohne Fehler"
+echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, server.sql, kauf.sql, loeschen.sql und verwerfen.sql (zweimal) laufen ohne Fehler"
 
 A=00000000-0000-0000-0000-00000000000a; B=00000000-0000-0000-0000-00000000000b; C=00000000-0000-0000-0000-00000000000c
 q "insert into auth.users (id, email, raw_user_meta_data) values
@@ -152,6 +152,20 @@ ok "$(q "select count(*) from public.clan where id = $CC")" "0" "er war allein i
 ok "$(q "select count(*) from auth.users")$(q "select count(*) from public.spielstand")$(q "select count(*) from public.kauf")" "221" "die anderen Konten und Spielstände bleiben"
 ok "$(als $A "select name from public.gegner_suchen('{}')" | grep -c Bjorn)" "0" "Bjorn wird nicht mehr als Gegner gefunden"
 ok "$(q "select public.name_frei('Bjorn')")" "t" "der Name ist wieder frei"
+
+echo "E-Mail war falsch (verwerfen.sql)"
+VOR=$(q "select count(*) from auth.users")
+q "insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at) values
+  ('00000000-0000-0000-0000-0000000000e1', 'vertippt@x.de', extensions.crypt('drachenboot', extensions.gen_salt('bf', 4)), '{\"name\":\"Vertippt\"}', null),
+  ('00000000-0000-0000-0000-0000000000e2', 'echt@x.de', extensions.crypt('drachenboot', extensions.gen_salt('bf', 4)), '{\"name\":\"Echt\"}', now())" >/dev/null
+verwirf() { q "set role anon; select public.konto_verwerfen('$1', '$2')"; }
+ok "$(verwirf Vertippt falsch123)$(q "select count(*) from auth.users where email = 'vertippt@x.de'")" "falsch1" "falsches Passwort: nichts gelöscht"
+ok "$(verwirf Echt drachenboot)$(q "select count(*) from auth.users where email = 'echt@x.de'")" "bestaetigt1" "bestätigtes Konto bleibt, auch mit richtigem Passwort"
+ok "$(verwirf Niemand drachenboot)" "falsch" "unbekannter Name: gleiche Antwort wie falsches Passwort"
+ok "$(verwirf vertippt drachenboot)" "ok" "nie bestätigtes Konto wird verworfen (auch klein geschrieben)"
+ok "$(q "select public.name_frei('Vertippt')")$(q "select count(*) from auth.users")" "t$((VOR+1))" "Name wieder frei, alle anderen Konten bleiben"
+for i in 1 2 3 4 5; do verwirf Echt falsch123 >/dev/null; done
+ok "$(verwirf Echt drachenboot | grep -c 'zu viele')" "1" "nach 5 falschen Versuchen gesperrt"
 
 rm -f "$SQL"
 [ $fehler -eq 0 ] && echo "Alles grün" || { echo "$fehler Prüfung(en) fehlgeschlagen"; exit 1; }

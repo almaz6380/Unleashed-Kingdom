@@ -631,4 +631,10 @@ export default {
 "Fertig": "完了",
 "Rückgängig": "元に戻す",
 "Tippe an, was du verschieben willst": "動かしたいものをタップ",
+"Ich habe bestätigt": "確認しました",
+"Mail nochmal schicken": "メールを再送",
+"E-Mail war falsch": "メールが間違っていた",
+"Die Mail ist unterwegs.": "メールを送信しました。",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "このアカウントは確認済みです。そのままログインしてください。",
+"Bitte warte eine Minute und versuch es dann nochmal.": "1分待ってからもう一度お試しください。",
 };

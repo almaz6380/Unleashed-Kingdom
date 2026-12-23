@@ -45,7 +45,7 @@ async function rufe(pfad, { methode = 'GET', daten, token, kopf = {}, behalten =
       body: daten === undefined ? undefined : JSON.stringify(daten) });
   } catch (_) { return { ok: false, status: 0, j: null, fehler: text(0) }; }
   let j = null; try { const t = await antwort.text(); j = t ? JSON.parse(t) : null; } catch (_) {}
-  return { ok: antwort.ok, status: antwort.status, j, fehler: antwort.ok ? '' : text(antwort.status, j) };
+  return { ok: antwort.ok, status: antwort.status, j, fehler: antwort.ok ? '' : text(antwort.status, j), unbestaetigt: !antwort.ok && (j?.error_code === 'email_not_confirmed' || /not confirmed/i.test(j?.msg ?? '')) };
 }
 
 function nimmSitzung(j) {
@@ -88,8 +88,20 @@ export async function meldeAn(kennung, passwort) {
     email = n.j;
   }
   const a = await rufe('/auth/v1/token?grant_type=password', { methode: 'POST', daten: { email, password: passwort } });
-  if (!a.ok) return { ok: false, fehler: a.fehler };
+  if (!a.ok) return { ok: false, fehler: a.fehler, ...(a.unbestaetigt ? { unbestaetigt: true, email } : {}) };   // richtiges Passwort, aber der Link wurde nie angetippt
   return nimmSitzung(a.j) ? { ok: true } : { ok: false, fehler: text(a.status, a.j) };
+}
+// Hilfe bei falscher E-Mail (seit 23.12.): Bestätigungs-Mail erneut schicken bzw. das nie bestätigte Konto verwerfen, damit der
+// Wikinger-Name wieder frei ist (supabase/verwerfen.sql, nur mit richtigem Passwort). verwirf: { ok } oder { bestaetigt } oder Fehler
+export async function nochmalSenden(email) {
+  const a = await rufe('/auth/v1/resend?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'POST', daten: { type: 'signup', email } });
+  return a.ok ? { ok: true } : { ok: false, fehler: a.status === 429 ? T('Bitte warte eine Minute und versuch es dann nochmal.') : a.fehler };
+}
+export async function verwirf(name, passwort) {
+  const a = await rufe('/rest/v1/rpc/konto_verwerfen', { methode: 'POST', daten: { n: name, passwort } });
+  if (!a.ok) return { ok: false, fehler: String(a.j?.message ?? '').includes('zu viele') ? T('Zu viele falsche Versuche. Bitte warte 15 Minuten.') : a.fehler };
+  if (a.j === 'ok') return { ok: true };
+  return a.j === 'bestaetigt' ? { ok: false, bestaetigt: true } : { ok: false, fehler: T('Name oder Passwort stimmt nicht.') };
 }
 // Anmeldung verlängern, wenn sie in weniger als 2 Minuten abläuft
 export async function frisch() {
