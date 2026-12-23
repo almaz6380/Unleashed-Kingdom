@@ -488,7 +488,7 @@ function zeigeKonto(modus, meldung = '') {
 // dem Registrieren (frisch) und beim Anmelden mit einem nie bestätigten Konto. Das Passwort bleibt nur hier im Speicher. Ohne name
 // (angemeldet mit der E-Mail) fehlt „E-Mail war falsch“: Dann stimmt die Adresse ja.
 function zeigeBestaetigen({ email, name, pw, frisch = false }) {
-  zeigeFensterHtml(`<h2>${T('Fast fertig')}</h2><p>${T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`}</p>`
+  zeigeFensterHtml(`<h2>${T('Fast fertig')}</h2><p>${T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet.`}</p><p class="klein">${T('Keine Mail da? Schau im Spam-Ordner nach und tippe dort auf „Kein Spam“.')}</p>`
     + `<p id="kMeld" class="grund"></p><div class="knoepfe"><button id="kBestaetigt">${T('Ich habe bestätigt')}</button><button class="zwei" id="kNochmal">${T('Mail nochmal schicken')}</button>`
     + (name ? `<button class="zwei" id="kFalsch">${T('E-Mail war falsch')}</button>` : '') + `</div><div class="knoepfe unten"><button id="fZu">${T('Schließen')}</button></div>`);
   const da = $('kBestaetigt'), nochmal = $('kNochmal'), falsch = $('kFalsch'), meld = t => { $('kMeld').textContent = t; };

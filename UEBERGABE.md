@@ -1,5 +1,9 @@
 # Übergabe – Stand 23.12.2026
 
+> **23.12. abends: Bestätigungs-Mail lag bei ihm (GMX) im Spam.** Sein Ziel: Sie darf nicht im Spam landen (versprochen ist das nicht). Neu: eigene Mails in 21 Sprachen,
+> Link über `konto.wellapps.app`, deutlicher Spam-Hinweis im Spiel (`vikings/CLAUDE.md`, „Mails“). Auftrag 25 spielt die Mails ein, Auftrag 26 baut Android 7 / iOS Build 7, nur intern.
+> Landet die Mail bei seinem Test weiter im Spam: Anmelden mit Apple/Google vorschlagen (braucht keine Mail).
+
 > **23.12. nachmittags: Hilfe bei falscher E-Mail** (seine Wahl; Bestätigung bleibt an). Fenster „Fast fertig“ mit „Mail nochmal schicken“ und „E-Mail war falsch“.
 > `verwerfen.sql` hat er bei Supabase ausgeführt (von außen geprüft: Funktion antwortet). Auftrag 24 baut die Test-App 1.1 neu (Android 6, iOS Build 6),
 > nur intern, nichts eingereicht. Beide Apps sind hochgeladen (iPhone erst im 7. Versuch, vorher hatte GitHub keinen Mac frei). Mit echter E-Mail noch nicht durchgespielt.

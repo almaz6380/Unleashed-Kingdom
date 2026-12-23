@@ -988,3 +988,11 @@ Die Bestätigung bleibt an; wer sich vertippt, hilft sich selbst. `zeigeBestaeti
 (`konto.nochmalSenden`, 60 s Sperre), „E-Mail war falsch“ (`konto.verwirf`). Erscheint nach dem Registrieren und beim Anmelden mit unbestätigtem Konto (`meldeAn` → `unbestaetigt`, `email`);
 mit der E-Mail angemeldet fehlt der dritte Knopf. Passwort nur im Speicher. **`supabase/verwerfen.sql`** (User führt sie einmal aus): `konto_verwerfen(n, passwort)` prüft über
 `email_fuer_name` (samt Sperre nach 5 Fehlern) und löscht nur nie bestätigte Konten. Ohne die Datei geht nur der dritte Knopf nicht. Prüfungen: `datenbank.test.sh`, `konto.test.cjs` (Bilder 70).
+
+## Mails (seit 23.12., Anlass: Bestätigungs-Mail lag beim User (GMX) im Spam)
+Versand: Supabase → Resend, Absender `konto@wellapps.app` (SPF, DKIM, DMARC sind richtig gesetzt, von außen geprüft). Vorlagen baut
+`werkzeug/mail-vorlagen.mjs` (Texte in 21 Sprachen darin) nach `supabase/mails/`; eingespielt über `vikings-supabase-secret.yml` mit
+`"supabase": { "modus": "mails" }` im Auftrag, zurück zum Standard mit `"mails-standard"`. Sprache: `registriere` schickt `sprache` mit
+(`user_metadata`); ohne sie (alte App) Deutsch + Englisch. **Das äußere `{{ if .Data.sprache }}` nie entfernen**: Ein Vorlagenfehler verhindert jedes Registrieren.
+Der Knopf führt auf `konto.wellapps.app` (Cloudflare-Worker `vikings-konto`, Quelle `supabase/mails/umleitung.js`), der nur zu Supabase
+weiterleitet. **Worker oder Route löschen macht alle Mail-Links kaputt.** Ob GMX die Mail in den Posteingang legt, entscheidet GMX.

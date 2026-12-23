@@ -24,7 +24,7 @@ async function antworte(route) {
     if (dienst.nutzer.has(body.email)) return json(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
     const name = body.data?.name; if (name && [...dienst.nutzer.values()].some(x => x.name?.toLowerCase() === name.toLowerCase())) return json(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' });
     const n = { id: 'id-' + (dienst.zaehler = (dienst.zaehler ?? 0) + 1), email: body.email, pw: body.password, bestaetigt: false, name };
-    dienst.nutzer.set(body.email, n); dienst.mails.push({ an: body.email, art: 'signup', zurueck: u.searchParams.get('redirect_to') });
+    dienst.nutzer.set(body.email, n); dienst.mails.push({ an: body.email, art: 'signup', sprache: body.data?.sprache, zurueck: u.searchParams.get('redirect_to') });
     return json(200, { id: n.id, email: n.email });
   }
   if (u.pathname === '/auth/v1/token' && u.searchParams.get('grant_type') === 'password') {
@@ -121,6 +121,7 @@ async function antworte(route) {
   await a.fill('#kMail', 'wiking@beispiel.de'); await a.fill('#kPw', 'drachenboot'); await a.click('#kLos'); ok(await fast(), 'gleicher Name mit der richtigen E-Mail geht');
   await bild(a, '18-konto-mail');
   ok(dienst.mails.some(m => m.art === 'signup' && m.zurueck.endsWith('/vikings/dorf.html')), 'Konto angelegt, Bestätigungs-Mail mit Rücksprung ins Dorf');
+  ok(dienst.mails.some(m => m.art === 'signup' && m.sprache === 'de') && (await fenster(a)).includes('Kein Spam'), 'Sprache reist für die Mail mit, Hinweis auf den Spam-Ordner steht da');
   await tippe(a, '#fZu'); ok((await fenster(a)).includes('Anmelden'), '„Fast fertig“ schließen führt zurück zum Konto');
   // der Link aus der Mail: Supabase hängt die Anmeldung hinter # an
   dienst.nutzer.get('wiking@beispiel.de').bestaetigt = true;
