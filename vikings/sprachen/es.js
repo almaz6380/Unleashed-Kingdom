@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "El correo está en camino.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Esta cuenta ya está confirmada. Solo inicia sesión.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Espera un minuto e inténtalo de nuevo.",
+"Kauf abgebrochen": "Compra cancelada",
+"Du hast nichts bezahlt.": "No has pagado nada.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "La tienda se abrirá enseguida. Deja el juego abierto.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "La tienda no responde ahora mismo. Cierra la tienda del juego y vuelve a intentarlo en un momento.",
 };

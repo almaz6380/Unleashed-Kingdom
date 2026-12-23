@@ -537,7 +537,7 @@ async function vomServer() {
   start.server = true;
   if (a.ok && a.antwort?.bericht) zeigeBotBericht(a.antwort.bericht);
   if (!server.LOKAL && a.status !== 0) await ladeWikinger();
-  if (a.ok) kauf.nachholen().then(n => { if (n) { klang('muenzen'); zeigeHinweis(T('Kauf gutgeschrieben'), T('Ein bezahlter Kauf ist jetzt in deinem Dorf.')); } });
+  if (a.ok) kauf.nachholen().then(({ n, fehler }) => { if (n) kaufDa(); else if (fehler) zeigeHinweis(T('Kauf nicht gutgeschrieben'), schutz(TF(fehler))); });
   return a;
 }
 // Eigenen Wikinger laden; wurde man überfallen, Bericht zeigen (die Beute hat der Server schon abgezogen; jeden Bericht nur einmal)
@@ -967,7 +967,9 @@ $('clanKnopf').onclick = () => { if (!setz) clan.oeffne(); };
 // ---------- Shop (seit 15.12., Wunsch des Users: Gold, Rohstoffe und Bauarbeiter für echtes Geld) ----------
 // Mit echtem Geld nur in der App (js/kauf.js); der 2. Bauarbeiter für Gold geht überall. Gutgeschrieben wird nur
 // auf dem Server, nachdem er den Beleg bei Apple bzw. Google geprüft hat.
-let preise = {}, kauftGerade = false;
+let preise = {}, kauftGerade = false, storeStumm = false;
+function kaufDa() { klang('muenzen'); zeigeHinweis(T('Kauf gutgeschrieben'), T('Ein bezahlter Kauf ist jetzt in deinem Dorf.')); }
+kauf.beiGutschrift(kaufDa);
 function paketHtml(id) {
   const p = SHOP[id], preis = preise[id], einzeln = p.art === 'gold';
   const inhalt = p.art === 'arbeiter' ? `<b>${T('3. Bauarbeiter')}</b>` : `<div class="inhalt${einzeln ? ' viel' : ''}">${ROHSTOFFE.filter(r => p.inhalt[r]).map(r => `<span>${rohBild(r)} ${zahl(p.inhalt[r])}</span>`).join('')}</div>`;
@@ -982,7 +984,7 @@ function baueNeu(art) {
   $('gFuellen').onclick = () => { if (!tu('auffuellen', BAUARTEN[art].geb && dorf.stufe[BAUARTEN[art].geb] === 0 ? { geb: BAUARTEN[art].geb } : { art })) return; klang('muenzen'); schliesse(); starteSetzen(art); };
 }
 // reiter: 'haus', 'mauer', 'schmuck' (für Rohstoffe, überall) oder 'gold' (Bauarbeiter, dazu in der App Gold und Kisten)
-async function zeigeShop(reiter = 'haus') {
+async function zeigeShop(reiter = 'haus', nachPreisen = false) {   // nachPreisen: gerade nachgefragt, nicht gleich wieder fragen
   if (setz) return;
   const geld = kauf.kaufMoeglich(), n = arbeiter(dorf);
   const ids = a => Object.keys(SHOP).filter(id => SHOP[id].art === a);
@@ -995,7 +997,7 @@ async function zeigeShop(reiter = 'haus') {
       : `<button class="ware" id="sArbeiter2" ${dorf.roh.gold >= ARBEITER2_GOLD ? '' : 'disabled'}><img src="bilder/shop/arbeiter2.webp" alt=""><b>${T('2. Bauarbeiter')}</b><span class="preis">${zahl(ARBEITER2_GOLD)} ${rohBild('gold')}</span></button>`);
     if (dorf.arbeiter3) h += da('arbeiter3', T('3. Bauarbeiter')); else if (geld) h += paketHtml('vikings.arbeiter3');
     if (geld) h += [...ids('kiste'), ...ids('gold')].map(paketHtml).join('');
-    h += `</div><p class="klein">${T`Bauarbeiter: ${n} von 3`}. ${T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')}` + (geld
+    h += `</div><p class="klein">${geld && storeStumm ? `<b>${T('Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.')}</b> (${schutz(kauf.storeFehler)})<br>` : ''}${T`Bauarbeiter: ${n} von 3`}. ${T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')}` + (geld
       ? ` ${T('Bezahlt wird über Apple bzw. Google. Gekauftes kommt ganz an, auch über die Grenze deines Lagers, und hat außerhalb des Spiels keinen Geldwert.')} <a href="${rechtSeite('nutzungsbedingungen')}" target="_blank" class="link">${T('Nutzungsbedingungen')}</a> · <button class="link" id="sWieder">${T('Käufe wiederherstellen')}</button>`
       : dorf.arbeiter3 ? '' : ' ' + T('Den 3. Bauarbeiter, Gold und Rohstoffe gibt es im Shop der App.')) + '</p>';
   }
@@ -1007,13 +1009,15 @@ async function zeigeShop(reiter = 'haus') {
   if ($('sWieder')) $('sWieder').onclick = async () => { $('sWieder').disabled = true; const r = await kauf.wiederherstellen();
     zeigeHinweis(T('Käufe wiederherstellen'), r.ok ? (r.n ? T('Dein 3. Bauarbeiter ist wieder da.') : T('Es gibt nichts wiederherzustellen.')) : schutz(r.fehler)); };
   for (const k of document.querySelectorAll('[data-kauf]')) k.onclick = async () => {
-    if (kauftGerade) return; kauftGerade = true; for (const x of document.querySelectorAll('[data-kauf]')) x.disabled = true;
-    const r = await kauf.kaufe(k.dataset.kauf).catch(f => ({ ok: false, fehler: String(f?.message ?? f) })); kauftGerade = false;
+    if (kauftGerade) return; const lauf = kauftGerade = {};
+    // sofort etwas zeigen, bis das Fenster von Apple bzw. Google kommt; Schließen gibt den Shop wieder frei, falls dort nichts kommt
+    zeigeHinweis(T('Einen Moment …'), T('Der Store öffnet sich gleich. Lass das Spiel dabei offen.')); $('fZu').onclick = () => { if (kauftGerade === lauf) kauftGerade = false; schliesse(); };
+    const r = await kauf.kaufe(k.dataset.kauf).catch(f => ({ ok: false, fehler: String(f?.message ?? f) })); if (kauftGerade === lauf) kauftGerade = false;
     if (r.ok) { klang('muenzen'); vomServer(); zeigeHinweis(T('Danke!'), T('Dein Kauf ist gutgeschrieben.')); }
-    else if (r.abgebrochen) zeigeShop('gold');
+    else if (r.abgebrochen) zeigeHinweis(T('Kauf abgebrochen'), T('Du hast nichts bezahlt.'));
     else zeigeHinweis(T('Kauf nicht gutgeschrieben'), schutz(TF(r.fehler ?? '')) + '<br>' + T('Wurde schon bezahlt, kommt er beim nächsten Öffnen des Spiels an.'));
   };
-  if (geld && !Object.keys(preise).length) { preise = await kauf.preise(); if ($('fenster').classList.contains('an') && document.querySelector('[data-kauf]')) zeigeShop('gold'); }
+  if (geld && !nachPreisen && !Object.keys(preise).length) { preise = await kauf.preise(); storeStumm = !Object.keys(preise).length; if ($('fenster').classList.contains('an') && document.querySelector('[data-kauf]')) zeigeShop('gold', true); }
 }
 $('shopKnopf').onclick = () => zeigeShop();
 $('baut').onclick = () => { if (!setz) zeigeShop('gold'); };

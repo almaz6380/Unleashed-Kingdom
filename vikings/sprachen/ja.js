@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "メールを送信しました。",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "このアカウントは確認済みです。そのままログインしてください。",
 "Bitte warte eine Minute und versuch es dann nochmal.": "1分待ってからもう一度お試しください。",
+"Kauf abgebrochen": "購入をキャンセルしました",
+"Du hast nichts bezahlt.": "料金は発生していません。",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "まもなくストアが開きます。ゲームを開いたままにしてください。",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "ストアが応答していません。ショップを閉じて、少ししてからもう一度お試しください。",
 };

@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "ईमेल भेज दिया गया है।",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "यह खाता पहले से पुष्ट है। बस लॉग इन करो।",
 "Bitte warte eine Minute und versuch es dann nochmal.": "एक मिनट रुको और फिर कोशिश करो।",
+"Kauf abgebrochen": "खरीद रद्द हुई",
+"Du hast nichts bezahlt.": "आपने कुछ भी भुगतान नहीं किया।",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "स्टोर अभी खुलेगा। गेम खुला रखें।",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "स्टोर अभी जवाब नहीं दे रहा है। दुकान बंद करें और थोड़ी देर में फिर कोशिश करें।",
 };

@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "E-mail jest w drodze.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "To konto jest już potwierdzone. Po prostu się zaloguj.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Poczekaj minutę i spróbuj ponownie.",
+"Kauf abgebrochen": "Zakup anulowany",
+"Du hast nichts bezahlt.": "Nic nie zapłacono.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Sklep zaraz się otworzy. Nie zamykaj gry.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Sklep teraz nie odpowiada. Zamknij sklep w grze i spróbuj za chwilę ponownie.",
 };

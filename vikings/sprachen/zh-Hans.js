@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "邮件已发出。",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "此账号已确认，直接登录即可。",
 "Bitte warte eine Minute und versuch es dann nochmal.": "请等一分钟后再试。",
+"Kauf abgebrochen": "购买已取消",
+"Du hast nichts bezahlt.": "你没有支付任何费用。",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "商店即将打开，请不要关闭游戏。",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "商店暂时没有响应。请关闭商店页面，稍后再试。",
 };

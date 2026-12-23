@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "De e-mail is onderweg.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Dit account is al bevestigd. Log gewoon in.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Wacht een minuut en probeer het dan opnieuw.",
+"Kauf abgebrochen": "Aankoop geannuleerd",
+"Du hast nichts bezahlt.": "Je hebt niets betaald.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "De store gaat zo open. Laat het spel open.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "De store reageert nu niet. Sluit de winkel en probeer het zo nog eens.",
 };

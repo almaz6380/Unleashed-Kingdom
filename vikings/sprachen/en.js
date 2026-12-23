@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "The email is on its way.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "This account is already confirmed. Just log in.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Please wait a minute and then try again.",
+"Kauf abgebrochen": "Purchase cancelled",
+"Du hast nichts bezahlt.": "You haven't paid anything.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "The store will open in a moment. Keep the game open.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "The store isn't responding right now. Close the shop and try again in a moment.",
 };

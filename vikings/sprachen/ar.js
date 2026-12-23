@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "الرسالة في الطريق.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "هذا الحساب مؤكَّد بالفعل. سجّل الدخول فقط.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "انتظر دقيقة ثم حاول مرة أخرى.",
+"Kauf abgebrochen": "تم إلغاء الشراء",
+"Du hast nichts bezahlt.": "لم تدفع أي شيء.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "سيفتح المتجر بعد لحظات. اترك اللعبة مفتوحة.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "المتجر لا يستجيب الآن. أغلق متجر اللعبة وحاول مرة أخرى بعد قليل.",
 };

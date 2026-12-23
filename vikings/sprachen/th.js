@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "กำลังส่งอีเมล",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "บัญชีนี้ยืนยันแล้ว เข้าสู่ระบบได้เลย",
 "Bitte warte eine Minute und versuch es dann nochmal.": "โปรดรอหนึ่งนาทีแล้วลองอีกครั้ง",
+"Kauf abgebrochen": "ยกเลิกการซื้อแล้ว",
+"Du hast nichts bezahlt.": "คุณไม่ได้จ่ายเงิน",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "สโตร์กำลังจะเปิด เปิดเกมค้างไว้นะ",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "สโตร์ไม่ตอบสนองในขณะนี้ ปิดร้านค้าแล้วลองใหม่อีกครั้งในอีกสักครู่",
 };

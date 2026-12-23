@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "L’e-mail è in arrivo.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Questo account è già confermato. Accedi e basta.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Aspetta un minuto e poi riprova.",
+"Kauf abgebrochen": "Acquisto annullato",
+"Du hast nichts bezahlt.": "Non hai pagato nulla.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Lo store si aprirà tra poco. Lascia il gioco aperto.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Lo store non risponde al momento. Chiudi il negozio e riprova tra poco.",
 };

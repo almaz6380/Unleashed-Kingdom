@@ -10,8 +10,8 @@
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
 > **23.12. nachts:** Veröffentlichen von 1.1 ist gewünscht, **wartet aber auf das Gold**: Beim Probekauf (TestFlight) kam keines an. Vermutete Ursache behoben (`vikings/CLAUDE.md`, „Kauf ohne
-> Gutschrift“), er muss `index.ts` neu einfügen. Kein Supabase-Zugang für mich (Datenschutz, seine Entscheidung). Auftrag 27 baut Nummer 8 nur intern. Danach: Probekauf, Formulare
-> (Apple „Kaufverlauf“, Google „Käufe“, Altersfreigabe digitale Käufe), Google `produktion` 8, Apple reicht er selbst auf der Webseite ein (erste Käufe gehen nicht per Skript).
+> Gutschrift“), er muss `index.ts` neu einfügen. Kein Supabase-Zugang für mich (Datenschutz, seine Entscheidung). Auftrag 27 baute Nummer 8 (nur Android), Auftrag 28 baut Nummer 9 mit klaren Meldungen beim Kaufen. Danach: Probekauf, Formulare
+> (Apple „Kaufverlauf“, Google „Käufe“, Altersfreigabe digitale Käufe), Google `produktion` 9, Apple reicht er selbst auf der Webseite ein (erste Käufe gehen nicht per Skript).
 >
 > **23.12.: LIVE auf `main` (dc11dbe) nach seinem Ja, alle Prüfungen grün.** iOS Build 5 ist bei TestFlight hochgeladen; Android 5 ist im internen Test (Auftrag 23; Bausteine jetzt über `scripts/maven-spiegel.gradle`, weil Maven Central GitHub mit 429 abwies). Offen: Er muss `index.ts` (`REGELN` 5) bei Supabase einfügen. Nichts eingereicht. Ladebildschirm mit Balken, Anmeldung in kleinen Schritten,
 > neue Begrüßung (`vikings/CLAUDE.md`, Abschnitt „Startbild“). Das Bild von Muse ist eingesetzt und

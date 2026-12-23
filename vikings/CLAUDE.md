@@ -1004,3 +1004,7 @@ weiterleitet. **Worker oder Route löschen macht alle Mail-Links kaputt.** Ob GM
 `quelle.ts` verglich die Konto-Nummer aus Apples Beleg genau; iOS schreibt solche Nummern groß, Supabase klein. Jetzt ohne Groß-/Kleinschreibung,
 geprüft in `funktion.test.sh`. **Ob das die Ursache war, ist nicht bestätigt.** Abgelehnte Käufe schreibt die Funktion jetzt mit Grund ins Protokoll
 („Kauf abgelehnt: …“, ohne Konto). Offene Käufe meldet `nachholen()` beim nächsten Öffnen erneut.
+**In der App (Nummer 9, Anlass: „es passiert nichts wenn ich kaufe“):** Vorher schwieg sie, wenn der Store keine Preise lieferte (dabei fragte `zeigeShop` endlos nach), bei Abbruch
+und bei hängendem Kauffenster. Jetzt kommt sofort „Einen Moment …“, danach immer Danke, „Kauf abgebrochen“ oder der Grund; fehlende Preise stehen mit `storeFehler` im Shop.
+`nachholen()` gibt `{ n, fehler }` und versucht es jede Minute wieder, `transactionUpdated` fängt nachträgliche Käufe auf, jede Anfrage in `konto.js` endet nach 25 s.
+Prüfung `tests/kaufapp.test.cjs` (nachgebaute App und nachgebauter Apple-Store, etwa 1 Minute, Bilder 71, 72).
