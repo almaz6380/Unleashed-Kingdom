@@ -5,7 +5,7 @@
 // Die Anmeldung liegt in localStorage `vk_konto`. ?konto=test nimmt eine Test-Adresse (tests/raubzug.test.cjs spielt
 // dort den Dienst nach).
 import { SUPABASE } from './konto-einstellung.js';
-import { T } from './sprache.js';
+import { T, SPRACHE } from './sprache.js';
 
 const Q = new URLSearchParams(location.search);
 const ZIEL = Q.get('konto') === 'test' ? { adresse: 'https://konto.test', schluessel: 'test-schluessel' } : SUPABASE;
@@ -66,7 +66,7 @@ export async function nameFrei(name) {
 }
 export async function registriere(email, passwort, name) {
   if (name !== undefined) { const f = await nameFrei(name); if (!f.ok) return f; }
-  const a = await rufe('/auth/v1/signup?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'POST', daten: { email, password: passwort, ...(name ? { data: { name } } : {}) } });
+  const a = await rufe('/auth/v1/signup?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'POST', daten: { email, password: passwort, data: { ...(name ? { name } : {}), sprache: SPRACHE } } });   // sprache: für die Mail-Vorlagen (supabase/mails)
   if (!a.ok) {
     // 500 heißt nur dann „Name vergeben“, wenn er jetzt wirklich vergeben ist (13.12.: beim User kam die Meldung, obwohl
     // der Name frei war; der wahre Grund war ein anderer Fehler beim Anlegen)

@@ -1,6 +1,7 @@
 {
-  "nr": 24,
-  "zweck": "Version 1.1 neu bauen: Hilfe bei falscher E-Mail. Nur intern (Android versionCode 6 im internen Test, iOS Build 6 zu TestFlight). Nicht einreichen.",
-  "android": { "upload": true, "track": "internal", "entwurf": false, "notes": "Neu: Hilfe, wenn die E-Mail-Adresse falsch war oder keine Mail ankommt." },
-  "ios": { "upload": true }
+  "nr": 25,
+  "zweck": "Eigene Bestaetigungs- und Passwort-Mails bei Supabase einspielen. Kein App-Bau.",
+  "supabase": {
+    "modus": "mails"
+  }
 }
