@@ -1,6 +1,7 @@
 {
-  "nr": 28,
-  "zweck": "Version 1.1 mit Nummer 9 bauen: Kaufen zeigt jetzt immer eine Meldung samt Grund. Nur intern (Google interner Test, TestFlight), nichts einreichen.",
-  "android": { "upload": true, "track": "internal", "entwurf": false, "notes": "Shop: klare Meldungen beim Kaufen." },
-  "ios": { "upload": true }
+  "nr": 29,
+  "zweck": "iPhone-App 1.1 Nummer 9 auf einem Intel-Mac bauen, weil GitHub keinen Mac mit Apple-Chip frei hatte. Nur TestFlight, nichts einreichen.",
+  "ios": {
+    "upload": true
+  }
 }
