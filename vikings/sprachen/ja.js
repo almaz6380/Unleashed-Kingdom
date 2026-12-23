@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "村に戻る",
 "2. Bauarbeiter": "2人目の大工",
 "3. Bauarbeiter": "3人目の大工",
-"3. Bauarbeiter, für immer": "3人目の大工(永久)",
 "Alle Bauarbeiter sind beschäftigt": "大工は全員作業中です",
 "Bauarbeiter {0}/{1}": "大工 {0}/{1}",
 "Bauarbeiter: {0} von 3": "大工:{0}/3",

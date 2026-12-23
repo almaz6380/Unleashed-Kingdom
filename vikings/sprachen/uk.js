@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Назад у село",
 "2. Bauarbeiter": "2-й будівельник",
 "3. Bauarbeiter": "3-й будівельник",
-"3. Bauarbeiter, für immer": "3-й будівельник, назавжди",
 "Alle Bauarbeiter sind beschäftigt": "Усі будівельники зайняті",
 "Bauarbeiter {0}/{1}": "Будівельники {0}/{1}",
 "Bauarbeiter: {0} von 3": "Будівельники: {0} з 3",

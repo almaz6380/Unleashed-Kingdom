@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Terug naar het dorp",
 "2. Bauarbeiter": "2e bouwer",
 "3. Bauarbeiter": "3e bouwer",
-"3. Bauarbeiter, für immer": "3e bouwer, voor altijd",
 "Alle Bauarbeiter sind beschäftigt": "Alle bouwers zijn bezig",
 "Bauarbeiter {0}/{1}": "Bouwers {0}/{1}",
 "Bauarbeiter: {0} von 3": "Bouwers: {0} van 3",

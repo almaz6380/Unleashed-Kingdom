@@ -54,7 +54,7 @@ def texte(code, s=None):
         else:
             name, text = T('3. Bauarbeiter'), T('Jeder Bauarbeiter baut ein Gebäude zur selben Zeit.')
             if len(text) > 45:
-                text = T('3. Bauarbeiter, für immer')
+                text = T('3. Bauarbeiter')
         aus[pid] = (name[:30], text if len(text) <= 45 else text[:44].rstrip() + '…')
     return aus
 

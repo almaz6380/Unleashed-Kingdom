@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "العودة إلى القرية",
 "2. Bauarbeiter": "البنّاء الثاني",
 "3. Bauarbeiter": "البنّاء الثالث",
-"3. Bauarbeiter, für immer": "البنّاء الثالث، إلى الأبد",
 "Alle Bauarbeiter sind beschäftigt": "كل البنّائين مشغولون",
 "Bauarbeiter {0}/{1}": "البنّاؤون {0}/{1}",
 "Bauarbeiter: {0} von 3": "البنّاؤون: {0} من 3",

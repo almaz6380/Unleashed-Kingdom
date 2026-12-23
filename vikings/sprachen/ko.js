@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "마을로 돌아가기",
 "2. Bauarbeiter": "두 번째 일꾼",
 "3. Bauarbeiter": "세 번째 일꾼",
-"3. Bauarbeiter, für immer": "세 번째 일꾼, 영구",
 "Alle Bauarbeiter sind beschäftigt": "모든 일꾼이 작업 중입니다",
 "Bauarbeiter {0}/{1}": "일꾼 {0}/{1}",
 "Bauarbeiter: {0} von 3": "일꾼: {0} / 3",

@@ -37,7 +37,7 @@ a = await ruf('kampfStart', { art: 'spieler', opfer: B }); ok(a.j.ok === false, 
 { const K = JSON.parse(fs.readFileSync(process.env.KAUF_DATEI, 'utf8')), b64u = b => Buffer.from(b).toString('base64url');
   const jws = d => { const kopf = b64u(JSON.stringify({ alg: 'ES256', x5c: K.x5c })), inhalt = b64u(JSON.stringify(d));
     return kopf + '.' + inhalt + '.' + b64u(crypto.sign('sha256', Buffer.from(kopf + '.' + inhalt), { key: crypto.createPrivateKey(K.blatt), dsaEncoding: 'ieee-p1363' })); };
-  const t = { bundleId: 'app.wellapps.vikings', productId: 'vikings.gold2', transactionId: '7001', appAccountToken: A, environment: 'Sandbox', signedDate: Date.now() };
+  const t = { bundleId: 'app.wellapps.vikings', productId: 'vikings.gold2', transactionId: '7001', appAccountToken: A.toUpperCase(), environment: 'Sandbox', signedDate: Date.now() };
   let z = await zustand(); const gold = z.spielstand[A].daten.roh.gold;
   ok((await ruf('gutschrift', { produkt: 'vikings.gold2', transaktion: 'ap:7001' })).j.ok === false, 'Gutschrift direkt vom Handy abgewiesen');
   a = await ruf('kauf', { plattform: 'ios', produkt: 'vikings.gold2', beleg: jws(t) });

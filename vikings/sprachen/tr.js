@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Köye Dön",
 "2. Bauarbeiter": "2. inşaatçı",
 "3. Bauarbeiter": "3. inşaatçı",
-"3. Bauarbeiter, für immer": "3. inşaatçı, sonsuza dek",
 "Alle Bauarbeiter sind beschäftigt": "Tüm inşaatçılar meşgul",
 "Bauarbeiter {0}/{1}": "İnşaatçılar {0}/{1}",
 "Bauarbeiter: {0} von 3": "İnşaatçılar: {0} / 3",

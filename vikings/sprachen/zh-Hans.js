@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "返回村庄",
 "2. Bauarbeiter": "第2位工匠",
 "3. Bauarbeiter": "第3位工匠",
-"3. Bauarbeiter, für immer": "第3位工匠,永久",
 "Alle Bauarbeiter sind beschäftigt": "所有工匠都在忙",
 "Bauarbeiter {0}/{1}": "工匠 {0}/{1}",
 "Bauarbeiter: {0} von 3": "工匠:{0}/3",

@@ -36,7 +36,7 @@ async function pruefeKauf(d: any, ich: string): Promise<any> {
     : { ok: false, fehler: 'Unbekannte Plattform' };
   if (!r.ok) return r;
   if (r.produkt !== d.produkt) return { ok: false, fehler: 'Falsches Produkt' };
-  if (r.konto && r.konto !== ich) return { ok: false, fehler: 'Dieser Kauf gehört zu einem anderen Konto' };
+  if (r.konto && String(r.konto).toLowerCase() !== ich.toLowerCase()) return { ok: false, fehler: 'Dieser Kauf gehört zu einem anderen Konto' };
   const k = await dienst(`/rest/v1/kauf?select=nutzer&transaktion=eq.${encodeURIComponent(r.transaktion)}`);
   if (!k.ok) throw new Error(k.status === 404 ? 'kauf.sql fehlt noch' : 'Käufe nicht lesbar');
   const z = (await k.json())[0]; if (z && z.nutzer !== ich) return { ok: false, fehler: 'Dieser Kauf gehört zu einem anderen Konto' };
@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     // Kauf: erst bei Apple bzw. Google prüfen, dann als Gutschrift verbuchen (nur mit erlaubt.kauf)
     // deno-lint-ignore no-explicit-any
     let kauf: any = null;
-    if (aktion === 'kauf') { kauf = await pruefeKauf(daten, ich); if (!kauf.ok) return antwort(200, { ok: false, fehler: kauf.fehler, regeln: REGELN });
+    if (aktion === 'kauf') { kauf = await pruefeKauf(daten, ich); if (!kauf.ok) console.error('Kauf abgelehnt:', kauf.fehler, String(daten.plattform), String(daten.produkt)); if (!kauf.ok) return antwort(200, { ok: false, fehler: kauf.fehler, regeln: REGELN });
       aktion = 'gutschrift'; daten = { produkt: kauf.produkt, transaktion: kauf.transaktion }; }
     // eigener Spieler (Schutz aus echten Überfällen) und beim Überfall der gesperrte Gegner
     const sp = await dienst(`/rest/v1/spieler?select=id,schutz_bis&id=eq.${ich}`), ichSp = sp.ok ? (await sp.json())[0] : null;
@@ -129,5 +129,5 @@ Deno.serve(async (req: Request) => {
       return antwort(200, { ok: true, stand: fuerAlte(e.stand, regeln), antwort: { ...e.antwort, ...extra, ueberfall: undefined }, version: v, regeln: REGELN });
     }
     return antwort(409, { message: 'Gerade zu viel los, bitte nochmal.' });
-  } catch (f) { return antwort(500, { message: String((f as Error)?.message ?? f) }); }
+  } catch (f) { console.error('Fehler bei', String(b.aktion).slice(0, 40), String((f as Error)?.message ?? f)); return antwort(500, { message: String((f as Error)?.message ?? f) }); }
 });

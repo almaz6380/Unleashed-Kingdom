@@ -144,7 +144,7 @@ jobs:
               # Solange die App nie veroeffentlicht war, nimmt Google nur Entwuerfe an ("entwurf": true im Auftrag).
               { [ "$VC" = "1" ] || [ "$ENTWURF_WAHL" = "true" ]; } && ENTWURF=(--entwurf)
               python3 scripts/play-upload.py --promote "$VC" --track production --complete "${ENTWURF[@]}" \
-                --notes "$NOTES"
+                --notes-aus-texten
             fi
             exit 0
           fi

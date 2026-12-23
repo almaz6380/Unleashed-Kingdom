@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Kembali ke Desa",
 "2. Bauarbeiter": "Tukang ke-2",
 "3. Bauarbeiter": "Tukang ke-3",
-"3. Bauarbeiter, für immer": "Tukang ke-3, selamanya",
 "Alle Bauarbeiter sind beschäftigt": "Semua tukang sedang sibuk",
 "Bauarbeiter {0}/{1}": "Tukang {0}/{1}",
 "Bauarbeiter: {0} von 3": "Tukang: {0} dari 3",

@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Torna al villaggio",
 "2. Bauarbeiter": "2° costruttore",
 "3. Bauarbeiter": "3° costruttore",
-"3. Bauarbeiter, für immer": "3° costruttore, per sempre",
 "Alle Bauarbeiter sind beschäftigt": "Tutti i costruttori sono occupati",
 "Bauarbeiter {0}/{1}": "Costruttori {0}/{1}",
 "Bauarbeiter: {0} von 3": "Costruttori: {0} su 3",
