@@ -9,6 +9,10 @@
 > nur intern, nichts eingereicht. Beide Apps sind hochgeladen (iPhone erst im 7. Versuch, vorher hatte GitHub keinen Mac frei). Mit echter E-Mail noch nicht durchgespielt.
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
+> **23.12. nachts:** Veröffentlichen von 1.1 ist gewünscht, **wartet aber auf das Gold**: Beim Probekauf (TestFlight) kam keines an. Vermutete Ursache behoben (`vikings/CLAUDE.md`, „Kauf ohne
+> Gutschrift“), er muss `index.ts` neu einfügen. Kein Supabase-Zugang für mich (Datenschutz, seine Entscheidung). Auftrag 27 baut Nummer 8 nur intern. Danach: Probekauf, Formulare
+> (Apple „Kaufverlauf“, Google „Käufe“, Altersfreigabe digitale Käufe), Google `produktion` 8, Apple reicht er selbst auf der Webseite ein (erste Käufe gehen nicht per Skript).
+>
 > **23.12.: LIVE auf `main` (dc11dbe) nach seinem Ja, alle Prüfungen grün.** iOS Build 5 ist bei TestFlight hochgeladen; Android 5 ist im internen Test (Auftrag 23; Bausteine jetzt über `scripts/maven-spiegel.gradle`, weil Maven Central GitHub mit 429 abwies). Offen: Er muss `index.ts` (`REGELN` 5) bei Supabase einfügen. Nichts eingereicht. Ladebildschirm mit Balken, Anmeldung in kleinen Schritten,
 > neue Begrüßung (`vikings/CLAUDE.md`, Abschnitt „Startbild“). Das Bild von Muse ist eingesetzt und
 > dem User gezeigt („Anmeldung passt so“). Danach auf seinen Wunsch die Tipps schöner gemacht (großer Anführer, passender Rahmen). Dazu gemalte Zeichen und Leiste oben links, Bauen nur noch im Shop, Shop ganz neu mit seinen Muse-Bildern (Drachen-Tafel, Pergament-Karten). Gold hat jetzt Zwecke (seine Wahl): erster Bau kostet Gold, Fehlendes mit Gold auffüllen, Schmuck für Gold (Kriegsbanner, Brunnen, Goldener Drache); `REGELN` 5, also muss er nach dem Veröffentlichen `index.ts` bei Supabase neu einfügen. Neuer Modus „Dorf anpassen“ (Hammer-Knopf). Insel und Bauland größer (80 × 80 Felder). Nach seinem Ja und grünen Prüfungen: auf `main`, App 1.1 neu bauen (Android 5, iOS 5, Auftrag 22, nur interner Test).

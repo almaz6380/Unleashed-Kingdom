@@ -996,3 +996,11 @@ Versand: Supabase → Resend, Absender `konto@wellapps.app` (SPF, DKIM, DMARC si
 (`user_metadata`); ohne sie (alte App) Deutsch + Englisch. **Das äußere `{{ if .Data.sprache }}` nie entfernen**: Ein Vorlagenfehler verhindert jedes Registrieren.
 Der Knopf führt auf `konto.wellapps.app` (Cloudflare-Worker `vikings-konto`, Quelle `supabase/mails/umleitung.js`), der nur zu Supabase
 weiterleitet. **Worker oder Route löschen macht alle Mail-Links kaputt.** Ob GMX die Mail in den Posteingang legt, entscheidet GMX.
+
+**Kein Supabase-Zugang für mich (User, 23.12.: „nein das ist ja nicht dsgvo (Avv) konform“):** nie einen Supabase-Schlüssel erfragen und die Abläufe
+`mails` / `mails-standard` nicht mehr benutzen. Server-Text und Mail-Vorlagen fügt er selbst im Dashboard ein. Die neuen Mails sind noch **nicht** eingespielt.
+
+## Kauf ohne Gutschrift (23.12., beim Probekauf in TestFlight kam kein Gold an)
+`quelle.ts` verglich die Konto-Nummer aus Apples Beleg genau; iOS schreibt solche Nummern groß, Supabase klein. Jetzt ohne Groß-/Kleinschreibung,
+geprüft in `funktion.test.sh`. **Ob das die Ursache war, ist nicht bestätigt.** Abgelehnte Käufe schreibt die Funktion jetzt mit Grund ins Protokoll
+(„Kauf abgelehnt: …“, ohne Konto). Offene Käufe meldet `nachholen()` beim nächsten Öffnen erneut.
