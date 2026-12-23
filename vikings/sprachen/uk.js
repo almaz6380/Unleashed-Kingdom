@@ -631,4 +631,10 @@ export default {
 "Fertig": "Готово",
 "Rückgängig": "Скасувати",
 "Tippe an, was du verschieben willst": "Торкнися того, що хочеш пересунути",
+"Ich habe bestätigt": "Підтверджено",
+"Mail nochmal schicken": "Надіслати лист ще раз",
+"E-Mail war falsch": "Пошта була неправильною",
+"Die Mail ist unterwegs.": "Лист уже в дорозі.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Цей акаунт уже підтверджено. Просто увійди.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Зачекай хвилину і спробуй ще раз.",
 };

@@ -631,4 +631,10 @@ export default {
 "Fertig": "Selesai",
 "Rückgängig": "Urungkan",
 "Tippe an, was du verschieben willst": "Ketuk yang ingin kamu pindahkan",
+"Ich habe bestätigt": "Sudah kukonfirmasi",
+"Mail nochmal schicken": "Kirim email lagi",
+"E-Mail war falsch": "Email-nya salah",
+"Die Mail ist unterwegs.": "Email sedang dikirim.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Akun ini sudah dikonfirmasi. Langsung masuk saja.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Tunggu satu menit lalu coba lagi.",
 };

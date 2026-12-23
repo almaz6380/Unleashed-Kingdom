@@ -631,4 +631,10 @@ export default {
 "Fertig": "Готово",
 "Rückgängig": "Отменить",
 "Tippe an, was du verschieben willst": "Нажми на то, что хочешь передвинуть",
+"Ich habe bestätigt": "Подтверждено",
+"Mail nochmal schicken": "Отправить письмо ещё раз",
+"E-Mail war falsch": "Почта была неверной",
+"Die Mail ist unterwegs.": "Письмо уже в пути.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Этот аккаунт уже подтверждён. Просто войди.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Подожди минуту и попробуй ещё раз.",
 };

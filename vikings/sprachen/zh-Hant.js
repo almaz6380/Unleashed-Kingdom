@@ -631,4 +631,10 @@ export default {
 "Fertig": "完成",
 "Rückgängig": "復原",
 "Tippe an, was du verschieben willst": "點擊你想移動的東西",
+"Ich habe bestätigt": "我已確認",
+"Mail nochmal schicken": "重新寄送郵件",
+"E-Mail war falsch": "信箱填錯了",
+"Die Mail ist unterwegs.": "郵件已寄出。",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "此帳號已確認，直接登入即可。",
+"Bitte warte eine Minute und versuch es dann nochmal.": "請等一分鐘後再試。",
 };

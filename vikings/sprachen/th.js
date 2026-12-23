@@ -631,4 +631,10 @@ export default {
 "Fertig": "เสร็จ",
 "Rückgängig": "เลิกทำ",
 "Tippe an, was du verschieben willst": "แตะสิ่งที่ต้องการย้าย",
+"Ich habe bestätigt": "ยืนยันแล้ว",
+"Mail nochmal schicken": "ส่งอีเมลอีกครั้ง",
+"E-Mail war falsch": "อีเมลผิด",
+"Die Mail ist unterwegs.": "กำลังส่งอีเมล",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "บัญชีนี้ยืนยันแล้ว เข้าสู่ระบบได้เลย",
+"Bitte warte eine Minute und versuch es dann nochmal.": "โปรดรอหนึ่งนาทีแล้วลองอีกครั้ง",
 };

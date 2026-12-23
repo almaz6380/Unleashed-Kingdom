@@ -631,4 +631,10 @@ export default {
 "Fertig": "Done",
 "Rückgängig": "Undo",
 "Tippe an, was du verschieben willst": "Tap what you want to move",
+"Ich habe bestätigt": "I have confirmed",
+"Mail nochmal schicken": "Send email again",
+"E-Mail war falsch": "Email was wrong",
+"Die Mail ist unterwegs.": "The email is on its way.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "This account is already confirmed. Just log in.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Please wait a minute and then try again.",
 };

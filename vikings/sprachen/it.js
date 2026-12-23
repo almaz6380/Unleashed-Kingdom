@@ -631,4 +631,10 @@ export default {
 "Fertig": "Fatto",
 "Rückgängig": "Annulla",
 "Tippe an, was du verschieben willst": "Tocca ciò che vuoi spostare",
+"Ich habe bestätigt": "Ho confermato",
+"Mail nochmal schicken": "Invia di nuovo l’e-mail",
+"E-Mail war falsch": "L’e-mail era sbagliata",
+"Die Mail ist unterwegs.": "L’e-mail è in arrivo.",
+"Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Questo account è già confermato. Accedi e basta.",
+"Bitte warte eine Minute und versuch es dann nochmal.": "Aspetta un minuto e poi riprova.",
 };

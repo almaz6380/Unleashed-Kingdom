@@ -476,12 +476,33 @@ function zeigeKonto(modus, meldung = '') {
     else if (modus === 'vergessen') a = await konto.vergessen(email);
     else a = await konto.neuesPasswort(pw);
     if (!$('kLos')) return; $('kLos').disabled = false;
+    if (modus === 'an' && a.unbestaetigt) return zeigeBestaetigen({ email: a.email, name: email.includes('@') ? '' : email, pw });
     if (!a.ok) return meld(TF(a.fehler));
-    if (modus === 'neu2' && a.bestaetigen) return zeigeHinweis(T('Fast fertig'), T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`);
+    if (modus === 'neu2' && a.bestaetigen) return zeigeBestaetigen({ email, name: neuName, pw, frisch: true });
     if (modus === 'vergessen') return zeigeHinweis(T('Link verschickt'), T`Falls es zu <b>${schutz(email)}</b> ein Konto gibt, kommt gleich eine E-Mail mit dem Link.`);
     if (modus === 'passwort') { zeigeHinweis(T('Gespeichert'), T('Dein neues Passwort gilt ab sofort.'), `<button id="kWeiter">${T('Weiter')}</button>`); $('kWeiter').onclick = () => { schliesse(); vomServer(); }; return; }
     schliesse(); vomServer();
   };
+}
+// „Fast fertig“ (seit 23.12., Wunsch des Users: die Bestätigung bleibt an, aber bei Tippfehlern soll man sich selbst helfen können): nach
+// dem Registrieren (frisch) und beim Anmelden mit einem nie bestätigten Konto. Das Passwort bleibt nur hier im Speicher. Ohne name
+// (angemeldet mit der E-Mail) fehlt „E-Mail war falsch“: Dann stimmt die Adresse ja.
+function zeigeBestaetigen({ email, name, pw, frisch = false }) {
+  zeigeFensterHtml(`<h2>${T('Fast fertig')}</h2><p>${T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann bist du angemeldet. Schau auch im Spam-Ordner nach.`}</p>`
+    + `<p id="kMeld" class="grund"></p><div class="knoepfe"><button id="kBestaetigt">${T('Ich habe bestätigt')}</button><button class="zwei" id="kNochmal">${T('Mail nochmal schicken')}</button>`
+    + (name ? `<button class="zwei" id="kFalsch">${T('E-Mail war falsch')}</button>` : '') + `</div><div class="knoepfe unten"><button id="fZu">${T('Schließen')}</button></div>`);
+  const da = $('kBestaetigt'), nochmal = $('kNochmal'), falsch = $('kFalsch'), meld = t => { $('kMeld').textContent = t; };
+  let bis = 0;
+  const sperre = () => { bis = Date.now() + 60000; tick(); };   // Supabase schickt höchstens eine Mail je Minute
+  const tick = () => { if (!nochmal.isConnected) return; const s = Math.ceil((bis - Date.now()) / 1000); nochmal.disabled = s > 0; nochmal.textContent = T('Mail nochmal schicken') + (s > 0 ? ` (${s})` : ''); if (s > 0) setTimeout(tick, 1000); };
+  const tuEs = async f => { da.disabled = nochmal.disabled = true; if (falsch) falsch.disabled = true; meld(T('Einen Moment …')); const a = await f(); if (!da.isConnected) return null; da.disabled = false; if (falsch) falsch.disabled = false; tick(); return a; };
+  if (frisch) sperre();
+  $('fZu').onclick = schliesse;
+  da.onclick = async () => { const a = await tuEs(() => konto.meldeAn(email, pw)); if (!a) return; if (!a.ok) return meld(TF(a.fehler)); schliesse(); vomServer(); };
+  nochmal.onclick = async () => { const a = await tuEs(() => konto.nochmalSenden(email)); if (!a) return; if (a.ok) sperre(); meld(a.ok ? T('Die Mail ist unterwegs.') : TF(a.fehler)); };
+  if (falsch) falsch.onclick = async () => { const a = await tuEs(() => konto.verwirf(name, pw)); if (!a) return;
+    if (a.bestaetigt) return zeigeKonto('an', T('Dieses Konto ist schon bestätigt. Melde dich einfach an.'));
+    if (!a.ok) return meld(TF(a.fehler)); neuName = name; neuMail = email; zeigeKonto('neu2'); };
 }
 function zeigeHinweis(titel, html, knoepfe = `<button class="zwei" id="fZu">${T('Schließen')}</button>`) {
   zeigeFensterHtml(`<h2>${titel}</h2><p>${html}</p><div class="knoepfe">${knoepfe}</div>`); if ($('fZu')) $('fZu').onclick = schliesse; }
