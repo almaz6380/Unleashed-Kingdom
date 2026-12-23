@@ -1,7 +1,12 @@
 {
-  "nr": 29,
-  "zweck": "iPhone-App 1.1 Nummer 9 auf einem Intel-Mac bauen, weil GitHub keinen Mac mit Apple-Chip frei hatte. Nur TestFlight, nichts einreichen.",
+  "nr": 30,
+  "zweck": "iPhone-Testversion 1.1 Nummer 10: eigener Kauf-Baustein (Kauffenster ausdruecklich im Spiel-Fenster, zweiter Weg, Apples Fehlergrund sichtbar). Stand der Kaeufe bei Apple nur lesen. Nichts einreichen.",
   "ios": {
     "upload": true
-  }
+  },
+  "appstore": [
+    {
+      "mode": "status"
+    }
+  ]
 }

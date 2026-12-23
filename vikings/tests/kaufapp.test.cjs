@@ -48,6 +48,16 @@ async function antworte(route) {
   ok(await p.evaluate(() => STORE.fertig.join()) === '1', 'erst nach der Gutschrift beim Store abgeschlossen');
   g = await gold(); await an('#fZu'); await p.evaluate(() => STORE.transactionUpdated({ transactionId: '2', productIdentifier: 'vikings.gold1', jwsRepresentation: 'b2' }));
   ok(await sagt('Ein bezahlter Kauf ist jetzt') && await gold() === g + 100, 'nachträglich gemeldeter Kauf gutgeschrieben');
+  console.log('Eigener Kauf-Baustein (iPhone-App ab Nummer 10)');
+  await c.addInitScript(() => { window.Capacitor.isPluginAvailable = () => true; const reg = window.capacitorExports.registerPlugin, NP = reg();
+    STORE.wege = []; const zu = test => async () => ({ fehlschlag: true, abgebrochen: true, bericht: 'SK2 userCancelled | 1.0 s', test });
+    const EK = { kaufe: d => { STORE.wege.push(['kaufe', d.konto]); return zu(STORE.test !== false)(); }, kaufeAlt: async () => { STORE.wege.push(['alt']); return { transactionId: '9', productIdentifier: 'vikings.gold1', jwsRepresentation: 'b9' }; } };
+    window.capacitorExports.registerPlugin = n => n === 'VikingsKauf' ? EK : NP; });
+  await p.reload(); await p.waitForFunction('window.VD && VD.bereit && VD.server.netz.verbunden', null, { timeout: 100000 });
+  await auf(); await frei(); await an('[data-kauf="vikings.gold1"]'); ok(await sagt('SK2 userCancelled'), 'Testversion zeigt Apples Grund'); await p.screenshot({ path: BILD + '73-kauf-bericht.png' });
+  g = await gold(); await an('#kAlt'); ok(await sagt('gutgeschrieben') && await gold() === g + 100, 'Weg 2 schreibt gut');
+  ok(JSON.stringify(await p.evaluate(() => STORE.wege)) === '[["kaufe","id-1"],["alt"]]', 'beide Wege benutzt, Konto mitgegeben');
+  await an('#fZu'); await p.evaluate(() => { STORE.test = false; }); await auf(); await frei(); await an('[data-kauf="vikings.gold1"]'); ok(await sagt('Du hast nichts bezahlt') && !(await text()).includes('SK2'), 'echte Spieler sehen nur „Kauf abgebrochen“');
   console.log('Offener Kauf beim Öffnen');
   await c.addInitScript(() => { STORE.offen = [{ transactionId: '3', productIdentifier: 'vikings.gold1', jwsRepresentation: 'b3' }]; });
   antwortKauf = 'Signatur falsch'; await p.reload(); await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 100000 }); ok(await sagt('Signatur falsch'), 'Grund beim Öffnen gezeigt');

@@ -1008,15 +1008,21 @@ async function zeigeShop(reiter = 'haus', nachPreisen = false) {   // nachPreise
   if ($('sArbeiter2')) $('sArbeiter2').onclick = () => { if (tu('arbeiter')) { klang('bauen'); zeigeHinweis(T('Neuer Bauarbeiter'), T('Jetzt können zwei Gebäude zur selben Zeit gebaut werden.')); } };
   if ($('sWieder')) $('sWieder').onclick = async () => { $('sWieder').disabled = true; const r = await kauf.wiederherstellen();
     zeigeHinweis(T('Käufe wiederherstellen'), r.ok ? (r.n ? T('Dein 3. Bauarbeiter ist wieder da.') : T('Es gibt nichts wiederherzustellen.')) : schutz(r.fehler)); };
-  for (const k of document.querySelectorAll('[data-kauf]')) k.onclick = async () => {
+  for (const k of document.querySelectorAll('[data-kauf]')) k.onclick = () => kaufeJetzt(k.dataset.kauf);
+  async function kaufeJetzt(paket, alt = false) {
     if (kauftGerade) return; const lauf = kauftGerade = {};
     // sofort etwas zeigen, bis das Fenster von Apple bzw. Google kommt; Schließen gibt den Shop wieder frei, falls dort nichts kommt
     zeigeHinweis(T('Einen Moment …'), T('Der Store öffnet sich gleich. Lass das Spiel dabei offen.')); $('fZu').onclick = () => { if (kauftGerade === lauf) kauftGerade = false; schliesse(); };
-    const r = await kauf.kaufe(k.dataset.kauf).catch(f => ({ ok: false, fehler: String(f?.message ?? f) })); if (kauftGerade === lauf) kauftGerade = false;
+    const r = await kauf.kaufe(paket, alt).catch(f => ({ ok: false, fehler: String(f?.message ?? f) })); if (kauftGerade === lauf) kauftGerade = false;
     if (r.ok) { klang('muenzen'); vomServer(); zeigeHinweis(T('Danke!'), T('Dein Kauf ist gutgeschrieben.')); }
+    else if (r.bericht) {   // nur in der Testversion: Apples Grund und der zweite Weg (deshalb ohne Übersetzung)
+      zeigeHinweis(r.abgebrochen ? T('Kauf abgebrochen') : T('Kauf nicht gutgeschrieben'), `<small id="kBericht">Testversion, ${alt ? 'Weg 2' : 'Weg 1'}: ${schutz(r.bericht)}</small>`,
+        `${alt ? '' : '<button id="kAlt">Weg 2 testen</button>'}<button class="zwei" id="fZu">${T('Schließen')}</button>`);
+      if ($('kAlt')) $('kAlt').onclick = () => kaufeJetzt(paket, true);
+    }
     else if (r.abgebrochen) zeigeHinweis(T('Kauf abgebrochen'), T('Du hast nichts bezahlt.'));
     else zeigeHinweis(T('Kauf nicht gutgeschrieben'), schutz(TF(r.fehler ?? '')) + '<br>' + T('Wurde schon bezahlt, kommt er beim nächsten Öffnen des Spiels an.'));
-  };
+  }
   if (geld && !nachPreisen && !Object.keys(preise).length) { preise = await kauf.preise(); storeStumm = !Object.keys(preise).length; if ($('fenster').classList.contains('an') && document.querySelector('[data-kauf]')) zeigeShop('gold', true); }
 }
 $('shopKnopf').onclick = () => zeigeShop();
