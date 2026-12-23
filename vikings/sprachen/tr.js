@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "E-posta yolda.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Bu hesap zaten onaylı. Sadece giriş yap.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Lütfen bir dakika bekle ve tekrar dene.",
+"Kauf abgebrochen": "Satın alma iptal edildi",
+"Du hast nichts bezahlt.": "Hiçbir ücret ödemedin.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Mağaza birazdan açılacak. Oyunu açık tut.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Mağaza şu anda yanıt vermiyor. Dükkânı kapat ve birazdan tekrar dene.",
 };

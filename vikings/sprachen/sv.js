@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "Mejlet är på väg.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Det här kontot är redan bekräftat. Logga bara in.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Vänta en minut och försök sedan igen.",
+"Kauf abgebrochen": "Köpet avbröts",
+"Du hast nichts bezahlt.": "Du har inte betalat något.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Butiken öppnas strax. Låt spelet vara öppet.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Butiken svarar inte just nu. Stäng shoppen och försök igen om en stund.",
 };

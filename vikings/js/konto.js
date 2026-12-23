@@ -40,7 +40,7 @@ function text(status, j) {
 async function rufe(pfad, { methode = 'GET', daten, token, kopf = {}, behalten = false } = {}) {
   let antwort;
   try {
-    antwort = await fetch(ZIEL.adresse + pfad, { method: methode, keepalive: behalten,
+    antwort = await fetch(ZIEL.adresse + pfad, { method: methode, keepalive: behalten, signal: AbortSignal.timeout?.(25000),   // sonst hängt eine Anfrage bei schlechtem Netz ewig und mit ihr alle weiteren
       headers: { apikey: ZIEL.schluessel, Authorization: 'Bearer ' + (token || ZIEL.schluessel), 'Content-Type': 'application/json', ...kopf },
       body: daten === undefined ? undefined : JSON.stringify(daten) });
   } catch (_) { return { ok: false, status: 0, j: null, fehler: text(0) }; }

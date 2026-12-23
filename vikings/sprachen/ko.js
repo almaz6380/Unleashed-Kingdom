@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "메일을 보냈어요.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "이미 확인된 계정이에요. 바로 로그인하세요.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "1분 기다린 뒤 다시 시도하세요.",
+"Kauf abgebrochen": "구매 취소됨",
+"Du hast nichts bezahlt.": "결제된 금액이 없습니다.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "곧 스토어가 열립니다. 게임을 닫지 마세요.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "지금 스토어가 응답하지 않습니다. 상점을 닫고 잠시 후 다시 시도하세요.",
 };

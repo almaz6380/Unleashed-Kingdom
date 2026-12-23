@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "Email đang được gửi.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Tài khoản này đã được xác nhận. Chỉ cần đăng nhập.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Hãy đợi một phút rồi thử lại.",
+"Kauf abgebrochen": "Đã hủy giao dịch",
+"Du hast nichts bezahlt.": "Bạn chưa trả khoản nào.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Cửa hàng sẽ mở ngay. Hãy giữ trò chơi mở.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Cửa hàng hiện không phản hồi. Hãy đóng tiệm và thử lại sau giây lát.",
 };

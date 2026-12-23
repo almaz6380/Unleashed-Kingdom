@@ -637,4 +637,8 @@ export default {
 "Die Mail ist unterwegs.": "Лист уже в дорозі.",
 "Dieses Konto ist schon bestätigt. Melde dich einfach an.": "Цей акаунт уже підтверджено. Просто увійди.",
 "Bitte warte eine Minute und versuch es dann nochmal.": "Зачекай хвилину і спробуй ще раз.",
+"Kauf abgebrochen": "Покупку скасовано",
+"Du hast nichts bezahlt.": "Гроші не списано.",
+"Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Магазин зараз відкриється. Не закривай гру.",
+"Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Магазин зараз не відповідає. Закрий крамницю та спробуй ще раз трохи згодом.",
 };
