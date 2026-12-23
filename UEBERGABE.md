@@ -1,4 +1,8 @@
-# Übergabe – Stand 22.12.2026
+# Übergabe – Stand 23.12.2026
+
+> **23.12. nachmittags: Hilfe bei falscher E-Mail** (seine Wahl; Bestätigung bleibt an). Fenster „Fast fertig“ mit „Mail nochmal schicken“ und „E-Mail war falsch“.
+> `verwerfen.sql` hat er bei Supabase ausgeführt (von außen geprüft: Funktion antwortet). Auftrag 24 baut die Test-App 1.1 neu (Android 6, iOS Build 6),
+> nur intern, nichts eingereicht. Mit echter E-Mail noch nicht durchgespielt.
 
 > **23.12.: LIVE auf `main` (dc11dbe) nach seinem Ja, alle Prüfungen grün.** iOS Build 5 ist bei TestFlight hochgeladen; Android 5 ist im internen Test (Auftrag 23; Bausteine jetzt über `scripts/maven-spiegel.gradle`, weil Maven Central GitHub mit 429 abwies). Offen: Er muss `index.ts` (`REGELN` 5) bei Supabase einfügen. Nichts eingereicht. Ladebildschirm mit Balken, Anmeldung in kleinen Schritten,
 > neue Begrüßung (`vikings/CLAUDE.md`, Abschnitt „Startbild“). Das Bild von Muse ist eingesetzt und
