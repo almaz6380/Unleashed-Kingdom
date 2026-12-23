@@ -1,26 +1,13 @@
 {
-  "nr": 26,
-  "zweck": "Mails: genauer Fehler von Supabase. App 1.1 neu bauen (Android 7, iOS Build 7). Stand bei Apple und Google nur lesen, noch nicht einreichen.",
-  "supabase": {
-    "modus": "mails"
-  },
-  "android": {
-    "upload": true,
-    "track": "internal",
-    "entwurf": false,
-    "notes": "Neu: verständliche Mails in deiner Sprache und Hilfe bei falscher E-Mail-Adresse."
-  },
-  "ios": {
-    "upload": true
-  },
+  "nr": 27,
+  "zweck": "Version 1.1 mit Nummer 8 bauen, nur intern (Google interner Test, TestFlight). Bei Apple Version 1.1 anlegen, Texte und Kauf-Pakete. Noch nichts einreichen: erst muss der Probekauf Gold bringen.",
+  "android": { "upload": true, "track": "internal", "entwurf": false, "notes": "Version 1.1: Gebäude bis Stufe 10, neuer Shop, größere Insel." },
+  "ios": { "upload": true },
   "appstore": [
-    {
-      "mode": "status"
-    }
+    { "mode": "version-anlegen", "nummer": "1.1" },
+    { "mode": "texte" },
+    { "mode": "kaeufe" },
+    { "mode": "status" }
   ],
-  "play": [
-    {
-      "mode": "status"
-    }
-  ]
+  "play": [ { "mode": "kaeufe" }, { "mode": "status" } ]
 }
