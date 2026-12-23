@@ -970,7 +970,7 @@ $('clanKnopf').onclick = () => { if (!setz) clan.oeffne(); };
 let preise = {}, kauftGerade = false;
 function paketHtml(id) {
   const p = SHOP[id], preis = preise[id], einzeln = p.art === 'gold';
-  const inhalt = p.art === 'arbeiter' ? `<b>${T('3. Bauarbeiter, für immer')}</b>` : `<div class="inhalt${einzeln ? ' viel' : ''}">${ROHSTOFFE.filter(r => p.inhalt[r]).map(r => `<span>${rohBild(r)} ${zahl(p.inhalt[r])}</span>`).join('')}</div>`;
+  const inhalt = p.art === 'arbeiter' ? `<b>${T('3. Bauarbeiter')}</b>` : `<div class="inhalt${einzeln ? ' viel' : ''}">${ROHSTOFFE.filter(r => p.inhalt[r]).map(r => `<span>${rohBild(r)} ${zahl(p.inhalt[r])}</span>`).join('')}</div>`;
   return `<button class="ware${id === 'vikings.gold4' ? ' best' : ''}" data-kauf="${id}" ${preis && !kauftGerade ? '' : 'disabled'}><img src="bilder/shop/${id.split('.')[1]}.webp" alt="">${inhalt}<span class="preis">${preis ?? '…'}</span></button>`;
 }
 // Karte im Shop angetippt: fehlen Rohstoffe, erst fragen, ob sie mit Gold aufgefüllt werden sollen, dann setzen

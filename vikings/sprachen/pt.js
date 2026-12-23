@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Voltar à aldeia",
 "2. Bauarbeiter": "2.º construtor",
 "3. Bauarbeiter": "3.º construtor",
-"3. Bauarbeiter, für immer": "3.º construtor, para sempre",
 "Alle Bauarbeiter sind beschäftigt": "Todos os construtores estão ocupados",
 "Bauarbeiter {0}/{1}": "Construtores {0}/{1}",
 "Bauarbeiter: {0} von 3": "Construtores: {0} de 3",

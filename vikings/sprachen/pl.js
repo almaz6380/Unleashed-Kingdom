@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Do wioski",
 "2. Bauarbeiter": "2. budowniczy",
 "3. Bauarbeiter": "3. budowniczy",
-"3. Bauarbeiter, für immer": "3. budowniczy, na zawsze",
 "Alle Bauarbeiter sind beschäftigt": "Wszyscy budowniczowie są zajęci",
 "Bauarbeiter {0}/{1}": "Budowniczowie {0}/{1}",
 "Bauarbeiter: {0} von 3": "Budowniczowie: {0} z 3",

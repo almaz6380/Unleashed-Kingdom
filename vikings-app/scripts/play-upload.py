@@ -408,6 +408,7 @@ def main():
     p.add_argument('--entwurf', action='store_true',
                    help='nur als Entwurf anlegen (Pflicht, solange die App nie veroeffentlicht war)')
     p.add_argument('--notes', default='', help='Was-ist-neu-Text (de-DE)')
+    p.add_argument('--notes-aus-texten', action='store_true', help='Neuheiten je Sprache aus store-assets/texte')
     p.add_argument('--status', action='store_true', help='nur den Track anzeigen')
     p.add_argument('--kaeufe', action='store_true', help='die 7 Shop-Pakete anlegen/aktualisieren')
     p.add_argument('--screenshots', metavar='VERZEICHNIS',
@@ -478,6 +479,17 @@ def main():
         release = {'name': release['name'], 'versionCodes': release['versionCodes'], 'status': 'draft'}
     if a.notes:
         release['releaseNotes'] = [{'language': 'de-DE', 'text': a.notes}]
+    if a.notes_aus_texten:
+        # „Neu in dieser Version“ je Play-Sprache aus store-assets/texte/*.json (playNeu)
+        ordner = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'store-assets', 'texte')
+        release['releaseNotes'] = []
+        for datei in sorted(os.listdir(ordner)):
+            if datei.endswith('.json'):
+                with open(os.path.join(ordner, datei), encoding='utf-8') as f:
+                    t = json.load(f)
+                if t.get('playNeu'):
+                    release['releaseNotes'] += [{'language': lc, 'text': t['playNeu'][:500]} for lc in t['storeCodes']['play']]
+        print(f'  Neuheiten in {len(release["releaseNotes"])} Sprachen')
 
     call(tok, 'PUT', f'{API}/applications/{PKG}/edits/{eid}/tracks/{a.track}',
          data={'track': a.track, 'releases': [release]})

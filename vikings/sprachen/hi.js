@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "गाँव लौटें",
 "2. Bauarbeiter": "दूसरा कारीगर",
 "3. Bauarbeiter": "तीसरा कारीगर",
-"3. Bauarbeiter, für immer": "तीसरा कारीगर, हमेशा के लिए",
 "Alle Bauarbeiter sind beschäftigt": "सभी कारीगर व्यस्त हैं",
 "Bauarbeiter {0}/{1}": "कारीगर {0}/{1}",
 "Bauarbeiter: {0} von 3": "कारीगर: 3 में से {0}",

@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Back to Village",
 "2. Bauarbeiter": "2nd Builder",
 "3. Bauarbeiter": "3rd Builder",
-"3. Bauarbeiter, für immer": "3rd Builder, forever",
 "Alle Bauarbeiter sind beschäftigt": "All builders are busy",
 "Bauarbeiter {0}/{1}": "Builders {0}/{1}",
 "Bauarbeiter: {0} von 3": "Builders: {0} of 3",

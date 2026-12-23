@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Về làng",
 "2. Bauarbeiter": "Thợ xây thứ 2",
 "3. Bauarbeiter": "Thợ xây thứ 3",
-"3. Bauarbeiter, für immer": "Thợ xây thứ 3, mãi mãi",
 "Alle Bauarbeiter sind beschäftigt": "Tất cả thợ xây đều bận",
 "Bauarbeiter {0}/{1}": "Thợ xây {0}/{1}",
 "Bauarbeiter: {0} von 3": "Thợ xây: {0} trên 3",

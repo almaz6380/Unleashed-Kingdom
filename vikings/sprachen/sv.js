@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "Tillbaka till byn",
 "2. Bauarbeiter": "2:a byggare",
 "3. Bauarbeiter": "3:e byggare",
-"3. Bauarbeiter, für immer": "3:e byggare, för alltid",
 "Alle Bauarbeiter sind beschäftigt": "Alla byggare är upptagna",
 "Bauarbeiter {0}/{1}": "Byggare {0}/{1}",
 "Bauarbeiter: {0} von 3": "Byggare: {0} av 3",

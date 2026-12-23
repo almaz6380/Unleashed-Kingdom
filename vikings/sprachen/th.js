@@ -565,7 +565,6 @@ export default {
 "Zurück ins Dorf": "กลับหมู่บ้าน",
 "2. Bauarbeiter": "ช่างก่อสร้างคนที่ 2",
 "3. Bauarbeiter": "ช่างก่อสร้างคนที่ 3",
-"3. Bauarbeiter, für immer": "ช่างก่อสร้างคนที่ 3 ตลอดไป",
 "Alle Bauarbeiter sind beschäftigt": "ช่างก่อสร้างทุกคนไม่ว่าง",
 "Bauarbeiter {0}/{1}": "ช่างก่อสร้าง {0}/{1}",
 "Bauarbeiter: {0} von 3": "ช่างก่อสร้าง: {0} จาก 3",
