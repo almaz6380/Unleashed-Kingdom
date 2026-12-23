@@ -54,7 +54,9 @@ jobs:
     needs: auftrag
     if: needs.auftrag.outputs.machen == 'true'
     # Apple verlangt seit 2026 das iOS-26-SDK (sonst Fehler 90725).
-    runs-on: macos-26
+    # Intel-Mac: Am 23.12. waren die Macs mit Apple-Chip (macos-26) bei GitHub ueber Stunden vergeben
+    # („not acquired by Runner“). Beide haben dasselbe Xcode 26.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults:
       run:
