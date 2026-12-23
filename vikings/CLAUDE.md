@@ -1008,6 +1008,7 @@ geprüft in `funktion.test.sh`. **Ob das die Ursache war, ist nicht bestätigt.*
 und bei hängendem Kauffenster. Jetzt kommt sofort „Einen Moment …“, danach immer Danke, „Kauf abgebrochen“ oder der Grund; fehlende Preise stehen mit `storeFehler` im Shop.
 `nachholen()` gibt `{ n, fehler }` und versucht es jede Minute wieder, `transactionUpdated` fängt nachträgliche Käufe auf, jede Anfrage in `konto.js` endet nach 25 s.
 Prüfung `tests/kaufapp.test.cjs` (nachgebaute App und nachgebauter Apple-Store, etwa 1 Minute, Bilder 71, 72).
-**Probekauf mit Nummer 9 (23.12.):** Die App zeigt „Einen Moment …“ und dann „Kauf abgebrochen“ (StoreKit meldet `userCancelled`), mehrmals. Verdacht, nicht bestätigt: Fehler
-bei Apple unter iOS 27 – der erste TestFlight-Kauf eines Apple-Kontos scheitert an der Anmeldung und kommt als „abgebrochen“ zurück; unter iOS 26 geht es
-(Berichte: github.com/we-promise/swift-sure/issues/33, developer.apple.com/forums/thread/865004). Offen: seine iOS-Version, ob nach dem Passwort gefragt wird.
+**Probekauf mit Nummer 9 (23.12.):** Sein iPhone hat iOS 26.6. „Einen Moment …“, 7 s später „Kauf abgebrochen“ (StoreKit meldet `userCancelled`), jedes Mal. App-Code durchgesehen, kein
+Fehler gefunden. Wahrscheinlichste Ursache, nicht bewiesen: Apple verbindet das Apple-Konto des Entwicklers nicht mit dem Test-Store (im Geräteprotokoll „Authenticate failed for testflight“, -5000).
+Bei anderen Entwicklern seit November gleich, mit dem Apple-Konto einer anderen Person klappte derselbe Build sofort, Apple hat die App trotzdem freigegeben
+(community.revenuecat.com, Thema 7907). Nächster Schritt: Probekauf mit dem zweiten Tester der Gruppe „Vikings Tester“. Die ersten Fehlversuche waren also vermutlich nie echte Käufe.
