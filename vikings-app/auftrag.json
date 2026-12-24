@@ -1,13 +1,10 @@
 {
-  "nr": 35,
-  "zweck": "App Store: Nummer 13 an Version 1.1 haengen, Stand zeigen. Nichts einreichen.",
-  "appstore": [
+  "nr": 36,
+  "zweck": "Google Play: Nummer 13 (Version 1.1) fuer alle freigeben, vom User getestet und freigegeben. Apple reicht der User selbst ein.",
+  "play": [
     {
-      "mode": "build",
-      "nummer": "13"
-    },
-    {
-      "mode": "status"
+      "mode": "produktion",
+      "version_code": "13"
     }
   ]
 }
