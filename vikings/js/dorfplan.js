@@ -43,7 +43,7 @@ export const BAUARTEN = {
   wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mehrAb: { stufe: 6, max: 3 }, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30, gold: 20 },
     stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5),
       N('wachturm-s4', 1.0, 0.965, 270, 4.5), N('wachturm-s7', 1.0, 0.875, 270, 5), N('wachturm-s10', 1.0, 0.928, 270, 6.4)] },
-  palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 40, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
+  palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 60, mehrAb: { stufe: 4, max: 80 }, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
     stufen: [S('palisade', 0.98, 0.35), S('palisade-s2', 0.98, 0.53), S('palisade-s3', 0.98, 0.51),
       N('palisade-s4', 1.0, 0.19, 0, 6.4, 0.85), N('palisade-s7', 0.32, 1.0, 270, 6.4), N('palisade-s10', 1.0, 0.273, 0, 6.4, 1.6)] },
   tor:            { name: 'Tor', groesse: 10, max: 1, mauer: true, stueck: { holz: 120, eisen: 20 }, stufen: [S('tor', 0.59, 0.98)] },
@@ -127,7 +127,7 @@ export function freierPlatz(orte, art, x, z, r = 0) {
       const o = rasterOrt({ id: '_neu', art, x: x + dx, z: z + dz, r }); if (passt(orte, o).ok) return o; }
   return null;
 }
-// Höchstzahl je Bauart; ab Stufe 6 ein dritter Wachturm (seit 22.12.). stufe: die Gebäude-Stufen des Dorfs
+// Höchstzahl je Bauart; ab Stufe 6 ein dritter Wachturm (seit 22.12.), Mauerstücke 60, ab Mauer-Stufe 4 80 (seit 24.12., vorher 40). stufe: die Gebäude-Stufen des Dorfs
 export function hoechstens(art, stufe) { const b = BAUARTEN[art]; return b.mehrAb && (stufe?.[b.geb] ?? 0) >= b.mehrAb.stufe ? b.mehrAb.max : b.max; }
 export function anzahl(orte, art) { return orte.filter(o => o.art === art).length; }
 export function neueId(orte, art) { let n = 1; while (orte.some(o => o.id === art + n)) n++; return art + n; }

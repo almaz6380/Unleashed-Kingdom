@@ -20,10 +20,14 @@ const RAND = 9;                          // Wiese rings um das Dorf (Meter im Ka
 
 const stufeVon = (stand, art) => { const g = BAUARTEN[art]?.geb ?? (art === 'tor' ? 'palisade' : null); return g ? Math.max(1, Math.min(LEBEN_STUFE.length, stand.stufe?.[g] ?? 1)) : 1; };
 
+// Viele Mauerstücke (seit 24.12. bis zu 80): ab dem 41. wird jedes Stück etwas schwächer, bei 80 hat es noch 60 % Leben. Sonst wären zwei
+// Ringe auf hoher Stufe unbesiegbar (gemessen 0,0 Runen, so etwa 1). stand.altMauer: Apps vor Regeln 6 kennen das nicht und rechnen ohne.
+export const mauerTeil = n => n <= 40 ? 1 : Math.max(0.6, 1 - (n - 40) * 0.01);
+
 export function alsZiel(stand, name = 'Fremdes Dorf') {
   const roh = stand.roh ?? {}, raub = k => Math.floor((roh[k] ?? 0) * BEUTE_ANTEIL);
   const hatVorrat = (stand.orte ?? []).some(o => o.art === 'vorratshaus');
-  const bauten = [], deko = [];
+  const bauten = [], deko = [], teil = stand.altMauer ? 1 : mauerTeil((stand.orte ?? []).filter(o => o.art === 'palisade').length);
   for (const o of stand.orte ?? []) {
     const b = BAUARTEN[o.art]; if (!b) continue;
     const x = o.x * MASS, z = o.z * MASS, st = stufeVon(stand, o.art), si = modellStufe(o.art, st), r = (o.r ?? 0) * Math.PI / 180;
@@ -33,7 +37,7 @@ export function alsZiel(stand, name = 'Fremdes Dorf') {
       const quer = Math.abs((o.r ?? 0) % 180) === 90, laenge = (o.art === 'tor' ? 6 : (b.flaeche?.[0] ?? 6)) * MASS, n = Math.max(1, Math.round(laenge / STUECK));
       for (let i = 0; i < n; i++) { const t = (i + 0.5) / n - 0.5;
         bauten.push({ typ: 'palisade', x: x + (quer ? 0 : t * laenge), z: z + (quer ? t * laenge : 0), r: quer ? Math.PI / 2 : 0,
-          leben: MAUER_LEBEN[st] * (o.art === 'tor' ? 1.5 : 1), art: o.art, si }); }
+          leben: Math.round(MAUER_LEBEN[st] * (o.art === 'tor' ? 1.5 : 1) * teil), art: o.art, si }); }
       continue;
     }
     const [w, d] = grundflaeche(o.art), rad = Math.max(0.9, Math.min(3.2, 0.42 * Math.sqrt(w * d) * MASS)), f = LEBEN_STUFE[st - 1];

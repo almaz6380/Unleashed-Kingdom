@@ -188,7 +188,7 @@ zoneRand.position.copy(zone.position); zoneRand.position.y = 0.06; scene.add(zon
 // Mauer und Turm in anderen Dörfern ab Stufe 4: Modelle, Drehung und Größe aus js/dorfplan.js, passend zur Stufe 3 im Kampf
 const hoehere = (art, stufe, breite3) => { const si = modellStufe(art, stufe), st = BAUARTEN[art].stufen[si]; return { datei: `modelle/dorf/${st.m}.glb`, r: st.r, dehn: st.dehn, breite: breite3 * laengsteSeite(art, si) / laengsteSeite(art, 2) }; };
 const GEBAEUDE = {
-  palisade: { datei: ['modelle/dorf/palisade-leicht.glb', 'modelle/dorf/palisade-s2.glb', 'modelle/dorf/palisade-s3.glb'][FEIND.mauerStufe - 1], breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true, ...(FEIND.mauerStufe > 3 ? { ...hoehere('palisade', FEIND.mauerStufe), breite: 1.6 * 1.18, hoch: 3 } : null) },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
+  palisade: { datei: ['modelle/dorf/palisade-klein.glb', 'modelle/dorf/palisade-s2-klein.glb', 'modelle/dorf/palisade-s3-klein.glb'][FEIND.mauerStufe - 1], breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true, ...(FEIND.mauerStufe > 3 ? { ...hoehere('palisade', FEIND.mauerStufe), datei: hoehere('palisade', FEIND.mauerStufe).datei.replace('.glb', '-klein.glb'), breite: 1.6 * 1.18, hoch: 3 } : null) },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
   // gross: so viel größer als die Grundfläche im Kampf wird das Modell gezeigt (nur Bild)
   langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06, gross: 1.25 },
   vorrat:   { datei: 'modelle/dorf/vorratshaus-leicht.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },

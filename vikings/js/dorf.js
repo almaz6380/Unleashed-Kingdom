@@ -197,13 +197,13 @@ async function baueKulisse() {
 const objekte = new Map();   // id → { ort, g, modelle[], laden[], si, hoehe }
 const stufeVon = art => { const g = BAUARTEN[art].geb; return g ? Math.max(1, dorf.stufe[g]) : 1; };
 async function modellFuer(art, si) {
-  const b = BAUARTEN[art], st = b.stufen[si], v = await lade(`modelle/dorf/${st.m}.glb`); if (!v) return null;
+  const b = BAUARTEN[art], st = b.stufen[si], v = await lade(`modelle/dorf/${st.m}${art === 'palisade' ? '-klein' : ''}.glb`); if (!v) return null;   // Mauer: leichte Fassung (2.200 Flächen), es sind bis zu 80 Stücke
   const o = v.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), s = b.hoehe ? b.hoehe / gr.y : laengsteSeite(art, si) / Math.max(gr.x, gr.z);
   const dehn = st.dehn ?? 1;   // Stufe 4 bis 10: bei Bedarf in der Höhe gestreckt
   o.scale.set(s, s * dehn, s); o.rotation.y = st.r * Math.PI / 180; o.position.y = -(SENK[st.m] ?? 0); o.userData.hoehe = gr.y * s * dehn; schatten(o); stilFuer(o, { umriss: art !== 'kiefer' }); return o;
 }
 // Schmuck der Stufen 5, 6, 8 und 9 (seit 22.12., js/schmuck.js): Fackeln, Felle, Tücher, Schilde, Banner. Alle Fackeln teilen
-// sich ein Flammen-Material, das zusammen flackert. Ohne Schatten und Umriss: bis zu 40 Mauerstücke haben welchen.
+// sich ein Flammen-Material, das zusammen flackert. Ohne Schatten und Umriss: bis zu 80 Mauerstücke haben welchen.
 const fackelMat = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), v = g.createRadialGradient(32, 40, 0, 32, 34, 30);
   for (const [t, f] of [[0, '#fff3b0'], [0.35, '#ffb040'], [0.7, 'rgba(255,90,20,.7)'], [1, 'rgba(255,60,0,0)']]) v.addColorStop(t, f); g.fillStyle = v; g.fillRect(0, 0, 64, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); })();
@@ -239,7 +239,7 @@ function geisterhaft(wurzel, an) {
     else if (!an && k.userData.echt) { k.material.dispose(); k.material = k.userData.echt; delete k.userData.echt; } });
 }
 async function baueDorf() {
-  lade('modelle/dorf/geruest.glb');
+  zentriere(); lade('modelle/dorf/geruest.glb');
   await Promise.all([baueKulisse(), ...dorf.orte.map(zeigeOrt)]);
   zeigeStufen();
 }
@@ -340,18 +340,26 @@ function schiebeKamera(dx, dy) {
   const m = 2 * kam.abstand * Math.tan(camera.fov * Math.PI / 360) / innerHeight, s = Math.sin(kam.dreh), c = Math.cos(kam.dreh), v = dy * m / Math.max(0.5, Math.sin(kam.neigung)), z = kam.ziel;
   z.x = Math.max(LAND.x0, Math.min(LAND.x1, z.x - c * dx * m - s * v)); z.z = Math.max(LAND.z0, Math.min(LAND.z1, z.z + s * dx * m - c * v));
 }
-const kam = { dreh: +(Q.get('dreh') ?? 18) * Math.PI / 180, neigung: +(Q.get('neigung') ?? 38) * Math.PI / 180, abstand: +(Q.get('abstand') ?? 80), ziel: new THREE.Vector3(0, 0, -2) };
+const kam = { dreh: +(Q.get('dreh') ?? 18) * Math.PI / 180, neigung: +(Q.get('neigung') ?? 50) * Math.PI / 180, abstand: +(Q.get('abstand') ?? 56), ziel: new THREE.Vector3(0, 0, -2) };
 function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(regler.wert()); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   const d = kam.abstand * Math.max(1, Math.min(1.6, 0.9 / camera.aspect * 0.7));   // im Hochformat weiter weg, damit das Dorf in die Breite passt
   camera.position.set(kam.ziel.x + Math.sin(kam.dreh) * Math.cos(kam.neigung) * d, Math.sin(kam.neigung) * d, kam.ziel.z + Math.cos(kam.dreh) * Math.cos(kam.neigung) * d);
   camera.lookAt(kam.ziel); }
 addEventListener('resize', setzeKamera);
+// Start der Ansicht (seit 24.12., Wunsch des Users: „größer und näher“): Mitte der eigenen Gebäude, so nah, dass sie das Bild füllen.
+// Nur bis jemand die Ansicht selbst bewegt; mit ?abstand, ?neigung oder ?dreh bleibt alles, wie dort angegeben.
+let kamFrei = !['abstand', 'neigung', 'dreh'].some(k => Q.has(k));
+function zentriere() {
+  if (!kamFrei) return; const L = dorf.orte.filter(o => BAUARTEN[o.art]?.geb && o.art !== 'palisade'); if (!L.length) return;
+  const xs = L.map(o => o.x), zs = L.map(o => o.z), mitte = a => (Math.min(...a) + Math.max(...a)) / 2, weit = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...zs) - Math.min(...zs)) * 1.5);
+  kam.ziel.set(mitte(xs) + 2, 0, mitte(zs) + 1); kam.abstand = Math.max(50, Math.min(73, 38 + weit * 0.5)); setzeKamera();
+}
 const finger = new Map(); let pinch = 0, pinchMitte = [0, 0];
 // Boden unter einem Bildpunkt (das Dorf ist flach)
 const boden0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _b = new THREE.Vector3();
 function bodenPunkt(cx, cy) { _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera); return strahl.ray.intersectPlane(boden0, _b) ? { x: _b.x, z: _b.z } : null; }
-canvas.addEventListener('pointerdown', e => { const f = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; finger.set(e.pointerId, f); try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+canvas.addEventListener('pointerdown', e => { kamFrei = false; const f = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; finger.set(e.pointerId, f); try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   // Setzen: wer auf das Gebäude (oder dicht daneben) drückt, zieht es; sonst dreht der Finger wie immer die Kamera
   if (setz && finger.size === 1) { const p = bodenPunkt(e.clientX, e.clientY); if (p && unterFinger(setz.ort, p)) f.zieht = { dx: setz.ort.x - p.x, dz: setz.ort.z - p.z }; } });
 canvas.addEventListener('pointermove', e => { const f = finger.get(e.pointerId); if (!f) return;
@@ -533,7 +541,7 @@ setInterval(pruefeStart, 100);
 let geladen = false;   // erst nach dem ersten Stand vom Server Tipps zeigen (sonst sähe ein alter Spieler kurz „Willkommen“)
 async function vomServer() {
   if (mussAnmelden()) return zeigeKonto('an');
-  const a = await server.lade(); if (a.ok && a.stand) { nimm(a.stand); geladen = true; }
+  const a = await server.lade(); if (a.ok && a.stand) { nimm(a.stand); if (!geladen) zentriere(); geladen = true; }
   start.server = true;
   if (a.ok && a.antwort?.bericht) zeigeBotBericht(a.antwort.bericht);
   if (!server.LOKAL && a.status !== 0) await ladeWikinger();
@@ -778,10 +786,12 @@ const gitter = (() => { const p = [], p5 = [], { x0, z0, n, feld } = RASTER;
   g.add(linie(p, 0.22), linie(p5, 0.45)); g.position.y = 0.08; g.visible = false; scene.add(g); return g; })();
 const unterFinger = (o, p) => { const [b, t] = grundflaeche(o.art), w = o.r * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), dx = p.x - o.x, dz = p.z - o.z;
   return Math.abs(dx * c - dz * s) < b / 2 + 1.5 && Math.abs(dx * s + dz * c) < t / 2 + 1.5; };
-async function starteSetzen(art, id) {
+async function starteSetzen(art, id, da) {
   if (setz) return;
   let ort;
+  if (!da) mauerZug = null;
   if (id) ort = { ...dorf.orte.find(o => o.id === id) };
+  else if (da) ort = { ...da };
   else { const m = bodenPunkt(innerWidth / 2, innerHeight / 2) ?? { x: 0, z: 0 }, f = freierPlatz(dorf.orte, art, Math.max(LAND.x0 + 6, Math.min(LAND.x1 - 6, m.x)), Math.max(LAND.z0 + 6, Math.min(LAND.z1 - 6, m.z)));
     ort = { ...(f ?? { x: m.x, z: m.z, r: 0 }), id: neueId(dorf.orte, art), art }; }
   setz = { art, neu: !id, ort, alt: { ...ort } };
@@ -810,8 +820,20 @@ function setzFertig() {
   endeSetzen(); const q = dorf.orte.find(o => o.id === id); if (q) zeigeOrt(q); if (neu && id !== ort.id) entferneOrt(ort.id);
   zeigeRoh(); orteGeaendert(); return true;
 }
+// Nach einem Mauerstück liegt gleich das nächste bereit (seit 24.12.): in der Verlängerung, sonst um die Ecke, sonst wo Platz ist. Kommt es an den Bildrand, geht die Ansicht mit.
+let mauerZug = null;   // Richtung der laufenden Mauer
+async function weiterMauern(o) {
+  const e = bauListe().find(b => b.art === 'palisade'); if (!e?.ok || e.fuellen) return;
+  const quer = o.r % 180 === 90, u = quer ? [0, 1] : [1, 0], q = quer ? [1, 0] : [0, 1], v = mauerZug && Math.abs(mauerZug[0] * u[0] + mauerZug[1] * u[1]) > 0.5 ? Math.sign(mauerZug[0] * u[0] + mauerZug[1] * u[1]) : 1;
+  const wege = [v, -v].map(s => ({ x: o.x + u[0] * 6 * s, z: o.z + u[1] * 6 * s, r: o.r, zug: [u[0] * s, u[1] * s] }));
+  for (const s of [v, -v]) for (const k of [1, -1]) wege.splice(s === v ? 1 : wege.length, 0, { x: o.x + u[0] * 3 * s + q[0] * 3 * k, z: o.z + u[1] * 3 * s + q[1] * 3 * k, r: (o.r + 90) % 180, zug: [q[0] * k, q[1] * k] });
+  const id = neueId(dorf.orte, 'palisade'), frei = wege.map(w => ({ w, n: rasterOrt({ id, art: 'palisade', x: w.x, z: w.z, r: w.r }) })).find(({ n }) => passt(dorf.orte, n).ok && !dorf.orte.some(a => a.art === 'palisade' && Math.hypot(a.x - n.x, a.z - n.z) < 4));
+  await starteSetzen('palisade', null, frei?.n); if (!setz || !frei) return;
+  mauerZug = frei.w.zug; const b = new THREE.Vector3(frei.n.x, 0, frei.n.z).project(camera); if (Math.abs(b.x) < 0.6 && b.y < 0.55 && b.y > -0.4) return;   // noch gut im Bild
+  kam.ziel.x = Math.max(LAND.x0, Math.min(LAND.x1, kam.ziel.x + frei.n.x - o.x)); kam.ziel.z = Math.max(LAND.z0, Math.min(LAND.z1, kam.ziel.z + frei.n.z - o.z)); setzeKamera();
+}
 function setzAbbrechen() { if (!setz) return; const { neu, ort, alt } = setz; endeSetzen(); if (neu) entferneOrt(ort.id); else zeigeOrt(Object.assign(dorf.orte.find(o => o.id === ort.id), alt)); }
-$('setzDreh').onclick = () => { dreheSetz(); if (anpassen && !setz?.neu) speichereSetz(); }; $('setzOk').onclick = setzFertig; $('setzWeg').onclick = setzAbbrechen;
+$('setzDreh').onclick = () => { dreheSetz(); if (anpassen && !setz?.neu) speichereSetz(); }; $('setzOk').onclick = () => { const o = setz?.neu && setz.art === 'palisade' ? { ...setz.ort } : null; if (setzFertig() && o) weiterMauern(o); }; $('setzWeg').onclick = setzAbbrechen;
 
 // ---------- Modus „Dorf anpassen“ (seit 22.12., Wunsch des Users) ----------
 // Antippen wählt aus, ziehen oder daneben tippen verschiebt, jede gültige Lage geht sofort an den Server. Steht etwas am Ende auf Rot,
