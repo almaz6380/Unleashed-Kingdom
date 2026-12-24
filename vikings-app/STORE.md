@@ -146,6 +146,7 @@ miteinander schreiben (Clan-Chat): ja** — mit Filter für Links, Telefonnummer
 | Benutzer-ID (Wikinger-Name) | ja | Spielfunktion | ja | nein |
 | Spielstand, Spielverlauf | ja | Spielfunktion | ja | nein |
 | Nachrichten (Clan-Chat) | ja | Spielfunktion | ja | nein |
+| Kaufverlauf (seit 1.1: welche Pakete ein Konto gekauft hat) | ja | Spielfunktion | ja | nein |
 Keine Werbung, keine Analyse, kein Standort, keine Kontakte, keine Weitergabe an Dritte zu Werbezwecken.
 Übertragung verschlüsselt: ja. Löschen möglich: ja (in der App und über die Seite oben).
 
