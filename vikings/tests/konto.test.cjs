@@ -217,8 +217,9 @@ async function antworte(route) {
 
   console.log('Ton (seit 9.12.): Musik und Geräusche');
   { const ctx = await kontext(LOKAL); const p = await seite(ctx, '?neu');
+    // auf die Wiese tippen: in der Bildmitte steht seit 24.12. das Langhaus
     const vor = await p.evaluate(() => VD.info().ton); ok(!vor.entsperrt && !vor.laeuft && vor.titel === 'dorf', 'vor dem ersten Tippen still (Browser verlangen ein Tippen), Dorfmusik vorgemerkt');
-    await p.mouse.click(420, 200); await p.waitForFunction(() => VD.info().ton.laeuft, null, { timeout: 60000 }).catch(() => {});
+    await p.mouse.click(200, 320); await p.waitForFunction(() => VD.info().ton.laeuft, null, { timeout: 60000 }).catch(() => {});
     const t = await p.evaluate(() => VD.info().ton);
     ok(t.laeuft && t.titel === 'dorf' && t.geladen.length >= 17, `nach dem ersten Tippen läuft die Wikinger-Musik, ${t.geladen.length} Ton-Dateien geladen`);
     await tippe(p, '#einst'); ok((await fenster(p)).includes('Musik') && (await fenster(p)).includes('Geräusche'), 'Einstellungen: Musik und Geräusche schaltbar');
