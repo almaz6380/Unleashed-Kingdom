@@ -21,6 +21,11 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
   canvas#bild { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   button { font: inherit; color: inherit; }
+  /* Schilder über den Häusern (seit 24.12. HTML, damit die Zahl scharf ist); Maße in em wie die frühere Zeichenfläche */
+  #schilder { position: fixed; inset: 0; overflow: hidden; pointer-events: none; isolation: isolate; }
+  .schild { position: absolute; left: 0; top: 0; box-sizing: border-box; min-width: 7.4em; height: 2em; padding: 0 .6em; display: flex; align-items: center; justify-content: center; gap: .55em;
+    border: .12em solid; border-radius: 1em; background: rgba(14,22,30,.85); font-weight: 800; line-height: 1; white-space: nowrap; }
+  .schild img.roh { height: 1.75em; vertical-align: 0; margin: 0; }
   #gemaelde { position: fixed; inset: 0; display: none; background: #1b2630; }
   #gemaelde img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   #gemaelde canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -81,6 +86,9 @@
   #roh span { padding: 4px 10px; border-radius: 999px; background: rgba(14,22,30,.78); box-shadow: inset 0 0 0 1.5px rgba(255,220,150,.3); font-size: 13px; font-weight: 800; white-space: nowrap; }
   @media (max-width: 760px) { #roh { gap: 4px; } #roh span { padding: 4px 7px; font-size: 11.5px; } #roh small { font-size: 9.5px; } }
   #roh span.voll { box-shadow: inset 0 0 0 2px #ff9a6a; } #roh small { font-weight: 600; opacity: .7; font-size: 11px; }
+  #arbeiterFrei { position: fixed; top: calc(42px + env(safe-area-inset-top)); right: calc(68px + env(safe-area-inset-right)); padding: 3px 11px 3px 6px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgba(14,22,30,.78); box-shadow: inset 0 0 0 1.5px #9be37a; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
+  #arbeiterFrei img { height: 24px; vertical-align: -7px; margin: -4px 0; } #arbeiterFrei.keiner { box-shadow: inset 0 0 0 2px #ff9a6a; } #arbeiterFrei:empty, body.setzt #arbeiterFrei { display: none; }
   #umschalter { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; top: calc(44px + env(safe-area-inset-top)); bottom: auto; }
   #umschalter button { padding: 6px 14px; font-size: 12px; }
   #hinweis { top: calc(104px + env(safe-area-inset-top)); bottom: auto; left: calc(14px + env(safe-area-inset-left)); right: auto; text-align: left; transition: opacity .8s; } #hinweis.weg { opacity: 0; }
@@ -260,10 +268,11 @@
 </head>
 <body>
 <canvas id="bild"></canvas>
+<div id="schilder"></div>
 <div id="gemaelde"><img id="gemaeldeBild" alt=""><canvas id="gemaeldeFeuer"></canvas>
   <div id="fehlt">Das gemalte Dorf fehlt noch.<br>Den Prompt dafür findest du im Chat.</div></div>
 <div id="oben"><img src="bilder/figuren/anfuehrer.webp" alt=""><span id="obenLevel" aria-hidden="true"></span><div class="wer"><b id="obenName">Dein Dorf</b><div id="obenInfo"></div><div id="mess"></div></div></div>
-<div id="roh"></div>
+<div id="roh"></div><button id="arbeiterFrei"></button>
 <div id="baut"></div>
 <a id="raubzug" href="index.html">⚔️ Raubzug</a>
 <div id="raubzugHinweis">Bau zuerst das Vorratshaus – sonst geht die Beute verloren. Öffne den Shop.</div>

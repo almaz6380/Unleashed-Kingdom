@@ -194,8 +194,31 @@ console.log('Gebündelte Funktion (supabase/functions/dorf/index.ts)');
   s.roh.gold = 200; e = setze(s, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50 && e.stand.besitz.brunnen === 1, 'Brunnen für 150 Gold');
   const weg = los(e.stand, 'entfernen', { id: 'brunnen1' }).stand; e = setze(weg, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50, 'weggeräumt und kostenlos wieder aufgestellt');
   ok(!setze(s, 'golddrache').ok, 'Goldener Drache mit 200 Gold abgewiesen');
-  ok(D.fuerAlte(e.stand, 4).orte.every(o => o.art !== 'brunnen') && D.fuerAlte(e.stand, 5) === e.stand, 'ältere Apps sehen den neuen Schmuck nicht');
+  ok(D.fuerAlte(e.stand, 4).orte.every(o => o.art !== 'brunnen') && D.fuerAlte(e.stand, 5).orte.some(o => o.art === 'brunnen') && D.fuerAlte(e.stand, 7) === e.stand, 'ältere Apps sehen den neuen Schmuck nicht');
   const feind = { name: 'Gegner', dorf: { orte: [...D.neuesDorf(t0).orte, { id: 'brunnen1', art: 'brunnen', x: 24, z: 20, r: 0 }], stufe: D.neuesDorf(t0).stufe }, lager: {} }, k = r => los({ ...s, stufe: { ...s.stufe, vorratshaus: 1 } }, 'kampfStart', { art: 'spieler' }, { regeln: r, wurf: () => 0.5, gegner: feind });
   const alt = k(4), neu = k(5); ok(alt.ok && neu.ok && alt.stand.laufend.ziel.dorf.orte.length === 1 && neu.stand.laufend.ziel.dorf.orte.length === 2, 'Überfall mit alter App: Server und Handy rechnen beide ohne den neuen Schmuck' + (alt.fehler ?? '')); }
+console.log('Jedes Mauerstück einzeln (seit 24.12., Regeln 7)');
+{ const D = await import('../js/dorfserver.js'), W = await import('../js/wirtschaft.js'), { alsZiel } = await import('../js/ziel.js'), P = await import('../js/dorfplan.js');
+  const J = 1.8e12, los = (s, name, daten, regeln = 7) => D.fuehreAus(s, { name, daten }, { jetzt: J, wurf: () => 0.3, regeln }), st = s => s.orte.filter(o => o.art === 'palisade').map(o => o.s).join();
+  let s = D.neuesDorf(J); s.stufe.langhaus = 4; s.stufe.vorratshaus = 4; s.stufe.palisade = 2; s.roh = { holz: 5000, lehm: 5000, eisen: 5000, gold: 0 };
+  for (const x of [-20, -14, -8]) s.orte.push({ id: 'palisade' + (s.orte.length), art: 'palisade', x, z: -40, r: 0 });
+  s = los(s, 'gesehen', {}).stand; ok(st(s) === '2,2,2', 'bisherige Mauer behält ihre Stufe'); const id = s.orte.find(o => o.art === 'palisade').id;
+  let e = los(s, 'verbessern', { id }); const pr = W.mauerPreis(3);
+  ok(e.ok && st(e.stand) === '3,2,2' && !e.stand.bau && e.stand.stufe.palisade === 3 && e.stand.roh.holz === 5000 - pr.holz && e.stand.roh.lehm === 5000 - pr.lehm, `nur dieses Stück steigt, sofort, für ${JSON.stringify(pr)}`);
+  ok(!los(e.stand, 'verbessern', { geb: 'palisade' }).ok && !los(e.stand, 'verbessern', { id: 'langhaus1' }).ok && !los(e.stand, 'verbessern', { id: 'xy' }).ok, 'die ganze Mauer auf einmal geht nicht mehr');
+  let h = e.stand; h = los(h, 'verbessern', { id }).stand; h = los(h, 'verbessern', { id }).stand; ok(st(h) === '5,2,2' && !los(h, 'verbessern', { id }).ok, 'höchstens eine Stufe über dem Langhaus');
+  h.bau = { geb: 'schmiede', stufe: 1, bis: J + 1e6 }; ok(los(h, 'verbessern', { id: h.orte.find(o => o.s === 2).id }).ok, 'geht auch, wenn alle Bauarbeiter zu tun haben'); h.bau = null;
+  e = los(h, 'setzen', { art: 'palisade', x: 0, z: -48, r: 0 }); ok(e.ok && st(e.stand) === '5,2,2,1', 'ein neues Stück fängt bei Stufe 1 an');
+  const arm = { ...h, roh: { holz: 0, lehm: 0, eisen: 0, gold: 500 } }, zwei = h.orte.find(o => o.s === 2).id; ok(!los(arm, 'verbessern', { id: zwei }).ok, 'ohne Rohstoffe abgewiesen');
+  e = los(arm, 'auffuellen', { id: zwei }); ok(e.ok && los(e.stand, 'verbessern', { id: zwei }).ok && !los(arm, 'auffuellen', { id: 'xy' }).ok, 'mit Gold aufgefüllt, dann verbessert');
+  e = los(h, 'verschieben', { id, x: 20, z: -48, r: 90 }); ok(e.ok && e.stand.orte.find(o => o.id === id).s === 5, 'verschoben behält es seine Stufe');
+  const z = alsZiel(h).bauten.filter(b => b.typ === 'palisade'); ok(z[0].leben > z[2].leben && z[0].si === 3 && z[2].si === 1, 'im Kampf hat jedes Stück sein eigenes Leben und Aussehen');
+  // Apps vor Regeln 7
+  const a = D.fuerAlte(h, 6); ok(a.stufe.palisade === 2 && a.orte.every(o => !('s' in o)) && h.stufe.palisade === 5, 'ältere App sieht die Stufe des schwächsten Stücks');
+  e = los(h, 'verbessern', { geb: 'palisade' }, 6); ok(e.ok && e.stand.bau.stufe === 3 && e.stand.stufe.palisade === 5, 'ältere App baut weiter die ganze Mauer');
+  const fertig = W.aktualisiere(e.stand, e.stand.bau.bis + 1); ok(st(fertig) === '5,3,3' && fertig.stufe.palisade === 5, 'danach sind nur die schwächeren Stücke gestiegen');
+  const angreifer = { ...h, stufe: { ...h.stufe, vorratshaus: 4 } }, feind = { id: 'x', name: 'G', dorf: D.abbild(h), lager: {} }, k = D.fuehreAus(angreifer, { name: 'kampfStart', daten: { art: 'spieler' } }, { jetzt: J, wurf: () => 0.3, gegner: feind, regeln: 6 });
+  ok(k.ok && JSON.stringify(alsZiel(k.antwort.ziel.dorf).bauten) === JSON.stringify(alsZiel(k.stand.laufend.ziel.dorf).bauten) && k.antwort.ziel.dorf.stufe.palisade === 2 && k.antwort.ziel.dorf.orte.every(o => !('s' in o)), 'Überfall mit älterer App: Handy und Server rechnen dasselbe Dorf');
+  ok(D.bereinige({ ...h, server: undefined }, J).orte.find(o => o.id === id).s === 5, 'Umzug behält die Stufen'); }
 console.log(fehler ? `\n${fehler} Fehler` : '\nAlles grün');
 process.exit(fehler ? 1 : 0);

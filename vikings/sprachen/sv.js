@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Butiken öppnas strax. Låt spelet vara öppet.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Butiken svarar inte just nu. Stäng shoppen och försök igen om en stund.",
 "Ressourcen": "Resurser",
+"{0}/{1} frei": "{0}/{1} lediga",
+"Bauarbeiter": "Byggare",
 };

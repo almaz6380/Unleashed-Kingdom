@@ -1033,5 +1033,19 @@ Gewählt: „Größer und näher“ und „Mehr Mauern“; „Heller und bunter�
   `REGELN` 6: Das Handy rechnet das Ziel selbst aus, deshalb schickt der Server Apps mit Regeln < 6 `altMauer: true` im Ziel und rechnet dann selbst auch mit voller Mauer.
 - **Rechenzeit:** `heileListe()` in `js/sim.js` (nur was noch steht, dazu grobe Vorprüfung ohne Wurzel): etwa fünfmal so schnell, 108 Kämpfe mit der alten Fassung verglichen, alle gleich.
   Wer `zerstoert` setzt, muss `heileListe()` aufrufen.
-- **Modelle:** `palisade*-klein.glb` (etwa 2.200 Flächen, mit `werkzeug/grob.mjs`) für Dorf und Raubzug. Volles Dorf mit 80 Stücken 0,9 Mio. Dreiecke, 196 MB. Auf einem echten Handy nicht geprüft.
+- **Modelle:** seit Nummer 13 `palisade*-mauer.glb` (Abschnitt unten); die ersten leichten (`-klein`, mit `grob.mjs`) waren aus der Nähe verschmiert und sind entfernt.
 - Prüfung: `tests/mauer.test.cjs` (Bild 74), Abschnitt „Zwei Mauerringe“ in `ziel.test.mjs`, `stufen.test.mjs`.
+
+## Scharfe Schilder, Mauerstücke einzeln, freie Bauarbeiter (24.12., Nummer 13, Rückmeldungen des Users zu Nummer 12)
+- **„Die Zahl ist nicht scharf“:** Schilder über den Häusern sind HTML (`#schilder`, `schild`, `legeSchilder` in `js/dorf.js`) statt Bilder in der 3D-Szene (die rechnet höchstens 2-fach, das
+  iPhone zeigt 3-fach). Größe über `font-size`, Lage auf ganze Gerätepunkte, **nie `scale()`**. `unterTipp` prüft zuerst die Rechtecke der Schilder.
+- **„Es soll jedes einzeln verbessert werden“:** Jedes Mauerstück hat `s` am Ort (`stueckStufe` in `js/dorfplan.js`), neue fangen bei 1 an, bisherige behielten die Stufe der ganzen Mauer.
+  Aktion `verbessern { id }` / `auffuellen { id }`: sofort fertig, ohne Bauarbeiter, höchstens Langhaus + 1, `mauerPreis` = 1/25 des früheren Preises der ganzen Mauer (**mein Vorschlag**, der User
+  hat auf die Frage „sofort oder kurze Bauzeit“ nicht geantwortet). `stufe.palisade` = höchste Stufe, die je ein Stück hatte (für 80 Stücke ab 4, Level, Tor).
+- **`REGELN` 7:** Apps vor 7 sehen über `fuerAlte` die Stufe des schwächsten Stücks und kein `s` (auch beim Gegner im Kampf, sonst rechnen Handy und Server verschieden); bauen sie die ganze Mauer aus,
+  hebt `aktualisiere` nur die schwächeren Stücke.
+- **Lücken:** Die Pfähle enden vor der Erdplatte (gemessen 0,2 bis 0,4 m je Fuge); `lang` je Stufe in `BAUARTEN.palisade` streckt das Modell in der Länge.
+- **Mauer-Modelle:** `palisade*-mauer.glb`, etwa 4.000 Flächen (Stufe 7: 5.000), gebaut mit `werkzeug/mauer.mjs <ein> <aus> <flächen> [naht]`: Lage im Bild zählt beim Vereinfachen mit. `grob.mjs` nur für
+  Dinge, die man nie nah sieht. Volles Dorf Stufe 10 mit 80 Stücken 1,05 Mio. Dreiecke (Nummer 12: 0,91), 195 MB. Auf einem echten Handy nicht geprüft.
+- **„Man sieht nicht, wie viele Bauarbeiter frei sind“:** `#arbeiterFrei` unter den Rohstoffen, immer zu sehen („2/3 frei“, orange bei 0), Tipp öffnet den Shop. `#baut` zeigt nur noch die laufenden Bauten.
+- Prüfung: `tests/schilder.test.cjs` (Bilder 77, 78), `mauer.test.cjs` (75, 76), letzter Abschnitt in `dorfserver.test.mjs`.

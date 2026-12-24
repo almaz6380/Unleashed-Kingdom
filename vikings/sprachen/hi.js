@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "स्टोर अभी खुलेगा। गेम खुला रखें।",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "स्टोर अभी जवाब नहीं दे रहा है। दुकान बंद करें और थोड़ी देर में फिर कोशिश करें।",
 "Ressourcen": "संसाधन",
+"{0}/{1} frei": "{0}/{1} खाली",
+"Bauarbeiter": "कारीगर",
 };

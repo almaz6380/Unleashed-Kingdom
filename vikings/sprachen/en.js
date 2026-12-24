@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "The store will open in a moment. Keep the game open.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "The store isn't responding right now. Close the shop and try again in a moment.",
 "Ressourcen": "Resources",
+"{0}/{1} frei": "{0}/{1} free",
+"Bauarbeiter": "Builders",
 };

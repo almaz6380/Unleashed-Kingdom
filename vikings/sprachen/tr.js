@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Mağaza birazdan açılacak. Oyunu açık tut.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Mağaza şu anda yanıt vermiyor. Dükkânı kapat ve birazdan tekrar dene.",
 "Ressourcen": "Kaynaklar",
+"{0}/{1} frei": "{0}/{1} boşta",
+"Bauarbeiter": "İnşaatçılar",
 };

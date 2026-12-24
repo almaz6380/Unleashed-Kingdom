@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Lo store si aprirà tra poco. Lascia il gioco aperto.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Lo store non risponde al momento. Chiudi il negozio e riprova tra poco.",
 "Ressourcen": "Risorse",
+"{0}/{1} frei": "{0}/{1} liberi",
+"Bauarbeiter": "Costruttori",
 };

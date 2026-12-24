@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "سيفتح المتجر بعد لحظات. اترك اللعبة مفتوحة.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "المتجر لا يستجيب الآن. أغلق متجر اللعبة وحاول مرة أخرى بعد قليل.",
 "Ressourcen": "الموارد",
+"{0}/{1} frei": "متاح {0}/{1}",
+"Bauarbeiter": "البنّاؤون",
 };
