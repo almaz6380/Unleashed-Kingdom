@@ -163,3 +163,7 @@ Painted square app icon of the head and shoulders of a young blond Viking chieft
 ```
 Neues Symbol nach `quellbilder/symbol.png` (und eine Fassung mit mehr Rand nach `symbol-maskable.png`) legen und
 `python3 baue-bilder.py` ausführen.
+
+## Käufe zusammen mit der Version einreichen (seit 25.12.)
+`einreichen` („Vikings App Store“) legt die offene Version **und** jedes noch nicht freigegebene Kauf-Paket (`inAppPurchaseVersion`) in eine Einreichung und schickt nur ab, wenn alles drin ist.
+Apple verlangt das bei den ersten Käufen einer App. Vorher immer mit Trockenlauf ansehen. Einträge nie wieder löschen: Kauf-Fassungen können sonst hängen bleiben. Nur nach ausdrücklichem Ja des Users.
