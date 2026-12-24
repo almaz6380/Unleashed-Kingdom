@@ -1016,3 +1016,7 @@ Bei anderen Entwicklern seit November gleich, mit dem Apple-Konto einer anderen 
 `kaufe` (StoreKit 2 mit `purchase(confirmIn:)`, Fenster ausdrücklich in der Szene des Spiels) und `kaufeAlt` (ältere Schnittstelle, liefert Apples Fehlernummern). Schlägt es fehl, zeigt nur die
 Testversion (Sandbox-Beleg) den Bericht und den Knopf „Weg 2 testen“; im Store bleibt es bei „Kauf abgebrochen“. Abschließen weiter über `@capgo/native-purchases`. Swift hier nicht übersetzbar, erst der Bau zeigt Fehler.
 `asc.py --status` zeigt jetzt Rechte der App-ID und Zustand der Kauf-Pakete. Prüfung: `kaufapp.test.cjs` Abschnitt „Eigener Kauf-Baustein“ (Bild 73).
+**Befund mit Nummer 10 (24.12.):** Apple fragt nach dem Passwort, dann Weg 1 `SK2 userCancelled` (14,9 s), Weg 2 `SKErrorDomain 0 > ASDErrorDomain 530 > AMSErrorDomain 100` („Authentication Failed“),
+Storefront USA (Ersatz ohne Konto), iOS 26.6, unter „Medien & Käufe“ angemeldet. Kauf-Recht der App-ID und alle 7 Pakete (`READY_TO_SUBMIT`) bei Apple in Ordnung. Also lehnt Apples Test-Store
+die Anmeldung seines Apple-Kontos ab; warum, sieht nur Apple. Er testet mit seinem zweiten Apple-Konto (trägt es selbst in App Store Connect ein: die E-Mail darf nicht durch das öffentliche Repo).
+Ob nach einem echten Kauf Gold ankommt, ist weiter ungeprüft; vorher nichts einreichen. Bericht und „Weg 2 testen“ bleiben in der Testversion.
