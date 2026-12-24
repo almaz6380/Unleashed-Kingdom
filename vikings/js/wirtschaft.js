@@ -11,7 +11,7 @@ export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '�
 export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt="${ROH_BILD[k] ?? ''}" draggable="false">`;
 export const MAX_STUFE = 10;   // seit 22.12. (vorher 3), Werte und Zeiten vom User so bestätigt (STUFEN-PLAN.md)
 const MIN = 60 * 1000;
-import { startOrte, alteOrte, rasterOrt, passt, freierPlatz } from './dorfplan.js';
+import { startOrte, alteOrte, rasterOrt, passt, freierPlatz, stueckStufe } from './dorfplan.js';
 import { mulberry32, MAUER_LEBEN, TURM_SCHADEN, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
@@ -84,6 +84,8 @@ export function ergaenze(stand) {
   // Vorratshaus-Platz seit 11.12. 8 statt 6 m: stößt es jetzt an einen Nachbarn, rückt es auf den nächsten freien Platz
   stand.orte = stand.orte.map(o => { if (o.art !== 'vorratshaus') return o; const rest = stand.orte.filter(q => q !== o);
     if (passt(rest, o).ok) return o; const f = freierPlatz(rest, o.art, o.x, o.z, o.r); return f ? { ...f, id: o.id } : o; });
+  // seit 24.12. hat jedes Mauerstück seine eigene Stufe: bisherige behalten die der ganzen Mauer
+  for (const o of stand.orte) if (o.art === 'palisade' && !Number.isInteger(o.s)) o.s = stueckStufe(stand, o);
   // Erste Schritte (seit 2.12.): alte Dörfer haben alles schon gebaut, dort gibt es kein Gold geschenkt
   stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, alt]));
   stand.karte ??= { runen: {} }; stand.aufgaben ??= null;   // seit 5.12.
@@ -122,7 +124,10 @@ export function aktualisiere(stand, jetzt) {
     stand.zeit = Math.max(stand.zeit, bis); };
   // seit 15.12. mehrere Bauarbeiter: jeder fertige Bau wird der Reihe nach abgeschlossen (bis dahin die alte Stufe)
   for (;;) { const b = baustellen(stand).filter(x => x.bis <= jetzt).sort((a, c) => a.bis - c.bis)[0]; if (!b) break;
-    schritt(b.bis); stand.stufe[b.geb] = b.stufe; entferneBau(stand, b); }
+    schritt(b.bis); entferneBau(stand, b);
+    if (b.geb !== 'palisade') { stand.stufe[b.geb] = b.stufe; continue; }
+    // Bau der ganzen Mauer (nur noch aus Apps vor Regeln 7): hebt alle Stücke an, die darunter liegen
+    stand.stufe.palisade = Math.max(stand.stufe.palisade, b.stufe); for (const o of stand.orte ?? []) if (o.art === 'palisade') o.s = Math.max(stueckStufe(stand, o), b.stufe); }
   schritt(jetzt);
   return stand;
 }
@@ -165,6 +170,19 @@ export function kannVerbessern(stand, geb) {
   if (geb !== 'langhaus' && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
   const grund = fehlt(stand, preisFuer(stand, geb, ziel));
   return { ok: !grund, grund, roh: !!grund };
+}
+// Ein einzelnes Mauerstück (seit 24.12.): sofort fertig, ohne Bauarbeiter. Preis = 1/25 des früheren Preises für die ganze Mauer, auf 5 gerundet (Vorschlag)
+export const mauerPreis = stufe => { const k = kosten('palisade', stufe); return k && Object.fromEntries(Object.entries(k).filter(([, n]) => n > 0).map(([r, n]) => [r, Math.ceil(n / 25 / 5) * 5])); };
+export function kannMauer(stand, o) {
+  const ziel = stueckStufe(stand, o) + 1;
+  if (ziel > MAX_STUFE) return { ok: false, grund: 'Höchste Stufe erreicht' };
+  if (ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
+  const grund = fehlt(stand, mauerPreis(ziel)); return { ok: !grund, grund, roh: !!grund };
+}
+export function verbessereMauer(stand, o) {
+  if (!kannMauer(stand, o).ok) return false;
+  const ziel = stueckStufe(stand, o) + 1; if (!bezahle(stand, mauerPreis(ziel))) return false;
+  o.s = ziel; stand.stufe.palisade = Math.max(stand.stufe.palisade, ziel); return true;
 }
 export function verbessere(stand, geb, jetzt) {
   if (!kannVerbessern(stand, geb).ok) return false;

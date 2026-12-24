@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Sklep zaraz się otworzy. Nie zamykaj gry.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Sklep teraz nie odpowiada. Zamknij sklep w grze i spróbuj za chwilę ponownie.",
 "Ressourcen": "Zasoby",
+"{0}/{1} frei": "Wolni {0}/{1}",
+"Bauarbeiter": "Budowniczowie",
 };

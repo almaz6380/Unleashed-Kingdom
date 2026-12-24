@@ -10,7 +10,7 @@
 // - Wachen je nach Langhaus-Stufe um das Langhaus.
 // - Feld: Dorf in der Mitte, ringsum Wiese, vorn Strand; mauer = Rechteck um alle Gebäude (dort darf niemand absetzen).
 import { BAUTEN, K, MAUER_LEBEN, TURM_SCHADEN, STUECK } from './sim.js';
-import { BAUARTEN, grundflaeche, modellStufe } from './dorfplan.js';
+import { BAUARTEN, grundflaeche, modellStufe, stueckStufe } from './dorfplan.js';
 
 export const MASS = 0.5;                 // Meter im Kampf je Meter im eigenen Dorf
 export const BEUTE_ANTEIL = 0.2;         // so viel vom Lager kann man rauben (Vorschlag, der User kann ändern)
@@ -30,7 +30,7 @@ export function alsZiel(stand, name = 'Fremdes Dorf') {
   const bauten = [], deko = [], teil = stand.altMauer ? 1 : mauerTeil((stand.orte ?? []).filter(o => o.art === 'palisade').length);
   for (const o of stand.orte ?? []) {
     const b = BAUARTEN[o.art]; if (!b) continue;
-    const x = o.x * MASS, z = o.z * MASS, st = stufeVon(stand, o.art), si = modellStufe(o.art, st), r = (o.r ?? 0) * Math.PI / 180;
+    const x = o.x * MASS, z = o.z * MASS, st = o.art === 'palisade' ? stueckStufe(stand, o) : stufeVon(stand, o.art), si = modellStufe(o.art, st), r = (o.r ?? 0) * Math.PI / 180;
     if (b.schmuck) { deko.push({ art: o.art, x, z, r: o.r ?? 0 }); continue; }
     if (o.art === 'palisade' || o.art === 'tor') {
       // Stück entlang seiner langen Seite (6 m, nach der Drehung in x oder z): zwei Palisaden-Stücke

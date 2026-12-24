@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Магазин зараз відкриється. Не закривай гру.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Магазин зараз не відповідає. Закрий крамницю та спробуй ще раз трохи згодом.",
 "Ressourcen": "Ресурси",
+"{0}/{1} frei": "Вільно {0}/{1}",
+"Bauarbeiter": "Будівельники",
 };

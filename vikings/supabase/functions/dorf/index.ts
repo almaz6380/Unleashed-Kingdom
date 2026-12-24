@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 6. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 7. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -91,7 +91,7 @@ var BAUARTEN = {
     N("kaserne-s7", 1, 0.44, 180, 10.4),
     N("kaserne-s10", 0.363, 1, 270, 11, 1.1)
   ] },
-  // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
+  // Verteidigung: mehrere Stücke; bei den Wachtürmen gilt die Stufe für alle zusammen, jedes Mauerstück hat seine eigene (stueckStufe)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
   wachturm: {
@@ -120,13 +120,14 @@ var BAUARTEN = {
     mauer: true,
     stueck: { holz: 25 },
     flaeche: [6, 2],
+    // lang: in der Länge gestreckt (seit 24.12.). Die Pfähle enden vor der Erdplatte, zwischen zwei Stücken blieb sonst eine Lücke (0,2 bis 0,4 m, gemessen)
     stufen: [
-      S("palisade", 0.98, 0.35),
-      S("palisade-s2", 0.98, 0.53),
-      S("palisade-s3", 0.98, 0.51),
-      N("palisade-s4", 1, 0.19, 0, 6.4, 0.85),
-      N("palisade-s7", 0.32, 1, 270, 6.4),
-      N("palisade-s10", 1, 0.273, 0, 6.4, 1.6)
+      { ...S("palisade", 0.98, 0.35), lang: 1.11 },
+      { ...S("palisade-s2", 0.98, 0.53), lang: 1.17 },
+      { ...S("palisade-s3", 0.98, 0.51), lang: 1.03 },
+      { ...N("palisade-s4", 1, 0.19, 0, 6.4, 0.85), lang: 1.02 },
+      { ...N("palisade-s7", 0.32, 1, 270, 6.4), lang: 1.02 },
+      { ...N("palisade-s10", 1, 0.273, 0, 6.4, 1.6), lang: 1.02 }
     ]
   },
   tor: { name: "Tor", groesse: 10, max: 1, mauer: true, stueck: { holz: 120, eisen: 20 }, stufen: [S("tor", 0.59, 0.98)] },
@@ -208,6 +209,11 @@ function freierPlatz(orte, art, x, z, r = 0) {
 function hoechstens(art, stufe) {
   const b = BAUARTEN[art];
   return b.mehrAb && (stufe?.[b.geb] ?? 0) >= b.mehrAb.stufe ? b.mehrAb.max : b.max;
+}
+var stueckStufe = (stand, o) => Math.max(1, Math.min(10, o.s ?? stand.stufe?.palisade ?? 1));
+function kleinsteMauer(stand) {
+  const L = (stand.orte ?? []).filter((o) => o.art === "palisade");
+  return L.length ? Math.min(...L.map((o) => stueckStufe(stand, o))) : Math.max(1, stand.stufe?.palisade ?? 1);
 }
 function anzahl(orte, art) {
   return orte.filter((o) => o.art === art).length;
@@ -1332,6 +1338,7 @@ function ergaenze(stand) {
     const f = freierPlatz(rest, o.art, o.x, o.z, o.r);
     return f ? { ...f, id: o.id } : o;
   });
+  for (const o of stand.orte) if (o.art === "palisade" && !Number.isInteger(o.s)) o.s = stueckStufe(stand, o);
   stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map((s) => [s.geb, alt]));
   stand.karte ??= { runen: {} };
   stand.aufgaben ??= null;
@@ -1380,8 +1387,13 @@ function aktualisiere(stand, jetzt) {
     const b = baustellen(stand).filter((x) => x.bis <= jetzt).sort((a, c) => a.bis - c.bis)[0];
     if (!b) break;
     schritt(b.bis);
-    stand.stufe[b.geb] = b.stufe;
     entferneBau(stand, b);
+    if (b.geb !== "palisade") {
+      stand.stufe[b.geb] = b.stufe;
+      continue;
+    }
+    stand.stufe.palisade = Math.max(stand.stufe.palisade, b.stufe);
+    for (const o of stand.orte ?? []) if (o.art === "palisade") o.s = Math.max(stueckStufe(stand, o), b.stufe);
   }
   schritt(jetzt);
   return stand;
@@ -1433,6 +1445,25 @@ function kannVerbessern(stand, geb) {
   if (geb !== "langhaus" && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
   const grund = fehlt(stand, preisFuer(stand, geb, ziel));
   return { ok: !grund, grund, roh: !!grund };
+}
+var mauerPreis = (stufe) => {
+  const k = kosten("palisade", stufe);
+  return k && Object.fromEntries(Object.entries(k).filter(([, n]) => n > 0).map(([r, n]) => [r, Math.ceil(n / 25 / 5) * 5]));
+};
+function kannMauer(stand, o) {
+  const ziel = stueckStufe(stand, o) + 1;
+  if (ziel > MAX_STUFE) return { ok: false, grund: "Höchste Stufe erreicht" };
+  if (ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
+  const grund = fehlt(stand, mauerPreis(ziel));
+  return { ok: !grund, grund, roh: !!grund };
+}
+function verbessereMauer(stand, o) {
+  if (!kannMauer(stand, o).ok) return false;
+  const ziel = stueckStufe(stand, o) + 1;
+  if (!bezahle(stand, mauerPreis(ziel))) return false;
+  o.s = ziel;
+  stand.stufe.palisade = Math.max(stand.stufe.palisade, ziel);
+  return true;
 }
 function verbessere(stand, geb, jetzt) {
   if (!kannVerbessern(stand, geb).ok) return false;
@@ -1671,7 +1702,7 @@ function alsZiel(stand, name = "Fremdes Dorf") {
   for (const o of stand.orte ?? []) {
     const b = BAUARTEN[o.art];
     if (!b) continue;
-    const x = o.x * MASS, z = o.z * MASS, st = stufeVon(stand, o.art), si = modellStufe(o.art, st), r = (o.r ?? 0) * Math.PI / 180;
+    const x = o.x * MASS, z = o.z * MASS, st = o.art === "palisade" ? stueckStufe(stand, o) : stufeVon(stand, o.art), si = modellStufe(o.art, st), r = (o.r ?? 0) * Math.PI / 180;
     if (b.schmuck) {
       deko.push({ art: o.art, x, z, r: o.r ?? 0 });
       continue;
@@ -2042,7 +2073,7 @@ function eingabenGueltig(eingaben) {
 }
 
 // js/dorfserver.js
-var REGELN = 6;
+var REGELN = 7;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;
@@ -2074,6 +2105,7 @@ function bereinige(roh2, jetzt) {
     if (!b || typeof o.id !== "string" || o.id.length > 40 || d.orte.some((q) => q.id === o.id)) continue;
     if (anzahl(d.orte, o.art) >= hoechstens(o.art, d.stufe) || b.geb && d.stufe[b.geb] === 0 && !(s.bau?.geb === b.geb)) continue;
     const ort = rasterOrt({ id: o.id, art: o.art, x: zahl(o.x, -100, 100), z: zahl(o.z, -100, 100), r: zahl(o.r, 0, 270) });
+    if (o.art === "palisade") ort.s = Math.floor(zahl(o.s, 1, Math.min(MAX_STUFE, d.stufe.langhaus + 1)));
     if (passt(d.orte, ort).ok) d.orte.push(ort);
   }
   if (!d.orte.some((o) => o.art === "langhaus")) d.orte.unshift(...neu.orte.filter((o) => passt(d.orte, o).ok));
@@ -2111,7 +2143,11 @@ function feindVon(l) {
 }
 var kampfKlasse = (l) => l.art === "schlacht" ? Feldschlacht : Raubzug;
 var nurBis3 = (dorf) => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
-var fuerAlte = (stand, regeln) => regeln < 5 && stand?.orte ? { ...stand, orte: stand.orte.filter((o) => !BAUARTEN[o.art]?.gold) } : stand;
+function fuerAlte(stand, regeln) {
+  if (regeln >= 7 || !stand?.orte) return stand;
+  const orte = stand.orte.filter((o) => regeln >= 5 || !BAUARTEN[o.art]?.gold).map(({ s, ...o }) => o);
+  return { ...stand, orte, stufe: { ...stand.stufe, ...stand.stufe ? { palisade: orte.some((o) => o.art === "palisade") ? kleinsteMauer(stand) : stand.stufe.palisade } : null } };
+}
 var zuAlt = (stand, regeln) => regeln < 4 && Object.values(stand?.stufe ?? {}).some((n) => n > 3);
 function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   if (!raubzugFrei(s)) return nein("Zuerst ein Vorratshaus bauen");
@@ -2139,7 +2175,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   l.seed = 1 + Math.floor(wurf() * 1073741823);
   l.truppe = aufstellung(s);
   l.bonus = bonus(s);
-  if (regeln < 5 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
+  if (regeln < 7 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
   if (regeln < 4) {
     if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) };
@@ -2196,6 +2232,8 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   aktualisiere(s, jetzt);
   if (regeln < 5) s.ohneGold = true;
   else delete s.ohneGold;
+  const hoechste = s.stufe.palisade;
+  if (regeln < 7) s.stufe.palisade = kleinsteMauer(s);
   const fertig = (ok, antwort2 = {}) => ok ? { ok: true, stand: s, antwort: antwort2 } : null;
   let e = null;
   switch (aktion?.name) {
@@ -2230,6 +2268,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
           s.besitz = { ...s.besitz, [d.art]: hat + 1 };
         }
       } else if (!b.schmuck) return nein("Steht schon");
+      if (d.art === "palisade") ort.s = regeln < 7 ? kleinsteMauer(s) : 1;
       s.orte.push(ort);
       e = fertig(true, { id: ort.id, ort });
       break;
@@ -2254,6 +2293,16 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       break;
     }
     case "verbessern": {
+      if (d.id != null) {
+        const o = s.orte.find((q) => q.id === d.id && q.art === "palisade");
+        if (!o) return nein("Gebäude nicht gefunden");
+        const k2 = kannMauer(s, o);
+        if (!k2.ok) return nein(k2.grund);
+        verbessereMauer(s, o);
+        e = fertig(true, { ort: o });
+        break;
+      }
+      if (d.geb === "palisade" && regeln >= 7) return nein("Gebäude nicht gefunden");
       const g = d.geb;
       if (!DORF_GEBAEUDE[g] || s.stufe[g] === 0 || !s.orte.some((o) => BAUARTEN[o.art].geb === g)) return nein("Gebäude nicht gefunden");
       const k = kannVerbessern(s, g);
@@ -2264,7 +2313,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
     }
     // Fehlende Rohstoffe für den nächsten Bau mit Gold auffüllen: { geb } = nächste Stufe, { art } = Turm, Mauerstück oder Tor
     case "auffuellen": {
-      const b = BAUARTEN[d.art], k = DORF_GEBAEUDE[d.geb] ? preisFuer(s, d.geb, s.stufe[d.geb] + 1) : b?.stueck;
+      const b = BAUARTEN[d.art], o = d.id != null && s.orte.find((q) => q.id === d.id && q.art === "palisade"), k = d.id != null ? o && mauerPreis(stueckStufe(s, o) + 1) : DORF_GEBAEUDE[d.geb] ? preisFuer(s, d.geb, s.stufe[d.geb] + 1) : b?.stueck;
       if (!k || !fuellPreis(s, k)) return nein("Es fehlt nichts");
       const f = fuellPreis(s, k);
       if (!fuelleAuf(s, k)) return nein("Zu wenig Gold");
@@ -2343,6 +2392,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
     default:
       return nein("Unbekannte Aktion");
   }
+  s.stufe.palisade = Math.max(hoechste, s.stufe.palisade);
   s.server = REGELN;
   delete s.ohneGold;
   return e;

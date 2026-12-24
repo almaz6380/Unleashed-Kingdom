@@ -187,8 +187,10 @@ zoneRand.position.copy(zone.position); zoneRand.position.y = 0.06; scene.add(zon
 // Fehlt eine Datei oder mit ?ohne=modelle, bleiben die alten Platzhalter aus Klötzen.
 // Mauer und Turm in anderen Dörfern ab Stufe 4: Modelle, Drehung und Größe aus js/dorfplan.js, passend zur Stufe 3 im Kampf
 const hoehere = (art, stufe, breite3) => { const si = modellStufe(art, stufe), st = BAUARTEN[art].stufen[si]; return { datei: `modelle/dorf/${st.m}.glb`, r: st.r, dehn: st.dehn, breite: breite3 * laengsteSeite(art, si) / laengsteSeite(art, 2) }; };
+// Mauer je Modell-Stelle (0–5); in Dörfern von Spielern hat jedes Stück seine eigene Stufe (seit 24.12.)
+const mauerModell = si => { const st = BAUARTEN.palisade.stufen[si]; return { datei: `modelle/dorf/${st.m}-mauer.glb`, breite: 1.6 * 1.18, hoch: si > 2 ? 3 : 2.6, r: si > 2 ? st.r : 0, dehn: si > 2 ? st.dehn : undefined, senk: 0.08, gross: 1, mauer: true }; };
 const GEBAEUDE = {
-  palisade: { datei: ['modelle/dorf/palisade-klein.glb', 'modelle/dorf/palisade-s2-klein.glb', 'modelle/dorf/palisade-s3-klein.glb'][FEIND.mauerStufe - 1], breite: 1.6 * 1.18, hoch: 2.6, r: 0, senk: 0.08, gross: 1, mauer: true, ...(FEIND.mauerStufe > 3 ? { ...hoehere('palisade', FEIND.mauerStufe), datei: hoehere('palisade', FEIND.mauerStufe).datei.replace('.glb', '-klein.glb'), breite: 1.6 * 1.18, hoch: 3 } : null) },   // hoch: auf diese Höhe gestreckt   // ein Stück; gedreht entlang der Mauer
+  palisade: mauerModell(modellStufe('palisade', FEIND.mauerStufe)),   // hoch: auf diese Höhe gestreckt
   // gross: so viel größer als die Grundfläche im Kampf wird das Modell gezeigt (nur Bild)
   langhaus: { datei: 'modelle/dorf/langhaus.glb', breite: 5.4, r: 0, senk: 0.06, gross: 1.25 },
   vorrat:   { datei: 'modelle/dorf/vorratshaus-leicht.glb', breite: 3.3, r: 0, senk: 0.08, gross: 1.3 },
@@ -215,7 +217,7 @@ async function ladeBauten() {
   if (Q.get('ohne') === 'modelle') return;
   const deko = SPIELER ? [] : SCHLACHT ? [{ datei: DEKO.felsen }, { datei: DEKO.kiefer }] : PROBE ? Object.values(DEKO).map(datei => ({ datei })) : [];
   // Spieler-Dorf: Gebäude und Schmuck mit den Modellen aus dem eigenen Dorf (nur die, die vorkommen)
-  if (SPIELER) for (const b of [...FEIND.bauten, ...FEIND.deko]) if (b.art && !['palisade', 'tor', 'wachturm'].includes(b.art)) deko.push(dorfModell(b.art, b.si ?? 0));
+  if (SPIELER) for (const b of [...FEIND.bauten, ...FEIND.deko]) if (b.art && !['palisade', 'tor', 'wachturm'].includes(b.art)) deko.push(dorfModell(b.art, b.si ?? 0)); else if (b.art === 'palisade') deko.push(mauerModell(b.si ?? 0));
   await Promise.all([...(SCHLACHT ? [KULISSE.kiefer] : [...Object.values(GEBAEUDE), ...Object.values(KULISSE)]), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
     try { const v = await mitWiederholung(() => loader.loadAsync(g.datei)); keinMetall(v.scene).traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
     catch (e) { bauVorlagen[g.datei] = null; } }));
@@ -321,7 +323,7 @@ function baueBau(b) {
   const teil = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; haus.add(m); return m; };
   const tuer = (h, z) => teil(kasten(0.55, h, 0.08, 0x2e1c10), 0, h / 2, z);        // Tür an der Seite zur Kamera
   const ausDorf = SPIELER && b.art && GEBAEUDE[b.typ] === undefined || SPIELER && (b.typ === 'langhaus' || b.typ === 'vorrat');
-  const echt = ausDorf ? modell(dorfModell(b.art, b.si ?? 0), dorfMass(b.art, b.si ?? 0)) : modell(GEBAEUDE[b.typ], { breite: GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross : 1) });
+  const echt = ausDorf ? modell(dorfModell(b.art, b.si ?? 0), dorfMass(b.art, b.si ?? 0)) : SPIELER && b.typ === 'palisade' ? modell(mauerModell(b.si ?? 0)) : modell(GEBAEUDE[b.typ], { breite: GEBAEUDE[b.typ].breite * (PROBE ? GEBAEUDE[b.typ].gross : 1) });
   if (echt) { haus.add(echt.grp); hoehe = echt.hoehe; if (b.typ === 'palisade') echt.grp.rotation.y = -b.r; else if (ausDorf) echt.grp.rotation.y = b.r ?? 0; }
   else if (b.typ === 'palisade') { const k = teil(kasten(1.7, 1.8, 0.3, 0x6a4a2a), 0, 0.9, 0); k.rotation.y = -b.r; hoehe = 1.8; }
   else if (b.typ === 'huette' || b.typ === 'haus') { teil(kasten(1.7, 1.5, 1.5, 0x8a6238), 0, 0.75, 0); teil(dach(2.0, 1.2, 1.9, 0xb89a4e), 0, 1.5, 0); teil(kasten(2.05, 0.1, 0.14, 0x6a4a2a), 0, 2.72, 0); tuer(1.0, 0.76); hoehe = 2.8; }

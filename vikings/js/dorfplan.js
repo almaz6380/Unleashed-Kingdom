@@ -37,15 +37,16 @@ export const BAUARTEN = {
   // Kaserne (8.12.): Tripo-Modell des Users (nach einem Gemini-Bild), lang entlang z, Vordach nach −x, daher 270°
   kaserne:        { name: 'Kaserne', geb: 'kaserne', groesse: 11, max: 1, stufen: [S('kaserne', 0.54, 0.98, 270), S('kaserne-s2', 0.6, 1.0, 270), S('kaserne-s3', 1.0, 0.51, 180),
       N('kaserne-s4', 1.0, 0.547, 180, 10), N('kaserne-s7', 1.0, 0.44, 180, 10.4), N('kaserne-s10', 0.363, 1.0, 270, 11, 1.1)] },
-  // Verteidigung: mehrere Stücke, die Stufe gilt für alle zusammen (Gebäude „wachturm“ bzw. „palisade“)
+  // Verteidigung: mehrere Stücke; bei den Wachtürmen gilt die Stufe für alle zusammen, jedes Mauerstück hat seine eigene (stueckStufe)
   // Wachturm: fester Platz 9 × 9 m; Stufe 2 hat breite Beine und Treppen und würde bei gleicher Breite niedriger als
   // Stufe 1, deshalb nutzt jede Stufe den Platz anders (Höhe 9,7 / 8,1 / 10,3 m). Der Platz selbst bleibt gleich.
   wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mehrAb: { stufe: 6, max: 3 }, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30, gold: 20 },
     stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5),
       N('wachturm-s4', 1.0, 0.965, 270, 4.5), N('wachturm-s7', 1.0, 0.875, 270, 5), N('wachturm-s10', 1.0, 0.928, 270, 6.4)] },
   palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 60, mehrAb: { stufe: 4, max: 80 }, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
-    stufen: [S('palisade', 0.98, 0.35), S('palisade-s2', 0.98, 0.53), S('palisade-s3', 0.98, 0.51),
-      N('palisade-s4', 1.0, 0.19, 0, 6.4, 0.85), N('palisade-s7', 0.32, 1.0, 270, 6.4), N('palisade-s10', 1.0, 0.273, 0, 6.4, 1.6)] },
+    // lang: in der Länge gestreckt (seit 24.12.). Die Pfähle enden vor der Erdplatte, zwischen zwei Stücken blieb sonst eine Lücke (0,2 bis 0,4 m, gemessen)
+    stufen: [{ ...S('palisade', 0.98, 0.35), lang: 1.11 }, { ...S('palisade-s2', 0.98, 0.53), lang: 1.17 }, { ...S('palisade-s3', 0.98, 0.51), lang: 1.03 },
+      { ...N('palisade-s4', 1.0, 0.19, 0, 6.4, 0.85), lang: 1.02 }, { ...N('palisade-s7', 0.32, 1.0, 270, 6.4), lang: 1.02 }, { ...N('palisade-s10', 1.0, 0.273, 0, 6.4, 1.6), lang: 1.02 }] },
   tor:            { name: 'Tor', groesse: 10, max: 1, mauer: true, stueck: { holz: 120, eisen: 20 }, stufen: [S('tor', 0.59, 0.98)] },
   // Besonderer Schmuck für Gold (seit 22.12., vom User bestätigt; Preise ein Vorschlag): nur schön, macht niemanden stärker.
   // Einmal gekauft gehört er einem für immer (stand.besitz), Wegräumen und wieder Aufstellen kostet nichts.
@@ -129,6 +130,10 @@ export function freierPlatz(orte, art, x, z, r = 0) {
 }
 // Höchstzahl je Bauart; ab Stufe 6 ein dritter Wachturm (seit 22.12.), Mauerstücke 60, ab Mauer-Stufe 4 80 (seit 24.12., vorher 40). stufe: die Gebäude-Stufen des Dorfs
 export function hoechstens(art, stufe) { const b = BAUARTEN[art]; return b.mehrAb && (stufe?.[b.geb] ?? 0) >= b.mehrAb.stufe ? b.mehrAb.max : b.max; }
+// Jedes Mauerstück hat seine eigene Stufe s am Ort (seit 24.12., Wunsch des Users: „Es soll jedes einzeln verbessert werden“). Ohne s (Dörfer von
+// vorher, Computer-Dörfer) gilt stufe.palisade; seitdem ist das die höchste Stufe, die je ein Stück hatte.
+export const stueckStufe = (stand, o) => Math.max(1, Math.min(10, o.s ?? stand.stufe?.palisade ?? 1));
+export function kleinsteMauer(stand) { const L = (stand.orte ?? []).filter(o => o.art === 'palisade'); return L.length ? Math.min(...L.map(o => stueckStufe(stand, o))) : Math.max(1, stand.stufe?.palisade ?? 1); }
 export function anzahl(orte, art) { return orte.filter(o => o.art === art).length; }
 export function neueId(orte, art) { let n = 1; while (orte.some(o => o.id === art + n)) n++; return art + n; }
 

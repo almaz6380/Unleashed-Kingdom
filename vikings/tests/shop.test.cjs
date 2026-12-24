@@ -38,7 +38,7 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
   await p.click('#shopKnopf'); await p.click('[data-reiter=gold]'); await warte(() => !!document.getElementById('sArbeiter2'));
   await p.click('#sArbeiter2'); ok(await warte(() => VD.server.liesStand().arbeiter2 === true), '2. Bauarbeiter für Gold gekauft');
   await p.click('#fZu'); ok(await tu('verbessern', { geb: 'werft' }), 'jetzt zweiter Bau gleichzeitig');
-  ok(await warte(() => /2\/2/.test(document.getElementById('baut').textContent) && document.getElementById('baut').innerHTML.split('<br>').length === 2), 'unten links beide Bauten, „Bauarbeiter 2/2“');
+  ok(await warte(() => /^0\/2/.test(document.getElementById('arbeiterFrei').textContent.trim()) && document.getElementById('baut').innerHTML.split('<br>').length === 2), 'unten links beide Bauten, oben „0/2 frei“');
   await p.screenshot({ path: BILD + '63-zwei-bauten.png' });
   await p.click('#shopKnopf'); await p.click('[data-reiter=gold]'); await warte(() => !!document.querySelector('[data-kauf="vikings.arbeiter3"]:not(:disabled)'));
   await p.click('[data-kauf="vikings.arbeiter3"]'); ok(await warte(() => VD.server.liesStand().arbeiter3 === true), '3. Bauarbeiter gekauft');

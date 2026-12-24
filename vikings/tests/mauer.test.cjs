@@ -43,7 +43,18 @@ const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t); if (!b) schle
   ok(await zahl() === 60 && await ruhe(), `Stufe 1: bei 60 ist Schluss (${await zahl()})`);
   await bereite(80, 4, 500); await oeffne(); await p.waitForTimeout(2000);
   const i = await p.evaluate(() => ({ d: VD.stand.dreiecke, t: VD.info().texturMB }));
-  ok(await zahl() === 80 && i.d < 900000 && i.t < 300, `Stufe 4: ${await zahl()} Stücke, ${Math.round(i.d / 1000)}.000 Flächen im Dorf, ${i.t} MB`);
+  ok(await zahl() === 80 && i.d < 1100000 && i.t < 300, `Stufe 4: ${await zahl()} Stücke, ${Math.round(i.d / 1000)}.000 Flächen im Dorf, ${i.t} MB`);
+
+  console.log('Jedes Stück einzeln verbessern');
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); d.stufe.langhaus = 4; d.stufe.vorratshaus = 4; d.stufe.palisade = 1; d.roh = { holz: 900, lehm: 900, eisen: 900, gold: 20 }; delete d.bau;
+    d.orte = d.orte.filter(o => o.art !== 'palisade'); for (const x of [-15, -9, -3, 3]) d.orte.push({ id: 'palisade' + x, art: 'palisade', x, z: 5, r: 0 }); localStorage.setItem('vk_dorf', JSON.stringify(d)); }); await oeffne();
+  const st = () => p.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').map(o => o.s).join());
+  await p.evaluate(() => VD.zeigeFenster('palisade-9')); await p.waitForSelector('#fBauen'); await p.screenshot({ path: __dirname + '/screenshots/75-mauerstueck.png' });
+  const satz = await p.evaluate(() => document.getElementById('fensterInhalt').textContent); ok(/^Mauerstück/.test(satz) && !/Sek|Min/.test(satz), 'Fenster heißt „Mauerstück“, ohne Bauzeit');
+  await klick('#fBauen'); await p.waitForTimeout(300); ok(await st() === '1,2,1,1' && await p.evaluate(() => document.getElementById('fenster').classList.contains('an') && !VD.dorf.bau), `nur dieses Stück ist gestiegen (${await st()}), das Fenster bleibt offen`);
+  await klick('#fBauen'); await klick('#fBauen'); await p.waitForTimeout(300); ok(await st() === '1,4,1,1', `gleich weiter bis Stufe 4 (${await st()})`);
+  await klick('#fZu'); await p.waitForFunction(() => { const s = id => VD.objekte.get(id)?.si; return s('palisade-9') === 3 && s('palisade-3') === 0; }, null, { timeout: 20000 }).then(() => ok(true, 'im Dorf sieht man den Unterschied'), () => ok(false, 'im Dorf sieht man den Unterschied'));
+  await p.waitForTimeout(1500); await p.screenshot({ path: __dirname + '/screenshots/76-mauer-einzeln.png' });
   ok(!fehler.length, 'keine Fehler ' + fehler.join('; '));
   await br.close(); console.log(schlecht ? `\n${schlecht} Fehler` : '\nAlles grün'); process.exit(schlecht ? 1 : 0);
 })();

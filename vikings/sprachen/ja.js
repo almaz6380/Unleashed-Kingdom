@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "まもなくストアが開きます。ゲームを開いたままにしてください。",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "ストアが応答していません。ショップを閉じて、少ししてからもう一度お試しください。",
 "Ressourcen": "資源",
+"{0}/{1} frei": "空き {0}/{1}",
+"Bauarbeiter": "大工",
 };

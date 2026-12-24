@@ -642,4 +642,6 @@ export default {
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "商店即將開啟，請不要關閉遊戲。",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "商店暫時沒有回應。請關閉商店頁面，稍後再試。",
 "Ressourcen": "資源",
+"{0}/{1} frei": "空閒 {0}/{1}",
+"Bauarbeiter": "工匠",
 };
