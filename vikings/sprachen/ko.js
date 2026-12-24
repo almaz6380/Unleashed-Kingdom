@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "결제된 금액이 없습니다.",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "곧 스토어가 열립니다. 게임을 닫지 마세요.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "지금 스토어가 응답하지 않습니다. 상점을 닫고 잠시 후 다시 시도하세요.",
+"Ressourcen": "자원",
 };

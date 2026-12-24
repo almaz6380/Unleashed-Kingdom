@@ -1,12 +1,13 @@
 {
-  "nr": 30,
-  "zweck": "iPhone-Testversion 1.1 Nummer 10: eigener Kauf-Baustein (Kauffenster ausdruecklich im Spiel-Fenster, zweiter Weg, Apples Fehlergrund sichtbar). Stand der Kaeufe bei Apple nur lesen. Nichts einreichen.",
+  "nr": 31,
+  "zweck": "Version 1.1 Nummer 11: Shop-Reiter heisst Ressourcen. Nur intern (Google interner Test, TestFlight), nichts einreichen.",
+  "android": {
+    "upload": true,
+    "track": "internal",
+    "entwurf": false,
+    "notes": "Shop: Reiter Ressourcen."
+  },
   "ios": {
     "upload": true
-  },
-  "appstore": [
-    {
-      "mode": "status"
-    }
-  ]
+  }
 }

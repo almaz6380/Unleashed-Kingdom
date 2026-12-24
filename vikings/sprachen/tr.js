@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "Hiçbir ücret ödemedin.",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Mağaza birazdan açılacak. Oyunu açık tut.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Mağaza şu anda yanıt vermiyor. Dükkânı kapat ve birazdan tekrar dene.",
+"Ressourcen": "Kaynaklar",
 };

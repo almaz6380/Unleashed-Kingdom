@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "料金は発生していません。",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "まもなくストアが開きます。ゲームを開いたままにしてください。",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "ストアが応答していません。ショップを閉じて、少ししてからもう一度お試しください。",
+"Ressourcen": "資源",
 };

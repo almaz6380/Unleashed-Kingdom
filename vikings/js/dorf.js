@@ -990,7 +990,7 @@ async function zeigeShop(reiter = 'haus', nachPreisen = false) {   // nachPreise
   const ids = a => Object.keys(SHOP).filter(id => SHOP[id].art === a);
   const da = (bild, name) => `<div class="ware da"><img src="bilder/shop/${bild}.webp" alt=""><b>${name}</b><span class="preis">✓</span></div>`;
   let h = `<h2>${T('Shop')}</h2><button class="zu" id="fZu" aria-label="${T('Schließen')}"></button><div class="reiter">`
-    + Object.entries({ ...BAU_REITER, gold: rohBild('gold') + ' ' + T('Gold') }).map(([k, v]) => `<button data-reiter="${k}" class="${k === reiter ? 'an' : ''}">${v}</button>`).join('') + `</div><div class="shopInhalt">`;
+    + Object.entries({ ...BAU_REITER, gold: rohBild('gold') + ' ' + T('Ressourcen') }).map(([k, v]) => `<button data-reiter="${k}" class="${k === reiter ? 'an' : ''}">${v}</button>`).join('') + `</div><div class="shopInhalt">`;
   if (reiter !== 'gold') h += bauKarten(reiter);
   else {
     h += `<div class="waren ${geld ? 'vier' : 'gross'}">` + (dorf.arbeiter2 ? da('arbeiter2', T('2. Bauarbeiter'))

@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "Bạn chưa trả khoản nào.",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Cửa hàng sẽ mở ngay. Hãy giữ trò chơi mở.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Cửa hàng hiện không phản hồi. Hãy đóng tiệm và thử lại sau giây lát.",
+"Ressourcen": "Tài nguyên",
 };

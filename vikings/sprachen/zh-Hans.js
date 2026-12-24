@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "你没有支付任何费用。",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "商店即将打开，请不要关闭游戏。",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "商店暂时没有响应。请关闭商店页面，稍后再试。",
+"Ressourcen": "资源",
 };

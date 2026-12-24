@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "Você não pagou nada.",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "A loja vai abrir em instantes. Deixe o jogo aberto.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "A loja não está respondendo agora. Feche a loja do jogo e tente de novo daqui a pouco.",
+"Ressourcen": "Recursos",
 };

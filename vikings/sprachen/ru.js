@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "Деньги не списаны.",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Магазин сейчас откроется. Не закрывай игру.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Магазин сейчас не отвечает. Закрой лавку и попробуй ещё раз чуть позже.",
+"Ressourcen": "Ресурсы",
 };
