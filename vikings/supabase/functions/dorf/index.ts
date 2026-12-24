@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 5. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 6. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -115,7 +115,8 @@ var BAUARTEN = {
     name: "Mauerstück",
     geb: "palisade",
     groesse: 6.4,
-    max: 40,
+    max: 60,
+    mehrAb: { stufe: 4, max: 80 },
     mauer: true,
     stueck: { holz: 25 },
     flaeche: [6, 2],
@@ -510,6 +511,7 @@ var Raubzug = class {
         takt: 0.5 + i * 0.13
       };
     });
+    this.heileListe();
     for (const w of dorf.wachen) {
       const f = this.neueFigur(w.typ ?? "wache", 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
       if (dorf.staerke) {
@@ -517,6 +519,11 @@ var Raubzug = class {
         f.leben = f.maxLeben = Math.round(f.leben * dorf.staerke);
       }
     }
+  }
+  // Was noch steht, in der Reihenfolge von bauten (seit 24.12. für Dörfer mit 80 Mauerstücken: spart über die Hälfte der Rechenzeit, Ergebnis unverändert)
+  heileListe() {
+    this.heil = this.bauten.filter((b) => !b.zerstoert);
+    this.heileMauer = this.heil.filter((b) => BAUTEN[b.typ].mauer);
   }
   // Kaserne ab Stufe 4: ihre vier Krieger sind zäher und schlagen fester (die Seherin heilt mehr)
   kaserne(typ) {
@@ -693,8 +700,8 @@ var Raubzug = class {
     if (!this.mauer) return null;
     const dx = zx - f.x, dz = zz - f.z, l2 = dx * dx + dz * dz || 1e-9;
     let best = null, bt = Infinity;
-    for (const b of this.bauten) {
-      if (b.zerstoert || !BAUTEN[b.typ].mauer) continue;
+    for (const b of this.heileMauer) {
+      if (b.zerstoert) continue;
       const t = ((b.x - f.x) * dx + (b.z - f.z) * dz) / l2;
       if (t < 0 || t > 1) continue;
       const px = f.x + dx * t - b.x, pz = f.z + dz * t - b.z;
@@ -856,9 +863,11 @@ var Raubzug = class {
     const d = Math.hypot(dx, dz) || 1;
     dx /= d;
     dz /= d;
-    for (const b of this.bauten) {
+    for (const b of this.heil) {
       if (b.zerstoert || b === ziel) continue;
-      const ox = f.x - b.x, oz = f.z - b.z, od = Math.hypot(ox, oz) || 1e-6;
+      const ox = f.x - b.x, oz = f.z - b.z, weit = b.radius + f.radius + 0.26;
+      if (ox > weit || ox < -weit || oz > weit || oz < -weit) continue;
+      const od = Math.hypot(ox, oz) || 1e-6;
       if (od < b.radius + f.radius + 0.25 && dx * ox + dz * oz < 0) {
         let tx = -oz / od, tz = ox / od;
         const seite = tx * dx + tz * dz;
@@ -904,6 +913,7 @@ var Raubzug = class {
       if (b.leben <= 0) {
         b.leben = 0;
         b.zerstoert = true;
+        this.heileListe();
         const lohn = b.beute;
         for (const k of BEUTE) this.beute[k] += lohn[k] ?? 0;
         this.ereignisse.push({ art: "einsturz", bau: b.i, typ: b.typ, x: b.x, z: b.z, beute: lohn });
@@ -965,9 +975,11 @@ var Raubzug = class {
         }
       }
       if (pf) continue;
-      for (const b of this.bauten) {
+      for (const b of this.heil) {
         if (b.zerstoert) continue;
-        const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), min = b.radius + p.radius;
+        const dx = p.x - b.x, dz = p.z - b.z, min = b.radius + p.radius, weit = min + 0.01;
+        if (dx > weit || dx < -weit || dz > weit || dz < -weit) continue;
+        const d = Math.hypot(dx, dz);
         if (d < min) {
           const nx = d > 1e-5 ? dx / d : 0, nz = d > 1e-5 ? dz / d : 1;
           p.x = b.x + nx * min;
@@ -1651,10 +1663,11 @@ var stufeVon = (stand, art) => {
   const g = BAUARTEN[art]?.geb ?? (art === "tor" ? "palisade" : null);
   return g ? Math.max(1, Math.min(LEBEN_STUFE.length, stand.stufe?.[g] ?? 1)) : 1;
 };
+var mauerTeil = (n) => n <= 40 ? 1 : Math.max(0.6, 1 - (n - 40) * 0.01);
 function alsZiel(stand, name = "Fremdes Dorf") {
   const roh2 = stand.roh ?? {}, raub = (k) => Math.floor((roh2[k] ?? 0) * BEUTE_ANTEIL);
   const hatVorrat = (stand.orte ?? []).some((o) => o.art === "vorratshaus");
-  const bauten = [], deko = [];
+  const bauten = [], deko = [], teil = stand.altMauer ? 1 : mauerTeil((stand.orte ?? []).filter((o) => o.art === "palisade").length);
   for (const o of stand.orte ?? []) {
     const b = BAUARTEN[o.art];
     if (!b) continue;
@@ -1672,7 +1685,7 @@ function alsZiel(stand, name = "Fremdes Dorf") {
           x: x + (quer ? 0 : t * laenge),
           z: z + (quer ? t * laenge : 0),
           r: quer ? Math.PI / 2 : 0,
-          leben: MAUER_LEBEN[st] * (o.art === "tor" ? 1.5 : 1),
+          leben: Math.round(MAUER_LEBEN[st] * (o.art === "tor" ? 1.5 : 1) * teil),
           art: o.art,
           si
         });
@@ -2029,7 +2042,7 @@ function eingabenGueltig(eingaben) {
 }
 
 // js/dorfserver.js
-var REGELN = 5;
+var REGELN = 6;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;
@@ -2127,6 +2140,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   l.truppe = aufstellung(s);
   l.bonus = bonus(s);
   if (regeln < 5 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
+  if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
   if (regeln < 4) {
     if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) };
   } else if (art === "dorf" || art === "schlacht") l.kraft = kampfkraft(s);

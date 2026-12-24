@@ -378,7 +378,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     await page.evaluate(() => document.getElementById('fZu').click());
     // Mauer: fünf Stücke grob nebeneinander getippt, sie rasten bündig an
     await page.evaluate(() => { const s = VD.server.liesStand(); Object.assign(s.roh, { holz: 790 }); VD.server.ersetze(s); VD.nimm(s); });
-    for (let k = 0, x = -20; k < 5; k++) { await waehle('palisade'); await klick(x, -27 + (k % 2 ? 0.3 : -0.3)); await page.click('#setzOk');   // je Stück grob getippt
+    for (let k = 0, x = -20; k < 5; k++) { await waehle('palisade'); await klick(x, -27 + (k % 2 ? 0.3 : -0.3)); await page.click('#setzOk'); await page.evaluate(() => document.getElementById('setzWeg').click());   // je Stück grob getippt; das nächste bereitliegende Stück weglegen
       x = (await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').pop().x)) + 6.3; }
     const mauer = await page.evaluate(() => VD.dorf.orte.filter(o => o.art === 'palisade').map(o => [o.x, o.z]));
     ok(mauer.length === 5 && mauer.every((m, k) => k === 0 || (m[0] - mauer[k - 1][0] === 6 && m[1] === mauer[k - 1][1])), `fünf Mauerstücke grob gesetzt, sie liegen auf den Feldern bündig ohne Lücke (${mauer.map(m => m[0]).join(', ')})`);

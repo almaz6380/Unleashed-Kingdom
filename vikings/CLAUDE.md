@@ -1022,3 +1022,15 @@ die Anmeldung seines Apple-Kontos ab; warum, sieht nur Apple. Er testet mit sein
 Ob nach einem echten Kauf Gold ankommt, ist weiter ungeprüft; vorher nichts einreichen. Bericht und „Weg 2 testen“ bleiben in der Testversion.
 **Kauf am iPhone geglückt (24.12.):** Mit seinem zweiten Apple-Konto klappte der Testkauf in Nummer 10 („kauf hat funktioniert“). Das Hauptkonto scheitert weiter an Apples Anmeldung.
 Nummer 11: Reiter im Shop heißt „Ressourcen“ statt „Gold“ (sein Wunsch; Schlüssel `gold` und `data-reiter="gold"` bleiben). Danach Formulare und Einreichen.
+
+## Dorf näher dran und mehr Mauern (seit 24.12., Wunsch des Users: „leicht in Richtung Clash of Clans, aber nicht kopieren“)
+Gewählt: „Größer und näher“ und „Mehr Mauern“; „Heller und bunter“ und „Ruhigeres Bild“ nicht. Beides noch in 1.1 (Nummer 12).
+- **Ansicht:** `zentriere()` in `js/dorf.js`: Mitte der eigenen Gebäude, Neigung 50°, Abstand 50–73 je nach Größe des Dorfs (vorher 38° und 80). Beim Bauen des Dorfs und nach dem
+  ersten Stand vom Server, bis jemand die Ansicht anfasst (`kamFrei`); mit `?abstand`, `?neigung` oder `?dreh` nie.
+- **Mauern:** 60 Stücke, ab Mauer Stufe 4 80 (`mehrAb` in `js/dorfplan.js`). Nach jedem Stück liegt das nächste bereit (`weiterMauern`: Verlängerung, um die Ecke, sonst freier Platz), „Abbrechen“ beendet.
+- **Gleichgewicht:** `mauerTeil(n)` in `js/ziel.js`: ab dem 41. Stück wird jedes schwächer, bei 80 noch 60 % Leben. Ohne das waren zwei Ringe auf Stufe 10 unbesiegbar (0,0 Runen), so 1,1.
+  `REGELN` 6: Das Handy rechnet das Ziel selbst aus, deshalb schickt der Server Apps mit Regeln < 6 `altMauer: true` im Ziel und rechnet dann selbst auch mit voller Mauer.
+- **Rechenzeit:** `heileListe()` in `js/sim.js` (nur was noch steht, dazu grobe Vorprüfung ohne Wurzel): etwa fünfmal so schnell, 108 Kämpfe mit der alten Fassung verglichen, alle gleich.
+  Wer `zerstoert` setzt, muss `heileListe()` aufrufen.
+- **Modelle:** `palisade*-klein.glb` (etwa 2.200 Flächen, mit `werkzeug/grob.mjs`) für Dorf und Raubzug. Volles Dorf mit 80 Stücken 0,9 Mio. Dreiecke, 196 MB. Auf einem echten Handy nicht geprüft.
+- Prüfung: `tests/mauer.test.cjs` (Bild 74), Abschnitt „Zwei Mauerringe“ in `ziel.test.mjs`, `stufen.test.mjs`.

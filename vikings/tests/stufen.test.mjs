@@ -34,7 +34,7 @@ ok(JSON.stringify([4, 5, 6, 7, 8, 9, 10].map(s => kosten('langhaus', s).holz)) =
 ok(Object.values(G).every(g => [4, 5, 6, 7, 8, 9, 10].every(s => ROHSTOFFE.every(r => (g.kosten[s][r] ?? 0) <= lagerGrenze({ stufe: { vorratshaus: s - 1 } }, r)))), 'jede Stufe passt ins Lager der Stufe davor');
 ok(plaetze(alle(10)) === 34 && Object.values(G).every(g => true) && Object.keys(G).every(k => [1, 4, 7, 10].every(s => { const t = wirkung(k, s); return t && !/undefined|NaN/.test(t); })), '34 Plätze auf Stufe 10, jeder Wirkungs-Text vollständig');
 { const g = m => goldFuerSofort({ bau: { geb: 'werft', bis: m * 6e4 } }, 0); ok([1, 40, 60, 120, 240, 480, 720, 1080, 1440].map(g).join() === '2,80,120,160,240,400,560,800,1040', 'Sofort fertig: 2 Gold je Minute, ab der zweiten Stunde 40 je Stunde'); }
-ok(hoechstens('wachturm', { wachturm: 5 }) === 2 && hoechstens('wachturm', { wachturm: 6 }) === 3 && hoechstens('palisade', { palisade: 10 }) === 40, 'dritter Wachturm ab Stufe 6');
+ok(hoechstens('wachturm', { wachturm: 5 }) === 2 && hoechstens('wachturm', { wachturm: 6 }) === 3 && hoechstens('palisade', { palisade: 3 }) === 60 && hoechstens('palisade', { palisade: 4 }) === 80, 'dritter Wachturm ab Stufe 6; 60 Mauerstücke, ab Mauer Stufe 4 80');
 { const r = new Raubzug(1, dorfNr(1), { axt: 1, speer: 1 }, bonus(alle(10))); const a = r.neueFigur('axt', 0, 0, 20), s = r.neueFigur('speer', 0, 1, 20);
   ok(a.maxLeben === Math.round(EINHEITEN.axt.leben * 1.25) && s.maxLeben === Math.round(EINHEITEN.speer.leben * 1.25 * 1.35), 'Kaserne stärkt nur ihre eigenen Krieger'); }
 
@@ -57,6 +57,7 @@ console.log('Server');
   const b = tu(alt, 'kampfStart', { art: 'spieler' }, { regeln: 3, gegner }), c = tu(alt, 'kampfStart', { art: 'spieler' }, { gegner });
   ok(Object.values(b.antwort.ziel.dorf.stufe).every(n => n === 3) && Object.values(c.antwort.ziel.dorf.stufe).every(n => n === 10) && gegner.dorf.stufe.werft === 10, 'App 1.0 bekommt ein starkes Dorf als Stufe 3, die neue App in echt');
   ok(tu(alt, 'kampfStart', { art: 'dorf', nr: 1 }, { regeln: 3 }).antwort.kraft === undefined && zuAlt(g, 3) && !zuAlt(g, 4) && !zuAlt(alt, 3), 'App 1.0: Gegner der Karte wie früher; ein Dorf über Stufe 3 braucht die neue App');
+  { const d5 = tu(alt, 'kampfStart', { art: 'spieler' }, { regeln: 5, gegner }).antwort.ziel.dorf, d6 = c.antwort.ziel.dorf; ok(d5.altMauer === true && b.antwort.ziel.dorf.altMauer === true && !d6.altMauer, 'Apps vor Regeln 6: der Server rechnet mit voller Mauer wie sie'); }
   const t3 = freierPlatz(g.orte, 'wachturm', 0, -20); const w = tu(g, 'setzen', { art: 'wachturm', ...t3 }), n = structuredClone(g); n.stufe.wachturm = 5;
   ok(w.ok && !tu(n, 'setzen', { art: 'wachturm', ...t3 }).ok, 'Server erlaubt den dritten Turm erst ab Stufe 6'); }
 

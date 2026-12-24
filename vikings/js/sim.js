@@ -206,9 +206,13 @@ export class Raubzug {
     this.bauten = dorf.bauten.map((b, i) => { const t = BAUTEN[b.typ];
       const leben = b.leben ?? t.leben; return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: b.radius ?? t.radius, leben, maxLeben: leben, schaden: b.schaden ?? t.schaden,
         beute: b.beute ?? t.beute ?? {}, art: b.art, si: b.si, zerstoert: false, takt: 0.5 + i * 0.13 }; });
+    this.heileListe();
     for (const w of dorf.wachen) { const f = this.neueFigur(w.typ ?? 'wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
       if (dorf.staerke) { f.staerke = dorf.staerke; f.leben = f.maxLeben = Math.round(f.leben * dorf.staerke); } }   // Kapitel 2: stärkere Wachen
   }
+
+  // Was noch steht, in der Reihenfolge von bauten (seit 24.12. für Dörfer mit 80 Mauerstücken: spart über die Hälfte der Rechenzeit, Ergebnis unverändert)
+  heileListe() { this.heil = this.bauten.filter(b => !b.zerstoert); this.heileMauer = this.heil.filter(b => BAUTEN[b.typ].mauer); }
 
   // Kaserne ab Stufe 4: ihre vier Krieger sind zäher und schlagen fester (die Seherin heilt mehr)
   kaserne(typ) { return AUS_KASERNE.has(typ) ? this.bonus.kaserne : 1; }
@@ -299,7 +303,7 @@ export class Raubzug {
   mauerImWeg(f, zx, zz) {
     if (!this.mauer) return null;
     const dx = zx - f.x, dz = zz - f.z, l2 = dx * dx + dz * dz || 1e-9; let best = null, bt = Infinity;
-    for (const b of this.bauten) { if (b.zerstoert || !BAUTEN[b.typ].mauer) continue;
+    for (const b of this.heileMauer) { if (b.zerstoert) continue;
       const t = ((b.x - f.x) * dx + (b.z - f.z) * dz) / l2; if (t < 0 || t > 1) continue;
       const px = f.x + dx * t - b.x, pz = f.z + dz * t - b.z; if (px * px + pz * pz > (b.radius + f.radius * 0.5) ** 2) continue;
       if (t < bt) { bt = t; best = b; } }
@@ -387,8 +391,9 @@ export class Raubzug {
   // Auf ein Ziel zulaufen. Steht ein anderes Gebäude im Weg, seitlich daran vorbeigleiten.
   laufe(f, zx, zz, tempo, ziel) {
     let dx = zx - f.x, dz = zz - f.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-    for (const b of this.bauten) { if (b.zerstoert || b === ziel) continue;
-      const ox = f.x - b.x, oz = f.z - b.z, od = Math.hypot(ox, oz) || 1e-6;
+    for (const b of this.heil) { if (b.zerstoert || b === ziel) continue;
+      const ox = f.x - b.x, oz = f.z - b.z, weit = b.radius + f.radius + 0.26; if (ox > weit || ox < -weit || oz > weit || oz < -weit) continue;   // sicher zu weit weg
+      const od = Math.hypot(ox, oz) || 1e-6;
       if (od < b.radius + f.radius + 0.25 && dx * ox + dz * oz < 0) {
         let tx = -oz / od, tz = ox / od; const seite = tx * dx + tz * dz;
         if (seite < 0 || (seite === 0 && f.id % 2 === 1)) { tx = -tx; tz = -tz; }
@@ -409,7 +414,7 @@ export class Raubzug {
   trifft(o) {
     if (o.ziel.bau !== undefined) { const b = this.bauten[o.ziel.bau]; if (b.zerstoert) return;
       b.leben -= o.schaden; this.ereignisse.push({ art: 'treffer', x: b.x, z: b.z, bau: b.i, schaden: o.schaden });
-      if (b.leben <= 0) { b.leben = 0; b.zerstoert = true; const lohn = b.beute;
+      if (b.leben <= 0) { b.leben = 0; b.zerstoert = true; this.heileListe(); const lohn = b.beute;
         for (const k of BEUTE) this.beute[k] += lohn[k] ?? 0;
         this.ereignisse.push({ art: 'einsturz', bau: b.i, typ: b.typ, x: b.x, z: b.z, beute: lohn }); }
       return; }
@@ -437,8 +442,9 @@ export class Raubzug {
           if (!pf && !qf) { p.x -= nx * h; p.z -= nz * h; q.x += nx * h; q.z += nz * h; }
           else if (pf && !qf) { q.x += nx * h * 2; q.z += nz * h * 2; } else if (!pf) { p.x -= nx * h * 2; p.z -= nz * h * 2; } } }
       if (pf) continue;
-      for (const b of this.bauten) { if (b.zerstoert) continue;
-        const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), min = b.radius + p.radius;
+      for (const b of this.heil) { if (b.zerstoert) continue;
+        const dx = p.x - b.x, dz = p.z - b.z, min = b.radius + p.radius, weit = min + 0.01; if (dx > weit || dx < -weit || dz > weit || dz < -weit) continue;
+        const d = Math.hypot(dx, dz);
         if (d < min) { const nx = d > 1e-5 ? dx / d : 0, nz = d > 1e-5 ? dz / d : 1; p.x = b.x + nx * min; p.z = b.z + nz * min; } }
       p.x = Math.max(-hx, Math.min(hx, p.x)); p.z = Math.max(-hz, Math.min(hz, p.z));
     }
