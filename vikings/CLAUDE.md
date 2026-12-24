@@ -1021,6 +1021,7 @@ Storefront USA (Ersatz ohne Konto), iOS 26.6, unter „Medien & Käufe“ angeme
 die Anmeldung seines Apple-Kontos ab; warum, sieht nur Apple. Er testet mit seinem zweiten Apple-Konto (trägt es selbst in App Store Connect ein: die E-Mail darf nicht durch das öffentliche Repo).
 Ob nach einem echten Kauf Gold ankommt, ist weiter ungeprüft; vorher nichts einreichen. Bericht und „Weg 2 testen“ bleiben in der Testversion.
 **Kauf am iPhone geglückt (24.12.):** Mit seinem zweiten Apple-Konto klappte der Testkauf in Nummer 10 („kauf hat funktioniert“). Das Hauptkonto scheitert weiter an Apples Anmeldung.
+**Gold kommt an (User, 24.12.):** Testkauf am iPhone bis zur Gutschrift bestätigt. Android-Kauf nie echt geprüft.
 Nummer 11: Reiter im Shop heißt „Ressourcen“ statt „Gold“ (sein Wunsch; Schlüssel `gold` und `data-reiter="gold"` bleiben). Danach Formulare und Einreichen.
 
 ## Dorf näher dran und mehr Mauern (seit 24.12., Wunsch des Users: „leicht in Richtung Clash of Clans, aber nicht kopieren“)

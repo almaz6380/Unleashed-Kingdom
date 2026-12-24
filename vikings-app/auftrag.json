@@ -1,13 +1,16 @@
 {
-  "nr": 32,
-  "zweck": "Version 1.1 Nummer 12: Dorf startet naeher, bis zu 80 Mauerstuecke in einem Zug. Nur intern (Google interner Test, TestFlight), nichts einreichen.",
-  "android": {
-    "upload": true,
-    "track": "internal",
-    "entwurf": false,
-    "notes": "Dorf näher dran, mehr Mauern."
-  },
-  "ios": {
-    "upload": true
-  }
+  "nr": 33,
+  "zweck": "App Store: Nummer 12 an Version 1.1 haengen, Pflichtangaben, Stand zeigen. Nichts einreichen. Google folgt, wenn der User Nummer 12 getestet hat.",
+  "appstore": [
+    {
+      "mode": "build",
+      "nummer": "12"
+    },
+    {
+      "mode": "pflicht"
+    },
+    {
+      "mode": "status"
+    }
+  ]
 }
