@@ -1,11 +1,11 @@
 {
-  "nr": 31,
-  "zweck": "Version 1.1 Nummer 11: Shop-Reiter heisst Ressourcen. Nur intern (Google interner Test, TestFlight), nichts einreichen.",
+  "nr": 32,
+  "zweck": "Version 1.1 Nummer 12: Dorf startet naeher, bis zu 80 Mauerstuecke in einem Zug. Nur intern (Google interner Test, TestFlight), nichts einreichen.",
   "android": {
     "upload": true,
     "track": "internal",
     "entwurf": false,
-    "notes": "Shop: Reiter Ressourcen."
+    "notes": "Dorf näher dran, mehr Mauern."
   },
   "ios": {
     "upload": true
