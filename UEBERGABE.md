@@ -9,6 +9,7 @@
 > nur intern, nichts eingereicht. Beide Apps sind hochgeladen (iPhone erst im 7. Versuch, vorher hatte GitHub keinen Mac frei). Mit echter E-Mail noch nicht durchgespielt.
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
+> **24.12. mittags:** Testkauf am iPhone mit seinem zweiten Apple-Konto hat geklappt. Nummer 11 (Reiter „Ressourcen“) wird gebaut. Offen: seine Formulare (Käufe bei Apple und Google), dann Auftrag mit Apple `build 11`, `pflicht`, Google `produktion` 11; „Zur Prüfung einreichen“ drückt er selbst.
 > **24.12.:** iPhone-Testversion 1.1 (10) ist in TestFlight (Bau jetzt auf `macos-26-intel`). Sein Testkauf scheitert an Apple: Anmeldung des Apple-Kontos im Test-Store abgelehnt (AMSErrorDomain 100).
 > Er testet mit seinem zweiten Apple-Konto (Klick-Schritte im Chat). Erst wenn dort Gold ankommt: Formulare, dann einreichen mit Nummer 10. Server-Text `index.ts` muss er noch einfügen (nicht bestätigt).
 > **23.12. nachts:** Veröffentlichen von 1.1 ist gewünscht, **wartet aber auf das Gold**: Beim Probekauf (TestFlight) kam keines an. Vermutete Ursache behoben (`vikings/CLAUDE.md`, „Kauf ohne

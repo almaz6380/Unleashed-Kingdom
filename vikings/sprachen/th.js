@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "คุณไม่ได้จ่ายเงิน",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "สโตร์กำลังจะเปิด เปิดเกมค้างไว้นะ",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "สโตร์ไม่ตอบสนองในขณะนี้ ปิดร้านค้าแล้วลองใหม่อีกครั้งในอีกสักครู่",
+"Ressourcen": "ทรัพยากร",
 };

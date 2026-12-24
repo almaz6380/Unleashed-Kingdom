@@ -1020,3 +1020,5 @@ Testversion (Sandbox-Beleg) den Bericht und den Knopf „Weg 2 testen“; im Sto
 Storefront USA (Ersatz ohne Konto), iOS 26.6, unter „Medien & Käufe“ angemeldet. Kauf-Recht der App-ID und alle 7 Pakete (`READY_TO_SUBMIT`) bei Apple in Ordnung. Also lehnt Apples Test-Store
 die Anmeldung seines Apple-Kontos ab; warum, sieht nur Apple. Er testet mit seinem zweiten Apple-Konto (trägt es selbst in App Store Connect ein: die E-Mail darf nicht durch das öffentliche Repo).
 Ob nach einem echten Kauf Gold ankommt, ist weiter ungeprüft; vorher nichts einreichen. Bericht und „Weg 2 testen“ bleiben in der Testversion.
+**Kauf am iPhone geglückt (24.12.):** Mit seinem zweiten Apple-Konto klappte der Testkauf in Nummer 10 („kauf hat funktioniert“). Das Hauptkonto scheitert weiter an Apples Anmeldung.
+Nummer 11: Reiter im Shop heißt „Ressourcen“ statt „Gold“ (sein Wunsch; Schlüssel `gold` und `data-reiter="gold"` bleiben). Danach Formulare und Einreichen.

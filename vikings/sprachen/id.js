@@ -641,4 +641,5 @@ export default {
 "Du hast nichts bezahlt.": "Kamu tidak membayar apa pun.",
 "Der Store öffnet sich gleich. Lass das Spiel dabei offen.": "Store akan segera terbuka. Biarkan game tetap terbuka.",
 "Der Store antwortet gerade nicht. Schließ den Shop und versuch es gleich noch einmal.": "Store sedang tidak merespons. Tutup toko dan coba lagi sebentar lagi.",
+"Ressourcen": "Sumber daya",
 };

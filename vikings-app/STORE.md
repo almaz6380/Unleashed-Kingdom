@@ -137,7 +137,7 @@ wikinger,strategie,dorf,aufbau,raubzug,krieger,clan,schlacht,mittelalter,drache
 **Altersfreigabe (Google IARC / Apple):** Gewalt: ja, Fantasie-Kampf mit Waffen ohne Blut (keine realistische
 Gewalt, keine Verletzungen sichtbar). Sex, Drogen, Glücksspiel, Schimpfwörter: nein. **Spieler können frei
 miteinander schreiben (Clan-Chat): ja** — mit Filter für Links, Telefonnummern und Schimpfwörter, Meldefunktion.
-Käufe im Spiel: nein. Standort: nein. Erwartet: Google etwa „USK 12 / PEGI 12“, Apple „12+“.
+**Käufe im Spiel: ja** (seit 1.1: Gold, Rohstoff-Kisten, 3. Bauarbeiter; keine Zufallspakete). Standort: nein. Erwartet: Google etwa „USK 12 / PEGI 12“, Apple „12+“.
 
 **Datensicherheit (Google) / App-Datenschutz (Apple)** (Konto ist Pflicht):
 | Daten | erhoben | Zweck | mit Person verknüpft | Tracking |
