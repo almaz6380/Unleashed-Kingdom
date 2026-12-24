@@ -1,16 +1,13 @@
 {
-  "nr": 33,
-  "zweck": "App Store: Nummer 12 an Version 1.1 haengen, Pflichtangaben, Stand zeigen. Nichts einreichen. Google folgt, wenn der User Nummer 12 getestet hat.",
-  "appstore": [
-    {
-      "mode": "build",
-      "nummer": "12"
-    },
-    {
-      "mode": "pflicht"
-    },
-    {
-      "mode": "status"
-    }
-  ]
+  "nr": 34,
+  "zweck": "Nummer 13 fuer beide Test-Apps: scharfe Zahlen, Mauerstuecke einzeln verbessern, Mauer ohne Luecken, freie Bauarbeiter sichtbar. Nur intern, nichts einreichen.",
+  "android": {
+    "upload": true,
+    "track": "internal",
+    "entwurf": false,
+    "notes": "Scharfe Zahlen über den Häusern, jedes Mauerstück einzeln verbessern, schönere Mauern, Anzeige der freien Bauarbeiter."
+  },
+  "ios": {
+    "upload": true
+  }
 }
