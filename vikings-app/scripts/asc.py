@@ -788,19 +788,46 @@ def version_anlegen(tok, nummer):
     print(f'  Version {nummer} angelegt ({res["data"]["attributes"].get("appStoreState")})')
 
 
+def kauf_versionen(tok, aid):
+    """Je Kauf-Paket, das noch nie freigegeben war, die Fassung, die geprueft werden soll: [(Produkt, Fassung)]."""
+    L = []
+    for k in api(tok, f'apps/{aid}/inAppPurchasesV2?limit=200').get('data', []):
+        if k['attributes'].get('state') == 'APPROVED':
+            continue
+        vs = api(tok, f'{V2}/inAppPurchases/{k["id"]}/versions?limit=50').get('data', [])
+        offen = [v for v in vs if v['attributes'].get('state') in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'READY_FOR_REVIEW')]
+        print(f'  {k["attributes"].get("productId"):20} {k["attributes"].get("state")}  Fassungen: '
+              + (', '.join(f'{v["attributes"].get("version")} {v["attributes"].get("state")}' for v in vs) or 'keine'))
+        L.append((k['attributes'].get('productId'), offen[-1] if offen else None))
+    return L
+
+
 def einreichen(tok):
+    """Version samt allen neuen Kauf-Paketen zur Pruefung schicken. Die ersten Kaeufe einer App muessen mit einer
+    Version zusammen eingereicht werden. Abgeschickt wird nur, wenn alles drin ist. Ein Eintrag wird nie wieder
+    geloescht: Kauf-Fassungen bleiben sonst auf READY_FOR_REVIEW haengen (Berichte im Apple-Forum)."""
     aid = app_id(tok)
     v = offene_version(tok, aid)
-    print(f'  Version {v["attributes"]["versionString"]} ({v["attributes"].get("appStoreState")})')
-    alle = api(tok, f'apps/{aid}/reviewSubmissions?limit=20', fatal=False).get('data', [])
+    a = v['attributes']
+    b = api(tok, f'appStoreVersions/{v["id"]}/build', fatal=False)
+    build = b['data']['attributes'].get('version') if b.get('data') else None
+    print(f'  Version {a["versionString"]} ({a.get("appStoreState")})  Build {build}  Freigabe: {a.get("releaseType")}')
+    if not build:
+        sys.exit('  Kein Build an der Version.')
+    alle = api(tok, f'apps/{aid}/reviewSubmissions?limit=20').get('data', [])
     if any(s['attributes'].get('state') in ('WAITING_FOR_REVIEW', 'IN_REVIEW') for s in alle):
         print('  Es laeuft schon eine Einreichung — nichts zu tun.')
         return
     if any(s['attributes'].get('state') == 'UNRESOLVED_ISSUES' for s in alle):
         sys.exit('  Eine Einreichung steht auf UNRESOLVED_ISSUES — erst --aufraeumen.')
+    kaeufe = kauf_versionen(tok, aid)
+    ohne = [p for p, f in kaeufe if not f]
+    if ohne:
+        sys.exit(f'  Ohne einreichbare Fassung: {", ".join(ohne)} — nichts eingereicht.')
     entwurf = [s for s in alle if s['attributes'].get('state') == 'READY_FOR_REVIEW']
+    print(f'  offener Entwurf: {"ja" if entwurf else "nein"}, Kauf-Pakete: {len(kaeufe)}')
     if TROCKEN:
-        print('  [trocken] Version wuerde eingereicht')
+        print('  [trocken] Version und Kauf-Pakete wuerden eingereicht')
         return
     if entwurf:
         sub = entwurf[0]
@@ -811,19 +838,35 @@ def einreichen(tok):
         if res.get('_fehler'):
             sys.exit(f'  Einreichung nicht anlegbar: {fehler_text(res)}')
         sub = res['data']
-    drin = api(tok, f'reviewSubmissions/{sub["id"]}/items', fatal=False).get('data', [])
-    if not drin:
-        # Beziehung im Singular, Typ im Plural — sonst „unknown relationship“.
+
+    def drin():
+        L = api(tok, f'reviewSubmissions/{sub["id"]}/items?limit=200&include=appStoreVersion,inAppPurchaseVersion').get('data', [])
+        return {(r.get('data') or {}).get('id') for x in L for r in x.get('relationships', {}).values()} - {None}
+
+    da = drin()
+    # Beziehung im Singular, Typ im Plural — sonst „unknown relationship“. Die Version zuerst.
+    soll = [('Version ' + a['versionString'], 'appStoreVersion', 'appStoreVersions', v['id'])]
+    soll += [(p, 'inAppPurchaseVersion', 'inAppPurchaseVersions', f['id']) for p, f in kaeufe]
+    for name, bez, typ, id_ in soll:
+        if id_ in da:
+            print(f'  schon drin: {name}')
+            continue
         res = api(tok, 'reviewSubmissionItems', 'POST', {
             'data': {'type': 'reviewSubmissionItems', 'relationships': {
                 'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sub['id']}},
-                'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}}, fatal=False)
+                bez: {'data': {'type': typ, 'id': id_}}}}}, fatal=False)
         if res.get('_fehler'):
-            sys.exit(f'  Version nicht angenommen: {fehler_text(res)}')
+            sys.exit(f'  {name} nicht angenommen, NICHT abgeschickt: {fehler_text(res)}\n{res.get("_detail", "")[:3000]}')
+        print(f'  hinzugefuegt: {name}')
+    da = drin()
+    fehlt = [n for n, _, _, i in soll if i not in da]
+    if fehlt:
+        sys.exit(f'  Fehlt in der Einreichung: {", ".join(fehlt)} — NICHT abgeschickt.')
     res = api(tok, f'reviewSubmissions/{sub["id"]}', 'PATCH', {
         'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'submitted': True}}}, fatal=False)
-    print(f'  ABSENDEN FEHLGESCHLAGEN: {fehler_text(res)}' if res.get('_fehler')
-          else f'  abgesendet — Zustand {res["data"]["attributes"].get("state")}')
+    if res.get('_fehler'):
+        sys.exit(f'  ABSENDEN FEHLGESCHLAGEN: {fehler_text(res)}\n{res.get("_detail", "")[:3000]}')
+    print(f'  abgesendet — Zustand {res["data"]["attributes"].get("state")}, {len(da)} Teile')
 
 
 def aufraeumen(tok):
