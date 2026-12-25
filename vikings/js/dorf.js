@@ -25,11 +25,11 @@ import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, mauerPreis, kannMauer, verbessere, sofort, goldFuerSofort, preisFuer, fuellPreis, kannFuellen,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei,
-  baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP } from './wirtschaft.js';
+  baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP, WILD_LOHN, dorfwache } from './wirtschaft.js';
 import * as kauf from './kauf.js';
 import { schmuckTeile } from './schmuck.js';
-import { stueckStufe, kleinsteMauer, hoechstens, BAUARTEN, ARTEN_GEBAEUDE, LAND, RASTER, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId } from './dorfplan.js';
-import { TRUPPE, DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
+import { stueckStufe, kleinsteMauer, hoechstens, BAUARTEN, ARTEN_GEBAEUDE, LAND, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId, landFuer, hindernisse, dorfplatz } from './dorfplan.js';
+import { DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
 import { botGegner, alsGegner } from './bots.js';
 import { naechsterTipp } from './einfuehrung.js';
 import { tippAnzeige, tippsAn, setzeTipps } from './tipp.js';
@@ -60,12 +60,16 @@ const mussAnmelden = () => !server.LOKAL && !konto.angemeldet();
 const canvas = $('bild'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fa6b8); scene.fog = new THREE.Fog(0x8fa6b8, 120, 270);
-const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 520);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fa6b8); scene.fog = new THREE.Fog(0x8fa6b8, 140, 330);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 620);
 scene.environment = umgebung(renderer); scene.environmentIntensity = 0.55;
 const himmel = new THREE.HemisphereLight(0xdfe6f0, 0x4a4436, 0.9); scene.add(himmel);
 const sonne = new THREE.DirectionalLight(0xffe0b8, 2.0); sonne.position.set(-35, 45, 10); sonne.target.position.set(0, 0, -15); scene.add(sonne.target); sonne.castShadow = true;
-sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -56, right: 56, top: 50, bottom: -50, near: 1, far: 150 });
+sonne.shadow.mapSize.set(2048, 2048);
+// Die Sonne folgt dem eigenen Land (seit 26.12.): der Schatten reicht über das ganze Land und ein Stück Wald
+function setzeSonne() { const l = landFuer(dorf), h = l.n / 2 + 18, z = l.z1 - l.n / 2; sonne.target.position.set(0, 0, z); sonne.position.set(-49, 63, z + 35); sonne.target.updateMatrixWorld();
+  Object.assign(sonne.shadow.camera, { left: -h, right: h, top: h * 0.92, bottom: -h * 0.92, near: 1, far: 100 + h * 1.6 }); sonne.shadow.camera.updateProjectionMatrix(); }
+setzeSonne();
 sonne.shadow.bias = -0.0005; sonne.shadow.normalBias = 0.05; scene.add(sonne);
 wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/stil.js, ?stil=)
 
@@ -73,13 +77,13 @@ wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/s
 // Die Maske ist im Code gemalt (rot = Erde von Dorfplatz und Wegen, grün = Sand, blau = Weg etwas dunkler). Jedes
 // Bild wird zweimal in verschiedener Größe und leicht gedreht gelegt und über große, sanfte Flecken gemischt, damit
 // man das Wiederholen nicht sieht. Außerhalb der Palisade steigt das Land zu leichten Hügeln an.
-const B = 330, KUESTE = 24;   // Bodengröße (seit 23.12. 330 m für die größere Insel), Strand vorn beginnt bei z = KUESTE
+const B = 400, KUESTE = 24;   // Bodengröße (seit 26.12. 400 m: Platz für 120 × 120 Felder), Strand vorn beginnt bei z = KUESTE
 // Insel (seit 6.12., Wunsch des Users: „Insel größer, von allen Seiten Sand und dann Wiese“; seit 8.12. „eine richtige
 // Insel, nicht quadratisch“): natürliche Form um die Mitte (0, INSEL.cz) mit Buchten und einer Landzunge (Halbmesser je
 // Richtung aus wenigen Wellen, `inselHalb`). Vorn bleibt der Strand mit Langschiff und Werft (Küste bei z ≈ 32, zu den
 // Seiten sanft zurückgebogen), beide Formen weich verbunden. inselRand: ungefähr Meter bis zum Ufer (positiv an Land).
-const INSEL = { cz: -40, halb: 99, front: 32 }, WASSER_Y = -0.4;   // Wellen heben das Meer um bis zu 0,14 m: muss unter dem flachen Land (0) bleiben
-// Halbmesser der Insel in Richtung w (0 = nach vorn zum Meer, +x rechts): etwa 80 … 130 m
+const INSEL = { cz: -40, halb: 122, front: 32 }, WASSER_Y = -0.4;   // Wellen heben das Meer um bis zu 0,14 m: muss unter dem flachen Land (0) bleiben
+// Halbmesser der Insel in Richtung w (0 = nach vorn zum Meer, +x rechts): etwa 105 … 150 m
 function inselHalb(w) {
   const bucht = (mitte, breite) => Math.exp(-((((w - mitte + 3 * Math.PI) % (2 * Math.PI) - Math.PI) / breite) ** 2));
   return INSEL.halb + 6 * Math.sin(2 * w + 0.7) + 5 * Math.sin(3 * w + 2.1) + 3 * Math.sin(5 * w + 0.4) + 2 * Math.sin(7 * w + 1.9)
@@ -91,7 +95,7 @@ const weichMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; 
 function inselRand(x, z) {
   const dz = z - INSEL.cz, d = Math.hypot(x, dz), w = Math.atan2(x, dz);
   const form = (inselHalb(w) - d) * 0.92;                          // etwas kleiner gerechnet: die Form ist nicht ganz rund
-  const vorn = INSEL.front + 1 - 0.001 * x * x - z;                    // Strand vorn, zu den Seiten zurückgebogen
+  const vorn = INSEL.front + 1 - 0.0008 * x * x - z;                    // Strand vorn, zu den Seiten zurückgebogen
   return weichMin(form, vorn, 14);
 }
 const GRAFIK = (() => { const q = Q.get('grafik'); if (q === 'hoch' || q === 'sparsam') return q;
@@ -109,18 +113,20 @@ function hoehe(x, z) {
   const t = glatt(2, 16, d) * glatt(9, 22, ufer);
   return t * Math.max(0, 2.4 + 1.5 * Math.sin(x * 0.09 + 1.3) * Math.cos(z * 0.11) + 0.8 * Math.sin(x * 0.23 + z * 0.17 + 2)) - 2.5 * (1 - glatt(-8, 2, ufer));
 }
-const maskeLeinwand = document.createElement('canvas'); maskeLeinwand.width = maskeLeinwand.height = 1536;
+const maskeLeinwand = document.createElement('canvas'); maskeLeinwand.width = maskeLeinwand.height = GRAFIK === 'sparsam' ? 1536 : 2048;
 // Sand ringsum am Ufer (ein Mal gerechnet, beim Neumalen nur kopiert)
 let sandBild = null;
 function maleMaske() {
   const c = maskeLeinwand, W = c.width; const g = c.getContext('2d'), P = v => (v + B / 2) / B * W, M = m => m / B * W;
   g.globalCompositeOperation = 'source-over';
   // Strand ringsum: Sand bis etwa 8 m landeinwärts vom Ufer, weicher, unregelmäßiger Rand zur Wiese
-  if (!sandBild) { sandBild = g.createImageData(W, W); const d = sandBild.data;
-    for (let v = 0; v < W; v++) for (let u = 0; u < W; u++) { const x = (u + 0.5) / W * B - B / 2, z = (v + 0.5) / W * B - B / 2, i = (v * W + u) * 4;
+  // (halb so fein gerechnet und weich vergrößert: der Rand ist ohnehin weich)
+  if (!sandBild) { const N = W / 2, bild = g.createImageData(N, N), d = bild.data;
+    for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { const x = (u + 0.5) / N * B - B / 2, z = (v + 0.5) / N * B - B / 2, i = (v * N + u) * 4;
       const r = inselRand(x, z) + 0.8 * Math.sin(x * 0.5 + z * 0.3) + 0.5 * Math.sin(z * 0.8 - x * 0.2);
-      d[i + 1] = Math.round(255 * (1 - glatt(5.5, 8.5, r))); d[i + 3] = 255; } }
-  g.putImageData(sandBild, 0, 0); g.globalCompositeOperation = 'lighter';
+      d[i + 1] = Math.round(255 * (1 - glatt(5.5, 8.5, r))); d[i + 3] = 255; }
+    sandBild = document.createElement('canvas'); sandBild.width = sandBild.height = N; sandBild.getContext('2d').putImageData(bild, 0, 0); }
+  g.drawImage(sandBild, 0, 0, W, W); g.globalCompositeOperation = 'lighter';
   // Dorfplatz und Wege aus festgetretener Erde, weiche Ränder: außen breit und blass, innen schmal und kräftig
   const erde = a => `rgba(255,0,0,${a})`, wegFarbe = a => `rgba(255,0,110,${a})`;
   g.lineCap = 'round'; g.lineJoin = 'round';
@@ -134,13 +140,11 @@ function maleMaske() {
     for (const [f, a] of [[1.25, .2], [0.95, .45]]) { g.fillStyle = erde(a); g.beginPath(); g.ellipse(P(o.x), P(o.z), M(r * f), M(r * 0.8 * f), -o.r * Math.PI / 180, 0, 7); g.fill(); } }
   return c;
 }
-// Dorfplatz: am Lagerfeuer, sonst ein Stück vor dem Langhaus
-function platz() { const f = dorf.orte.find(o => o.art === 'feuerstelle'); if (f) return { x: f.x, z: f.z };
-  const l = dorf.orte.find(o => o.art === 'langhaus') ?? { x: 0, z: -12 }; return { x: l.x, z: Math.min(LAND.z1 - 4, l.z + 12) }; }
+const platz = () => dorfplatz(dorf.orte);
 const maske = maskeAus(maleMaske(), B, B), grund = maske.grund;
 const { material: bodenMat, uniforms: bodenU } = bodenMaterial({ maske, blau: 'weg', nassHoehe: [WASSER_Y - 0.6, WASSER_Y + 0.35], stand });
 setTimeout(() => zeigeFehlt(stand.fehlend.length), 6000);   // Boden-Bilder melden ihren zweiten Fehlversuch erst später
-const bodenGeo = new THREE.PlaneGeometry(B, B, 240, 240).rotateX(-Math.PI / 2);
+const bodenGeo = new THREE.PlaneGeometry(B, B, 260, 260).rotateX(-Math.PI / 2);
 { const p = bodenGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hoehe(p.getX(i), p.getZ(i))); bodenGeo.computeVertexNormals(); }
 const boden = new THREE.Mesh(bodenGeo, bodenMat); boden.receiveShadow = true; scene.add(boden);
 // ---------- Grasbüschel, Blumen und Steine (js/boden.js) ----------
@@ -151,14 +155,15 @@ function imOrt(x, z, rand = 0.4) {
 }
 let gras = null;
 function streueDorf() {
-  const sparsam = GRAFIK === 'sparsam'; gras?.weg();
-  gras = streue(scene, { buesche: sparsam ? 4500 : 14000, blumen: sparsam ? 220 : 650, steine: sparsam ? 220 : 700,
-    bereich: [-100, 100, -135, 30], istGras: (x, z) => grund(x, z) === 'gras' && !imOrt(x, z) && !baumDa(x, z), hoehe });
+  // auf dem eigenen Land und ein Stück drumherum; so viel Gras, wie die Fläche braucht
+  const l = landFuer(dorf), R = 26, k = Math.min(1, (l.n + 2 * R) ** 2 / 27000) * (GRAFIK === 'sparsam' ? 0.33 : 1); gras?.weg();
+  gras = streue(scene, { buesche: Math.round(14000 * k), blumen: Math.round(650 * k), steine: Math.round(700 * k),
+    bereich: [l.x0 - R, l.x1 + R, l.z0 - R, 30], istGras: (x, z) => grund(x, z) === 'gras' && !imOrt(x, z) && !baumDa(x, z), hoehe });
   Object.assign(stand, gras);
 }
-const wasserGeo = new THREE.PlaneGeometry(800, 800, 200, 200).rotateX(-Math.PI / 2);   // Meer rings um die Insel
+const wasserGeo = new THREE.PlaneGeometry(1000, 1000, 200, 200).rotateX(-Math.PI / 2);   // Meer rings um die Insel
 const wasser = new THREE.Mesh(wasserGeo, new THREE.MeshStandardMaterial({ color: 0x2f5f74, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }));
-wasser.position.set(0, WASSER_Y, -28); wasser.receiveShadow = true; scene.add(wasser);
+wasser.position.set(0, WASSER_Y, -40); wasser.receiveShadow = true; scene.add(wasser);
 // Wellen im Grafik-Chip statt jedes Bild auf dem Prozessor (seit 6.12., gleiche Formel wie vorher)
 const welle = { zeit: { value: 0 }, an: { value: STILL ? 0 : 1 } };
 wasser.material.onBeforeCompile = sh => { sh.uniforms.wZeit = welle.zeit; sh.uniforms.wAn = welle.an;
@@ -170,11 +175,28 @@ wasser.material.onBeforeCompile = sh => { sh.uniforms.wZeit = welle.zeit; sh.uni
 // (dorf.orte, Bauarten und Grundflächen in js/dorfplan.js); seit 1.12. frei zu setzen und zu verschieben.
 // groesse: längste waagerechte Seite in Metern (oder hoehe: Höhe in Metern), r: Drehung um y in Grad
 const KULISSE = [{ m: 'langschiff', x: 4, z: 31, groesse: 19, r: 90 }];
-// Wald und Felsen außerhalb des Baulands
-const BAUM = []; for (let i = 0; i < 76; i++) { const w = zufall() * Math.PI * 2, d = 43 + zufall() * 58, x = Math.cos(w) * d, z = Math.sin(w) * d * 0.95 - 24;
-  if (z > KUESTE - 6 || inselRand(x, z) < 13) continue; if (x > LAND.x0 - 3 && x < LAND.x1 + 3 && z > LAND.z0 - 3) continue; BAUM.push({ m: 'kiefer', x, z, hoehe: 10 + zufall() * 5, r: zufall() * 360 }); }
-KULISSE.push(...BAUM, { m: 'felsen', x: 44, z: -14, groesse: 4, r: 120 }, { m: 'felsen', x: -45, z: -26, groesse: 4.5, r: 210 });
-const baumDa = (x, z) => BAUM.some(b => (x - b.x) ** 2 + (z - b.z) ** 2 < 1.44);
+KULISSE.push({ m: 'felsen', x: 67, z: -20, groesse: 4, r: 120 }, { m: 'felsen', x: -68, z: -36, groesse: 4.5, r: 210 });
+// Wald (seit 26.12.): dicht auf dem Land, das noch nicht frei ist (landFuer), draußen lockerer. Alle Kiefern zusammen in einem Zug gezeichnet
+// (leichte Fassung wie im Raubzug). Wächst das Land mit dem Langhaus, weicht der Wald zurück (pruefeLand).
+const WALD = []; { const eng = GRAFIK === 'sparsam' ? 8.6 : 6.6;
+  for (let x = -150; x < 150; x += eng) for (let z = -190; z < 26; z += eng) { const px = x + (zufall() - 0.5) * eng * 0.9, pz = z + (zufall() - 0.5) * eng * 0.9, h = 9 + zufall() * 6, r = zufall() * 360, w = zufall();
+    const draussen = Math.abs(px) > LAND.x1 + 6 || pz < LAND.z0 - 6;
+    if (w > (draussen ? 0.5 : 0.85) || pz > KUESTE - 6 || inselRand(px, pz) < 13 || KULISSE.some(k => k.m === 'felsen' && Math.hypot(k.x - px, k.z - pz) < 5)) continue; WALD.push({ x: px, z: pz, hoehe: h, r }); } }
+let baeume = [], waldNetze = null;
+const baumDa = (x, z) => baeume.some(b => Math.abs(x - b.x) < 1.2 && Math.abs(z - b.z) < 1.2);
+function waehleWald() { const l = landFuer(dorf), R = 3; baeume = WALD.filter(b => b.x < l.x0 - R || b.x > l.x1 + R || b.z < l.z0 - R); }
+waehleWald();
+async function legeWald() {   // am Rand des eigenen Lands die feinere Kiefer (3.000 Flächen), weiter weg die leichte (1.350)
+  waldNetze ??= Promise.all(['kiefer-wald', 'kiefer-leicht'].map(async name => { const g = await lade(`modelle/dorf/${name}.glb`); if (!g) return []; const o = g.scene.clone(true), L = []; stilFuer(o, { umriss: false }); o.updateMatrixWorld(true);
+    const hoch = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
+    o.traverse(k => { if (!k.isMesh) return; const n = new THREE.InstancedMesh(k.geometry, k.material, WALD.length); n.userData = { grund: k.matrixWorld.clone(), hoch }; n.castShadow = n.receiveShadow = true; n.frustumCulled = false; scene.add(n); L.push(n); }); return L; }));
+  const netze = await waldNetze, l = landFuer(dorf), R = GRAFIK === 'sparsam' ? 6 : 20, nah = b => b.x > l.x0 - R && b.x < l.x1 + R && b.z > l.z0 - R;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), oben = new THREE.Vector3(0, 1, 0);
+  netze.forEach((L, fern) => { const meine = baeume.filter(b => nah(b) === !fern);
+    for (const n of L) { meine.forEach((b, i) => { m.compose(new THREE.Vector3(b.x, bodenY(b.x, b.z), b.z), q.setFromAxisAngle(oben, b.r * Math.PI / 180), new THREE.Vector3().setScalar(b.hoehe / n.userData.hoch)); n.setMatrixAt(i, m.multiply(n.userData.grund)); });
+      n.count = meine.length; n.instanceMatrix.needsUpdate = true; } });
+  stand.baeume = baeume.length;
+}
 
 // Tripo stellt Gebäude auf eine flache Erdplatte; ein paar Zentimeter tiefer verschwindet sie im Boden
 const SENK = { schmiede: 0.12, trainingsplatz: 0.08, holzfaellerlager: 0.12, 'holzfaellerlager-s2': 0.12, eisenmine: 0.12, 'eisenmine-s2': 0.08, 'vorratshaus-s2': 0.1, 'vorratshaus-s3': 0.06, 'schmiede-s2': 0.12, 'trainingsplatz-s2': 0.06, huette: 0.12, vorratshaus: 0.1, geruest: 0.05, werft: 0.12, fischerhuette: 0.12,
@@ -186,10 +208,10 @@ async function lade(datei) { if (!vorlagen[datei]) vorlagen[datei] = mitWiederho
 const bodenY = (x, z) => Math.min(...[[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => hoehe(x + a, z + b)));   // am Hang: tiefste Stelle, damit nichts schwebt
 function schatten(o) { o.traverse(k => { if (!k.isMesh) return; k.castShadow = true; k.receiveShadow = true; stand.dreiecke += k.geometry.index.count / 3; }); }
 async function baueKulisse() {
-  await Promise.all(KULISSE.map(async p => { const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) return;
+  await Promise.all([legeWald(), ...KULISSE.map(async p => { const g = await lade(`modelle/dorf/${p.m}.glb`); if (!g) return;
     const o = g.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
     o.scale.setScalar(p.hoehe ? p.hoehe / gr.y : p.groesse / Math.max(gr.x, gr.z)); o.position.set(p.x, bodenY(p.x, p.z) - (SENK[p.m] ?? 0), p.z); o.rotation.y = (p.r ?? 0) * Math.PI / 180;
-    schatten(o); stilFuer(o, { umriss: p.m !== 'kiefer' }); scene.add(o); }));
+    schatten(o); stilFuer(o); scene.add(o); })]);
 }
 
 // Ein Ort im Dorf: eine Gruppe an seiner Stelle, darin je Stufe ein Modell (geladen erst, wenn es gebraucht wird; das
@@ -238,6 +260,29 @@ function geisterhaft(wurzel, an) {
     if (an && !k.userData.echt) { k.userData.echt = k.material; k.material = k.material.clone(); k.material.transparent = true; k.material.opacity = 0.62; k.material.depthWrite = false; }
     else if (!an && k.userData.echt) { k.material.dispose(); k.material = k.userData.echt; delete k.userData.echt; } });
 }
+// ---------- Wildwuchs (seit 26.12., Wunsch des Users): Bäume und Felsen auf dem eigenen Land, antippen und wegräumen (wirtschaft.js) ----------
+const wildes = new Map(), faellt = [];   // id → { g, art, weg }
+function zeigeWild() {
+  const L = dorf.wild?.liste ?? [];
+  for (const [id, w] of wildes) if (!L.some(o => o.id === id)) { wildes.delete(id); faellt.push({ ...w, t: 0 }); }
+  for (const o of L) { if (wildes.has(o.id)) continue; const g = new THREE.Group(); g.userData.wild = o.id; g.position.set(o.x, bodenY(o.x, o.z), o.z); g.rotation.y = o.r * Math.PI / 180; scene.add(g);
+    wildes.set(o.id, { g, art: o.art }); modellFuer(o.art, 0).then(m => { if (m) g.add(m); }); }
+}
+function bewegeWild(dt) {   // der Baum kippt um, der Felsen versinkt
+  for (let i = faellt.length - 1; i >= 0; i--) { const w = faellt[i], q = (w.t += dt) / 1.1; if (q >= 1) { scene.remove(w.g); faellt.splice(i, 1); continue; }
+    if (w.art === 'kiefer') { w.g.rotation.x = Math.min(1, (q / 0.7) ** 2) * 1.5; w.g.position.y -= q > 0.75 ? dt * 5 : 0; } else w.g.scale.setScalar(1 - q * q); }
+}
+function zeigeWildFenster(id) {
+  const o = dorf.wild?.liste.find(q => q.id === id); if (!o) return; const baum = o.art === 'kiefer', platzDa = r => Math.max(0, Math.floor(lagerGrenze(dorf, r) - dorf.roh[r]));
+  const lohn = Object.entries(WILD_LOHN[o.art]).map(([r, n]) => [r, Math.min(n, platzDa(r))]).filter(([, n]) => n > 0);
+  zeigeHinweis(TF(BAUARTEN[o.art].name), (baum ? T('Fällst du den Baum, ist der Platz frei zum Bauen. Alle paar Stunden wächst irgendwo etwas nach.') : T('Räumst du den Felsen weg, ist der Platz frei zum Bauen. Alle paar Stunden wächst irgendwo etwas nach.'))
+    + (lohn.length ? '<br>' + T`Du bekommst: ${lohn.map(([r, n]) => `${rohBild(r)} ${zahl(n)}`).join(' ')}` : '<br>' + T('Dein Lager ist voll, du bekommst gerade nichts dafür.')),
+    `<button id="wWeg">${baum ? T('Fällen') : T('Wegräumen')}</button><button class="zwei" id="fZu">${T('Schließen')}</button>`);
+  $('wWeg').onclick = () => { schliesse(); if (tu('raeumen', { id })) klang(lohn.length ? 'muenzen' : 'bauen'); };
+}
+// Neues Land (Langhaus eine Stufe höher): Wald, Gras, Schatten und Gitter nachziehen
+let landVorher = landFuer(dorf).n;
+function pruefeLand() { const n = landFuer(dorf).n; if (n === landVorher) return; landVorher = n; waehleWald(); legeWald(); setzeSonne(); maleGitter(); if (gras) streueDorf(); }
 async function baueDorf() {
   zentriere(); lade('modelle/dorf/geruest.glb');
   await Promise.all([baueKulisse(), ...dorf.orte.map(zeigeOrt)]);
@@ -288,29 +333,50 @@ function wegeAus() {
     for (const z of meine) w.push([p.x + (i - 1) * 1.5, p.z + 1.5], z);
     return w.length ? w : [[p.x - 3, p.z + 2], [p.x + 3, p.z + 2], [p.x, p.z - 3]]; });
 }
-function neueWege() { const w = wegeAus(); figuren.filter(f => !f.baut).forEach((f, i) => { f.weg = w[i % 3]; f.ziel %= f.weg.length; }); }
+function neueWege() { wachStand = ''; const w = wegeAus(); figuren.filter(f => !f.baut).forEach((f, i) => { f.weg = w[i % 3]; f.ziel %= f.weg.length; }); }
 const figuren = [];
+const neueFigur = (g, hoehe, ton) => { if (!g) return null; const m = kloneSkelett(g.scene), box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, grp = new THREE.Group();
+  m.position.y = -box.min.y; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(hoehe / h); grp.add(halter);
+  m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; if (ton) { o.material = o.material.clone(); o.material.color?.multiply(new THREE.Color(ton)); } });
+  stilFuer(m); const mixer = new THREE.AnimationMixer(m), akt = {}; for (const c of g.animations) akt[c.name] = mixer.clipAction(c); scene.add(grp);
+  return { grp, m, mixer, akt, jetzt: null }; };
+const spiele = (f, n) => { const a = f.akt[n]; if (!a || f.jetzt === a) return; a.reset().play(); if (f.jetzt) a.crossFadeFrom(f.jetzt, 0.25, false); f.jetzt = a; };
+// Die eigene Dorfwache steht im Dorf (seit 26.12.): je Krieger-Art eine leichte Fassung (modelle/klein, werkzeug/klein.mjs), höchstens 8 zu sehen.
+// Zwei am Tor, die übrigen um das Langhaus, dort wo frei ist. Sie stehen nur da, gekämpft wird in js/sim.js.
+const WACHT = { schild: [1.9, 'axtEinfach', 'rundschild'], axt: [1.8, 'axtEinfach'], bogen: [1.7, null, 'bogen'], berserker: [1.95, 'axtEinfach'], speer: [1.85, 'speer'], schildmaid: [1.8, 'schwert', 'rundschild'], seherin: [1.75, 'stab'] };
+const wachen = []; let wachStand = '', wachLauf = 0;
+function wachOrte(n) {
+  const l = ersterOrt('langhaus'), t = ersterOrt('tor'), L = [], frei = (x, z) => !imOrt(x, z, 0.9) && !(dorf.wild?.liste ?? []).some(w => Math.hypot(w.x - x, w.z - z) < 2.2) && !L.some(p => Math.hypot(p.x - x, p.z - z) < 2.4);
+  if (!l) return L; const nimmPlatz = (x, z, r) => { if (L.length < n && frei(x, z)) L.push({ x, z, r }); };
+  if (t) { const q = t.r % 180 === 0, dx = l.x - t.x, dz = l.z - t.z, s = Math.sign(q ? dx : dz) || 1; for (const k of [-2.6, 2.6]) nimmPlatz(t.x + (q ? s * 3.2 : k), t.z + (q ? k : s * 3.2), Math.atan2(-dx, -dz)); }
+  for (const d of [10, 13, 16, 20]) for (let i = 0; i < 9; i++) { const w = i * 2.4 + d; nimmPlatz(l.x + Math.sin(w) * d, l.z + Math.cos(w) * d, w); }
+  return L;
+}
+async function stelleWachen() {
+  const w = dorfwache(dorf), s = JSON.stringify(w); if (s === wachStand) return; wachStand = s; const lauf = ++wachLauf, liste = [], rest = { ...w }, max = GRAFIK === 'sparsam' ? 4 : 8;
+  while (liste.length < max && Object.values(rest).some(n => n > 0)) for (const k of Object.keys(rest)) if (rest[k] > 0 && liste.length < max) { rest[k]--; liste.push(k); }
+  const orte = wachOrte(liste.length), klein = (g, n) => g?.scene.traverse(o => { if (o.isMesh) { Object.assign(o.material, { normalMap: null, roughnessMap: null, metalnessMap: null, aoMap: null, metalness: 0.2, roughness: 0.6 }); if (o.material.map) verkleinere(o.material.map, n); } });   // nur das Farbbild: spart Grafikspeicher
+  const neu = await Promise.all(orte.map(async (o, i) => { const k = liste[i], [hoehe, rechts, links] = WACHT[k], g = await lade(`modelle/klein/${k}.glb`), wr = rechts && await lade(WAFFEN[rechts].datei('10k')), wl = links && await lade(WAFFEN[links].datei('10k'));
+    if (lauf !== wachLauf || !g) return null; klein(wr, 256); klein(wl, 256); const f = neueFigur(g, hoehe); if (wr) haengeAn(f.m, wr.scene, WAFFEN[rechts], hoehe); if (wl) haengeAn(f.m, wl.scene, WAFFEN[links], hoehe, 'Left');
+    f.grp.position.set(o.x, 0, o.z); f.grp.rotation.y = o.r; spiele(f, 'steh'); f.mixer.update(i * 0.7); return f; }));
+  if (lauf !== wachLauf) { for (const f of neu) if (f) scene.remove(f.grp); return; }
+  for (const f of wachen) { f.mixer.stopAllAction(); scene.remove(f.grp); } wachen.length = 0; wachen.push(...neu.filter(Boolean)); stand.wachen = wachen.length;
+}
 async function baueFiguren() {
   const anf = await lade('modelle/anfuehrer-250k.glb'), kr = await lade('../modelle/krieger.glb'), sch = await lade('../modelle/schurkin.glb'), axk = await lade('modelle/axtkaempfer-80k.glb');
   const axtE = await lade(WAFFEN.axtEinfach.datei(STANDARD_FEINHEIT));
   const axt = await lade(WAFFEN.axtAnfuehrer.datei(STANDARD_FEINHEIT));
-  const neu = (g, hoehe, ton) => { if (!g) return null; const m = kloneSkelett(g.scene), box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, grp = new THREE.Group();
-    m.position.y = -box.min.y; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(hoehe / h); grp.add(halter);
-    m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; if (ton) { o.material = o.material.clone(); o.material.color?.multiply(new THREE.Color(ton)); } });
-    stilFuer(m); const mixer = new THREE.AnimationMixer(m), akt = {}; for (const c of g.animations) akt[c.name] = mixer.clipAction(c); scene.add(grp);
-    return { grp, m, mixer, akt, jetzt: null }; };
-  const spiele = (f, n) => { const a = f.akt[n]; if (!a || f.jetzt === a) return; a.reset().play(); if (f.jetzt) a.crossFadeFrom(f.jetzt, 0.25, false); f.jetzt = a; };
   // Im Dorf sind die Figuren klein: ihre Bilder auf höchstens 1024 Punkte verkleinern (spart über 100 MB Grafikspeicher)
   for (const g of [anf, axt]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
   for (const g of [axk, axtE]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
-  const a = neu(anf, 1.9); if (a && axt) haengeAn(a.m, axt.scene, WAFFEN.axtAnfuehrer, 1.9);
-  const ax = neu(axk, 1.8); if (ax && axtE) haengeAn(ax.m, axtE.scene, WAFFEN.axtEinfach, 1.8);   // seit 4.12.: der Axtkämpfer statt eines Platzhalters
-  const leute = [a, ax ?? neu(kr, 1.8), neu(sch, 1.7, 0xdde8cc)];
+  const a = neueFigur(anf, 1.9); if (a && axt) haengeAn(a.m, axt.scene, WAFFEN.axtAnfuehrer, 1.9);
+  const ax = neueFigur(axk, 1.8); if (ax && axtE) haengeAn(ax.m, axtE.scene, WAFFEN.axtEinfach, 1.8);   // seit 4.12.: der Axtkämpfer statt eines Platzhalters
+  const leute = [a, ax ?? neueFigur(kr, 1.8), neueFigur(sch, 1.7, 0xdde8cc)];
   const wege = wegeAus();
   leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: wege[i], ziel: 1 % wege[i].length, pause: 0, tempo: i === 0 ? 1.9 : 1.6, spiele });
     f.grp.position.set(wege[i][0][0], 0, wege[i][0][1]); figuren.push(f); });
   // Baustelle: einer hämmert am Gebäude, das gerade gebaut wird, sonst am Baumaterial (stelleArbeiter)
-  const b = neu(kr, 1.8, 0xc8d4ff); if (b) { b.baut = true; b.spiele = spiele; figuren.push(b); }
+  const b = neueFigur(kr, 1.8, 0xc8d4ff); if (b) { b.baut = true; b.spiele = spiele; figuren.push(b); }
   stelleArbeiter();
   stand.figuren = figuren.length;
 }
@@ -323,6 +389,7 @@ function verkleinere(t, max) { const i = t.image; if (!i?.width || i.width <= ma
   const c = document.createElement('canvas'), f = max / Math.max(i.width, i.height); c.width = Math.round(i.width * f); c.height = Math.round(i.height * f);
   c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close?.(); t.image = c; t.userData.klein = true; t.needsUpdate = true; }
 function zeigeFiguren(dt) {
+  for (const f of wachen) f.mixer.update(dt);
   for (const f of figuren) {
     if (f.baut) { const a = f.akt.schlag1; if (a && f.jetzt !== a) { a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0.8; a.play(); f.jetzt = a; } f.mixer.update(dt); continue; }
     if (f.pause > 0) { f.pause -= dt; f.spiele(f, 'steh'); f.mixer.update(dt); continue; }
@@ -336,9 +403,10 @@ function zeigeFiguren(dt) {
 
 // ---------- Kamera: wischen dreht, zwei Finger zoomen und (seit 23.12.) schieben ----------
 // Bildpunkte in Meter am Boden umrechnen; die Mitte des Bilds bleibt über dem Bauland
+function schraenkeEin(x, z) { const l = landFuer(dorf); kam.ziel.x = Math.max(l.x0, Math.min(l.x1, x)); kam.ziel.z = Math.max(l.z0, Math.min(l.z1, z)); }
 function schiebeKamera(dx, dy) {
   const m = 2 * kam.abstand * Math.tan(camera.fov * Math.PI / 360) / innerHeight, s = Math.sin(kam.dreh), c = Math.cos(kam.dreh), v = dy * m / Math.max(0.5, Math.sin(kam.neigung)), z = kam.ziel;
-  z.x = Math.max(LAND.x0, Math.min(LAND.x1, z.x - c * dx * m - s * v)); z.z = Math.max(LAND.z0, Math.min(LAND.z1, z.z + s * dx * m - c * v));
+  schraenkeEin(z.x - c * dx * m - s * v, z.z + s * dx * m - c * v);
 }
 const kam = { dreh: +(Q.get('dreh') ?? 18) * Math.PI / 180, neigung: +(Q.get('neigung') ?? 50) * Math.PI / 180, abstand: +(Q.get('abstand') ?? 56), ziel: new THREE.Vector3(0, 0, -2) };
 function setzeKamera() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(regler.wert()); renderer.setSize(w, h, false);
@@ -367,7 +435,7 @@ canvas.addEventListener('pointermove', e => { const f = finger.get(e.pointerId);
   if (finger.size === 1) { kam.dreh -= (e.clientX - f.x) * 0.006; kam.neigung = Math.min(1.35, Math.max(0.3, kam.neigung + (e.clientY - f.y) * 0.004)); }
   f.x = e.clientX; f.y = e.clientY;
   if (finger.size === 2) { const [a, b] = [...finger.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (pinch) { kam.abstand = Math.min(150, Math.max(18, kam.abstand * pinch / d)); schiebeKamera(mx - pinchMitte[0], my - pinchMitte[1]); } pinch = d; pinchMitte = [mx, my]; }
+    if (pinch) { kam.abstand = Math.min(185, Math.max(18, kam.abstand * pinch / d)); schiebeKamera(mx - pinchMitte[0], my - pinchMitte[1]); } pinch = d; pinchMitte = [mx, my]; }
   setzeKamera(); });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { const f = finger.get(e.pointerId);
   if (t === 'pointerup' && f && finger.size === 1 && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 10) {
@@ -376,7 +444,7 @@ for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => 
     else tippe(e.clientX, e.clientY); }
   if (anpassen && f?.zieht) speichereSetz();   // im Modus „Dorf anpassen“ bleibt es dort, wo man loslässt
   finger.delete(e.pointerId); pinch = 0; });
-canvas.addEventListener('wheel', e => { kam.abstand = Math.min(150, Math.max(18, kam.abstand * (1 + e.deltaY * 0.001))); setzeKamera(); }, { passive: true });
+canvas.addEventListener('wheel', e => { kam.abstand = Math.min(185, Math.max(18, kam.abstand * (1 + e.deltaY * 0.001))); setzeKamera(); }, { passive: true });
 
 // ---------- Gemälde: Bild des Users, darauf das Feuer als flackernde Funken ----------
 // Datei und Lage des Feuers im Bild (Anteile von Breite und Höhe), sobald das Gemälde da ist
@@ -664,7 +732,7 @@ function zeigeStufen() {
       const o = g.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
       o.scale.setScalar(5 / Math.max(gr.x, gr.z)); o.traverse(k => { if (k.isMesh) k.castShadow = true; }); scene.add(o); geruest.o = o; geruest.geb = dorf.bau.geb; zeigeStufen(); }); }
   if (geruest.o) { const o = ersterOrt(geruest.geb); if (o) { const [x, z] = ecken(o, 0.5)[2]; geruest.o.position.set(x, 0, z); } geruest.o.visible = !!o; }
-  stelleArbeiter();
+  stelleArbeiter(); pruefeLand(); zeigeWild(); stelleWachen();
 }
 // Nach jedem Setzen, Verschieben oder Wegräumen: Boden, Gras, Feuer und Wege folgen den Orten
 function orteGeaendert() { maleMaske(); maske.erneuere(); streueDorf(); setzeFeuer(); neueWege(); zeigeStufen(); }
@@ -707,13 +775,12 @@ function zeigeFenster(id) {
       `<button id="fVerschieben">${T('Verschieben')}</button>${art.schmuck ? `<button class="zwei" id="fWeg">${T('Wegräumen')}</button>` : ''}<button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
   } else {
     const mauer = o.art === 'palisade', g = DORF_GEBAEUDE[geb], st = mauer ? stueckStufe(dorf, o) : dorf.stufe[geb], ziel = st + 1, k = mauer ? mauerPreis(ziel) : st > 0 ? preisFuer(dorf, geb, ziel) : null, f = k && fuellPreis(dorf, k), kann = mauer ? kannMauer(dorf, o) : kannVerbessern(dorf, geb), b = imBau(dorf, geb);
-    const grundTruppe = Object.values(TRUPPE).reduce((a, c) => a + c, 0);
     h = `<h2>${TF(mauer ? art.name : g.name)}</h2><div class="stufe">${st === 0 ? T('Wird gebaut') : T`Stufe ${st} von ${MAX_STUFE}`}</div><p>${TF(g.was)}</p>`;
-    if (st > 0) h += `<p>${T`<b>Jetzt:</b> ${TF(wirkung(geb, st, grundTruppe))}`}</p>`;
+    if (st > 0) h += `<p>${T`<b>Jetzt:</b> ${TF(wirkung(geb, st, dorf.landMin))}`}</p>`;
     if (g.prod && st > 0) h += `<p>${T`<b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${TF(ROH_NAME[g.prod])} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})`}</p>`;
     if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)), was = b.stufe === 1 ? T('Wird gebaut') : T`Wird verbessert auf Stufe ${b.stufe}`;
       h += rest < 60 ? `<p>${rest === 1 ? T`<b>${was}</b>, noch etwa ${rest} Minute.` : T`<b>${was}</b>, noch etwa ${rest} Minuten.`}</p>` : `<p><b>${was}</b> · ⏱ ${dauerText(rest)}</p>`; }
-    else if (k) { h += `<p>${mauer ? `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, grundTruppe))}` : g.zeit[ziel] < 60 ? T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, grundTruppe))} · Bauzeit ${g.zeit[ziel]} Minuten` : `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, grundTruppe))} · ⏱ ${dauerText(g.zeit[ziel])}`}</p><div class="kosten">` +
+    else if (k) { h += `<p>${mauer ? `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))}` : g.zeit[ziel] < 60 ? T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · Bauzeit ${g.zeit[ziel]} Minuten` : `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · ⏱ ${dauerText(g.zeit[ziel])}`}</p><div class="kosten">` +
         ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(k[r])}</span>`).join('') + '</div>';
       if (!kann.ok) h += `<div class="grund">${TF(kann.grund)}</div>`; }
     h += '<div class="knoepfe">';
@@ -744,13 +811,15 @@ $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') sch
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
 function tippe(cx, cy) {
   if (anzeige.art !== '3d' || setz) return null;
-  const id = unterTipp(cx, cy); if (id) zeigeFenster(id); return id;
+  const id = unterTipp(cx, cy, true); if (id && wildes.has(id)) zeigeWildFenster(id); else if (id) zeigeFenster(id); return id;
 }
-function unterTipp(cx, cy) {   // welches Gebäude liegt unter dem Finger?
+function unterTipp(cx, cy, mitWild = false) {   // welches Gebäude liegt unter dem Finger?
   _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera);
   const s = Object.values(schilder).filter(s => s.da && Math.abs(cx - s.x) <= s.w / 2 && Math.abs(cy - s.y) <= s.h / 2).sort((a, b) => a.tiefe - b.tiefe)[0]; if (s) return ersterOrt(s.geb)?.id ?? null;   // die Schilder liegen vor den Häusern
-  for (const t of strahl.intersectObjects([...objekte.values()].map(ob => ob.g), true)) { if (!t.object.visible) continue; let o = t.object; while (o && !o.userData.id) o = o.parent;
-    if (o) return o.userData.id; }
+  for (const t of strahl.intersectObjects([...objekte.values(), ...(mitWild ? wildes.values() : [])].map(ob => ob.g), true)) { if (!t.object.visible) continue; let o = t.object; while (o && !o.userData.id && !o.userData.wild) o = o.parent;
+    if (o) return o.userData.id ?? o.userData.wild; }
+  // neben den dünnen Stamm getippt? Dann zählt der Fuß des Baums
+  const p = mitWild && bodenPunkt(cx, cy), w = p && (dorf.wild?.liste ?? []).find(o => Math.hypot(o.x - p.x, o.z - p.z) < 2.5); if (w) return w.id;
   return null;
 }
 
@@ -788,12 +857,15 @@ let setz = null;   // { art, neu, ort, alt, ok, grund }
 const rahmen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6fe06f, transparent: true, opacity: 0.38, depthWrite: false }));
 rahmen.renderOrder = 5; rahmen.visible = false; scene.add(rahmen);
 // Felder (seit 2.12.): feines Gitter über dem Bauland, nur beim Setzen sichtbar; jede 5. Linie etwas kräftiger
-const gitter = (() => { const p = [], p5 = [], { x0, z0, n, feld } = RASTER;
-  for (let i = 0; i <= n; i++) { const a = x0 + i * feld, b = z0 + i * feld, ziel = i % 5 === 0 ? p5 : p;
-    ziel.push(a, 0, z0, a, 0, z0 + n * feld, x0, 0, b, x0 + n * feld, 0, b); }
-  const g = new THREE.Group(), linie = (pkt, opa) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pkt, 3));
-    const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xfff4d8, transparent: true, opacity: opa, depthWrite: false })); l.renderOrder = 4; return l; };
-  g.add(linie(p, 0.22), linie(p5, 0.45)); g.position.y = 0.08; g.visible = false; scene.add(g); return g; })();
+const gitter = new THREE.Group(); gitter.position.y = 0.08; gitter.visible = false; scene.add(gitter);
+function maleGitter() {   // nur über dem eigenen Land
+  for (const l of [...gitter.children]) { gitter.remove(l); l.geometry.dispose(); l.material.dispose(); }
+  const p = [], p5 = [], l = landFuer(dorf);
+  for (let i = 0; i <= l.n; i++) { const a = l.x0 + i, b = l.z0 + i; (a % 5 === 0 ? p5 : p).push(a, 0, l.z0, a, 0, l.z1); (b % 5 === 0 ? p5 : p).push(l.x0, 0, b, l.x1, 0, b); }
+  for (const [pkt, opa] of [[p, 0.22], [p5, 0.45]]) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pkt, 3));
+    const n = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xfff4d8, transparent: true, opacity: opa, depthWrite: false })); n.renderOrder = 4; gitter.add(n); }
+}
+maleGitter();
 const unterFinger = (o, p) => { const [b, t] = grundflaeche(o.art), w = o.r * Math.PI / 180, c = Math.cos(w), s = Math.sin(w), dx = p.x - o.x, dz = p.z - o.z;
   return Math.abs(dx * c - dz * s) < b / 2 + 1.5 && Math.abs(dx * s + dz * c) < t / 2 + 1.5; };
 async function starteSetzen(art, id, da) {
@@ -802,7 +874,7 @@ async function starteSetzen(art, id, da) {
   if (!da) mauerZug = null;
   if (id) ort = { ...dorf.orte.find(o => o.id === id) };
   else if (da) ort = { ...da };
-  else { const m = bodenPunkt(innerWidth / 2, innerHeight / 2) ?? { x: 0, z: 0 }, f = freierPlatz(dorf.orte, art, Math.max(LAND.x0 + 6, Math.min(LAND.x1 - 6, m.x)), Math.max(LAND.z0 + 6, Math.min(LAND.z1 - 6, m.z)));
+  else { const m = bodenPunkt(innerWidth / 2, innerHeight / 2) ?? { x: 0, z: 0 }, l = landFuer(dorf), f = freierPlatz(hindernisse(dorf), art, Math.max(l.x0 + 6, Math.min(l.x1 - 6, m.x)), Math.max(l.z0 + 6, Math.min(l.z1 - 6, m.z)), 0, l);
     ort = { ...(f ?? { x: m.x, z: m.z, r: 0 }), id: neueId(dorf.orte, art), art }; }
   setz = { art, neu: !id, ort, alt: { ...ort } };
   document.body.classList.add('setzt'); gitter.visible = true; $('setzOk').textContent = id ? T('Hier hin') : T('Hier bauen'); zeigeLeiste();
@@ -813,7 +885,7 @@ async function zeigeOrtGeist(ort) { const vorher = objekte.get(ort.id); if (vorh
 function bewegeSetz(x, z) { if (!setz) return; setz.ort = rasterOrt({ ...setz.ort, x, z }); pruefeSetz(); }
 function dreheSetz() { if (!setz) return; setz.ort = rasterOrt({ ...setz.ort, r: (setz.ort.r + 90) % 360 }); pruefeSetz(); }
 function pruefeSetz() {
-  const o = setz.ort, p = passt(dorf.orte.filter(q => q.id !== o.id), o), [b, t] = grundflaeche(o.art), ob = objekte.get(o.id);
+  const o = setz.ort, p = passt(hindernisse(dorf).filter(q => q.id !== o.id), o, landFuer(dorf)), [b, t] = grundflaeche(o.art), ob = objekte.get(o.id);
   setz.ok = p.ok; setz.grund = p.grund;
   if (ob) { ob.g.position.set(o.x, bodenY(o.x, o.z) + 0.05, o.z); ob.g.rotation.y = o.r * Math.PI / 180; }
   rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
@@ -837,10 +909,10 @@ async function weiterMauern(o) {
   const quer = o.r % 180 === 90, u = quer ? [0, 1] : [1, 0], q = quer ? [1, 0] : [0, 1], v = mauerZug && Math.abs(mauerZug[0] * u[0] + mauerZug[1] * u[1]) > 0.5 ? Math.sign(mauerZug[0] * u[0] + mauerZug[1] * u[1]) : 1;
   const wege = [v, -v].map(s => ({ x: o.x + u[0] * 6 * s, z: o.z + u[1] * 6 * s, r: o.r, zug: [u[0] * s, u[1] * s] }));
   for (const s of [v, -v]) for (const k of [1, -1]) wege.splice(s === v ? 1 : wege.length, 0, { x: o.x + u[0] * 3 * s + q[0] * 3 * k, z: o.z + u[1] * 3 * s + q[1] * 3 * k, r: (o.r + 90) % 180, zug: [q[0] * k, q[1] * k] });
-  const id = neueId(dorf.orte, 'palisade'), frei = wege.map(w => ({ w, n: rasterOrt({ id, art: 'palisade', x: w.x, z: w.z, r: w.r }) })).find(({ n }) => passt(dorf.orte, n).ok && !dorf.orte.some(a => a.art === 'palisade' && Math.hypot(a.x - n.x, a.z - n.z) < 4));
+  const id = neueId(dorf.orte, 'palisade'), frei = wege.map(w => ({ w, n: rasterOrt({ id, art: 'palisade', x: w.x, z: w.z, r: w.r }) })).find(({ n }) => passt(hindernisse(dorf), n, landFuer(dorf)).ok && !dorf.orte.some(a => a.art === 'palisade' && Math.hypot(a.x - n.x, a.z - n.z) < 4));
   await starteSetzen('palisade', null, frei?.n); if (!setz || !frei) return;
   mauerZug = frei.w.zug; const b = new THREE.Vector3(frei.n.x, 0, frei.n.z).project(camera); if (Math.abs(b.x) < 0.6 && b.y < 0.55 && b.y > -0.4) return;   // noch gut im Bild
-  kam.ziel.x = Math.max(LAND.x0, Math.min(LAND.x1, kam.ziel.x + frei.n.x - o.x)); kam.ziel.z = Math.max(LAND.z0, Math.min(LAND.z1, kam.ziel.z + frei.n.z - o.z)); setzeKamera();
+  schraenkeEin(kam.ziel.x + frei.n.x - o.x, kam.ziel.z + frei.n.z - o.z); setzeKamera();
 }
 function setzAbbrechen() { if (!setz) return; const { neu, ort, alt } = setz; endeSetzen(); if (neu) entferneOrt(ort.id); else zeigeOrt(Object.assign(dorf.orte.find(o => o.id === ort.id), alt)); }
 $('setzDreh').onclick = () => { dreheSetz(); if (anpassen && !setz?.neu) speichereSetz(); }; $('setzOk').onclick = () => { const o = setz?.neu && setz.art === 'palisade' ? { ...setz.ort } : null; if (setzFertig() && o) weiterMauern(o); }; $('setzWeg').onclick = setzAbbrechen;
@@ -1122,7 +1194,7 @@ function bild() {
   const dt = STILL ? 1 / 60 : Math.min(0.05, echt);
   if (anzeige.art === 'bild') { zeigeGemaeldeFeuer(dt); return; }
   if (start.fertig) regler.bild(echt); if (regler.wert() !== letzteSchaerfe) { letzteSchaerfe = regler.wert(); try { localStorage.setItem('vk_schaerfe', String(letzteSchaerfe)); } catch (_) {} }   // im Gemälde ruht die 3D-Szene
-  if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); flackere(zeit); zeigeFiguren(STILL ? 0 : dt); }
+  if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); flackere(zeit); bewegeWild(dt); zeigeFiguren(STILL ? 0 : dt); }
   wind.value = STILL ? 0.8 : zeit;
   welle.zeit.value = zeit;
   renderer.render(scene, camera); legeSchilder();
@@ -1165,7 +1237,7 @@ const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, 
   anpassen: () => anpassen && { zurueck: anpassen.zurueck.length }, setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
-Promise.all([baueDorf(), baueFiguren()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); setTimeout(() => $('hinweis').classList.add('weg'), 12000);
+Promise.all([baueDorf(), baueFiguren(), stelleWachen()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); setTimeout(() => $('hinweis').classList.add('weg'), 12000);
   setTimeout(() => { for (const b of ['tafel', 'karte', 'karte-zu', 'karte-gold', 'plakette', 'plakette-holz', 'zu', 'holzfaeller', 'lehmgrube', 'eisenmine', 'vorratshaus', 'schmiede', 'trainingsplatz', 'werft', 'methalle', 'kaserne']) new Image().src = `bilder/shop/${b}.webp`; }, 1500);   // damit der Shop sofort fertig aufgeht
   });   // die Bedien-Zeile blendet sich nach 12 s aus
 // Bilder der Fenster schon jetzt holen, damit beim ersten Öffnen nichts nachlädt
