@@ -54,7 +54,7 @@ export const DORF_GEBAEUDE = {
     kosten: { 1: { holz: 300, lehm: 150, eisen: 80 }, 2: { holz: 600, lehm: 400, eisen: 300 }, 3: { holz: 1400, lehm: 900, eisen: 800 } }, zeit: { 1: 4, 2: 10, 3: 35 } },
 };
 // Stufe 4 bis 10 (seit 22.12.): jede kostet 1,5-mal so viel wie die vorige, Bauzeit für alle gleich (Minuten)
-const JE_STUFE = 1.5, ZEIT_AB_4 = { 4: 60, 5: 120, 6: 240, 7: 480, 8: 720, 9: 1080, 10: 1440 };
+const JE_STUFE = 1.5, ZEIT_AB_4 = { 4: 120, 5: 240, 6: 480, 7: 960, 8: 1440, 9: 2160, 10: 2880 };
 const rund = v => { const s = v < 1000 ? 10 : v < 3000 ? 50 : 100; return Math.round(v / s) * s; };
 for (const g of Object.values(DORF_GEBAEUDE)) for (let s = 4; s <= MAX_STUFE; s++) {
   g.kosten[s] = Object.fromEntries(Object.entries(g.kosten[3]).map(([r, n]) => [r, rund(n * JE_STUFE ** (s - 3))])); g.zeit[s] = ZEIT_AB_4[s]; }

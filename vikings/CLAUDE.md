@@ -920,7 +920,7 @@ des Users läuft bald aus**, er erzeugt die Modelle jetzt auf Vorrat; Mixamo ist
 - Nach jeder größeren Änderung diese Datei und `../UEBERGABE.md` nachführen.
 
 ## Gebäude bis Stufe 10 (seit 22.12., Plan vom User bestätigt; erscheint mit Version 1.1)
-- **Regeln:** `MAX_STUFE` 10 in `js/wirtschaft.js`; Stufe 1–3 unverändert, Kosten ab 4 je Stufe × 1,5, Bauzeit 1/2/4/8/12/18/24 Std.
+- **Regeln:** `MAX_STUFE` 10 in `js/wirtschaft.js`; Stufe 1–3 unverändert, Kosten ab 4 je Stufe × 1,5, Bauzeit seit 26.12. 2/4/8/16/24/36/48 Std. (`REGELN` 9, Wunsch des Users: „Langsamer“; vorher halb so lang; Sofort-Gold blieb bei 40 je Stunde, Stufe 10 also 2.000)
   `goldFuerSofort`: 2 Gold je Minute, ab der zweiten Stunde 40 je Stunde. Kaserne ab 4: +5 % Leben und Schaden je Stufe nur für ihre vier Krieger.
   Dritter Wachturm ab Stufe 6 (`hoechstens` in `js/dorfplan.js`).
 - **Gegner wachsen mit:** `kampfkraft(stand)` (3…10, Mittel aus Schmiede, Trainingsplatz, Kaserne) → `staerkerDorf`, `staerkereSchlacht`

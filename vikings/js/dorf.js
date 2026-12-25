@@ -677,7 +677,7 @@ function zeigeOben() {
   if ($('obenName').textContent !== n) $('obenName').textContent = n;
   if ($('obenInfo').dataset.html !== i) { $('obenInfo').dataset.html = i; $('obenInfo').innerHTML = i; if ($('obenAn')) $('obenAn').onclick = () => { if (!setz) zeigeKonto('an'); }; }
 }
-// Bauzeiten (seit 22.12. bis 24 Stunden): Restzeit als 4:05 oder 11:59:30, Dauer in Worten als „20 Min.“, „8 Std.“, „3 Std. 12 Min.“
+// Bauzeiten (seit 22.12. bis 24, seit 26.12. bis 48 Stunden): Restzeit als 4:05 oder 11:59:30, Dauer in Worten als „20 Min.“, „8 Std.“, „3 Std. 12 Min.“
 const uhrText = s => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}`) + ':' + String(s % 60).padStart(2, '0');
 const dauerText = min => { const h = Math.floor(min / 60), m = min % 60; return [h && T`${h} Std.`, (m || !h) && T`${m} Min.`].filter(Boolean).join(' '); };
 function zeigeRoh() { zeigeOben();

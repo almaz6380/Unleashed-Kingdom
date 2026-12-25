@@ -26,6 +26,7 @@ if (process.argv[2] === 'mess') {   // eigener Prozess je Stufe: misst und melde
 
 console.log('Werte je Stufe');
 ok(MAX_STUFE === 10 && Object.values(G).every(g => [4, 5, 6, 7, 8, 9, 10].every(s => g.kosten[s] && g.zeit[s] > 0)), 'jedes Gebäude hat Kosten und Bauzeit bis Stufe 10');
+ok(Object.values(G).every(g => [4, 5, 6, 7, 8, 9, 10].map(s => g.zeit[s] / 60).join() === '2,4,8,16,24,36,48'), 'Bauzeit ab Stufe 4: 2, 4, 8, 16, 24, 36, 48 Stunden');
 const listen = Object.entries(G).flatMap(([k, g]) => ['proStunde', 'lager', 'gold', 'schaden', 'leben', 'truppe', 'pfeil', 'mauerLeben', 'schrei', 'beute', 'staerke'].filter(f => g[f]).map(f => [k + '.' + f, f === 'truppe' ? g[f].map(plaetzeVon) : g[f]]));
 ok(listen.length === 13 && listen.every(([, l]) => l.length === 11), `alle ${listen.length} Wirkungs-Listen haben 11 Einträge`);
 ok(listen.every(([, l]) => l.slice(4).every((v, i) => v > l[i + 3])), 'ab Stufe 4 bringt jede Stufe mehr als die vorige');
@@ -33,7 +34,7 @@ ok(G.holzfaeller.proStunde.slice(0, 4).join() === '0,60,120,200' && G.vorratshau
 ok(JSON.stringify([4, 5, 6, 7, 8, 9, 10].map(s => kosten('langhaus', s).holz)) === '[2250,3400,5100,7600,11400,17100,25600]', 'Langhaus kostet 2.250 bis 25.600 Holz');
 ok(Object.values(G).every(g => [4, 5, 6, 7, 8, 9, 10].every(s => ROHSTOFFE.every(r => (g.kosten[s][r] ?? 0) <= lagerGrenze({ stufe: { vorratshaus: s - 1 } }, r)))), 'jede Stufe passt ins Lager der Stufe davor');
 ok(plaetze(alle(10)) === 34 && Object.values(G).every(g => true) && Object.keys(G).every(k => [1, 4, 7, 10].every(s => { const t = wirkung(k, s); return t && !/undefined|NaN/.test(t); })), '34 Plätze auf Stufe 10, jeder Wirkungs-Text vollständig');
-{ const g = m => goldFuerSofort({ bau: { geb: 'werft', bis: m * 6e4 } }, 0); ok([1, 40, 60, 120, 240, 480, 720, 1080, 1440].map(g).join() === '2,80,120,160,240,400,560,800,1040', 'Sofort fertig: 2 Gold je Minute, ab der zweiten Stunde 40 je Stunde'); }
+{ const g = m => goldFuerSofort({ bau: { geb: 'werft', bis: m * 6e4 } }, 0); ok([1, 40, 60, 120, 240, 480, 720, 1080, 1440, 2160, 2880].map(g).join() === '2,80,120,160,240,400,560,800,1040,1520,2000', 'Sofort fertig: 2 Gold je Minute, ab der zweiten Stunde 40 je Stunde'); }
 ok(hoechstens('wachturm', { wachturm: 5 }) === 2 && hoechstens('wachturm', { wachturm: 6 }) === 3 && hoechstens('palisade', { palisade: 3 }) === 60 && hoechstens('palisade', { palisade: 4 }) === 80, 'dritter Wachturm ab Stufe 6; 60 Mauerstücke, ab Mauer Stufe 4 80');
 { const r = new Raubzug(1, dorfNr(1), { axt: 1, speer: 1 }, bonus(alle(10))); const a = r.neueFigur('axt', 0, 0, 20), s = r.neueFigur('speer', 0, 1, 20);
   ok(a.maxLeben === Math.round(EINHEITEN.axt.leben * 1.25) && s.maxLeben === Math.round(EINHEITEN.speer.leben * 1.25 * 1.35), 'Kaserne stärkt nur ihre eigenen Krieger'); }
