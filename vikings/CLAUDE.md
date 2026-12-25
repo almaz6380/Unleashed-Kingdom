@@ -1054,3 +1054,19 @@ Gewählt: „Größer und näher“ und „Mehr Mauern“; „Heller und bunter�
 `supabase/testdorf-an.sql` und `testdorf-zurueck.sql`, gebaut mit `node vikings/werkzeug/testdorf.mjs` (nach Änderungen an Regeln neu bauen). Er trägt in `DEIN-NAME` seinen Namen ein und führt sie selbst im
 SQL Editor aus. Trifft der Name nicht genau ein Konto, ändert sich nichts. Sicherung in `public.testdorf_sicherung`; „an“ zweimal überschreibt sie nicht. Zurück behält `kaeufe` und einen gekauften 3. Bauarbeiter.
 In der Testzeit gekauftes Gold ginge verloren: vorher sagen. Prüfung: letzter Abschnitt in `tests/datenbank.test.sh`. Kein neuer Server-Text, keine neue App.
+
+## Version 1.2: eigene Dorfwache, wachsendes Land, Bäume wegräumen (seit 25.12., Plan vom User bestätigt)
+Seine Wünsche: „haben die dörfer dann auch truppen als dorfverteidigung? und das dorf könnte ruhig größer sein“ und „bäume etc entfernen können. wachsen aber an freien
+flächen nach“. **Krieger-Arten einzeln ausbauen kommt später, mit neuem Aussehen** (nicht zwingend 10 Stufen; für neue Rüstung braucht es Tripo, vorher fragen). `REGELN` 8.
+- **Land** (`js/dorfplan.js`): `landFuer(stand)` nach Langhaus-Stufe: 60, 66, 72, 80, 86, 92, 98, 106, 112, 120 Felder je Seite, mindestens `stand.landMin` (Dörfer von vor 1.2: 80).
+  Kein Gebäude wird verschoben, was außerhalb steht, bleibt stehen.
+- **Wildwuchs** (`js/wirtschaft.js`): `stand.wild = { liste, naechster, nr }`, getrennt von `orte` (gekaufter Schmuck bleibt unberührt). Alle 8 Stunden ein Stück, höchstens 12, Zufall nur aus
+  `mulberry32`. Aktion `raeumen { id }`: Baum 40 Holz, Felsen 40 Lehm und 10 Eisen. Beim Überfall kein Hindernis.
+- **Dorfwache:** Aktion `dorfwache { truppe }`, 6 bis 16 Plätze. `js/ziel.js` macht daraus Wachen mit den Boni der Gebäude und `WACHE_TEIL` 0,65. Gemessen: mit voller Stärke
+  waren gleich starke Dörfer kaum zu schlagen, mit 0,65 holt ein gleich starker Angreifer im Schnitt 1,1 bis 2,6 Runen (Computer gegen Computer; bei Menschen ungeprüft).
+- **Alte Apps** (Regeln < 8) sehen über `fuerAlte` weder Dorfwache noch Wildwuchs und haben 80 × 80; der Server rechnet ihre Kämpfe genauso. Setzen sie etwas auf ein Stück, verschwindet es ohne Lohn.
+- **Dorf** (`js/dorf.js`): Boden `B` 400, `INSEL` halb 122, Maske 2048 (sparsam 1536). Wald auf gesperrtem Land als Instanzen: `kiefer-wald.glb` (3.000 Dreiecke) nah am eigenen Land, `kiefer-leicht.glb` fern.
+  Dorfwache: höchstens 8 Figuren zu sehen (sparsam 4) aus `modelle/klein/` (16.000 Dreiecke, Bild 512, nur „steh“), gebaut mit `werkzeug/klein.mjs`.
+- **Fenster „Truppe“** (`js/truppe.js`): `zeigeKarten` für Raubzug und Dorfwache, auch vor dem Kampf in `js/spiel.js`. Darunter jeder Wert mit Gebäude, Tipp öffnet das Gebäude. Passt bei 640 × 360 ohne Rollen.
+- Gemessen (nur hier, ohne Grafikkarte): neues Dorf 150 MB, volles Dorf 120 × 120 mit 8 Wachen 277 MB Grafikspeicher (Grenze 300). Wie flüssig es läuft, zeigt nur das echte Handy.
+- Prüfung: `land.test.mjs`, `wild.test.cjs` (Bilder 70 bis 72), `truppe.test.cjs` (73 bis 76). Ältere Abschnitte mit 80 × 80 fest und Insel 330 m sind überholt.

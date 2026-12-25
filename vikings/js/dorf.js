@@ -32,13 +32,14 @@ import { stueckStufe, kleinsteMauer, hoechstens, BAUARTEN, ARTEN_GEBAEUDE, LAND,
 import { DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
 import { botGegner, alsGegner } from './bots.js';
 import { naechsterTipp } from './einfuehrung.js';
+import { zeigeKarten, werte } from './truppe.js';
 import { tippAnzeige, tippsAn, setzeTipps } from './tipp.js';
 import { T, TF, zahlText, uhrzeitText, SPRACHE, SPRACHEN, waehleSprache, rechtSeite, uebersetzeSeite } from './sprache.js';
 // Sprachen (seit 14.12.): feste Texte von dorf.html übersetzen, bevor etwas angezeigt wird
 uebersetzeSeite();
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), STILL = Q.has('still');
-if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'arbeiterFrei', 'shopKnopf', 'anpassKnopf', 'raubzug']) document.getElementById(id).style.display = 'none'; });
+if (Q.has('ohneui')) addEventListener('DOMContentLoaded', () => { for (const id of ['oben', 'hinweis', 'einst', 'roh', 'arbeiterFrei', 'shopKnopf', 'anpassKnopf', 'unten']) document.getElementById(id).style.display = 'none'; });
 const zufall = mulberry32(7);
 
 // ---------- Spielstand des eigenen Dorfs (js/wirtschaft.js), vor allem anderen: Boden und Häuser richten sich danach ----------
@@ -503,7 +504,7 @@ function zeigeLoeschen() {
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort; seit 10.12. Pflicht ----------
 const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'startKarte', 'gruss'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
+function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
 // modus: 'start' (zwei Knöpfe auf dem Startbild), 'neu' (Schritt 1: Name), 'neu2' (Schritt 2: E-Mail und Passwort), 'an' (anmelden),
 // 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail). Seit 22.12. auf dem Startbild und in kleinen Schritten
 // (Wunsch des Users: „das Onboarding ist nicht schön“).
@@ -805,7 +806,7 @@ function zeigeFenster(id) {
   if ($('fSofort')) $('fSofort').onclick = () => { tu('sofort', { geb }); };
   if ($('fArbeiter')) $('fArbeiter').onclick = () => zeigeShop('gold');
 }
-function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -886,10 +887,11 @@ function bewegeSetz(x, z) { if (!setz) return; setz.ort = rasterOrt({ ...setz.or
 function dreheSetz() { if (!setz) return; setz.ort = rasterOrt({ ...setz.ort, r: (setz.ort.r + 90) % 360 }); pruefeSetz(); }
 function pruefeSetz() {
   const o = setz.ort, p = passt(hindernisse(dorf).filter(q => q.id !== o.id), o, landFuer(dorf)), [b, t] = grundflaeche(o.art), ob = objekte.get(o.id);
+  if (p.grund === 'Hier ist kein Bauland' && passt([], o).ok) p.grund = 'Dieses Land wird frei, wenn du dein Langhaus ausbaust';   // Wald auf gesperrtem Land
   setz.ok = p.ok; setz.grund = p.grund;
   if (ob) { ob.g.position.set(o.x, bodenY(o.x, o.z) + 0.05, o.z); ob.g.rotation.y = o.r * Math.PI / 180; }
   rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
-  $('setzText').textContent = p.ok ? T`${TF(BAUARTEN[o.art].name)}: hier ist Platz` : TF(p.grund); $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
+  $('setzText').textContent = p.ok ? T`${TF(BAUARTEN[o.art].name)}: hier ist Platz` : p.grund.startsWith('Dieses Land') ? T('Dieses Land wird frei, wenn du dein Langhaus ausbaust') : TF(p.grund); $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
 }
 function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; gitter.visible = !!anpassen; document.body.classList.toggle('setzt', !!anpassen); zeigeLeiste(); }
 function setzFertig() {
@@ -1144,6 +1146,16 @@ function zeigeName(meldung = '', danachSuchen = true) {
     if (!a.ok) { $('nMeld').textContent = TF(a.fehler); return; }
     await server.lade(); await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };   // laden: Dorf und Lager für andere sichtbar
 }
+// Fenster „Truppe“ (seit 26.12.): zwei Seiten, Raubzug und Dorfwache; darunter, welches Gebäude welchen Wert verbessert
+function zeigeTruppe(seite = 'raubzug') {
+  zeigeFensterHtml(`<div class="oben2"><h2>${T('Truppe')}</h2><div class="reiter">` + [['raubzug', '⚔️ ' + T('Raubzug')], ['wache', '🛡️ ' + T('Dorfwache')]].map(([k, n]) => `<button data-seite="${k}" class="${k === seite ? 'an' : ''}">${n}</button>`).join('')
+    + `<button class="zwei" id="fZu" aria-label="${T('Schließen')}">✕</button></div></div><div id="aufstellung"></div><p>${T('Stärker werden sie durch deine Gebäude:')}</p>${werte(seite, dorf)}`);
+  $('fensterInhalt').classList.add('truppeFenster'); $('fZu').onclick = schliesse;
+  zeigeKarten($('aufstellung'), seite, { stand: () => dorf, tu: (aktion, daten) => { if (tu(aktion, daten)) { klang('klick'); zeigeTruppe(seite); } } });
+  for (const b of document.querySelectorAll('[data-seite]')) b.onclick = () => zeigeTruppe(b.dataset.seite);
+  for (const b of document.querySelectorAll('[data-werte]')) b.onclick = () => { const o = ersterOrt(b.dataset.werte); schliesse(); if (o) zeigeFenster(o.id); else zeigeShop(); };
+}
+$('truppeKnopf').onclick = () => { if (mussAnmelden()) return zeigeKonto('start'); if (!setz) zeigeTruppe(); };
 function zeigeKarte(kap) {
   const runen = dorf.karte?.runen ?? {}, frei2 = kapitelFrei(dorf, 2), frei3 = kapitelFrei(dorf, 3);
   // Kapitel (seit 9.12.): Reiter oben; wird ein Kapitel frei, öffnet die Karte einmal von selbst dort
@@ -1234,7 +1246,7 @@ function pruefeTipp() {
 }
 setInterval(pruefeTipp, 300);
 const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
-  anpassen: () => anpassen && { zurueck: anpassen.zurueck.length }, setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
+  tippeWild: () => { const o = dorf.wild.liste[0]; if (o) zeigeWildFenster(o.id); return o; }, wild: () => ({ da: wildes.size, faellt: faellt.length }), anpassen: () => anpassen && { zurueck: anpassen.zurueck.length }, setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
 Promise.all([baueDorf(), baueFiguren(), stelleWachen()]).then(() => { start.basis = true; pruefeStart(); VD.bereit = true; requestAnimationFrame(bild); setTimeout(() => $('hinweis').classList.add('weg'), 12000);

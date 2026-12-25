@@ -1,4 +1,4 @@
-# Übergabe – Stand 23.12.2026
+# Übergabe – Stand 26.12.2026
 
 > **23.12. abends: Bestätigungs-Mail lag bei ihm (GMX) im Spam.** Sein Ziel: Sie darf nicht im Spam landen (versprochen ist das nicht). Neu: eigene Mails in 21 Sprachen,
 > Link über `konto.wellapps.app`, deutlicher Spam-Hinweis im Spiel (`vikings/CLAUDE.md`, „Mails“). Auftrag 25 spielt die Mails ein, Auftrag 26 baut Android 7 / iOS Build 7, nur intern.
@@ -9,6 +9,8 @@
 > nur intern, nichts eingereicht. Beide Apps sind hochgeladen (iPhone erst im 7. Versuch, vorher hatte GitHub keinen Mac frei). Mit echter E-Mail noch nicht durchgespielt.
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
+> **26.12.: Version 1.2 (Nummer 14) ist gebaut:** eigene Dorfwache, Land wächst mit dem Langhaus, Bäume und Felsen wegräumen, Fenster „Truppe“ (`vikings/CLAUDE.md`, letzter Abschnitt, `REGELN` 8).
+> Offen: er fügt den neuen Server-Text ein und testet, eingereicht wird erst nach seinem Ja. **Danach geplant:** Krieger-Arten einzeln ausbauen mit neuem Aussehen (eigener Plan, Tripo nur mit seinem Ja).
 > **25.12. später:** Laut User ist 1.1 im **App Store freigegeben** (Google noch nicht gemeldet). Er will sein Dorf zum Prüfen voll ausgebaut: `vikings/supabase/testdorf-an.sql` / `testdorf-zurueck.sql`, fügt er selbst ein.
 > **25.12.: Version 1.1 (Nummer 13) ist bei BEIDEN Stores eingereicht.** Der User hat Nummer 13 getestet („Passt, veröffentlichen“) und danach ausdrücklich verlangt, dass ich auch Apple einreiche.
 > Google: `produktion` 13 für alle gesetzt, Google prüft. Apple: Version 1.1 mit Build 13 und allen 7 Käufen in einer Einreichung, `WAITING_FOR_REVIEW`, erscheint nach der Freigabe von selbst (`AFTER_APPROVAL`).

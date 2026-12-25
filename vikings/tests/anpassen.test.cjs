@@ -9,7 +9,7 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
   const p = await c.newPage(), seite = []; p.on('pageerror', e => seite.push(String(e)));
   const los = async () => { await p.waitForFunction('window.VD && VD.bereit', null, { timeout: 240000 }); };
   await p.goto(B + 'dorf.html?neu&grafik=sparsam&still'); await los();
-  await p.evaluate(() => { const s = VD.server.liesStand(); s.stufe.holzfaeller = 1; s.roh.gold = 200;
+  await p.evaluate(() => { const s = VD.server.liesStand(); s.stufe.holzfaeller = 1; s.roh.gold = 200; s.landMin = 80; s.wild.liste = [];   // Dorf von vor 1.2 mit 80 × 80 Feldern, ohne eigene Bäume
     s.orte.push({ id: 'holzfaeller1', art: 'holzfaeller', x: -14, z: 8, r: 0 }, { id: 'felsen1', art: 'felsen', x: 12, z: 10, r: 0 }); VD.server.ersetze(s); });
   await p.goto(B + 'dorf.html?grafik=sparsam&still&neigung=60&abstand=70'); await los(); await p.waitForTimeout(1000);
   const ort = id => p.evaluate(id => VD.server.liesStand().orte.find(o => o.id === id), id), bild = (x, z) => p.evaluate(([x, z]) => VD.weltZuBild(x, 1, z), [x, z]), klick = s => p.evaluate(s => document.querySelector(s).click(), s);
