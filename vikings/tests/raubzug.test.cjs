@@ -309,6 +309,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     let d = await page.evaluate(() => VD.info());
     ok(d.orte === 1 && d.gebaeude === 1 && d.fehlend.length === 0, 'neues Dorf: nur das Langhaus steht');
     ok(d.figuren >= 4, 'Figuren laufen im Dorf');
+    // seit 26.12. stehen in neuen Dörfern zufällig verteilte Bäume und Felsen: hier weg damit, sonst steht mal einer auf der Mauerlinie (geprüft in wild.test.cjs)
+    await page.evaluate(() => { const s = VD.server.liesStand(); s.wild.liste = []; s.wild.naechster = 9e15; VD.server.ersetze(s); VD.nimm(s); });
     ok(d.texturMB < 300, `Bilder auf den Oberflächen: ${d.texturMB} MB Grafikspeicher (unter 300)`);
     ok(d.bodenBilder === 3 && d.buesche > 3000, `Boden aus Bildern, ${d.buesche} Grasbüschel`);
     ok(await page.evaluate(() => document.querySelectorAll('#roh span').length === 4 && /500/.test(document.getElementById('roh').textContent)), 'oben stehen die vier Rohstoffe (Start: 500 Holz)');
