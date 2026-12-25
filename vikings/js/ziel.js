@@ -9,13 +9,15 @@
 // - Leben steigt mit der Stufe, Beute: BEUTE_ANTEIL des Lagers (Holz, Lehm, Eisen im Vorratshaus, Gold im Langhaus).
 // - Wachen je nach Langhaus-Stufe um das Langhaus.
 // - Feld: Dorf in der Mitte, ringsum Wiese, vorn Strand; mauer = Rechteck um alle Gebäude (dort darf niemand absetzen).
-import { BAUTEN, K, MAUER_LEBEN, TURM_SCHADEN, STUECK } from './sim.js';
+import { BAUTEN, EINHEITEN, AUS_KASERNE, K, MAUER_LEBEN, TURM_SCHADEN, STUECK } from './sim.js';
+import { bonus, dorfwache } from './wirtschaft.js';
 import { BAUARTEN, grundflaeche, modellStufe, stueckStufe } from './dorfplan.js';
 
 export const MASS = 0.5;                 // Meter im Kampf je Meter im eigenen Dorf
 export const BEUTE_ANTEIL = 0.2;         // so viel vom Lager kann man rauben (Vorschlag, der User kann ändern)
 const LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];   // Leben der Gebäude je Stufe (4–10 seit 22.12.)
 const WACHEN = [3, 4, 5, 5, 6, 6, 7, 7, 8, 8];                // Wachen je Langhaus-Stufe
+export const WACHE_TEIL = 0.65;          // Leben und Schaden der eigenen Dorfwache gegenüber denselben Kriegern im Raubzug (gemessen in tests/ziel.test.mjs)
 const RAND = 9;                          // Wiese rings um das Dorf (Meter im Kampf)
 
 const stufeVon = (stand, art) => { const g = BAUARTEN[art]?.geb ?? (art === 'tor' ? 'palisade' : null); return g ? Math.max(1, Math.min(LEBEN_STUFE.length, stand.stufe?.[g] ?? 1)) : 1; };
@@ -60,6 +62,11 @@ export function alsZiel(stand, name = 'Fremdes Dorf') {
   const mauer = { x0: x0 + dx, x1: x1 + dx, z0: z0 + dz, z1: z1 + dz };
   const lh = bauten.find(b => b.typ === 'langhaus'), n = WACHEN[stufeVon(stand, 'langhaus') - 1], wachen = [];
   for (let i = 0; i < n; i++) { const w = i / n * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + 1.4; wachen.push({ x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3) }); }
+  // Eigene Dorfwache (seit 26.12.): Schwertkämpfer im inneren Ring, Schützen und Seherin dahinter; stark wie im eigenen Raubzug
+  const eigene = dorfwache(stand);
+  if (eigene) { wachen.length = 0; const b = bonus(stand), liste = Object.entries(eigene).flatMap(([typ, z]) => Array(z).fill(typ)), hinten = t => EINHEITEN[t].fern || EINHEITEN[t].heilt;
+    for (const [gruppe, weit] of [[liste.filter(t => !hinten(t)), 2.6], [liste.filter(hinten), 1.2]]) gruppe.forEach((typ, i) => { const w = i / gruppe.length * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + weit, k = AUS_KASERNE.has(typ) ? b.kaserne : 1;
+      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: b.leben * k * WACHE_TEIL, schaden: b.schaden * k * WACHE_TEIL }); }); }
   return { spieler: true, name, mauer, feld: { b: breite, t: tiefe }, bauten, wachen, deko,
     mauerStufe: stufeVon(stand, 'palisade'), turmStufe: stufeVon(stand, 'wachturm'), faktor: 1, plan: 'spieler' };
 }

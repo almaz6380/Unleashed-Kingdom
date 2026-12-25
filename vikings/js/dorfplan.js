@@ -69,8 +69,15 @@ export const ARTEN_GEBAEUDE = Object.keys(BAUARTEN).filter(a => BAUARTEN[a].geb 
 // 90°-Schritten). Bauland = die Felder x −28…28, z −31…25; dahinter steigen Hügel an, vorn beginnt bei z = 24 der Strand.
 // seit 23.12. 80 × 80 statt 56 × 56 (Wunsch des Users: „die insel könnte ruhig größer sein“): nach hinten und zu den Seiten, vorn bleibt die Küste.
 // Verschoben nur um ganze Felder, darum liegen alte Dörfer weiter genau auf dem Raster.
-export const RASTER = { feld: 1, x0: -40, z0: -55, n: 80 };
+// seit 26.12. höchstens 120 × 120 (Wunsch des Users: „das dorf könnte ruhig größer sein“, gewählt: „Wächst mit dem Langhaus“). RASTER und LAND
+// sind das größte Land; was ein Dorf wirklich hat, sagt landFuer(stand). Vorn bleibt immer die Küste.
+export const RASTER = { feld: 1, x0: -60, z0: -95, n: 120 };
 export const LAND = { x0: RASTER.x0, x1: RASTER.x0 + RASTER.n, z0: RASTER.z0, z1: RASTER.z0 + RASTER.n, kueste: 24 };
+export const landVon = n => ({ n, x0: -n / 2, x1: n / 2, z0: LAND.z1 - n, z1: LAND.z1, kueste: LAND.kueste });
+const LAND_STUFE = [60, 60, 66, 72, 80, 86, 92, 98, 106, 112, 120];   // Felder je Seite nach Langhaus-Stufe (Vorschlag)
+export const landFelder = (stufe, min = 0) => Math.max(min, LAND_STUFE[Math.max(0, Math.min(10, stufe ?? 1))]);
+// Das Land eines Dorfs. landMin: Dörfer von vor dem 26.12. behalten ihre 80 Felder (wirtschaft.js ergaenze)
+export const landFuer = stand => landVon(landFelder(stand?.stufe?.langhaus, stand?.landMin ?? 0));
 // Fest stehende Hindernisse (Langschiff im Wasser)
 export const FEST = [{ id: 'langschiff', art: 'fest', x: 4, z: 31, r: 90, flaeche: [10, 19] }];
 
@@ -102,16 +109,16 @@ export function rasterOrt(o) {
 const ueberlappen = (a, b) => a[0] < b[1] - 1e-6 && b[0] < a[1] - 1e-6 && a[2] < b[3] - 1e-6 && b[2] < a[3] - 1e-6;
 
 // Liegt der Ort auf dem Bauland? Die Werft muss ans Ufer und darf ins Wasser ragen.
-export function aufBauland(o) {
+export function aufBauland(o, LAND_ = LAND) {
   const [x0, x1, z0, z1] = ausmass(o), b = BAUARTEN[o.art];
-  if (x0 < LAND.x0 - 1e-6 || x1 > LAND.x1 + 1e-6 || z0 < LAND.z0 - 1e-6) return false;
+  if (x0 < LAND_.x0 - 1e-6 || x1 > LAND_.x1 + 1e-6 || z0 < LAND_.z0 - 1e-6) return false;
   if (b?.ufer) return o.z >= LAND.kueste - 5 && z1 <= LAND.kueste + 6;
   return z1 <= LAND.z1 + 1e-6;
 }
 // Darf der Ort hier stehen? orte: alle anderen Orte (der eigene wird über die id übersprungen). { ok, grund }
 // Felder teilen sich nicht; direkt nebeneinander ist erlaubt.
-export function passt(orte, o) {
-  if (!aufBauland(o)) return { ok: false, grund: BAUARTEN[o.art]?.ufer ? 'Die Werft muss ans Ufer' : 'Hier ist kein Bauland' };
+export function passt(orte, o, land = LAND) {
+  if (!aufBauland(o, land)) return { ok: false, grund: BAUARTEN[o.art]?.ufer ? 'Die Werft muss ans Ufer' : 'Hier ist kein Bauland' };
   const meins = ausmass(o), mauer = BAUARTEN[o.art]?.mauer;
   for (const a of [...orte, ...FEST]) { if (a.id === o.id) continue;
     if (mauer && BAUARTEN[a.art]?.mauer) {   // Mauer, Türme und Tor dürfen sich an Ecken überlappen; zwei Mauerstücke nicht übereinander
@@ -122,12 +129,17 @@ export function passt(orte, o) {
 }
 
 // Freien Platz nahe (x, z) suchen, Feld für Feld in Ringen nach außen (z. B. für ein neues Gebäude in der Bildmitte)
-export function freierPlatz(orte, art, x, z, r = 0) {
+export function freierPlatz(orte, art, x, z, r = 0, land = LAND) {
   for (let ring = 0; ring <= RASTER.n; ring++)
     for (let dx = -ring; dx <= ring; dx++) for (let dz = -ring; dz <= ring; dz++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
-      const o = rasterOrt({ id: '_neu', art, x: x + dx, z: z + dz, r }); if (passt(orte, o).ok) return o; }
+      const o = rasterOrt({ id: '_neu', art, x: x + dx, z: z + dz, r }); if (passt(orte, o, land).ok) return o; }
   return null;
 }
+// Alles, was im Weg steht: Gebäude und Wildwuchs (Bäume und Felsen, die von selbst wachsen, wirtschaft.js lassWachsen)
+export const hindernisse = stand => stand.wild?.liste?.length ? [...stand.orte, ...stand.wild.liste] : stand.orte;
+// Dorfplatz: am Lagerfeuer, sonst ein Stück vor dem Langhaus. Von hier führen die Wege zu den Gebäuden.
+export function dorfplatz(orte) { const f = orte.find(o => o.art === 'feuerstelle'); if (f) return { x: f.x, z: f.z };
+  const l = orte.find(o => o.art === 'langhaus') ?? { x: 0, z: -12 }; return { x: l.x, z: Math.min(LAND.z1 - 4, l.z + 12) }; }
 // Höchstzahl je Bauart; ab Stufe 6 ein dritter Wachturm (seit 22.12.), Mauerstücke 60, ab Mauer-Stufe 4 80 (seit 24.12., vorher 40). stufe: die Gebäude-Stufen des Dorfs
 export function hoechstens(art, stufe) { const b = BAUARTEN[art]; return b.mehrAb && (stufe?.[b.geb] ?? 0) >= b.mehrAb.stufe ? b.mehrAb.max : b.max; }
 // Jedes Mauerstück hat seine eigene Stufe s am Ort (seit 24.12., Wunsch des Users: „Es soll jedes einzeln verbessert werden“). Ohne s (Dörfer von

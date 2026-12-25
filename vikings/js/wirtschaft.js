@@ -11,7 +11,7 @@ export const ROH_BILD = { holz: '🪵', lehm: '🧱', eisen: '⛓️', gold: '�
 export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt="${ROH_BILD[k] ?? ''}" draggable="false">`;
 export const MAX_STUFE = 10;   // seit 22.12. (vorher 3), Werte und Zeiten vom User so bestätigt (STUFEN-PLAN.md)
 const MIN = 60 * 1000;
-import { startOrte, alteOrte, rasterOrt, passt, freierPlatz, stueckStufe } from './dorfplan.js';
+import { BAUARTEN, startOrte, alteOrte, rasterOrt, passt, freierPlatz, stueckStufe, landFuer, landFelder, hindernisse, dorfplatz, ausmass } from './dorfplan.js';
 import { mulberry32, MAUER_LEBEN, TURM_SCHADEN, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
@@ -71,7 +71,7 @@ export function neuerSpielstand(jetzt) {
   return { v: 3, zeit: jetzt, roh: { holz: 500, lehm: 400, eisen: 150, gold: 50 },
     stufe: Object.fromEntries(Object.keys(DORF_GEBAEUDE).map(k => [k, k === 'langhaus' || k === 'palisade' ? 1 : 0])),
     voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 },     // was in den Gebäuden schon bereit liegt
-    bau: null, raubzuege: 0, orte: startOrte(), schritte: Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, false])), karte: { runen: {} }, aufgaben: null };
+    bau: null, raubzuege: 0, orte: startOrte(), schritte: Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, false])), karte: { runen: {} }, aufgaben: null, landMin: 0 };
 }
 // Spielstand aus dem Speicher: ältere Fassungen ergänzen. Vor dem 1.12. gab es keine Orte, alle Gebäude standen fest
 // und hatten mindestens Stufe 1: die bleiben so stehen, wie der User sie kennt.
@@ -81,14 +81,16 @@ export function ergaenze(stand) {
   if (alt) stand.orte = alteOrte();
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);   // seit 2.12. auf Feldern (Drehung 90°)
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 3;
+  stand.landMin ??= 80;   // Dörfer von vor dem 26.12. behalten ihre 80 × 80 Felder
   // Vorratshaus-Platz seit 11.12. 8 statt 6 m: stößt es jetzt an einen Nachbarn, rückt es auf den nächsten freien Platz
   stand.orte = stand.orte.map(o => { if (o.art !== 'vorratshaus') return o; const rest = stand.orte.filter(q => q !== o);
-    if (passt(rest, o).ok) return o; const f = freierPlatz(rest, o.art, o.x, o.z, o.r); return f ? { ...f, id: o.id } : o; });
+    if (passt(rest, o).ok) return o; const f = freierPlatz(rest, o.art, o.x, o.z, o.r, landFuer(stand)); return f ? { ...f, id: o.id } : o; });
   // seit 24.12. hat jedes Mauerstück seine eigene Stufe: bisherige behalten die der ganzen Mauer
   for (const o of stand.orte) if (o.art === 'palisade' && !Number.isInteger(o.s)) o.s = stueckStufe(stand, o);
   // Erste Schritte (seit 2.12.): alte Dörfer haben alles schon gebaut, dort gibt es kein Gold geschenkt
   stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, alt]));
   stand.karte ??= { runen: {} }; stand.aufgaben ??= null;   // seit 5.12.
+  if (!stand.wild) { stand.wild = { liste: [], naechster: (stand.zeit ?? 0) + WILD_STUNDEN * 3600000, nr: 0, seed: Math.floor((stand.zeit ?? 0) / 1000) % 1e9 }; for (let i = 0; i < WILD_START; i++) wachse(stand); }
   return stand;
 }
 // Geführter Start (seit 2.12., vom User gewählt): erst Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus bauen; jeder
@@ -125,11 +127,52 @@ export function aktualisiere(stand, jetzt) {
   // seit 15.12. mehrere Bauarbeiter: jeder fertige Bau wird der Reihe nach abgeschlossen (bis dahin die alte Stufe)
   for (;;) { const b = baustellen(stand).filter(x => x.bis <= jetzt).sort((a, c) => a.bis - c.bis)[0]; if (!b) break;
     schritt(b.bis); entferneBau(stand, b);
-    if (b.geb !== 'palisade') { stand.stufe[b.geb] = b.stufe; continue; }
+    if (b.geb !== 'palisade') { const vorher = landFuer(stand); stand.stufe[b.geb] = b.stufe;
+      if (b.geb === 'langhaus' && stand.wild && landFuer(stand).n > vorher.n) for (let i = 0; i < WILD_LAND && stand.wild.liste.length < WILD_MAX; i++) wachse(stand, vorher);   // auf neuem Land stehen schon ein paar Bäume
+      continue; }
     // Bau der ganzen Mauer (nur noch aus Apps vor Regeln 7): hebt alle Stücke an, die darunter liegen
     stand.stufe.palisade = Math.max(stand.stufe.palisade, b.stufe); for (const o of stand.orte ?? []) if (o.art === 'palisade') o.s = Math.max(stueckStufe(stand, o), b.stufe); }
-  schritt(jetzt);
+  schritt(jetzt); lassWachsen(stand, jetzt);
   return stand;
+}
+
+// ---------- Wildwuchs (seit 26.12., Wunsch des Users: „bäume etc entfernen können. wachsen aber an freien flächen nach“; Zahlen ein Vorschlag) ----------
+// stand.wild = { liste: [{ id, art: 'kiefer' | 'felsen', x, z, r }], naechster, nr, seed }, getrennt von stand.orte: gekaufter oder selbst
+// gesetzter Schmuck zählt nicht mit. Zufall nur aus seed und nr, darum rechnen Handy und Server dasselbe.
+export const WILD_STUNDEN = 8, WILD_MAX = 12, WILD_START = 6, WILD_LAND = 3;
+export const WILD_LOHN = { kiefer: { holz: 40 }, felsen: { lehm: 40, eisen: 10 } };
+// Darf hier etwas wachsen? Zwei Felder Abstand zu allem, nicht vor dem Tor, nicht auf Dorfplatz und Wegen, nicht am Ufer
+function wildFrei(orte, o, land) {
+  if (!passt(orte, o, land).ok || o.z > land.kueste - 6) return false;
+  const p = dorfplatz(orte), [x0, x1, z0, z1] = ausmass(o); if (Math.hypot(o.x - p.x, o.z - p.z) < 9) return false;
+  for (const a of orte) { const [a0, a1, b0, b1] = ausmass(a), r = a.art === 'tor' ? 6 : 2; if (x0 - r < a1 && a0 < x1 + r && z0 - r < b1 && b0 < z1 + r) return false;
+    const b = BAUARTEN[a.art]; if (!b || (b.schmuck && a.art !== 'huette' && a.art !== 'fischerhuette') || a.art === 'palisade') continue;
+    const dx = a.x - p.x, dz = a.z - p.z, t = Math.max(0, Math.min(1, ((o.x - p.x) * dx + (o.z - p.z) * dz) / (dx * dx + dz * dz || 1)));   // Weg vom Dorfplatz zum Gebäude
+    if (Math.hypot(o.x - p.x - dx * t, o.z - p.z - dz * t) < 3) return false; }
+  return true;
+}
+// Ein Stück wachsen lassen; ausser: nur außerhalb dieses Lands (für neu gewonnenes Land). Findet sich kein Platz, wächst nichts.
+function wachse(stand, ausser = null) {
+  const w = stand.wild, land = landFuer(stand), rnd = mulberry32((w.seed + w.nr * 7919) | 0), art = rnd() < 0.25 ? 'felsen' : 'kiefer', alle = hindernisse(stand); w.nr++;
+  for (let i = 0; i < 40; i++) {
+    const o = rasterOrt({ id: 'wild' + w.nr, art, x: land.x0 + rnd() * land.n, z: land.z0 + rnd() * land.n, r: Math.floor(rnd() * 4) * 90 });
+    if (ausser && o.x > ausser.x0 && o.x < ausser.x1 && o.z > ausser.z0) continue;
+    if (wildFrei(alle, o, land)) { w.liste.push({ id: o.id, art, x: o.x, z: o.z, r: o.r }); return true; } }
+  return false;
+}
+// Alle WILD_STUNDEN ein Stück, höchstens WILD_MAX zugleich. Verpasste Zeit wird nachgeholt.
+export function lassWachsen(stand, jetzt) {
+  const w = stand.wild; if (!w) return;
+  const H = WILD_STUNDEN * 3600000;
+  while (w.naechster <= jetzt && w.liste.length < WILD_MAX) { wachse(stand); w.naechster += H; if (w.naechster < jetzt - WILD_MAX * H) w.naechster = jetzt - WILD_MAX * H; }
+  if (w.liste.length >= WILD_MAX) w.naechster = Math.max(w.naechster, jetzt + H);   // voll: erst nach dem Wegräumen zählt die Zeit wieder
+}
+// Wegräumen: weg ist es sofort, der Lohn geht ins Lager, soweit er passt. Gibt { art, da } oder null.
+export function raeume(stand, id) {
+  const w = stand.wild, o = w?.liste.find(q => q.id === id); if (!o) return null;
+  w.liste = w.liste.filter(q => q !== o); const da = {};
+  for (const [r, n] of Object.entries(WILD_LOHN[o.art])) { const v = Math.max(0, Math.min(n, lagerGrenze(stand, r) - stand.roh[r])); stand.roh[r] += v; da[r] = v; }
+  return { art: o.art, da };
 }
 
 // Einsammeln: aus dem Gebäude ins Lager, soweit es passt; der Rest bleibt im Gebäude
@@ -274,6 +317,19 @@ export function stelleAuf(stand, truppe) {
   if (plaetzeVon(t) > plaetze(stand)) return false;
   stand.aufstellung = { truppe: t, max: plaetze(stand) }; return true;
 }
+// ---------- Dorfwache (seit 26.12., vom User gewählt: „Eigene Dorfwache aufstellen“) ----------
+// Eine zweite Truppe nur für die Verteidigung, aus denselben Kriegern (ohne Anführer). Plätze nach Langhaus-Stufe (Vorschlag).
+// Ohne eigene Dorfwache bleiben die einfachen Wachen (js/ziel.js WACHEN).
+export const WACH_PLAETZE = [6, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16];
+export const wachPlaetze = stand => WACH_PLAETZE[Math.max(0, Math.min(10, stand?.stufe?.langhaus ?? 1))];
+export function pruefeWache(stand, truppe) {
+  const frei = freieKrieger(stand), t = {};
+  for (const [k, n] of Object.entries(truppe ?? {})) { if (!(n > 0)) continue; if (!frei.includes(k) || !Number.isFinite(+n)) return null; if (Math.floor(n) > 0) t[k] = Math.floor(n); }
+  return Object.keys(t).length && plaetzeVon(t) <= wachPlaetze(stand) ? t : null;
+}
+export const dorfwache = stand => stand?.wache ? pruefeWache(stand, stand.wache) : null;
+export function stelleWacheAuf(stand, truppe) { const t = pruefeWache(stand, truppe); if (!t) return false; stand.wache = t; return true; }
+
 export function truppeMit(truppe, b) { const t = { ...truppe }; for (const [k, n] of Object.entries(b.truppe ?? {})) t[k] = (t[k] ?? 0) + n; return t; }
 
 // Beute mit dem Zuschlag der Methalle (und dem Faktor des überfallenen Dorfs)
@@ -286,9 +342,9 @@ export function verbucheBeute(stand, beute) {
 }
 
 // Was ein Gebäude auf einer Stufe bewirkt, als kurzer Text fürs Fenster im Dorf
-export function wirkung(geb, s, grundTruppe = 13) {
+export function wirkung(geb, s, landMin = 0) {
   const g = DORF_GEBAEUDE[geb];
-  if (geb === 'langhaus') return `Andere Gebäude bis Stufe ${Math.min(MAX_STUFE, s + 1)}`;
+  if (geb === 'langhaus') return `Andere Gebäude bis Stufe ${Math.min(MAX_STUFE, s + 1)}, ${landFelder(s, landMin)} × ${landFelder(s, landMin)} Felder Land, ${WACH_PLAETZE[s]} Plätze für die Dorfwache`;
   if (g.prod) return `${g.proStunde[s]} ${ROH_NAME[g.prod]} je Stunde, Platz für ${Math.round(g.proStunde[s] * LAGER_STUNDEN)}`;
   if (geb === 'vorratshaus') return `${g.lager[s].toLocaleString('de')} je Rohstoff, ${g.gold[s].toLocaleString('de')} Gold`;
   if (geb === 'schmiede') return s > 1 ? `+${Math.round(g.schaden[s] * 100)} % Schaden` : 'noch kein Stahl (Stufe 2: +10 % Schaden)';

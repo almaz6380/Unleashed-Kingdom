@@ -10,7 +10,7 @@
 //   Verlust wie bei echten Überfällen: höchstens BEUTE_ANTEIL aus zerstörten Lagern, danach SCHUTZ_STUNDEN Schutz.
 import { mulberry32, Raubzug, botEingaben } from './sim.js';
 import { DORF_GEBAEUDE, MAX_STUFE, ROHSTOFFE, neuerSpielstand, dorfLevel, lagerGrenze, bonus, aufstellung, raubzugFrei, ersteSchritte } from './wirtschaft.js';
-import { alteOrte, freierPlatz, neueId } from './dorfplan.js';
+import { alteOrte, freierPlatz, neueId, landVon } from './dorfplan.js';
 import { alsZiel, angriffsOrt } from './ziel.js';
 
 export const BOT_ZAHL = 400;
@@ -96,7 +96,7 @@ export function botStand(n, jetzt) {
   // jedes Gebäude nach denselben Regeln wie beim Spieler setzen (Bauland, keine Überlappung); wichtige zuerst
   const reihe = o => o.art === 'langhaus' ? 0 : ['palisade', 'tor', 'wachturm'].includes(o.art) ? 1 : ['kiefer', 'felsen', 'truhe', 'baumaterial', 'runenstein', 'huette', 'fischerhuette', 'feuerstelle'].includes(o.art) ? 3 : 2;
   const gesetzt = [];
-  for (const o of [...orte].sort((a, b) => reihe(a) - reihe(b))) { const p = freierPlatz(gesetzt, o.art, o.x, o.z, o.r ?? 0);
+  for (const o of [...orte].sort((a, b) => reihe(a) - reihe(b))) { const p = freierPlatz(gesetzt, o.art, o.x, o.z, o.r ?? 0, landVon(80));   // 80 Felder wie bis 25.12.: die Computer-Dörfer bleiben gleich
     if (p && (reihe(o) !== 1 || Math.hypot(p.x - o.x, p.z - o.z) < 0.5)) gesetzt.push({ ...p, id: neueId(gesetzt, o.art) }); }
   st.orte = gesetzt;
   // Lager: zwischen 30 und 90 % der Grenze, jeden halben Tag neu gefüllt
