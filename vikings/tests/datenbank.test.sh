@@ -167,5 +167,31 @@ ok "$(q "select public.name_frei('Vertippt')")$(q "select count(*) from auth.use
 for i in 1 2 3 4 5; do verwirf Echt falsch123 >/dev/null; done
 ok "$(verwirf Echt drachenboot | grep -c 'zu viele')" "1" "nach 5 falschen Versuchen gesperrt"
 
+echo "Dorf zum Prüfen (testdorf-an.sql, testdorf-zurueck.sql): nur ein Dorf, mit Sicherung"
+node --input-type=module -e "
+import { writeFileSync as w } from 'node:fs'; import { sqlAn, sqlZurueck } from '$PWD/werkzeug/testdorf.mjs'; import { neuesDorf } from '$PWD/js/dorfserver.js';
+import { readFileSync as r } from 'node:fs'; if (r('supabase/testdorf-an.sql', 'utf8') !== sqlAn() || r('supabase/testdorf-zurueck.sql', 'utf8') !== sqlZurueck()) { console.log('  ✗ SQL-Dateien sind nicht aktuell: node werkzeug/testdorf.mjs'); process.exit(1); }
+const d = neuesDorf(1000); d.kaeufe = ['alt-1']; d.karte.runen = { 1: 3 }; w('$SQL.dorf', JSON.stringify(d));" || fehler=$((fehler+1))
+DORF=$(cat "$SQL.dorf"); rm -f "$SQL.dorf"
+q "delete from public.spielstand; insert into public.spielstand (nutzer, daten, version) values ('$A', '$DORF', 5), ('$B', '$DORF', 7); update public.spieler set schutz_bis = now() - interval '1 day'" >/dev/null
+lauf() { sed "s/DEIN-NAME/$2/" "supabase/testdorf-$1.sql" > "$SQL"; $P "psql -X -q -t -A -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1; }
+alles() { q "select md5(string_agg(s::text, '|' order by s.nutzer)) from public.spielstand s; select md5(string_agg(s::text, '|' order by s.id)) from public.spieler s"; }
+fremd() { q "select md5(string_agg(s::text, '|' order by s.nutzer)) from public.spielstand s where nutzer <> '$A'; select md5(string_agg(s::text, '|' order by s.id)) from public.spieler s where id <> '$A'"; }
+V=$(alles); F=$(fremd)
+for n in DEIN-NAME Niemand % "" ; do ok "$(lauf an "$n" | grep -c 'nichts geändert')$([ "$(alles)" = "$V" ] && echo gleich)" "1gleich" "Name „$n“: Meldung, nichts geändert"; done
+ok "$(lauf an ' ragnar ' | tail -1)" "fertig" "Ragnar (klein geschrieben): fertig"
+ok "$(fremd)" "$F" "alle anderen Dörfer und Spieler unverändert"
+D() { q "select $1 from public.spielstand where nutzer = '$A'"; }
+ok "$(D "version || ' ' || (daten#>>'{stufe,langhaus}') || ' ' || jsonb_array_length(jsonb_path_query_array(daten, '\$.orte[*] ? (@.art == \"palisade\" && @.s == 10)')) || ' ' || (daten#>>'{karte,runen,1}') || (daten#>>'{karte,runen,24}') || ' ' || (daten#>>'{kaeufe,0}')")" "6 10 80 31 alt-1" "Stufe 10, 80 Mauerstücke auf 10, Karte offen, bessere Runen und Käufe bleiben"
+ok "$(q "select schutz_bis > now() + interval '2 days' from public.spieler where id = '$A'")" "t" "vor Überfällen geschützt"
+[ -n "${DORF_ZIEL:-}" ] && D daten > "$DORF_ZIEL"
+ok "$(lauf an Ragnar | tail -1)$(q "select daten#>>'{stufe,langhaus}' from public.testdorf_sicherung")" "fertig1" "zweimal ausgeführt: die Sicherung bleibt das alte Dorf"
+ok "$(als $A 'select count(*) from public.testdorf_sicherung' | grep -c denied)" "1" "kein Handy kommt an die Sicherung"
+q "update public.spielstand set daten = jsonb_set(daten, '{kaeufe}', '[\"alt-1\", \"neu-2\"]') where nutzer = '$A'" >/dev/null
+ok "$(lauf zurueck Astrid | grep -c 'keine Sicherung')" "1" "Zurück für jemanden ohne Sicherung: Meldung"
+ok "$(lauf zurueck Ragnar | tail -1)" "fertig" "Zurück: fertig"
+ok "$(D "(daten - 'kaeufe') = ('$DORF'::jsonb - 'kaeufe') and daten->'kaeufe' = '[\"alt-1\", \"neu-2\"]' and version = 8")" "t" "altes Dorf genau wie vorher, Käufe nur einmal gutgeschrieben"
+ok "$(fremd)$(q 'select count(*) from public.testdorf_sicherung')" "${F}0" "andere immer noch unverändert, Sicherung aufgeräumt"
+
 rm -f "$SQL"
 [ $fehler -eq 0 ] && echo "Alles grün" || { echo "$fehler Prüfung(en) fehlgeschlagen"; exit 1; }

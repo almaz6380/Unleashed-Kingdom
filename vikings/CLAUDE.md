@@ -1049,3 +1049,8 @@ Gewählt: „Größer und näher“ und „Mehr Mauern“; „Heller und bunter�
   Dinge, die man nie nah sieht. Volles Dorf Stufe 10 mit 80 Stücken 1,05 Mio. Dreiecke (Nummer 12: 0,91), 195 MB. Auf einem echten Handy nicht geprüft.
 - **„Man sieht nicht, wie viele Bauarbeiter frei sind“:** `#arbeiterFrei` unter den Rohstoffen, immer zu sehen („2/3 frei“, orange bei 0), Tipp öffnet den Shop. `#baut` zeigt nur noch die laufenden Bauten.
 - Prüfung: `tests/schilder.test.cjs` (Bilder 77, 78), `mauer.test.cjs` (75, 76), letzter Abschnitt in `dorfserver.test.mjs`.
+
+## Dorf des Users zum Prüfen voll ausbauen (seit 25.12., sein Wunsch: „dass mein dorf ausgemaxt ist, damit ich alles prüfen kann“, „aber nur mein dorf“)
+`supabase/testdorf-an.sql` und `testdorf-zurueck.sql`, gebaut mit `node vikings/werkzeug/testdorf.mjs` (nach Änderungen an Regeln neu bauen). Er trägt in `DEIN-NAME` seinen Namen ein und führt sie selbst im
+SQL Editor aus. Trifft der Name nicht genau ein Konto, ändert sich nichts. Sicherung in `public.testdorf_sicherung`; „an“ zweimal überschreibt sie nicht. Zurück behält `kaeufe` und einen gekauften 3. Bauarbeiter.
+In der Testzeit gekauftes Gold ginge verloren: vorher sagen. Prüfung: letzter Abschnitt in `tests/datenbank.test.sh`. Kein neuer Server-Text, keine neue App.
