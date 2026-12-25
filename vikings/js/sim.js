@@ -59,7 +59,7 @@ export const EINHEITEN = {
 };
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
-const AUS_KASERNE = new Set(['berserker', 'speer', 'schildmaid', 'seherin']);   // js/wirtschaft.js kaserne.krieger
+export const AUS_KASERNE = new Set(['berserker', 'speer', 'schildmaid', 'seherin']);   // js/wirtschaft.js kaserne.krieger
 export const TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
 // Plätze, die eine Truppe belegt (der Anführer zählt nicht)
 export const plaetzeVon = truppe => Object.entries(truppe ?? {}).reduce((s, [k, n]) => s + (EINHEITEN[k]?.platz ?? 0) * (n || 0), 0);
@@ -208,7 +208,8 @@ export class Raubzug {
         beute: b.beute ?? t.beute ?? {}, art: b.art, si: b.si, zerstoert: false, takt: 0.5 + i * 0.13 }; });
     this.heileListe();
     for (const w of dorf.wachen) { const f = this.neueFigur(w.typ ?? 'wache', 1, w.x, w.z, { posten: { x: w.x, z: w.z }, r: 0 });
-      if (dorf.staerke) { f.staerke = dorf.staerke; f.leben = f.maxLeben = Math.round(f.leben * dorf.staerke); } }   // Kapitel 2: stärkere Wachen
+      if (dorf.staerke) { f.staerke = dorf.staerke; f.leben = f.maxLeben = Math.round(f.leben * dorf.staerke); }   // Kapitel 2: stärkere Wachen
+      if (w.leben) { f.staerke = w.schaden; f.heilt = w.schaden; f.leben = f.maxLeben = Math.round(f.leben * w.leben); } }   // eigene Dorfwache eines Spielers (js/ziel.js)
   }
 
   // Was noch steht, in der Reihenfolge von bauten (seit 24.12. für Dörfer mit 80 Mauerstücken: spart über die Hälfte der Rechenzeit, Ergebnis unverändert)
@@ -381,7 +382,7 @@ export class Raubzug {
     if (f.takt <= 0) {
       const geheilt = [];
       for (const g of this.figuren) { if (g.team !== f.team || g.zustand === 'tot' || g.leben >= g.maxLeben) continue;
-        if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) { const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.kaserne(f.typ)) : t.heilt, g.maxLeben - g.leben); g.leben += v; geheilt.push(g.id); } }
+        if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) { const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.kaserne(f.typ)) : f.heilt ? Math.round(t.heilt * f.heilt) : t.heilt, g.maxLeben - g.leben); g.leben += v; geheilt.push(g.id); } }
       if (geheilt.length) { f.takt = t.takt; f.schlagNr++; this.ereignisse.push({ art: 'heil', id: f.id, x: f.x, z: f.z, ziele: geheilt }, { art: 'schlag', id: f.id }); }
     }
     if (best && bd > 1.6) { f.zustand = 'lauf'; f.ziel = { fig: best.id }; this.laufe(f, best.x, best.z, t.tempo * eilig, null); }

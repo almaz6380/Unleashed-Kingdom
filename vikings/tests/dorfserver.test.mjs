@@ -8,7 +8,7 @@ import { Raubzug, Feldschlacht, botEingaben, botSchlacht, dorfNr, SCHLACHTEN, DO
 import { neuerSpielstand, aufstellung, bonus, mehrBeute } from '../js/wirtschaft.js';
 import { botStand, alsGegner } from '../js/bots.js';
 import { alsZiel, angriffsOrt } from '../js/ziel.js';
-import { freierPlatz } from '../js/dorfplan.js';
+import { freierPlatz, hindernisse, landFuer } from '../js/dorfplan.js';
 
 let fehler = 0;
 const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
@@ -29,7 +29,7 @@ ok(fuehreAus(start, { name: 'laden' }, {}).ok === false, 'ohne Zeit abgewiesen')
 const vorher = JSON.stringify(start); tu(start, 'sammeln', { geb: 'holzfaeller' }); ok(JSON.stringify(start) === vorher, 'Eingang wird nie verändert');
 
 console.log('Setzen und Bauen');
-const platz = (s, art) => freierPlatz(s.orte, art, 0, 0);
+const platz = (s, art) => freierPlatz(hindernisse(s), art, 0, 0, 0, landFuer(s));
 let s = start;
 const p1 = platz(s, 'holzfaeller');
 a = tu(s, 'setzen', { art: 'holzfaeller', ...p1 }); ok(a.ok && a.stand.bau?.geb === 'holzfaeller' && a.stand.roh.holz < 500, 'Holzfällerlager gesetzt: bezahlt, Bau läuft');
@@ -57,7 +57,7 @@ ok(!tu(s, 'verbessern', { geb: 'lehmgrube' }).ok, 'Verbessern eines ungesetzten 
 { const l = JSON.parse(JSON.stringify(s)); l.stufe.holzfaeller = 2; l.roh = { holz: 9999, lehm: 9999, eisen: 9999, gold: 999 };
   a = tu(l, 'verbessern', { geb: 'holzfaeller' }, J + 10 * MIN); ok(!a.ok && /Langhaus/.test(a.fehler), 'Holzfäller Stufe 3 erst nach Langhaus 2 (' + a.fehler + ')'); }
 a = tu(s, 'verbessern', { geb: 'langhaus' }, J + 10 * MIN); ok(a.ok === (s.roh.holz >= 0 && !!a.stand) || !a.ok, 'Langhaus verbessern: ' + (a.ok ? 'gebaut' : a.fehler));
-a = tu(s, 'verschieben', { ...freierPlatz(s.orte.filter(o => o.id !== huette), 'huette', 15, -20), id: huette }); ok(a.ok, 'Hütte verschoben');
+a = tu(s, 'verschieben', { ...freierPlatz(hindernisse(s).filter(o => o.id !== huette), 'huette', 15, -20, 0, landFuer(s)), id: huette }); ok(a.ok, 'Hütte verschoben');
 ok(!tu(s, 'verschieben', { id: huette, x: p1.x, z: p1.z, r: 0 }).ok, 'Verschieben auf belegten Platz abgewiesen');
 ok(tu(s, 'entfernen', { id: huette }).ok && !tu(s, 'entfernen', { id: 'langhaus1' }).ok, 'Schmuck wegräumen ja, Langhaus nein');
 // Mauerstück kostet Holz
@@ -176,7 +176,7 @@ console.log('Gebündelte Funktion (supabase/functions/dorf/index.ts)');
 
 // ---------- Gold beim ersten Bau, Auffüllen, Schmuck für Gold (Regeln 5, 22.12.) ----------
 { const D = await import('../js/dorfserver.js'), W = await import('../js/wirtschaft.js'), P = await import('../js/dorfplan.js'), t0 = Date.UTC(2026, 11, 22), los = (s, name, daten, mehr = {}) => D.fuehreAus(s, { name, daten }, { jetzt: t0, ...mehr });
-  const ort = (s, art) => { const o = P.freierPlatz(s.orte, art, 0, art === 'werft' ? 22 : 4); return { art, x: o.x, z: o.z, r: o.r }; };
+  const ort = (s, art) => { const o = P.freierPlatz(P.hindernisse(s), art, 0, art === 'werft' ? 22 : 4, 0, P.landFuer(s)); return { art, x: o.x, z: o.z, r: o.r }; };
   const setze = (s, art, mehr) => los(s, 'setzen', ort(s, art), mehr), fertig = (s, geb) => { const b = W.imBau(s, geb); b.bis = t0; return W.aktualisiere(s, t0); };
   let s = D.neuesDorf(t0), e = setze(s, 'holzfaeller'); ok(e.ok && e.stand.roh.gold === 40 && !('ohneGold' in e.stand), 'erster Bau kostet Gold (50 → 40)');
   ok(setze(s, 'holzfaeller', { regeln: 4 }).stand.roh.gold === 50, 'App vor Regeln 5: kein Gold, das sie nicht anzeigt');
@@ -194,7 +194,7 @@ console.log('Gebündelte Funktion (supabase/functions/dorf/index.ts)');
   s.roh.gold = 200; e = setze(s, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50 && e.stand.besitz.brunnen === 1, 'Brunnen für 150 Gold');
   const weg = los(e.stand, 'entfernen', { id: 'brunnen1' }).stand; e = setze(weg, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50, 'weggeräumt und kostenlos wieder aufgestellt');
   ok(!setze(s, 'golddrache').ok, 'Goldener Drache mit 200 Gold abgewiesen');
-  ok(D.fuerAlte(e.stand, 4).orte.every(o => o.art !== 'brunnen') && D.fuerAlte(e.stand, 5).orte.some(o => o.art === 'brunnen') && D.fuerAlte(e.stand, 7) === e.stand, 'ältere Apps sehen den neuen Schmuck nicht');
+  ok(D.fuerAlte(e.stand, 4).orte.every(o => o.art !== 'brunnen') && D.fuerAlte(e.stand, 5).orte.some(o => o.art === 'brunnen') && D.fuerAlte(e.stand, 8) === e.stand, 'ältere Apps sehen den neuen Schmuck nicht');
   const feind = { name: 'Gegner', dorf: { orte: [...D.neuesDorf(t0).orte, { id: 'brunnen1', art: 'brunnen', x: 24, z: 20, r: 0 }], stufe: D.neuesDorf(t0).stufe }, lager: {} }, k = r => los({ ...s, stufe: { ...s.stufe, vorratshaus: 1 } }, 'kampfStart', { art: 'spieler' }, { regeln: r, wurf: () => 0.5, gegner: feind });
   const alt = k(4), neu = k(5); ok(alt.ok && neu.ok && alt.stand.laufend.ziel.dorf.orte.length === 1 && neu.stand.laufend.ziel.dorf.orte.length === 2, 'Überfall mit alter App: Server und Handy rechnen beide ohne den neuen Schmuck' + (alt.fehler ?? '')); }
 console.log('Jedes Mauerstück einzeln (seit 24.12., Regeln 7)');

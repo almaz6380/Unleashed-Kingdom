@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 7. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 8. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -147,8 +147,12 @@ var BAUARTEN = {
   felsen: { name: "Felsen", schmuck: true, groesse: 4, max: 4, stufen: [S("felsen", 0.98, 0.8)] }
 };
 var ARTEN_GEBAEUDE = Object.keys(BAUARTEN).filter((a) => BAUARTEN[a].geb && !BAUARTEN[a].stueck);
-var RASTER = { feld: 1, x0: -40, z0: -55, n: 80 };
+var RASTER = { feld: 1, x0: -60, z0: -95, n: 120 };
 var LAND = { x0: RASTER.x0, x1: RASTER.x0 + RASTER.n, z0: RASTER.z0, z1: RASTER.z0 + RASTER.n, kueste: 24 };
+var landVon = (n) => ({ n, x0: -n / 2, x1: n / 2, z0: LAND.z1 - n, z1: LAND.z1, kueste: LAND.kueste });
+var LAND_STUFE = [60, 60, 66, 72, 80, 86, 92, 98, 106, 112, 120];
+var landFelder = (stufe, min = 0) => Math.max(min, LAND_STUFE[Math.max(0, Math.min(10, stufe ?? 1))]);
+var landFuer = (stand) => landVon(landFelder(stand?.stufe?.langhaus, stand?.landMin ?? 0));
 var FEST = [{ id: "langschiff", art: "fest", x: 4, z: 31, r: 90, flaeche: [10, 19] }];
 function grundflaeche(art) {
   const b = BAUARTEN[art];
@@ -178,14 +182,14 @@ function rasterOrt(o) {
   return { ...o, r, x, z };
 }
 var ueberlappen = (a, b) => a[0] < b[1] - 1e-6 && b[0] < a[1] - 1e-6 && a[2] < b[3] - 1e-6 && b[2] < a[3] - 1e-6;
-function aufBauland(o) {
+function aufBauland(o, LAND_ = LAND) {
   const [x0, x1, z0, z1] = ausmass(o), b = BAUARTEN[o.art];
-  if (x0 < LAND.x0 - 1e-6 || x1 > LAND.x1 + 1e-6 || z0 < LAND.z0 - 1e-6) return false;
+  if (x0 < LAND_.x0 - 1e-6 || x1 > LAND_.x1 + 1e-6 || z0 < LAND_.z0 - 1e-6) return false;
   if (b?.ufer) return o.z >= LAND.kueste - 5 && z1 <= LAND.kueste + 6;
   return z1 <= LAND.z1 + 1e-6;
 }
-function passt(orte, o) {
-  if (!aufBauland(o)) return { ok: false, grund: BAUARTEN[o.art]?.ufer ? "Die Werft muss ans Ufer" : "Hier ist kein Bauland" };
+function passt(orte, o, land = LAND) {
+  if (!aufBauland(o, land)) return { ok: false, grund: BAUARTEN[o.art]?.ufer ? "Die Werft muss ans Ufer" : "Hier ist kein Bauland" };
   const meins = ausmass(o), mauer = BAUARTEN[o.art]?.mauer;
   for (const a of [...orte, ...FEST]) {
     if (a.id === o.id) continue;
@@ -197,14 +201,21 @@ function passt(orte, o) {
   }
   return { ok: true, grund: "" };
 }
-function freierPlatz(orte, art, x, z, r = 0) {
+function freierPlatz(orte, art, x, z, r = 0, land = LAND) {
   for (let ring = 0; ring <= RASTER.n; ring++)
     for (let dx = -ring; dx <= ring; dx++) for (let dz = -ring; dz <= ring; dz++) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
       const o = rasterOrt({ id: "_neu", art, x: x + dx, z: z + dz, r });
-      if (passt(orte, o).ok) return o;
+      if (passt(orte, o, land).ok) return o;
     }
   return null;
+}
+var hindernisse = (stand) => stand.wild?.liste?.length ? [...stand.orte, ...stand.wild.liste] : stand.orte;
+function dorfplatz(orte) {
+  const f = orte.find((o) => o.art === "feuerstelle");
+  if (f) return { x: f.x, z: f.z };
+  const l = orte.find((o) => o.art === "langhaus") ?? { x: 0, z: -12 };
+  return { x: l.x, z: Math.min(LAND.z1 - 4, l.z + 12) };
 }
 function hoechstens(art, stufe) {
   const b = BAUARTEN[art];
@@ -523,6 +534,11 @@ var Raubzug = class {
       if (dorf.staerke) {
         f.staerke = dorf.staerke;
         f.leben = f.maxLeben = Math.round(f.leben * dorf.staerke);
+      }
+      if (w.leben) {
+        f.staerke = w.schaden;
+        f.heilt = w.schaden;
+        f.leben = f.maxLeben = Math.round(f.leben * w.leben);
       }
     }
   }
@@ -843,7 +859,7 @@ var Raubzug = class {
       for (const g of this.figuren) {
         if (g.team !== f.team || g.zustand === "tot" || g.leben >= g.maxLeben) continue;
         if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) {
-          const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.kaserne(f.typ)) : t.heilt, g.maxLeben - g.leben);
+          const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.kaserne(f.typ)) : f.heilt ? Math.round(t.heilt * f.heilt) : t.heilt, g.maxLeben - g.leben);
           g.leben += v;
           geheilt.push(g.id);
         }
@@ -1321,7 +1337,8 @@ function neuerSpielstand(jetzt) {
     orte: startOrte(),
     schritte: Object.fromEntries(ERSTE_SCHRITTE.map((s) => [s.geb, false])),
     karte: { runen: {} },
-    aufgaben: null
+    aufgaben: null,
+    landMin: 0
   };
 }
 function ergaenze(stand) {
@@ -1331,17 +1348,22 @@ function ergaenze(stand) {
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 };
   stand.v = 3;
+  stand.landMin ??= 80;
   stand.orte = stand.orte.map((o) => {
     if (o.art !== "vorratshaus") return o;
     const rest = stand.orte.filter((q) => q !== o);
     if (passt(rest, o).ok) return o;
-    const f = freierPlatz(rest, o.art, o.x, o.z, o.r);
+    const f = freierPlatz(rest, o.art, o.x, o.z, o.r, landFuer(stand));
     return f ? { ...f, id: o.id } : o;
   });
   for (const o of stand.orte) if (o.art === "palisade" && !Number.isInteger(o.s)) o.s = stueckStufe(stand, o);
   stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map((s) => [s.geb, alt]));
   stand.karte ??= { runen: {} };
   stand.aufgaben ??= null;
+  if (!stand.wild) {
+    stand.wild = { liste: [], naechster: (stand.zeit ?? 0) + WILD_STUNDEN * 36e5, nr: 0, seed: Math.floor((stand.zeit ?? 0) / 1e3) % 1e9 };
+    for (let i = 0; i < WILD_START; i++) wachse(stand);
+  }
   return stand;
 }
 var ERSTE_SCHRITTE = [{ geb: "holzfaeller", lohn: { gold: 20 } }, { geb: "lehmgrube", lohn: { gold: 20 } }, { geb: "eisenmine", lohn: { gold: 20 } }, { geb: "vorratshaus", lohn: { gold: 40 } }];
@@ -1389,14 +1411,72 @@ function aktualisiere(stand, jetzt) {
     schritt(b.bis);
     entferneBau(stand, b);
     if (b.geb !== "palisade") {
+      const vorher = landFuer(stand);
       stand.stufe[b.geb] = b.stufe;
+      if (b.geb === "langhaus" && stand.wild && landFuer(stand).n > vorher.n) for (let i = 0; i < WILD_LAND && stand.wild.liste.length < WILD_MAX; i++) wachse(stand, vorher);
       continue;
     }
     stand.stufe.palisade = Math.max(stand.stufe.palisade, b.stufe);
     for (const o of stand.orte ?? []) if (o.art === "palisade") o.s = Math.max(stueckStufe(stand, o), b.stufe);
   }
   schritt(jetzt);
+  lassWachsen(stand, jetzt);
   return stand;
+}
+var WILD_STUNDEN = 8;
+var WILD_MAX = 12;
+var WILD_START = 6;
+var WILD_LAND = 3;
+var WILD_LOHN = { kiefer: { holz: 40 }, felsen: { lehm: 40, eisen: 10 } };
+function wildFrei(orte, o, land) {
+  if (!passt(orte, o, land).ok || o.z > land.kueste - 6) return false;
+  const p = dorfplatz(orte), [x0, x1, z0, z1] = ausmass(o);
+  if (Math.hypot(o.x - p.x, o.z - p.z) < 9) return false;
+  for (const a of orte) {
+    const [a0, a1, b0, b1] = ausmass(a), r = a.art === "tor" ? 6 : 2;
+    if (x0 - r < a1 && a0 < x1 + r && z0 - r < b1 && b0 < z1 + r) return false;
+    const b = BAUARTEN[a.art];
+    if (!b || b.schmuck && a.art !== "huette" && a.art !== "fischerhuette" || a.art === "palisade") continue;
+    const dx = a.x - p.x, dz = a.z - p.z, t = Math.max(0, Math.min(1, ((o.x - p.x) * dx + (o.z - p.z) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(o.x - p.x - dx * t, o.z - p.z - dz * t) < 3) return false;
+  }
+  return true;
+}
+function wachse(stand, ausser = null) {
+  const w = stand.wild, land = landFuer(stand), rnd = mulberry32(w.seed + w.nr * 7919 | 0), art = rnd() < 0.25 ? "felsen" : "kiefer", alle = hindernisse(stand);
+  w.nr++;
+  for (let i = 0; i < 40; i++) {
+    const o = rasterOrt({ id: "wild" + w.nr, art, x: land.x0 + rnd() * land.n, z: land.z0 + rnd() * land.n, r: Math.floor(rnd() * 4) * 90 });
+    if (ausser && o.x > ausser.x0 && o.x < ausser.x1 && o.z > ausser.z0) continue;
+    if (wildFrei(alle, o, land)) {
+      w.liste.push({ id: o.id, art, x: o.x, z: o.z, r: o.r });
+      return true;
+    }
+  }
+  return false;
+}
+function lassWachsen(stand, jetzt) {
+  const w = stand.wild;
+  if (!w) return;
+  const H3 = WILD_STUNDEN * 36e5;
+  while (w.naechster <= jetzt && w.liste.length < WILD_MAX) {
+    wachse(stand);
+    w.naechster += H3;
+    if (w.naechster < jetzt - WILD_MAX * H3) w.naechster = jetzt - WILD_MAX * H3;
+  }
+  if (w.liste.length >= WILD_MAX) w.naechster = Math.max(w.naechster, jetzt + H3);
+}
+function raeume(stand, id) {
+  const w = stand.wild, o = w?.liste.find((q) => q.id === id);
+  if (!o) return null;
+  w.liste = w.liste.filter((q) => q !== o);
+  const da = {};
+  for (const [r, n] of Object.entries(WILD_LOHN[o.art])) {
+    const v = Math.max(0, Math.min(n, lagerGrenze(stand, r) - stand.roh[r]));
+    stand.roh[r] += v;
+    da[r] = v;
+  }
+  return { art: o.art, da };
 }
 function sammle(stand, geb) {
   const r = DORF_GEBAEUDE[geb].prod, frei = lagerGrenze(stand, r) - stand.roh[r], n = Math.max(0, Math.min(Math.floor(stand.voll[geb]), frei));
@@ -1565,6 +1645,24 @@ function stelleAuf(stand, truppe) {
   stand.aufstellung = { truppe: t, max: plaetze(stand) };
   return true;
 }
+var WACH_PLAETZE = [6, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16];
+var wachPlaetze = (stand) => WACH_PLAETZE[Math.max(0, Math.min(10, stand?.stufe?.langhaus ?? 1))];
+function pruefeWache(stand, truppe) {
+  const frei = freieKrieger(stand), t = {};
+  for (const [k, n] of Object.entries(truppe ?? {})) {
+    if (!(n > 0)) continue;
+    if (!frei.includes(k) || !Number.isFinite(+n)) return null;
+    if (Math.floor(n) > 0) t[k] = Math.floor(n);
+  }
+  return Object.keys(t).length && plaetzeVon(t) <= wachPlaetze(stand) ? t : null;
+}
+var dorfwache = (stand) => stand?.wache ? pruefeWache(stand, stand.wache) : null;
+function stelleWacheAuf(stand, truppe) {
+  const t = pruefeWache(stand, truppe);
+  if (!t) return false;
+  stand.wache = t;
+  return true;
+}
 function truppeMit(truppe, b) {
   const t = { ...truppe };
   for (const [k, n] of Object.entries(b.truppe ?? {})) t[k] = (t[k] ?? 0) + n;
@@ -1689,6 +1787,7 @@ var MASS = 0.5;
 var BEUTE_ANTEIL = 0.2;
 var LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];
 var WACHEN = [3, 4, 5, 5, 6, 6, 7, 7, 8, 8];
+var WACHE_TEIL = 0.65;
 var RAND = 9;
 var stufeVon = (stand, art) => {
   const g = BAUARTEN[art]?.geb ?? (art === "tor" ? "palisade" : null);
@@ -1778,6 +1877,15 @@ function alsZiel(stand, name = "Fremdes Dorf") {
   for (let i = 0; i < n; i++) {
     const w = i / n * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + 1.4;
     wachen.push({ x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3) });
+  }
+  const eigene = dorfwache(stand);
+  if (eigene) {
+    wachen.length = 0;
+    const b = bonus(stand), liste = Object.entries(eigene).flatMap(([typ, z]) => Array(z).fill(typ)), hinten = (t) => EINHEITEN[t].fern || EINHEITEN[t].heilt;
+    for (const [gruppe, weit] of [[liste.filter((t) => !hinten(t)), 2.6], [liste.filter(hinten), 1.2]]) gruppe.forEach((typ, i) => {
+      const w = i / gruppe.length * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + weit, k = AUS_KASERNE.has(typ) ? b.kaserne : 1;
+      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: b.leben * k * WACHE_TEIL, schaden: b.schaden * k * WACHE_TEIL });
+    });
   }
   return {
     spieler: true,
@@ -1994,7 +2102,7 @@ function botStand(n, jetzt) {
   const reihe = (o) => o.art === "langhaus" ? 0 : ["palisade", "tor", "wachturm"].includes(o.art) ? 1 : ["kiefer", "felsen", "truhe", "baumaterial", "runenstein", "huette", "fischerhuette", "feuerstelle"].includes(o.art) ? 3 : 2;
   const gesetzt = [];
   for (const o of [...orte].sort((a, b) => reihe(a) - reihe(b))) {
-    const p = freierPlatz(gesetzt, o.art, o.x, o.z, o.r ?? 0);
+    const p = freierPlatz(gesetzt, o.art, o.x, o.z, o.r ?? 0, landVon(80));
     if (p && (reihe(o) !== 1 || Math.hypot(p.x - o.x, p.z - o.z) < 0.5)) gesetzt.push({ ...p, id: neueId(gesetzt, o.art) });
   }
   st.orte = gesetzt;
@@ -2073,7 +2181,7 @@ function eingabenGueltig(eingaben) {
 }
 
 // js/dorfserver.js
-var REGELN = 7;
+var REGELN = 8;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;
@@ -2099,6 +2207,7 @@ function bereinige(roh2, jetzt) {
   for (const k of Object.keys(DORF_GEBAEUDE)) if (k !== "langhaus" && d.stufe[k] > d.stufe.langhaus + 1) d.stufe[k] = d.stufe.langhaus + 1;
   for (const r of ROHSTOFFE) d.roh[r] = Math.floor(zahl(s.roh[r], 0, lagerGrenze(d, r)));
   for (const g of Object.keys(d.voll)) d.voll[g] = zahl(s.voll?.[g], 0, 1e6);
+  d.landMin = s.landMin === 0 ? 0 : 80;
   d.orte = [];
   for (const o of Array.isArray(s.orte) ? s.orte : []) {
     const b = BAUARTEN[o?.art];
@@ -2106,7 +2215,7 @@ function bereinige(roh2, jetzt) {
     if (anzahl(d.orte, o.art) >= hoechstens(o.art, d.stufe) || b.geb && d.stufe[b.geb] === 0 && !(s.bau?.geb === b.geb)) continue;
     const ort = rasterOrt({ id: o.id, art: o.art, x: zahl(o.x, -100, 100), z: zahl(o.z, -100, 100), r: zahl(o.r, 0, 270) });
     if (o.art === "palisade") ort.s = Math.floor(zahl(o.s, 1, Math.min(MAX_STUFE, d.stufe.langhaus + 1)));
-    if (passt(d.orte, ort).ok) d.orte.push(ort);
+    if (passt(d.orte, ort, landFuer(d)).ok) d.orte.push(ort);
   }
   if (!d.orte.some((o) => o.art === "langhaus")) d.orte.unshift(...neu.orte.filter((o) => passt(d.orte, o).ok));
   if (s.bau && DORF_GEBAEUDE[s.bau.geb] && d.orte.some((o) => BAUARTEN[o.art].geb === s.bau.geb)) {
@@ -2119,6 +2228,9 @@ function bereinige(roh2, jetzt) {
   for (const [n, v] of Object.entries(s.karte?.runen ?? {})) if (n === "spieler" || DOERFER[+n - 1]) d.karte.runen[n] = Math.floor(zahl(v, 0, 3));
   for (const [n, v] of Object.entries(s.karte?.schlachten ?? {})) if (SCHLACHTEN[+n - 1]) d.karte.schlachten[n] = Math.floor(zahl(v, 0, 3));
   if (s.aufstellung) stelleAuf(d, s.aufstellung.truppe);
+  if (s.wache) stelleWacheAuf(d, s.wache);
+  delete d.wild;
+  ergaenze(d);
   for (const k of ["kapitel2Gesehen", "kapitel3Gesehen"]) if (s[k]) d[k] = true;
   if (Array.isArray(s.berichte)) d.berichte = s.berichte.filter((x) => typeof x === "string" || Number.isInteger(x)).slice(-50);
   if (Array.isArray(s.blockiert)) d.blockiert = blockListe(s.blockiert);
@@ -2134,7 +2246,7 @@ function zieheAb(stand, beute, jetzt) {
   }
   return weg;
 }
-var abbild = (s) => ({ orte: s.orte, stufe: s.stufe, v: s.v });
+var abbild = (s) => ({ orte: s.orte, stufe: s.stufe, v: s.v, ...s.wache ? { wache: s.wache } : null });
 var lagerVon = (s) => Object.fromEntries(ROHSTOFFE.map((k) => [k, Math.floor(s.roh[k] ?? 0)]));
 function feindVon(l) {
   if (l.art === "dorf") return staerkerDorf(dorfNr(l.nr), l.kraft);
@@ -2144,7 +2256,10 @@ function feindVon(l) {
 var kampfKlasse = (l) => l.art === "schlacht" ? Feldschlacht : Raubzug;
 var nurBis3 = (dorf) => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
 function fuerAlte(stand, regeln) {
-  if (regeln >= 7 || !stand?.orte) return stand;
+  if (regeln >= 8 || !stand?.orte) return stand;
+  const { wache, wild, ...rest } = stand;
+  stand = rest;
+  if (regeln >= 7) return stand;
   const orte = stand.orte.filter((o) => regeln >= 5 || !BAUARTEN[o.art]?.gold).map(({ s, ...o }) => o);
   return { ...stand, orte, stufe: { ...stand.stufe, ...stand.stufe ? { palisade: orte.some((o) => o.art === "palisade") ? kleinsteMauer(stand) : stand.stufe.palisade } : null } };
 }
@@ -2175,7 +2290,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   l.seed = 1 + Math.floor(wurf() * 1073741823);
   l.truppe = aufstellung(s);
   l.bonus = bonus(s);
-  if (regeln < 7 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
+  if (regeln < 8 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
   if (regeln < 4) {
     if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) };
@@ -2225,6 +2340,10 @@ function kampfEnde(s, d, { jetzt, erlaubt }) {
   }
   return { ok: true, antwort: a };
 }
+function imWeg(s, regeln, ort) {
+  if (regeln < 8 && s.wild) s.wild.liste = s.wild.liste.filter((w) => passt([w], ort).ok);
+  return hindernisse(s);
+}
 function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, gegner = null, erlaubt = null, regeln = REGELN } = {}) {
   if (!Number.isFinite(jetzt)) return nein("Zeit fehlt");
   const s = stand ? kopie(stand) : neuesDorf(jetzt), d = aktion?.daten ?? {};
@@ -2232,6 +2351,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   aktualisiere(s, jetzt);
   if (regeln < 5) s.ohneGold = true;
   else delete s.ohneGold;
+  if (regeln < 8) s.landMin = 80;
   const hoechste = s.stufe.palisade;
   if (regeln < 7) s.stufe.palisade = kleinsteMauer(s);
   const fertig = (ok, antwort2 = {}) => ok ? { ok: true, stand: s, antwort: antwort2 } : null;
@@ -2252,7 +2372,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       if (anzahl(s.orte, d.art) >= max) return nein(max === 1 ? "Steht schon" : `Alle ${max} gesetzt`);
       const ort = rasterOrt({ id: neueId(s.orte, d.art), art: d.art, x: +d.x, z: +d.z, r: +d.r || 0 });
       if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein("Ort fehlt");
-      const p = passt(s.orte, ort);
+      const p = passt(imWeg(s, regeln, ort), ort, landFuer(s));
       if (!p.ok) return nein(p.grund);
       if (b.geb && s.stufe[b.geb] === 0) {
         if (anzahl(s.orte, d.art) > 0) return nein("Wird schon gebaut");
@@ -2278,7 +2398,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       if (!o) return nein("Gebäude nicht gefunden");
       const ort = rasterOrt({ ...o, x: +d.x, z: +d.z, r: +d.r || 0 });
       if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein("Ort fehlt");
-      const p = passt(s.orte.filter((q) => q.id !== o.id), ort);
+      const p = passt(imWeg(s, regeln, ort).filter((q) => q.id !== o.id), ort, landFuer(s));
       if (!p.ok) return nein(p.grund);
       Object.assign(o, { x: ort.x, z: ort.z, r: ort.r });
       e = fertig(true, { ort: o });
@@ -2368,6 +2488,18 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       else if (!stelleAuf(s, d.truppe)) return nein("Diese Truppe passt nicht");
       e = fertig(true);
       break;
+    case "dorfwache":
+      if (d.truppe == null) delete s.wache;
+      else if (!stelleWacheAuf(s, d.truppe)) return nein("Diese Truppe passt nicht");
+      e = fertig(true);
+      break;
+    case "raeumen": {
+      const r = raeume(s, d.id);
+      if (!r) return nein("Ist schon weg");
+      e = fertig(true, r);
+      break;
+    }
+    // Baum fällen, Felsen wegräumen
     case "gesehen":
       if (d.kapitel === 2 || d.kapitel === 3) {
         s.kapitel2Gesehen = true;

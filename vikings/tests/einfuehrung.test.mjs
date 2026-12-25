@@ -4,7 +4,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { naechsterTipp, TIPPS } from '../js/einfuehrung.js';
 import { fuehreAus } from '../js/dorfserver.js';
-import { freierPlatz } from '../js/dorfplan.js';
+import { freierPlatz, hindernisse, landFuer } from '../js/dorfplan.js';
 
 let fehler = 0;
 const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
@@ -25,7 +25,7 @@ g.add('willkommen');
 let t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'bauen' && t.ziel === '#shopKnopf' && t.text.includes('Holzfällerlager'), `dann: Zeiger auf den Shop („${t?.text}“)`);
 t = naechsterTipp(s, 'liste', g); ok(t?.ziel === '[data-bau="holzfaeller"]', 'in der Bauliste: Zeiger auf das Holzfällerlager');
 ok(id(s, 'setzen', g) === 'setzen', 'beim Setzen: „Hier bauen“');
-s = tu(s, 'setzen', { art: 'holzfaeller', ...freierPlatz(s.orte, 'holzfaeller', 0, 0) });
+s = tu(s, 'setzen', { art: 'holzfaeller', ...freierPlatz(hindernisse(s), 'holzfaeller', 0, 0, 0, landFuer(s)) });
 t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'bauzeit', 'erster Bau läuft: Hinweis auf die Bauzeit');
 s = tu(s, 'laden', {}, J + 2 * MIN);
 ok(s.stufe.holzfaeller === 1 && id(s, 'dorf', g) === 'lohn', 'Holzfällerlager fertig: Zeiger auf den Lohn');
@@ -33,7 +33,7 @@ s = tu(s, 'lohn', { geb: 'holzfaeller' }, J + 2 * MIN);
 t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'bauen' && t.text.includes('Lehmgrube'), 'Lohn abgeholt: als Nächstes die Lehmgrube');
 s = tu(s, 'laden', {}, J + 20 * MIN);
 // Lehmgrube gesetzt → Bau läuft, Holzfällerlager hat inzwischen gesammelt
-s = tu(s, 'setzen', { art: 'lehmgrube', ...freierPlatz(s.orte, 'lehmgrube', 0, 0) }, J + 20 * MIN);
+s = tu(s, 'setzen', { art: 'lehmgrube', ...freierPlatz(hindernisse(s), 'lehmgrube', 0, 0, 0, landFuer(s)) }, J + 20 * MIN);
 t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'sammeln' && t.ziel?.geb === 'holzfaeller', `nach 18 Minuten: Zeiger auf das Holzfällerlager zum Einsammeln (${Math.floor(s.voll.holzfaeller)} Holz)`);
 ok(id(s, 'fenster:holzfaeller', g) === 'einsammeln', 'im Fenster: Zeiger auf „Einsammeln“');
 ok(naechsterTipp(s, 'fenster:holzfaeller', g).merkt.includes('sammeln'), 'das Fenster mit „Einsammeln“ hakt „sammeln“ ab'); g.add('sammeln');
@@ -41,7 +41,7 @@ ok(id(s, 'dorf', g) !== 'bauzeit', 'Bauzeit-Tipp nur beim ersten Bau');
 // restliche ersten Schritte im Schnelldurchlauf
 let jetzt = J + 20 * MIN; s = { ...s, roh: { holz: 2000, lehm: 2000, eisen: 500, gold: 300 } };   // Rohstoffe für den Schnelldurchlauf
 for (const geb of ['lehmgrube', 'eisenmine', 'vorratshaus']) {
-  if (s.stufe[geb] === 0 && !s.bau) s = tu(s, 'setzen', { art: geb, ...freierPlatz(s.orte, geb, 0, 0) }, jetzt);
+  if (s.stufe[geb] === 0 && !s.bau) s = tu(s, 'setzen', { art: geb, ...freierPlatz(hindernisse(s), geb, 0, 0, 0, landFuer(s)) }, jetzt);
   jetzt += 10 * MIN; s = tu(s, 'laden', {}, jetzt); s = tu(s, 'lohn', { geb }, jetzt); }
 ok(s.stufe.vorratshaus === 1, 'alle ersten Schritte gebaut');
 t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'raubzug' && t.ziel === '#raubzug', 'Vorratshaus steht: Zeiger auf „Raubzug“');
