@@ -9,7 +9,7 @@
 // - Leben steigt mit der Stufe, Beute: BEUTE_ANTEIL des Lagers (Holz, Lehm, Eisen im Vorratshaus, Gold im Langhaus).
 // - Wachen je nach Langhaus-Stufe um das Langhaus.
 // - Feld: Dorf in der Mitte, ringsum Wiese, vorn Strand; mauer = Rechteck um alle Gebäude (dort darf niemand absetzen).
-import { BAUTEN, EINHEITEN, AUS_KASERNE, K, MAUER_LEBEN, TURM_SCHADEN, STUECK } from './sim.js';
+import { BAUTEN, EINHEITEN, staerkeVon, K, MAUER_LEBEN, TURM_SCHADEN, STUECK } from './sim.js';
 import { bonus, dorfwache } from './wirtschaft.js';
 import { BAUARTEN, grundflaeche, modellStufe, stueckStufe } from './dorfplan.js';
 
@@ -65,8 +65,8 @@ export function alsZiel(stand, name = 'Fremdes Dorf') {
   // Eigene Dorfwache (seit 26.12.): Schwertkämpfer im inneren Ring, Schützen und Seherin dahinter; stark wie im eigenen Raubzug
   const eigene = dorfwache(stand);
   if (eigene) { wachen.length = 0; const b = bonus(stand), liste = Object.entries(eigene).flatMap(([typ, z]) => Array(z).fill(typ)), hinten = t => EINHEITEN[t].fern || EINHEITEN[t].heilt;
-    for (const [gruppe, weit] of [[liste.filter(t => !hinten(t)), 2.6], [liste.filter(hinten), 1.2]]) gruppe.forEach((typ, i) => { const w = i / gruppe.length * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + weit, k = AUS_KASERNE.has(typ) ? b.kaserne : 1;
-      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: b.leben * k * WACHE_TEIL, schaden: b.schaden * k * WACHE_TEIL }); }); }
+    for (const [gruppe, weit] of [[liste.filter(t => !hinten(t)), 2.6], [liste.filter(hinten), 1.2]]) gruppe.forEach((typ, i) => { const w = i / gruppe.length * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + weit, f = staerkeVon(typ, b);
+      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: f.leben * WACHE_TEIL, schaden: f.schaden * WACHE_TEIL }); }); }
   return { spieler: true, name, mauer, feld: { b: breite, t: tiefe }, bauten, wachen, deko,
     mauerStufe: stufeVon(stand, 'palisade'), turmStufe: stufeVon(stand, 'wachturm'), faktor: 1, plan: 'spieler' };
 }

@@ -57,6 +57,33 @@ export const EINHEITEN = {
   drache:    { name: 'Drache',       bild: '🐉', leben: 3000, tempo: 3.4, schaden: 32, takt: 1.3, reichweite: 1.6, radius: 1.2,
     flug: { tempo: 6, flug: 5, boden: 4.5, feuer: 25, lang: 6, winkel: 0.5, abstand: 3 } },
 };
+// Krieger ausbauen (seit 25.12., Wunsch des Users: „jede kriegerart … nicht immer 1–10“, Stufenzahl und Werte ein Vorschlag).
+// max: höchste Stufe; leben und schaden: Zuwachs je Stufe über 1 (bei der Seherin zählt schaden für das Heilen). Die Stufen
+// stehen in bonus.stufen; fehlen sie (alte Apps, Computer-Wikinger), rechnet alles genau wie vorher.
+export const AUSBAU = {
+  anfuehrer:  { max: 10, leben: 0.1,  schaden: 0.07 },
+  schild:     { max: 6,  leben: 0.12, schaden: 0.06 },
+  axt:        { max: 6,  leben: 0.1,  schaden: 0.1 },
+  bogen:      { max: 6,  leben: 0.06, schaden: 0.1 },
+  berserker:  { max: 5,  leben: 0.06, schaden: 0.1 },
+  speer:      { max: 5,  leben: 0.08, schaden: 0.1 },
+  schildmaid: { max: 5,  leben: 0.12, schaden: 0.07 },
+  seherin:    { max: 4,  leben: 0.1,  schaden: 0.2 },
+};
+// Faktoren für Leben und Schaden (Heilen) eines eigenen Kriegers: Gebäude, Kaserne und Ausbau zusammen. Einzige Quelle für
+// Kampf, Dorfwache (js/ziel.js) und die Anzeige im Fenster „Truppe“.
+export function staerkeVon(typ, bonus = {}) {
+  const k = AUS_KASERNE.has(typ) ? bonus.kaserne ?? 1 : 1, a = AUSBAU[typ], n = a ? Math.max(0, Math.min(a.max, bonus.stufen?.[typ] ?? 1) - 1) : 0;
+  return { leben: (bonus.leben ?? 1) * k * (1 + (n ? a.leben * n : 0)), schaden: (bonus.schaden ?? 1) * k * (1 + (n ? a.schaden * n : 0)), heilt: k * (1 + (n ? a.schaden * n : 0)) };
+}
+// Leben eines eigenen Kriegers. Reihenfolge der Malnehmen wie vor dem 25.12., sonst rundet es für alte Apps einmal anders.
+export function lebenVon(typ, bonus = {}) { const k = AUS_KASERNE.has(typ) ? bonus.kaserne ?? 1 : 1, a = AUSBAU[typ], n = a ? Math.max(0, Math.min(a.max, bonus.stufen?.[typ] ?? 1) - 1) : 0;
+  return Math.round(EINHEITEN[typ].leben * (bonus.leben ?? 1) * k * (1 + (n ? a.leben * n : 0))); }
+// Fertige Werte zum Anzeigen: genau die, mit denen der Krieger kämpft (Schaden im Mittel)
+export function werteVon(typ, bonus) {
+  const e = EINHEITEN[typ], f = staerkeVon(typ, bonus);
+  return { leben: lebenVon(typ, bonus), schaden: Math.round(e.schaden * f.schaden), heilt: Math.round((e.heilt ?? 0) * f.heilt), tempo: e.tempo, reichweite: e.reichweite, takt: e.takt };
+}
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
 export const AUS_KASERNE = new Set(['berserker', 'speer', 'schildmaid', 'seherin']);   // js/wirtschaft.js kaserne.krieger
@@ -216,8 +243,9 @@ export class Raubzug {
   heileListe() { this.heil = this.bauten.filter(b => !b.zerstoert); this.heileMauer = this.heil.filter(b => BAUTEN[b.typ].mauer); }
 
   // Kaserne ab Stufe 4: ihre vier Krieger sind zäher und schlagen fester (die Seherin heilt mehr)
-  kaserne(typ) { return AUS_KASERNE.has(typ) ? this.bonus.kaserne : 1; }
-  eigenesLeben(typ) { return Math.round(EINHEITEN[typ].leben * this.bonus.leben * this.kaserne(typ)); }
+  // Dazu kommt seit 25.12. die Ausbau-Stufe jeder Krieger-Art (staerkeVon). Je Kampf einmal gerechnet.
+  staerke(typ) { return (this.staerken ??= {})[typ] ??= staerkeVon(typ, this.bonus); }
+  eigenesLeben(typ) { return lebenVon(typ, this.bonus); }
   neueFigur(typ, team, x, z, mehr = {}) {
     const t = EINHEITEN[typ], leben = team === 0 ? this.eigenesLeben(typ) : t.leben;
     const f = { id: this.naechsteId++, typ, team, x, z, r: team === 0 ? Math.PI : 0, radius: t.radius, leben, maxLeben: leben,
@@ -327,7 +355,7 @@ export class Raubzug {
     if (this.abstand(f, z) <= t.reichweite) {
       f.zustand = 'kampf'; f.r = Math.atan2(z.x - f.x, z.z - f.z);
       if (f.takt <= 0) { f.takt = t.takt; f.schlagNr++;
-        const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden * this.kaserne(f.typ) : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
+        const schaden = Math.round(t.schaden * (f.team === 0 ? this.staerke(f.typ).schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
           this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
@@ -382,7 +410,7 @@ export class Raubzug {
     if (f.takt <= 0) {
       const geheilt = [];
       for (const g of this.figuren) { if (g.team !== f.team || g.zustand === 'tot' || g.leben >= g.maxLeben) continue;
-        if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) { const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.kaserne(f.typ)) : f.heilt ? Math.round(t.heilt * f.heilt) : t.heilt, g.maxLeben - g.leben); g.leben += v; geheilt.push(g.id); } }
+        if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) { const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.staerke(f.typ).heilt) : f.heilt ? Math.round(t.heilt * f.heilt) : t.heilt, g.maxLeben - g.leben); g.leben += v; geheilt.push(g.id); } }
       if (geheilt.length) { f.takt = t.takt; f.schlagNr++; this.ereignisse.push({ art: 'heil', id: f.id, x: f.x, z: f.z, ziele: geheilt }, { art: 'schlag', id: f.id }); }
     }
     if (best && bd > 1.6) { f.zustand = 'lauf'; f.ziel = { fig: best.id }; this.laufe(f, best.x, best.z, t.tempo * eilig, null); }

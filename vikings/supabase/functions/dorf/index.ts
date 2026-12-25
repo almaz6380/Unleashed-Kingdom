@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 9. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 10. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -346,6 +346,24 @@ var EINHEITEN = {
     flug: { tempo: 6, flug: 5, boden: 4.5, feuer: 25, lang: 6, winkel: 0.5, abstand: 3 }
   }
 };
+var AUSBAU = {
+  anfuehrer: { max: 10, leben: 0.1, schaden: 0.07 },
+  schild: { max: 6, leben: 0.12, schaden: 0.06 },
+  axt: { max: 6, leben: 0.1, schaden: 0.1 },
+  bogen: { max: 6, leben: 0.06, schaden: 0.1 },
+  berserker: { max: 5, leben: 0.06, schaden: 0.1 },
+  speer: { max: 5, leben: 0.08, schaden: 0.1 },
+  schildmaid: { max: 5, leben: 0.12, schaden: 0.07 },
+  seherin: { max: 4, leben: 0.1, schaden: 0.2 }
+};
+function staerkeVon(typ, bonus2 = {}) {
+  const k = AUS_KASERNE.has(typ) ? bonus2.kaserne ?? 1 : 1, a = AUSBAU[typ], n = a ? Math.max(0, Math.min(a.max, bonus2.stufen?.[typ] ?? 1) - 1) : 0;
+  return { leben: (bonus2.leben ?? 1) * k * (1 + (n ? a.leben * n : 0)), schaden: (bonus2.schaden ?? 1) * k * (1 + (n ? a.schaden * n : 0)), heilt: k * (1 + (n ? a.schaden * n : 0)) };
+}
+function lebenVon(typ, bonus2 = {}) {
+  const k = AUS_KASERNE.has(typ) ? bonus2.kaserne ?? 1 : 1, a = AUSBAU[typ], n = a ? Math.max(0, Math.min(a.max, bonus2.stufen?.[typ] ?? 1) - 1) : 0;
+  return Math.round(EINHEITEN[typ].leben * (bonus2.leben ?? 1) * k * (1 + (n ? a.leben * n : 0)));
+}
 var KARTEN = ["schild", "axt", "anfuehrer", "bogen", "berserker", "speer", "schildmaid", "seherin"];
 var AUS_KASERNE = /* @__PURE__ */ new Set(["berserker", "speer", "schildmaid", "seherin"]);
 var TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
@@ -548,11 +566,12 @@ var Raubzug = class {
     this.heileMauer = this.heil.filter((b) => BAUTEN[b.typ].mauer);
   }
   // Kaserne ab Stufe 4: ihre vier Krieger sind zäher und schlagen fester (die Seherin heilt mehr)
-  kaserne(typ) {
-    return AUS_KASERNE.has(typ) ? this.bonus.kaserne : 1;
+  // Dazu kommt seit 25.12. die Ausbau-Stufe jeder Krieger-Art (staerkeVon). Je Kampf einmal gerechnet.
+  staerke(typ) {
+    return (this.staerken ??= {})[typ] ??= staerkeVon(typ, this.bonus);
   }
   eigenesLeben(typ) {
-    return Math.round(EINHEITEN[typ].leben * this.bonus.leben * this.kaserne(typ));
+    return lebenVon(typ, this.bonus);
   }
   neueFigur(typ, team, x, z, mehr = {}) {
     const t = EINHEITEN[typ], leben = team === 0 ? this.eigenesLeben(typ) : t.leben;
@@ -756,7 +775,7 @@ var Raubzug = class {
       if (f.takt <= 0) {
         f.takt = t.takt;
         f.schlagNr++;
-        const schaden = Math.round(t.schaden * (f.team === 0 ? this.bonus.schaden * this.kaserne(f.typ) : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== void 0 ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
+        const schaden = Math.round(t.schaden * (f.team === 0 ? this.staerke(f.typ).schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== void 0 ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) {
           const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
@@ -859,7 +878,7 @@ var Raubzug = class {
       for (const g of this.figuren) {
         if (g.team !== f.team || g.zustand === "tot" || g.leben >= g.maxLeben) continue;
         if (Math.hypot(g.x - f.x, g.z - f.z) <= t.reichweite) {
-          const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.kaserne(f.typ)) : f.heilt ? Math.round(t.heilt * f.heilt) : t.heilt, g.maxLeben - g.leben);
+          const v = Math.min(f.team === 0 ? Math.round(t.heilt * this.staerke(f.typ).heilt) : f.heilt ? Math.round(t.heilt * f.heilt) : t.heilt, g.maxLeben - g.leben);
           g.leben += v;
           geheilt.push(g.id);
         }
@@ -1364,6 +1383,7 @@ function ergaenze(stand) {
     stand.wild = { liste: [], naechster: (stand.zeit ?? 0) + WILD_STUNDEN * 36e5, nr: 0, seed: Math.floor((stand.zeit ?? 0) / 1e3) % 1e9 };
     for (let i = 0; i < WILD_START; i++) wachse(stand);
   }
+  stand.krieger ??= { stufen: {}, bau: null, fertig: ohneAnfuehrer(aufstellung(stand)), wache: { ...stand.wache ?? {} }, reihe: [] };
   return stand;
 }
 var ERSTE_SCHRITTE = [{ geb: "holzfaeller", lohn: { gold: 20 } }, { geb: "lehmgrube", lohn: { gold: 20 } }, { geb: "eisenmine", lohn: { gold: 20 } }, { geb: "vorratshaus", lohn: { gold: 40 } }];
@@ -1421,6 +1441,7 @@ function aktualisiere(stand, jetzt) {
   }
   schritt(jetzt);
   lassWachsen(stand, jetzt);
+  kriegerFertig(stand, jetzt);
   return stand;
 }
 var WILD_STUNDEN = 8;
@@ -1557,11 +1578,13 @@ function verbessere(stand, geb, jetzt) {
   return true;
 }
 var sofortBau = (stand, geb) => geb ? imBau(stand, geb) : baustellen(stand)[0] ?? null;
+function goldFuerZeit(ms) {
+  const m = Math.max(0, ms) / MIN;
+  return Math.max(1, Math.ceil(Math.min(60, m) * GOLD_JE_MINUTE + Math.max(0, m - 60) / 60 * GOLD_JE_STUNDE));
+}
 function goldFuerSofort(stand, jetzt, geb) {
   const b = sofortBau(stand, geb);
-  if (!b) return 0;
-  const m = Math.max(0, b.bis - jetzt) / MIN;
-  return Math.max(1, Math.ceil(Math.min(60, m) * GOLD_JE_MINUTE + Math.max(0, m - 60) / 60 * GOLD_JE_STUNDE));
+  return b ? goldFuerZeit(b.bis - jetzt) : 0;
 }
 function sofort(stand, jetzt, geb) {
   const b = sofortBau(stand, geb), g = goldFuerSofort(stand, jetzt, geb);
@@ -1613,15 +1636,17 @@ function bonus(stand) {
     leben: 1 + D.trainingsplatz.leben[s.trainingsplatz],
     truppe: D.trainingsplatz.truppe[s.trainingsplatz],
     schrei: D.werft.schrei[s.werft],
-    kaserne: D.kaserne.staerke[s.kaserne ?? 0]
+    kaserne: D.kaserne.staerke[s.kaserne ?? 0],
+    ...Object.keys(stand.krieger?.stufen ?? {}).length ? { stufen: { ...stand.krieger.stufen } } : null
   };
 }
-var kampfkraft = (stand) => 3 + ["schmiede", "trainingsplatz", "kaserne"].reduce((n, g) => n + Math.max(0, (stand?.stufe?.[g] ?? 0) - 3), 0) / 3;
+var kampfkraft = (stand) => 3 + ["schmiede", "trainingsplatz", "kaserne"].reduce((n, g) => n + Math.max(0, (stand?.stufe?.[g] ?? 0) - 3), 0) / 3 + KRAFT_AUSBAU * ausbauAnteil(stand);
 var GRUND_KRIEGER = ["schild", "axt", "bogen"];
 function freieKrieger(stand) {
   const k = DORF_GEBAEUDE.kaserne.krieger, s = stand?.stufe?.kaserne ?? 0;
   return [...GRUND_KRIEGER, ...k.slice(1, s + 1).flat()];
 }
+var kriegerAb = (typ) => DORF_GEBAEUDE.kaserne.krieger.findIndex((l) => l.includes(typ));
 var plaetze = (stand) => GRUND_PLAETZE + plaetzeVon(DORF_GEBAEUDE.trainingsplatz.truppe[stand?.stufe?.trainingsplatz ?? 0]);
 var standardAufstellung = (stand) => truppeMit(TRUPPE, bonus(stand));
 function aufstellung(stand) {
@@ -1656,12 +1681,146 @@ function pruefeWache(stand, truppe) {
   }
   return Object.keys(t).length && plaetzeVon(t) <= wachPlaetze(stand) ? t : null;
 }
-var dorfwache = (stand) => stand?.wache ? pruefeWache(stand, stand.wache) : null;
+var wacheWunsch = (stand) => stand?.wache ? pruefeWache(stand, stand.wache) : null;
+function dorfwache(stand) {
+  const w = wacheWunsch(stand), da = stand?.krieger?.wache;
+  if (!w || !da) return w;
+  const t = {};
+  for (const [k, n] of Object.entries(w)) if (Math.min(n, da[k] ?? 0) > 0) t[k] = Math.min(n, da[k]);
+  return Object.keys(t).length ? t : null;
+}
 function stelleWacheAuf(stand, truppe) {
   const t = pruefeWache(stand, truppe);
   if (!t) return false;
   stand.wache = t;
   return true;
+}
+var ohneAnfuehrer = (t) => Object.fromEntries(Object.entries(t).filter(([k, n]) => k !== "anfuehrer" && n > 0));
+var kriegerStufe = (stand, typ) => Math.max(1, Math.min(AUSBAU[typ]?.max ?? 1, stand?.krieger?.stufen?.[typ] ?? 1));
+var AUSBAU_PREIS = [
+  null,
+  null,
+  [30, 500, 300, 300],
+  [120, 1200, 700, 800],
+  [360, 2800, 1700, 1900],
+  [720, 6e3, 3600, 4200],
+  [1440, 12e3, 7500, 8500],
+  [1800, 14500, 9e3, 10500],
+  [2160, 17500, 11e3, 12500],
+  [2520, 21e3, 13500, 15e3],
+  [2880, 25e3, 16e3, 18e3]
+];
+var AUSBAU_KASERNE = [0, 0, 1, 3, 5, 7, 9];
+var ausbauZeit = (stufe) => AUSBAU_PREIS[stufe][0];
+var ausbauKosten = (stufe) => {
+  const [, holz, lehm, eisen] = AUSBAU_PREIS[stufe];
+  return { holz, lehm, eisen };
+};
+var ausbauBraucht = (typ, stufe) => typ === "anfuehrer" ? { geb: "langhaus", stufe } : { geb: "kaserne", stufe: AUSBAU_KASERNE[stufe] };
+var KRAFT_AUSBAU = 5;
+function ausbauAnteil(stand) {
+  if (!Object.keys(stand?.krieger?.stufen ?? {}).length) return 0;
+  let summe = 0, alle = 0;
+  for (const [k, n] of Object.entries(aufstellung(stand))) {
+    const p = k === "anfuehrer" ? 4 : n * EINHEITEN[k].platz;
+    alle += p;
+    summe += p * (kriegerStufe(stand, k) - 1) / (AUSBAU[k].max - 1);
+  }
+  return alle ? summe / alle : 0;
+}
+function kannAusbauen(stand, typ) {
+  if (!AUSBAU[typ]) return { ok: false, grund: "Krieger nicht gefunden" };
+  const s = kriegerStufe(stand, typ) + 1;
+  if (s > AUSBAU[typ].max) return { ok: false, grund: "Höchste Stufe erreicht" };
+  if (typ !== "anfuehrer" && !freieKrieger(stand).includes(typ)) return { ok: false, grund: `Kaserne Stufe ${kriegerAb(typ)}` };
+  const b = ausbauBraucht(typ, s);
+  if ((stand.stufe[b.geb] ?? 0) < b.stufe) return { ok: false, grund: `Braucht ${DORF_GEBAEUDE[b.geb].name} Stufe ${b.stufe}` };
+  if (stand.krieger?.bau) return { ok: false, grund: "Die Kaserne baut gerade einen anderen Krieger aus" };
+  const f = fehlt(stand, ausbauKosten(s));
+  return f ? { ok: false, grund: f } : { ok: true, grund: "" };
+}
+function baueKriegerAus(stand, typ, jetzt) {
+  if (!kannAusbauen(stand, typ).ok) return false;
+  const stufe = kriegerStufe(stand, typ) + 1;
+  bezahle(stand, ausbauKosten(stufe));
+  stand.krieger.bau = { typ, stufe, bis: jetzt + ausbauZeit(stufe) * MIN };
+  return true;
+}
+var AUSBILDUNG = {
+  axt: [20, { holz: 10 }],
+  bogen: [20, { holz: 10, eisen: 1 }],
+  speer: [25, { holz: 10, eisen: 3 }],
+  schild: [40, { holz: 15, eisen: 5 }],
+  berserker: [45, { holz: 15, eisen: 8 }],
+  schildmaid: [45, { holz: 15, eisen: 8 }],
+  seherin: [60, { holz: 15, lehm: 10 }]
+};
+var ausbildungsZeit = (stand, typ) => Math.round(AUSBILDUNG[typ][0] / (1 + 0.1 * (stand.stufe.kaserne ?? 0)) * 1e3);
+var ausbildungsPreis = (stand, typ) => Object.fromEntries(Object.entries(AUSBILDUNG[typ][1]).map(([r, n]) => [r, Math.round(n * (1 + 0.25 * (kriegerStufe(stand, typ) - 1)))]));
+function fehlende(stand, art = "truppe") {
+  const wunsch = art === "wache" ? wacheWunsch(stand) ?? {} : ohneAnfuehrer(aufstellung(stand)), da = stand.krieger[art === "wache" ? "wache" : "fertig"], t = {};
+  for (const [k, n] of Object.entries(wunsch)) {
+    const f = n - (da[k] ?? 0) - stand.krieger.reihe.filter((r) => r.typ === k && r.art === art).length;
+    if (f > 0) t[k] = f;
+  }
+  return t;
+}
+function bildeAus(stand, jetzt, art = "truppe") {
+  const offen = fehlende(stand, art), reihe = stand.krieger.reihe;
+  let zahl2 = 0;
+  for (let weiter = true; weiter; ) {
+    weiter = false;
+    for (const typ of Object.keys(offen)) {
+      if (!(offen[typ] > 0) || !bezahle(stand, ausbildungsPreis(stand, typ))) continue;
+      reihe.push({ typ, art, bis: Math.max(jetzt, reihe.at(-1)?.bis ?? 0) + ausbildungsZeit(stand, typ) });
+      offen[typ]--;
+      zahl2++;
+      weiter = true;
+    }
+  }
+  return zahl2;
+}
+function goldFuerKrieger(stand, jetzt, was) {
+  const k = stand.krieger, bis = was === "ausbau" ? k.bau?.bis : k.reihe.at(-1)?.bis;
+  return bis === void 0 ? 0 : goldFuerZeit(bis - jetzt);
+}
+function sofortKrieger(stand, jetzt, was) {
+  const g = goldFuerKrieger(stand, jetzt, was), k = stand.krieger;
+  if (!g || stand.roh.gold < g) return false;
+  stand.roh.gold -= g;
+  if (was === "ausbau") k.bau.bis = jetzt;
+  else for (const r of k.reihe) r.bis = jetzt;
+  kriegerFertig(stand, jetzt);
+  return true;
+}
+function kriegerFertig(stand, jetzt) {
+  const k = stand.krieger;
+  if (!k) return;
+  while (k.reihe.length && k.reihe[0].bis <= jetzt) {
+    const { typ, art } = k.reihe.shift(), t = art === "wache" ? k.wache : k.fertig;
+    t[typ] = (t[typ] ?? 0) + 1;
+  }
+  if (k.bau && k.bau.bis <= jetzt) {
+    k.stufen[k.bau.typ] = k.bau.stufe;
+    k.bau = null;
+  }
+}
+function bereiteTruppe(stand) {
+  const w = aufstellung(stand), da = stand?.krieger?.fertig;
+  if (!da) return w;
+  const t = {};
+  for (const [k, n] of Object.entries(w)) {
+    const m = k === "anfuehrer" ? n : Math.min(n, da[k] ?? 0);
+    if (m > 0) t[k] = m;
+  }
+  return t;
+}
+function verbrauche(stand, eingesetzt) {
+  const f = stand.krieger.fertig;
+  for (const [k, n] of Object.entries(ohneAnfuehrer(eingesetzt))) {
+    f[k] = Math.max(0, (f[k] ?? 0) - n);
+    if (!f[k]) delete f[k];
+  }
 }
 function truppeMit(truppe, b) {
   const t = { ...truppe };
@@ -1883,8 +2042,8 @@ function alsZiel(stand, name = "Fremdes Dorf") {
     wachen.length = 0;
     const b = bonus(stand), liste = Object.entries(eigene).flatMap(([typ, z]) => Array(z).fill(typ)), hinten = (t) => EINHEITEN[t].fern || EINHEITEN[t].heilt;
     for (const [gruppe, weit] of [[liste.filter((t) => !hinten(t)), 2.6], [liste.filter(hinten), 1.2]]) gruppe.forEach((typ, i) => {
-      const w = i / gruppe.length * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + weit, k = AUS_KASERNE.has(typ) ? b.kaserne : 1;
-      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: b.leben * k * WACHE_TEIL, schaden: b.schaden * k * WACHE_TEIL });
+      const w = i / gruppe.length * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + weit, f = staerkeVon(typ, b);
+      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: f.leben * WACHE_TEIL, schaden: f.schaden * WACHE_TEIL });
     });
   }
   return {
@@ -2181,7 +2340,7 @@ function eingabenGueltig(eingaben) {
 }
 
 // js/dorfserver.js
-var REGELN = 9;
+var REGELN = 10;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;
@@ -2246,7 +2405,14 @@ function zieheAb(stand, beute, jetzt) {
   }
   return weg;
 }
-var abbild = (s) => ({ orte: s.orte, stufe: s.stufe, v: s.v, ...s.wache ? { wache: s.wache } : null });
+var abbild = (s) => ({
+  orte: s.orte,
+  stufe: s.stufe,
+  v: s.v,
+  ...dorfwache(s) ? { wache: dorfwache(s) } : null,
+  // nur wer fertig ausgebildet ist
+  ...Object.keys(s.krieger?.stufen ?? {}).length ? { krieger: { stufen: s.krieger.stufen } } : null
+});
 var lagerVon = (s) => Object.fromEntries(ROHSTOFFE.map((k) => [k, Math.floor(s.roh[k] ?? 0)]));
 function feindVon(l) {
   if (l.art === "dorf") return staerkerDorf(dorfNr(l.nr), l.kraft);
@@ -2256,7 +2422,12 @@ function feindVon(l) {
 var kampfKlasse = (l) => l.art === "schlacht" ? Feldschlacht : Raubzug;
 var nurBis3 = (dorf) => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
 function fuerAlte(stand, regeln) {
-  if (regeln >= 8 || !stand?.orte) return stand;
+  if (regeln >= 10 || !stand?.orte) return stand;
+  {
+    const { krieger, ...rest2 } = stand;
+    stand = rest2;
+  }
+  if (regeln >= 8) return stand;
   const { wache, wild, ...rest } = stand;
   stand = rest;
   if (regeln >= 7) return stand;
@@ -2288,27 +2459,45 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
     Object.assign(l, { opfer: gegner.id, name: gegner.name, ziel: { dorf: gegner.dorf, lager: gegner.lager ?? {} } });
   } else return nein("Unbekannter Kampf");
   l.seed = 1 + Math.floor(wurf() * 1073741823);
-  l.truppe = aufstellung(s);
-  l.bonus = bonus(s);
-  if (regeln < 8 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
+  if (s.laufend) rechneAb(s);
+  const alt = regeln < 10, wer = alt ? { ...s, krieger: void 0 } : s;
+  if (alt) l.alt = true;
+  l.truppe = bereiteTruppe(wer);
+  l.bonus = bonus(wer);
+  if (regeln < 10 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
   if (regeln < 4) {
     if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) };
-  } else if (art === "dorf" || art === "schlacht") l.kraft = kampfkraft(s);
+  } else if (art === "dorf" || art === "schlacht") l.kraft = kampfkraft(wer);
   s.laufend = l;
   return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
+}
+function rechneAb(s, uebrig = {}) {
+  const l = s.laufend;
+  delete s.laufend;
+  if (!l || l.alt || !l.truppe) return {};
+  const weg = {};
+  for (const [k, n] of Object.entries(l.truppe)) if (k !== "anfuehrer" && n - (uebrig[k] ?? 0) > 0) weg[k] = n - (uebrig[k] ?? 0);
+  verbrauche(s, weg);
+  return weg;
 }
 function kampfEnde(s, d, { jetzt, erlaubt }) {
   const l = s.laufend;
   if (!l) return nein("Kein Kampf begonnen");
-  delete s.laufend;
-  const eingaben = d?.eingaben ?? [];
+  const eingaben = d?.eingaben ?? [], lesbar = d?.eingaben && eingabenGueltig(eingaben);
   const zuSpaet = jetzt - l.start > KAMPF_MINUTEN * 6e4;
-  if (!zuSpaet && !eingabenGueltig(eingaben)) return { ok: true, antwort: { art: l.art, runen: 0, beute: {}, da: {}, fehler: "Eingaben ungültig" } };
-  if (!truppeErlaubt({ stufe: s.stufe }, l.truppe)) return nein("Truppe passt nicht");
-  const r = kampfKlasse(l).wiederhole(l.seed, feindVon(l), l.truppe, zuSpaet ? [] : eingaben, l.bonus);
+  if (!zuSpaet && !eingabenGueltig(eingaben)) {
+    const weg2 = rechneAb(s);
+    return { ok: true, antwort: { art: l.art, runen: 0, beute: {}, da: {}, weg: weg2, fehler: "Eingaben ungültig" } };
+  }
+  if (!truppeErlaubt({ stufe: s.stufe }, l.truppe)) {
+    delete s.laufend;
+    return nein("Truppe passt nicht");
+  }
+  const r = kampfKlasse(l).wiederhole(l.seed, feindVon(l), l.truppe, zuSpaet && !lesbar ? [] : eingaben, l.bonus);
+  const weg = rechneAb(s, zuSpaet && !lesbar ? {} : r.vorrat);
   const runen = zuSpaet ? 0 : r.runen(), tuerme = r.bauten.filter((x) => x.typ === "turm" && x.zerstoert).length, schreie = r.schrei.frei ? 0 : 1;
-  const a = { art: l.art, nr: l.nr, runen, prozent: r.prozent(), zuSpaet };
+  const a = { art: l.art, nr: l.nr, runen, prozent: zuSpaet ? 0 : r.prozent(), zuSpaet, weg };
   if (l.art === "schlacht") {
     a.erst = runen > 0 && (s.karte?.schlachten?.[l.nr] ?? 0) === 0;
     a.beute = schlachtLohn(s, feindVon(l).beute, l.nr, runen);
@@ -2358,6 +2547,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   let e = null;
   switch (aktion?.name) {
     case "laden": {
+      if (s.laufend && jetzt - s.laufend.start > H2) rechneAb(s);
       let bericht = null;
       if (!s.botAngriff?.naechster) {
         if (raubzugFrei(s) && (s.raubzuege ?? 0) >= 1) planeBotAngriff(s, jetzt, wurf());
@@ -2491,6 +2681,28 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
     case "dorfwache":
       if (d.truppe == null) delete s.wache;
       else if (!stelleWacheAuf(s, d.truppe)) return nein("Diese Truppe passt nicht");
+      if (regeln < 10) for (const [k, n] of Object.entries(s.wache ?? {})) s.krieger.wache[k] = Math.max(n, s.krieger.wache[k] ?? 0);
+      e = fertig(true);
+      break;
+    // Krieger (seit 25.12.): Art ausbauen, Fehlende ausbilden, mit Gold sofort fertig
+    case "kriegerAusbau": {
+      const k = kannAusbauen(s, d.typ);
+      if (!k.ok) return nein(k.grund);
+      baueKriegerAus(s, d.typ, jetzt);
+      e = fertig(true);
+      break;
+    }
+    case "ausbilden": {
+      if (d.art !== "truppe" && d.art !== "wache") return nein("Krieger nicht gefunden");
+      if (!Object.keys(fehlende(s, d.art)).length) return nein("Alle Krieger sind bereit");
+      const n = bildeAus(s, jetzt, d.art);
+      if (!n) return nein("Zu wenig Rohstoffe");
+      e = fertig(true, { zahl: n });
+      break;
+    }
+    case "kriegerSofort":
+      if (!goldFuerKrieger(s, jetzt, d.was)) return nein("Nichts zu beschleunigen");
+      if (!sofortKrieger(s, jetzt, d.was)) return nein("Zu wenig Gold");
       e = fertig(true);
       break;
     case "raeumen": {

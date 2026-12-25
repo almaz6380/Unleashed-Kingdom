@@ -52,11 +52,12 @@ console.log('Eigene Dorfwache aufstellen');
 { const s = alle(1); s.stufe.kaserne = 0; const los = truppe => tu(s, 'dorfwache', { truppe });
   ok(W.wachPlaetze(s) === 6 && W.wachPlaetze(alle(10)) === 16, '6 Plätze auf Stufe 1, 16 auf Stufe 10');
   ok(los({ axt: 4, schild: 1 }).ok && !los({ axt: 7 }).ok && !los({ berserker: 1 }).ok && !los({ anfuehrer: 1 }).ok && !los({ drache: 1 }).ok && !los({ axt: 'x' }).ok && !los({}).ok, 'nur freie Krieger, nicht zu viele, ohne Anführer');
-  const e = los({ axt: 4, schild: 1 }).stand; ok(JSON.stringify(W.aufstellung(e)) === JSON.stringify(W.aufstellung(s)), 'beim Raubzug fehlt niemand');
+  const e = los({ axt: 4, schild: 1 }).stand; e.krieger.wache = { axt: 4, schild: 1 };   // seit 25.12. erst ausbilden (krieger.test.mjs)
+  ok(JSON.stringify(W.aufstellung(e)) === JSON.stringify(W.aufstellung(s)), 'beim Raubzug fehlt niemand');
   const z = alsZiel(e); ok(z.wachen.length === 5 && z.wachen.filter(w => w.typ === 'axt').length === 4 && abbild(e).wache.axt === 4, 'Angreifer treffen genau auf diese Krieger');
   ok(JSON.stringify(alsZiel({ ...e, wache: { drache: 9 } }).wachen) === JSON.stringify(alsZiel(s).wachen), 'unmögliche Dorfwache zählt nicht: einfache Wachen');
   ok(!tu(e, 'dorfwache').stand.wache && JSON.stringify(alsZiel(tu(e, 'dorfwache').stand)) === JSON.stringify(alsZiel(s)), 'zurücknehmen: wieder die einfachen Wachen');
-  const a7 = fuerAlte(e, 7); ok(!('wache' in a7) && !('wild' in a7) && fuerAlte(e, 8) === e && REGELN >= 8, 'ältere Apps sehen weder Dorfwache noch Wildwuchs');
+  const a7 = fuerAlte(e, 7); ok(!('wache' in a7) && !('wild' in a7) && fuerAlte(e, 8).wache && fuerAlte(e, 8).wild && fuerAlte(e, 10) === e && REGELN >= 8, 'ältere Apps sehen weder Dorfwache noch Wildwuchs');
   ok(bereinige(e, J).wache.axt === 4 && bereinige(e, J).wild.liste.length > 0, 'Umzug vom Handy: Dorfwache bleibt'); }
 
 console.log('Schwierigkeit: gleich starker Angreifer (kluger Computer-Spieler, 12 Kämpfe je Dorf)');

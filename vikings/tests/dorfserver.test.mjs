@@ -194,7 +194,7 @@ console.log('Gebündelte Funktion (supabase/functions/dorf/index.ts)');
   s.roh.gold = 200; e = setze(s, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50 && e.stand.besitz.brunnen === 1, 'Brunnen für 150 Gold');
   const weg = los(e.stand, 'entfernen', { id: 'brunnen1' }).stand; e = setze(weg, 'brunnen'); ok(e.ok && e.stand.roh.gold === 50, 'weggeräumt und kostenlos wieder aufgestellt');
   ok(!setze(s, 'golddrache').ok, 'Goldener Drache mit 200 Gold abgewiesen');
-  ok(D.fuerAlte(e.stand, 4).orte.every(o => o.art !== 'brunnen') && D.fuerAlte(e.stand, 5).orte.some(o => o.art === 'brunnen') && D.fuerAlte(e.stand, 8) === e.stand, 'ältere Apps sehen den neuen Schmuck nicht');
+  ok(D.fuerAlte(e.stand, 4).orte.every(o => o.art !== 'brunnen') && D.fuerAlte(e.stand, 5).orte.some(o => o.art === 'brunnen') && D.fuerAlte(e.stand, 10) === e.stand, 'ältere Apps sehen den neuen Schmuck nicht');
   const feind = { name: 'Gegner', dorf: { orte: [...D.neuesDorf(t0).orte, { id: 'brunnen1', art: 'brunnen', x: 24, z: 20, r: 0 }], stufe: D.neuesDorf(t0).stufe }, lager: {} }, k = r => los({ ...s, stufe: { ...s.stufe, vorratshaus: 1 } }, 'kampfStart', { art: 'spieler' }, { regeln: r, wurf: () => 0.5, gegner: feind });
   const alt = k(4), neu = k(5); ok(alt.ok && neu.ok && alt.stand.laufend.ziel.dorf.orte.length === 1 && neu.stand.laufend.ziel.dorf.orte.length === 2, 'Überfall mit alter App: Server und Handy rechnen beide ohne den neuen Schmuck' + (alt.fehler ?? '')); }
 console.log('Jedes Mauerstück einzeln (seit 24.12., Regeln 7)');

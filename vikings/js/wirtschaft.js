@@ -12,7 +12,7 @@ export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt
 export const MAX_STUFE = 10;   // seit 22.12. (vorher 3), Werte und Zeiten vom User so bestätigt (STUFEN-PLAN.md)
 const MIN = 60 * 1000;
 import { BAUARTEN, startOrte, alteOrte, rasterOrt, passt, freierPlatz, stueckStufe, landFuer, landFelder, hindernisse, dorfplatz, ausmass } from './dorfplan.js';
-import { mulberry32, MAUER_LEBEN, TURM_SCHADEN, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, GRUND_PLAETZE, plaetzeVon } from './sim.js';
+import { mulberry32, MAUER_LEBEN, TURM_SCHADEN, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, AUSBAU, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -91,6 +91,8 @@ export function ergaenze(stand) {
   stand.schritte ??= Object.fromEntries(ERSTE_SCHRITTE.map(s => [s.geb, alt]));
   stand.karte ??= { runen: {} }; stand.aufgaben ??= null;   // seit 5.12.
   if (!stand.wild) { stand.wild = { liste: [], naechster: (stand.zeit ?? 0) + WILD_STUNDEN * 3600000, nr: 0, seed: Math.floor((stand.zeit ?? 0) / 1000) % 1e9 }; for (let i = 0; i < WILD_START; i++) wachse(stand); }
+  // Krieger (seit 25.12.): wer schon ein Dorf hat, beginnt mit voller Truppe und seiner jetzigen Dorfwache
+  stand.krieger ??= { stufen: {}, bau: null, fertig: ohneAnfuehrer(aufstellung(stand)), wache: { ...(stand.wache ?? {}) }, reihe: [] };
   return stand;
 }
 // Geführter Start (seit 2.12., vom User gewählt): erst Holzfällerlager, Lehmgrube, Eisenmine, Vorratshaus bauen; jeder
@@ -132,7 +134,7 @@ export function aktualisiere(stand, jetzt) {
       continue; }
     // Bau der ganzen Mauer (nur noch aus Apps vor Regeln 7): hebt alle Stücke an, die darunter liegen
     stand.stufe.palisade = Math.max(stand.stufe.palisade, b.stufe); for (const o of stand.orte ?? []) if (o.art === 'palisade') o.s = Math.max(stueckStufe(stand, o), b.stufe); }
-  schritt(jetzt); lassWachsen(stand, jetzt);
+  schritt(jetzt); lassWachsen(stand, jetzt); kriegerFertig(stand, jetzt);
   return stand;
 }
 
@@ -239,8 +241,8 @@ export function verbessere(stand, geb, jetzt) {
 }
 // Sofort fertig: ohne geb der erste Bau (stand.bau), sonst der Bau dieses Gebäudes
 const sofortBau = (stand, geb) => geb ? imBau(stand, geb) : baustellen(stand)[0] ?? null;
-export function goldFuerSofort(stand, jetzt, geb) { const b = sofortBau(stand, geb); if (!b) return 0;
-  const m = Math.max(0, b.bis - jetzt) / MIN; return Math.max(1, Math.ceil(Math.min(60, m) * GOLD_JE_MINUTE + Math.max(0, m - 60) / 60 * GOLD_JE_STUNDE)); }
+export function goldFuerZeit(ms) { const m = Math.max(0, ms) / MIN; return Math.max(1, Math.ceil(Math.min(60, m) * GOLD_JE_MINUTE + Math.max(0, m - 60) / 60 * GOLD_JE_STUNDE)); }
+export function goldFuerSofort(stand, jetzt, geb) { const b = sofortBau(stand, geb); return b ? goldFuerZeit(b.bis - jetzt) : 0; }
 export function sofort(stand, jetzt, geb) {
   const b = sofortBau(stand, geb), g = goldFuerSofort(stand, jetzt, geb); if (!b || stand.roh.gold < g) return false;
   stand.roh.gold -= g; b.bis = jetzt; aktualisiere(stand, jetzt); return true;
@@ -286,11 +288,13 @@ export function schreibeGut(stand, produkt) {
 export function bonus(stand) {
   const s = stand.stufe, D = DORF_GEBAEUDE;
   return { schaden: 1 + D.schmiede.schaden[s.schmiede], leben: 1 + D.trainingsplatz.leben[s.trainingsplatz],
-    truppe: D.trainingsplatz.truppe[s.trainingsplatz], schrei: D.werft.schrei[s.werft], kaserne: D.kaserne.staerke[s.kaserne ?? 0] };
+    truppe: D.trainingsplatz.truppe[s.trainingsplatz], schrei: D.werft.schrei[s.werft], kaserne: D.kaserne.staerke[s.kaserne ?? 0],
+    ...(Object.keys(stand.krieger?.stufen ?? {}).length ? { stufen: { ...stand.krieger.stufen } } : null) };   // nur wenn etwas ausgebaut ist
 }
 // Kampfkraft (seit 22.12.): 3 bis 10, Mittel aus Schmiede, Trainingsplatz und Kaserne, Stufen bis 3 zählen als 3. Damit
 // wachsen die Gegner der Karte mit (sim.js staerker). Rohstoff-Gebäude zählen nicht: sie machen es nicht schwerer.
-export const kampfkraft = stand => 3 + ['schmiede', 'trainingsplatz', 'kaserne'].reduce((n, g) => n + Math.max(0, (stand?.stufe?.[g] ?? 0) - 3), 0) / 3;
+// Seit 25.12. zählt auch der Ausbau der Krieger, die mitkommen (KRAFT_AUSBAU Punkte, wenn alle auf ihrer höchsten Stufe sind).
+export const kampfkraft = stand => 3 + ['schmiede', 'trainingsplatz', 'kaserne'].reduce((n, g) => n + Math.max(0, (stand?.stufe?.[g] ?? 0) - 3), 0) / 3 + KRAFT_AUSBAU * ausbauAnteil(stand);
 // ---------- Truppe selbst aufstellen (seit 8.12.) ----------
 export const GRUND_KRIEGER = ['schild', 'axt', 'bogen'];
 // Krieger, die das Dorf mitnehmen kann (Reihenfolge wie die Karten)
@@ -327,8 +331,85 @@ export function pruefeWache(stand, truppe) {
   for (const [k, n] of Object.entries(truppe ?? {})) { if (!(n > 0)) continue; if (!frei.includes(k) || !Number.isFinite(+n)) return null; if (Math.floor(n) > 0) t[k] = Math.floor(n); }
   return Object.keys(t).length && plaetzeVon(t) <= wachPlaetze(stand) ? t : null;
 }
-export const dorfwache = stand => stand?.wache ? pruefeWache(stand, stand.wache) : null;
+export const wacheWunsch = stand => stand?.wache ? pruefeWache(stand, stand.wache) : null;
+// Wer wirklich wacht: nur fertig Ausgebildete (fehlt stand.krieger.wache, z. B. im Abbild für andere Spieler, sind alle fertig)
+export function dorfwache(stand) { const w = wacheWunsch(stand), da = stand?.krieger?.wache; if (!w || !da) return w;
+  const t = {}; for (const [k, n] of Object.entries(w)) if (Math.min(n, da[k] ?? 0) > 0) t[k] = Math.min(n, da[k]); return Object.keys(t).length ? t : null; }
 export function stelleWacheAuf(stand, truppe) { const t = pruefeWache(stand, truppe); if (!t) return false; stand.wache = t; return true; }
+
+// ---------- Krieger ausbauen und ausbilden (seit 25.12., Wunsch des Users; Zahlen ein Vorschlag) ----------
+// stand.krieger = { stufen: { typ: Stufe ab 2 }, bau: { typ, stufe, bis } | null, fertig: { typ: Anzahl } (Raubzug),
+//   wache: { typ: Anzahl } (Dorfwache), reihe: [{ typ, art: 'truppe' | 'wache', bis }] }
+// stand.aufstellung und stand.wache bleiben der Wunsch; in den Kampf geht nur, wer fertig ist. Der Anführer ist immer da.
+const ohneAnfuehrer = t => Object.fromEntries(Object.entries(t).filter(([k, n]) => k !== 'anfuehrer' && n > 0));
+export const kriegerStufe = (stand, typ) => Math.max(1, Math.min(AUSBAU[typ]?.max ?? 1, stand?.krieger?.stufen?.[typ] ?? 1));
+// Ausbau: [Minuten, Holz, Lehm, Eisen] auf Stufe 2 … 10 (über 6 nur der Anführer)
+const AUSBAU_PREIS = [null, null, [30, 500, 300, 300], [120, 1200, 700, 800], [360, 2800, 1700, 1900], [720, 6000, 3600, 4200], [1440, 12000, 7500, 8500],
+  [1800, 14500, 9000, 10500], [2160, 17500, 11000, 12500], [2520, 21000, 13500, 15000], [2880, 25000, 16000, 18000]];
+const AUSBAU_KASERNE = [0, 0, 1, 3, 5, 7, 9];
+export const ausbauZeit = stufe => AUSBAU_PREIS[stufe][0];   // Minuten
+export const ausbauKosten = stufe => { const [, holz, lehm, eisen] = AUSBAU_PREIS[stufe]; return { holz, lehm, eisen }; };
+export const ausbauBraucht = (typ, stufe) => typ === 'anfuehrer' ? { geb: 'langhaus', stufe } : { geb: 'kaserne', stufe: AUSBAU_KASERNE[stufe] };
+// Wie weit die Krieger, die mitkommen, ausgebaut sind: 0 (alle Stufe 1) bis 1, nach Plätzen gewichtet, der Anführer zählt wie 4 Plätze
+export const KRAFT_AUSBAU = 5;   // gemessen: mit 3 zu leicht, mit 7 lohnt sich der Ausbau kaum
+export function ausbauAnteil(stand) {
+  if (!Object.keys(stand?.krieger?.stufen ?? {}).length) return 0;
+  let summe = 0, alle = 0; for (const [k, n] of Object.entries(aufstellung(stand))) { const p = k === 'anfuehrer' ? 4 : n * EINHEITEN[k].platz; alle += p; summe += p * (kriegerStufe(stand, k) - 1) / (AUSBAU[k].max - 1); }
+  return alle ? summe / alle : 0;
+}
+export function kannAusbauen(stand, typ) {
+  if (!AUSBAU[typ]) return { ok: false, grund: 'Krieger nicht gefunden' };
+  const s = kriegerStufe(stand, typ) + 1; if (s > AUSBAU[typ].max) return { ok: false, grund: 'Höchste Stufe erreicht' };
+  if (typ !== 'anfuehrer' && !freieKrieger(stand).includes(typ)) return { ok: false, grund: `Kaserne Stufe ${kriegerAb(typ)}` };
+  const b = ausbauBraucht(typ, s); if ((stand.stufe[b.geb] ?? 0) < b.stufe) return { ok: false, grund: `Braucht ${DORF_GEBAEUDE[b.geb].name} Stufe ${b.stufe}` };
+  if (stand.krieger?.bau) return { ok: false, grund: 'Die Kaserne baut gerade einen anderen Krieger aus' };
+  const f = fehlt(stand, ausbauKosten(s)); return f ? { ok: false, grund: f } : { ok: true, grund: '' };
+}
+export function baueKriegerAus(stand, typ, jetzt) {
+  if (!kannAusbauen(stand, typ).ok) return false;
+  const stufe = kriegerStufe(stand, typ) + 1; bezahle(stand, ausbauKosten(stufe));
+  stand.krieger.bau = { typ, stufe, bis: jetzt + ausbauZeit(stufe) * MIN }; return true;
+}
+// Ausbildung: [Sekunden, Kosten]. Die Kaserne macht sie schneller (Stufe 10 doppelt so schnell), jede Ausbau-Stufe 25 % teurer.
+const AUSBILDUNG = { axt: [20, { holz: 10 }], bogen: [20, { holz: 10, eisen: 1 }], speer: [25, { holz: 10, eisen: 3 }], schild: [40, { holz: 15, eisen: 5 }],
+  berserker: [45, { holz: 15, eisen: 8 }], schildmaid: [45, { holz: 15, eisen: 8 }], seherin: [60, { holz: 15, lehm: 10 }] };
+export const ausbildungsZeit = (stand, typ) => Math.round(AUSBILDUNG[typ][0] / (1 + 0.1 * (stand.stufe.kaserne ?? 0)) * 1000);   // Millisekunden
+export const ausbildungsPreis = (stand, typ) => Object.fromEntries(Object.entries(AUSBILDUNG[typ][1]).map(([r, n]) => [r, Math.round(n * (1 + 0.25 * (kriegerStufe(stand, typ) - 1)))]));
+// Was zum Wunsch noch fehlt (Fertige und schon Bestellte zählen mit), als { typ: Anzahl }
+export function fehlende(stand, art = 'truppe') {
+  const wunsch = art === 'wache' ? wacheWunsch(stand) ?? {} : ohneAnfuehrer(aufstellung(stand)), da = stand.krieger[art === 'wache' ? 'wache' : 'fertig'], t = {};
+  for (const [k, n] of Object.entries(wunsch)) { const f = n - (da[k] ?? 0) - stand.krieger.reihe.filter(r => r.typ === k && r.art === art).length; if (f > 0) t[k] = f; }
+  return t;
+}
+export function kostenFuer(stand, liste) { const k = {}; for (const [typ, n] of Object.entries(liste)) for (const [r, m] of Object.entries(ausbildungsPreis(stand, typ))) k[r] = (k[r] ?? 0) + m * n; return k; }
+export const zeitFuer = (stand, liste) => Object.entries(liste).reduce((s, [typ, n]) => s + ausbildungsZeit(stand, typ) * n, 0);
+// Auffüllen: bestellt alles Fehlende, reihum je Art einen, soweit die Rohstoffe reichen. Gibt die Zahl der Bestellten zurück.
+export function bildeAus(stand, jetzt, art = 'truppe') {
+  const offen = fehlende(stand, art), reihe = stand.krieger.reihe; let zahl = 0;
+  for (let weiter = true; weiter;) { weiter = false;
+    for (const typ of Object.keys(offen)) { if (!(offen[typ] > 0) || !bezahle(stand, ausbildungsPreis(stand, typ))) continue;
+      reihe.push({ typ, art, bis: Math.max(jetzt, reihe.at(-1)?.bis ?? 0) + ausbildungsZeit(stand, typ) }); offen[typ]--; zahl++; weiter = true; } }
+  return zahl;
+}
+// Mit Gold sofort fertig: der Ausbau oder die ganze Reihe
+export function goldFuerKrieger(stand, jetzt, was) { const k = stand.krieger, bis = was === 'ausbau' ? k.bau?.bis : k.reihe.at(-1)?.bis; return bis === undefined ? 0 : goldFuerZeit(bis - jetzt); }
+export function sofortKrieger(stand, jetzt, was) {
+  const g = goldFuerKrieger(stand, jetzt, was), k = stand.krieger; if (!g || stand.roh.gold < g) return false;
+  stand.roh.gold -= g; if (was === 'ausbau') k.bau.bis = jetzt; else for (const r of k.reihe) r.bis = jetzt;
+  kriegerFertig(stand, jetzt); return true;
+}
+function kriegerFertig(stand, jetzt) {
+  const k = stand.krieger; if (!k) return;
+  while (k.reihe.length && k.reihe[0].bis <= jetzt) { const { typ, art } = k.reihe.shift(), t = art === 'wache' ? k.wache : k.fertig; t[typ] = (t[typ] ?? 0) + 1; }
+  if (k.bau && k.bau.bis <= jetzt) { k.stufen[k.bau.typ] = k.bau.stufe; k.bau = null; }
+}
+// Die Truppe, die jetzt losziehen kann: vom Wunsch nur, wer fertig ist, und immer der Anführer
+export function bereiteTruppe(stand) {
+  const w = aufstellung(stand), da = stand?.krieger?.fertig; if (!da) return w;
+  const t = {}; for (const [k, n] of Object.entries(w)) { const m = k === 'anfuehrer' ? n : Math.min(n, da[k] ?? 0); if (m > 0) t[k] = m; } return t;
+}
+// Nach dem Kampf: wer abgesetzt wurde, ist weg (auch wer überlebt hat)
+export function verbrauche(stand, eingesetzt) { const f = stand.krieger.fertig; for (const [k, n] of Object.entries(ohneAnfuehrer(eingesetzt))) { f[k] = Math.max(0, (f[k] ?? 0) - n); if (!f[k]) delete f[k]; } }
 
 export function truppeMit(truppe, b) { const t = { ...truppe }; for (const [k, n] of Object.entries(b.truppe ?? {})) t[k] = (t[k] ?? 0) + n; return t; }
 

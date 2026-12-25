@@ -7,7 +7,7 @@
 // - in den Tests (Node) und im nachgespielten Server der Browser-Tests.
 // Das Handy schickt nur noch Wünsche (Aktionen). Was nicht erlaubt ist, weist fuehreAus ab und ändert nichts.
 import { DORF_GEBAEUDE, ROHSTOFFE, MAX_STUFE, neuerSpielstand, ergaenze, aktualisiere, sammle, kannVerbessern, verbessere, mauerPreis, kannMauer, verbessereMauer, sofort, bezahle,
-  holeLohn, holeAufgabe, holeWochenAufgabe, stelleAuf, aufstellung, bonus, raubzugFrei, dorfFrei, schlachtFrei, mehrBeute,
+  holeLohn, holeAufgabe, holeWochenAufgabe, stelleAuf, bonus, dorfwache, bereiteTruppe, verbrauche, kannAusbauen, baueKriegerAus, fehlende, bildeAus, goldFuerKrieger, sofortKrieger, raubzugFrei, dorfFrei, schlachtFrei, mehrBeute,
   verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, kampfkraft, lagerGrenze, kaufeArbeiter2, raeume, stelleWacheAuf, schreibeGut, SHOP, preisFuer, fuellPreis, fuelleAuf } from './wirtschaft.js';
 import { BAUARTEN, landFuer, hindernisse, passt, rasterOrt, anzahl, hoechstens, neueId, stueckStufe, kleinsteMauer } from './dorfplan.js';
 import { Raubzug, Feldschlacht, DOERFER, SCHLACHTEN, BEUTE, dorfNr, staerkerDorf, staerkereSchlacht } from './sim.js';
@@ -18,7 +18,7 @@ import { eingabenGueltig, truppeErlaubt } from './pruefung.js';
 // Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
 // ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
 // älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
-export const REGELN = 9;   // 9: Bauzeit ab Stufe 4 doppelt so lang (26.12., Wunsch des Users); 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
+export const REGELN = 10;   // 10: Krieger ausbauen und ausbilden (25.12.); 9: Bauzeit ab Stufe 4 doppelt so lang (26.12., Wunsch des Users); 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
 export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
 export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
 const H = 3600e3;
@@ -76,7 +76,8 @@ export function zieheAb(stand, beute, jetzt) {
 }
 
 // Dorf und Lager, wie andere Spieler es sehen (spieler.dorf, spieler.lager)
-export const abbild = s => ({ orte: s.orte, stufe: s.stufe, v: s.v, ...(s.wache ? { wache: s.wache } : null) });
+export const abbild = s => ({ orte: s.orte, stufe: s.stufe, v: s.v, ...(dorfwache(s) ? { wache: dorfwache(s) } : null),   // nur wer fertig ausgebildet ist
+  ...(Object.keys(s.krieger?.stufen ?? {}).length ? { krieger: { stufen: s.krieger.stufen } } : null) });
 export const lagerVon = s => Object.fromEntries(ROHSTOFFE.map(k => [k, Math.floor(s.roh[k] ?? 0)]));
 
 // ---------- Kämpfe ----------
@@ -94,7 +95,9 @@ const nurBis3 = dorf => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dor
 // Ältere Apps kennen den Schmuck für Gold nicht und würden daran abstürzen: für sie bleibt er unsichtbar (im Dorf steht er weiter)
 // Apps vor Regeln 7 kennen nur eine Stufe für die ganze Mauer: Sie sehen die des schwächsten Stücks (auch als Gegner, sonst rechnen Handy und Server verschieden)
 export function fuerAlte(stand, regeln) {
-  if (regeln >= 8 || !stand?.orte) return stand;
+  if (regeln >= 10 || !stand?.orte) return stand;
+  { const { krieger, ...rest } = stand; stand = rest; }   // vor Regeln 10: kein Ausbau, keine Ausbildung
+  if (regeln >= 8) return stand;
   const { wache, wild, ...rest } = stand; stand = rest;   // vor Regeln 8: weder eigene Dorfwache noch Wildwuchs
   if (regeln >= 7) return stand;
   const orte = stand.orte.filter(o => regeln >= 5 || !BAUARTEN[o.art]?.gold).map(({ s, ...o }) => o);
@@ -116,24 +119,34 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
     Object.assign(l, { opfer: gegner.id, name: gegner.name, ziel: { dorf: gegner.dorf, lager: gegner.lager ?? {} } }); }
   else return nein('Unbekannter Kampf');
   l.seed = 1 + Math.floor(wurf() * 0x3fffffff);
-  l.truppe = aufstellung(s); l.bonus = bonus(s);
-  if (regeln < 8 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };   // sonst rechnet die alte App mit einem anderen Feld als der Server
+  if (s.laufend) rechneAb(s);   // ein Kampf, der nie zu Ende gemeldet wurde: seine Krieger sind weg
+  // Vor Regeln 10 zieht immer die volle Truppe ohne Ausbau los, und niemand geht verloren
+  const alt = regeln < 10, wer = alt ? { ...s, krieger: undefined } : s; if (alt) l.alt = true;
+  l.truppe = bereiteTruppe(wer); l.bonus = bonus(wer);
+  if (regeln < 10 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };   // sonst rechnet die alte App mit einem anderen Feld als der Server
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };   // die ältere App rechnet mit voller Mauer, der Server dann auch
-  if (regeln < 4) { if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) }; } else if (art === 'dorf' || art === 'schlacht') l.kraft = kampfkraft(s);
+  if (regeln < 4) { if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) }; } else if (art === 'dorf' || art === 'schlacht') l.kraft = kampfkraft(wer);
   s.laufend = l;
   return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
 }
 
+// Krieger eines beendeten Kampfs abziehen: `uebrig` sind die nicht abgesetzten; ohne Angabe gilt die ganze Truppe als eingesetzt
+function rechneAb(s, uebrig = {}) {
+  const l = s.laufend; delete s.laufend; if (!l || l.alt || !l.truppe) return {};
+  const weg = {}; for (const [k, n] of Object.entries(l.truppe)) if (k !== 'anfuehrer' && n - (uebrig[k] ?? 0) > 0) weg[k] = n - (uebrig[k] ?? 0);
+  verbrauche(s, weg); return weg;
+}
+
 function kampfEnde(s, d, { jetzt, erlaubt }) {
   const l = s.laufend; if (!l) return nein('Kein Kampf begonnen');
-  delete s.laufend;
-  const eingaben = d?.eingaben ?? [];
+  const eingaben = d?.eingaben ?? [], lesbar = d?.eingaben && eingabenGueltig(eingaben);
   const zuSpaet = jetzt - l.start > KAMPF_MINUTEN * 60e3;
-  if (!zuSpaet && !eingabenGueltig(eingaben)) return { ok: true, antwort: { art: l.art, runen: 0, beute: {}, da: {}, fehler: 'Eingaben ungültig' } };
-  if (!truppeErlaubt({ stufe: s.stufe }, l.truppe)) return nein('Truppe passt nicht');
-  const r = kampfKlasse(l).wiederhole(l.seed, feindVon(l), l.truppe, zuSpaet ? [] : eingaben, l.bonus);
+  if (!zuSpaet && !eingabenGueltig(eingaben)) { const weg = rechneAb(s); return { ok: true, antwort: { art: l.art, runen: 0, beute: {}, da: {}, weg, fehler: 'Eingaben ungültig' } }; }
+  if (!truppeErlaubt({ stufe: s.stufe }, l.truppe)) { delete s.laufend; return nein('Truppe passt nicht'); }
+  const r = kampfKlasse(l).wiederhole(l.seed, feindVon(l), l.truppe, zuSpaet && !lesbar ? [] : eingaben, l.bonus);   // zu spät: nur noch, um zu sehen, wer abgesetzt wurde
+  const weg = rechneAb(s, zuSpaet && !lesbar ? {} : r.vorrat);
   const runen = zuSpaet ? 0 : r.runen(), tuerme = r.bauten.filter(x => x.typ === 'turm' && x.zerstoert).length, schreie = r.schrei.frei ? 0 : 1;
-  const a = { art: l.art, nr: l.nr, runen, prozent: r.prozent(), zuSpaet };
+  const a = { art: l.art, nr: l.nr, runen, prozent: zuSpaet ? 0 : r.prozent(), zuSpaet, weg };
   if (l.art === 'schlacht') {
     a.erst = runen > 0 && (s.karte?.schlachten?.[l.nr] ?? 0) === 0;
     a.beute = schlachtLohn(s, feindVon(l).beute, l.nr, runen); a.da = verbucheBeute(s, a.beute);
@@ -175,6 +188,7 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
   let e = null;
   switch (aktion?.name) {
     case 'laden': {   // dabei Angriffe von Computer-Wikingern (Zufall vom Server)
+      if (s.laufend && jetzt - s.laufend.start > H) rechneAb(s);   // Kampf nie zu Ende gemeldet: seine Krieger sind weg
       let bericht = null;
       if (!s.botAngriff?.naechster) { if (raubzugFrei(s) && (s.raubzuege ?? 0) >= 1) planeBotAngriff(s, jetzt, wurf()); }
       else if (botAngriffFaellig(s, jetzt, schutzOnline)) bericht = botUeberfall(s, jetzt, wurf());
@@ -234,7 +248,13 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
       e = fertig(true); break;
     case 'dorfwache':   // wer das Dorf verteidigt (seit 26.12.); ohne truppe wieder die einfachen Wachen
       if (d.truppe == null) delete s.wache; else if (!stelleWacheAuf(s, d.truppe)) return nein('Diese Truppe passt nicht');
+      if (regeln < 10) for (const [k, n] of Object.entries(s.wache ?? {})) s.krieger.wache[k] = Math.max(n, s.krieger.wache[k] ?? 0);   // ältere Apps kennen keine Ausbildung
       e = fertig(true); break;
+    // Krieger (seit 25.12.): Art ausbauen, Fehlende ausbilden, mit Gold sofort fertig
+    case 'kriegerAusbau': { const k = kannAusbauen(s, d.typ); if (!k.ok) return nein(k.grund); baueKriegerAus(s, d.typ, jetzt); e = fertig(true); break; }
+    case 'ausbilden': { if (d.art !== 'truppe' && d.art !== 'wache') return nein('Krieger nicht gefunden'); if (!Object.keys(fehlende(s, d.art)).length) return nein('Alle Krieger sind bereit');
+      const n = bildeAus(s, jetzt, d.art); if (!n) return nein('Zu wenig Rohstoffe'); e = fertig(true, { zahl: n }); break; }
+    case 'kriegerSofort': if (!goldFuerKrieger(s, jetzt, d.was)) return nein('Nichts zu beschleunigen'); if (!sofortKrieger(s, jetzt, d.was)) return nein('Zu wenig Gold'); e = fertig(true); break;
     case 'raeumen': { const r = raeume(s, d.id); if (!r) return nein('Ist schon weg'); e = fertig(true, r); break; }   // Baum fällen, Felsen wegräumen
     case 'gesehen':   // Hinweise, die nur einmal kommen (kein Einfluss auf das Spiel)
       if (d.kapitel === 2 || d.kapitel === 3) { s.kapitel2Gesehen = true; if (d.kapitel === 3) s.kapitel3Gesehen = true; }
