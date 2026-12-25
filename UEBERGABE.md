@@ -10,6 +10,7 @@
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
 > **26.12.: Version 1.2 (Nummer 14) ist gebaut:** eigene Dorfwache, Land wächst mit dem Langhaus, Bäume und Felsen wegräumen, Fenster „Truppe“ (`vikings/CLAUDE.md`, letzter Abschnitt, `REGELN` 8).
+> Alle Prüfungen grün. Nummer 14 liegt bei Apple (VALID, TestFlight) und im internen Test bei Google; gebaut vom Zweig `claude/vibrant-goodall-e5o0x8`, `main` ist noch auf 1.1. Bei Apple ist 1.1 live, Version 1.2 dort noch nicht angelegt.
 > Offen: er fügt den neuen Server-Text ein und testet, eingereicht wird erst nach seinem Ja. **Danach geplant:** Krieger-Arten einzeln ausbauen mit neuem Aussehen (eigener Plan, Tripo nur mit seinem Ja).
 > **25.12. später:** Laut User ist 1.1 im **App Store freigegeben** (Google noch nicht gemeldet). Er will sein Dorf zum Prüfen voll ausgebaut: `vikings/supabase/testdorf-an.sql` / `testdorf-zurueck.sql`, fügt er selbst ein.
 > **25.12.: Version 1.1 (Nummer 13) ist bei BEIDEN Stores eingereicht.** Der User hat Nummer 13 getestet („Passt, veröffentlichen“) und danach ausdrücklich verlangt, dass ich auch Apple einreiche.
