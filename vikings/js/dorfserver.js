@@ -18,7 +18,7 @@ import { eingabenGueltig, truppeErlaubt } from './pruefung.js';
 // Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
 // ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
 // älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
-export const REGELN = 8;   // 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
+export const REGELN = 9;   // 9: Bauzeit ab Stufe 4 doppelt so lang (26.12., Wunsch des Users); 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
 export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
 export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
 const H = 3600e3;

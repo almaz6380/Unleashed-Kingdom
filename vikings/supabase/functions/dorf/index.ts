@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 8. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 9. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -1310,7 +1310,7 @@ var DORF_GEBAEUDE = {
   }
 };
 var JE_STUFE = 1.5;
-var ZEIT_AB_4 = { 4: 60, 5: 120, 6: 240, 7: 480, 8: 720, 9: 1080, 10: 1440 };
+var ZEIT_AB_4 = { 4: 120, 5: 240, 6: 480, 7: 960, 8: 1440, 9: 2160, 10: 2880 };
 var rund = (v) => {
   const s = v < 1e3 ? 10 : v < 3e3 ? 50 : 100;
   return Math.round(v / s) * s;
@@ -2181,7 +2181,7 @@ function eingabenGueltig(eingaben) {
 }
 
 // js/dorfserver.js
-var REGELN = 8;
+var REGELN = 9;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;

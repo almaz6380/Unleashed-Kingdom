@@ -56,7 +56,7 @@ console.log('Eigene Dorfwache aufstellen');
   const z = alsZiel(e); ok(z.wachen.length === 5 && z.wachen.filter(w => w.typ === 'axt').length === 4 && abbild(e).wache.axt === 4, 'Angreifer treffen genau auf diese Krieger');
   ok(JSON.stringify(alsZiel({ ...e, wache: { drache: 9 } }).wachen) === JSON.stringify(alsZiel(s).wachen), 'unmögliche Dorfwache zählt nicht: einfache Wachen');
   ok(!tu(e, 'dorfwache').stand.wache && JSON.stringify(alsZiel(tu(e, 'dorfwache').stand)) === JSON.stringify(alsZiel(s)), 'zurücknehmen: wieder die einfachen Wachen');
-  const a7 = fuerAlte(e, 7); ok(!('wache' in a7) && !('wild' in a7) && fuerAlte(e, 8) === e && REGELN === 8, 'ältere Apps sehen weder Dorfwache noch Wildwuchs');
+  const a7 = fuerAlte(e, 7); ok(!('wache' in a7) && !('wild' in a7) && fuerAlte(e, 8) === e && REGELN >= 8, 'ältere Apps sehen weder Dorfwache noch Wildwuchs');
   ok(bereinige(e, J).wache.axt === 4 && bereinige(e, J).wild.liste.length > 0, 'Umzug vom Handy: Dorfwache bleibt'); }
 
 console.log('Schwierigkeit: gleich starker Angreifer (kluger Computer-Spieler, 12 Kämpfe je Dorf)');
