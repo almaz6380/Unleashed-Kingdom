@@ -9,6 +9,8 @@
 > nur intern, nichts eingereicht. Beide Apps sind hochgeladen (iPhone erst im 7. Versuch, vorher hatte GitHub keinen Mac frei). Mit echter E-Mail noch nicht durchgespielt.
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
+> **26.12. abends: Version 1.2 (Nummer 15) wird eingereicht.** Er hat Nummer 15 getestet („Alles passt“), Server-Text `REGELN` 9 ist laut ihm drin, Plan zum Einreichen bei beiden Stores bestätigt.
+> Neuigkeiten nennen die längeren Bauzeiten. Danach offen: Krieger-Arten ausbauen (eigener Plan), Android-Kauf nie echt geprüft, Mail-Vorlagen.
 > **26.12. später: Bauzeit ab Stufe 4 doppelt so lang** (seine Wahl „Langsamer“): 2/4/8/16/24/36/48 Std., Sofort-Gold weiter 40 je Stunde (Stufe 10 = 2.000, ihm gesagt). `REGELN` 9, **Nummer 15** (1.2).
 > Er hat den Server-Text mit `REGELN` 8 schon eingefügt, der mit 9 muss noch einmal rein.
 > **26.12.: Version 1.2 (Nummer 14) ist gebaut:** eigene Dorfwache, Land wächst mit dem Langhaus, Bäume und Felsen wegräumen, Fenster „Truppe“ (`vikings/CLAUDE.md`, letzter Abschnitt, `REGELN` 8).
