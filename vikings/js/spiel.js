@@ -22,6 +22,7 @@ import { mitWiederholung, zeigeFehlt, keinMetall } from './nachladen.js';
 import { BAUARTEN, laengsteSeite, modellStufe } from './dorfplan.js';
 import { kampfkraft, ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
 import { staerkerDorf, staerkereSchlacht, DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
+import { zeigeKarten } from './truppe.js';
 import { T, TF, uebersetzeSeite } from './sprache.js';
 uebersetzeSeite();   // feste Texte aus index.html
 
@@ -751,7 +752,8 @@ async function starte(opt = {}) {
     const a = e.antwort; app.kampf = a; truppe = a.truppe; b = a.bonus; app.seed = a.seed;
     if (server.LOKAL && Q.get('seed')) { app.seed = +Q.get('seed'); const st = server.liesStand(); st.laufend.seed = app.seed; server.ersetze(st); }   // nur Prüfungen: feste Startzahl
     if (a.ziel) ZIEL_SERVER = a.ziel;
-    if ((a.kraft ?? 3) !== KRAFT) { KRAFT = a.kraft ?? 3; for (const w of neuesFeind().wachen) BRAUCHT.add(w.typ ?? 'wache'); await ladeVorlagen(); }   // Dorf inzwischen ausgebaut: weitere Wachen nachladen
+    KRAFT = a.kraft ?? 3; const vorher = BRAUCHT.size; for (const w of neuesFeind().wachen) BRAUCHT.add(w.typ ?? 'wache');
+    if (BRAUCHT.size > vorher) await ladeVorlagen();   // Dorf inzwischen ausgebaut oder andere Dorfwache: weitere Wachen nachladen
   }
   raeumeAuf(); app.truppe = truppe;
   app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = neuesFeind().faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
@@ -819,17 +821,9 @@ $('los').addEventListener('click', losGehts); $('nochmal').addEventListener('cli
 function zeigeAufstellung() {
   const el = $('aufstellung'), d = dorfSpeicher.lies(); if (!el) return;
   if (!d || !raubzugFrei(d) || app.gesperrt) { el.innerHTML = ''; el.style.display = 'none'; el.closest('.karte').classList.remove('breit'); return; }
-  const t = aufstellung(d), max = plaetze(d), frei = freieKrieger(d), belegt = plaetzeVon(t);
-  let h = `<div class="aKopf"><b>${T('Deine Truppe')}</b><span>${T`Plätze ${belegt} / ${max}`}</span><button class="klein" id="aStandard">${T('Wie vorgeschlagen')}</button></div><div class="aListe">`;
-  for (const k of KARTEN) { if (k === 'anfuehrer') continue; const e = EINHEITEN[k], ok = frei.includes(k), n = t[k] ?? 0;
-    h += `<div class="aKrieger${ok ? '' : ' zu'}" data-k="${k}"><img src="bilder/figuren/${k}.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'bild',textContent:'${e.bild}'}))">` +
-      `<b>${TF(e.name)}</b><small>${ok ? (e.platz === 1 ? T`${e.platz} Platz` : T`${e.platz} Plätze`) : T`Kaserne Stufe ${kriegerAb(k)}`}</small>` +
-      (ok ? `<div class="aZahl"><button data-m="-1" ${n ? '' : 'disabled'}>−</button><i>${n}</i><button data-m="1" ${belegt + e.platz <= max ? '' : 'disabled'}>+</button></div>` : '<div class="aZahl">🔒</div>') + '</div>'; }
-  el.innerHTML = h + `</div><small class="aFuss">👑 ${T('Der Anführer ist immer dabei.')}${GEGNER_HINWEIS ? ` <span id="aGegner">${GEGNER_HINWEIS}</span>` : ''}</small>`; el.style.display = '';
-  el.closest('.karte').classList.add('breit');
-  for (const b of el.querySelectorAll('[data-m]')) b.onclick = () => { const st = dorfSpeicher.lies(), k = b.closest('[data-k]').dataset.k, a = aufstellung(st);
-    a[k] = Math.max(0, (a[k] ?? 0) + +b.dataset.m); delete a.anfuehrer; const e = server.aktion('aufstellung', { truppe: a }); if (e.ok) klang('klick'); zeigeAufstellung(); e.fertig.then(zeigeAufstellung); };
-  $('aStandard').onclick = () => { const e = server.aktion('aufstellung', { truppe: null }); zeigeAufstellung(); e.fertig.then(zeigeAufstellung); };
+  el.style.display = ''; el.closest('.karte').classList.add('breit');
+  zeigeKarten(el, 'raubzug', { stand: () => dorfSpeicher.lies(), fuss: GEGNER_HINWEIS ? ` <span id="aGegner">${GEGNER_HINWEIS}</span>` : '',
+    tu: (aktion, daten) => { const e = server.aktion(aktion, daten); if (e.ok) klang('klick'); zeigeAufstellung(); e.fertig.then(zeigeAufstellung); } });
 }
 const zeichneTon = () => { $('sTon').textContent = stand.ton ? T('Ton: an') : T('Ton: aus'); };
 $('sTon').addEventListener('click', () => { const an = !stand.ton; setzeMusik(an); setzeGeraeusch(an); zeichneTon(); });   // ein Schalter für beides; einzeln im Dorf-Menü

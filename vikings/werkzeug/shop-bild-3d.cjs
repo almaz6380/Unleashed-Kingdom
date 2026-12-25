@@ -13,7 +13,7 @@ const ZIEL = path.join(__dirname, '..', 'bilder', 'shop');
     const G = 512, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(G, G); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25;
     const lader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), aus = {};
     for (const art of nur.length ? nur : Object.keys(BAUARTEN)) {
-      if (art === 'langhaus') continue;
+      if (art === 'langhaus' && !nur.length) continue;
       const st = BAUARTEN[art].stufen[0], name = st.m, obj = (await lader.loadAsync('modelle/dorf/' + name + '.glb')).scene; keinMetall(obj);
       const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xdfe9ff, 0x6b5a3c, 2.2)); const l = new THREE.DirectionalLight(0xfff0d0, 3.4); l.position.set(-3, 5, 5); s.add(l);
       const dreh = new THREE.Group(); dreh.add(obj); dreh.rotation.y = (st.r ?? 0) * Math.PI / 180 + 0.55; s.add(dreh); s.updateMatrixWorld(true);
