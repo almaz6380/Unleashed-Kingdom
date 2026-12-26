@@ -613,6 +613,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const t13 = await kp.evaluate(() => VK.info().texturMB); ok(t13 < 300, `Dorf 13 im Kampf: ${t13} MB Grafikspeicher (unter 300)`);
     await bild(kp, '49-dorf13-schnee'); ohneFehler(kp, 'keine Fehler im Raubzug auf Dorf 13');
     // Schlacht 11 ist frei, Dorf 14 noch gesperrt; Jarlsfeste (Dorf 18) mit dem Frostriesen
+    await kp.evaluate(() => localStorage.removeItem('vk_kampf'));   // seit 1.3 zählt ein abgebrochener Kampf nachträglich und machte Dorf 14 frei
     await kp.goto(URL + '?grafik=sparsam&schlacht=11'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     ok((await kp.textContent('#start h1')) === 'Eiswacht' && await kp.isVisible('#los'), 'Schlacht 11 „Eiswacht“ lässt sich starten');
     await kp.goto(URL + '?grafik=sparsam&dorf=14'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 }); await kp.waitForTimeout(300);
