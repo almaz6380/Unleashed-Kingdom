@@ -43,6 +43,11 @@ export const BAUARTEN = {
   wachturm:       { name: 'Wachturm', geb: 'wachturm', groesse: 9, max: 2, mehrAb: { stufe: 6, max: 3 }, mauer: true, stueck: { holz: 200, lehm: 50, eisen: 30, gold: 20 },
     stufen: [S('wachturm', 0.65, 0.64, 0, 6.5), S('wachturm-s2', 0.98, 0.98, 0, 9), S('wachturm-s3', 0.68, 0.71, 0, 7.5),
       N('wachturm-s4', 1.0, 0.965, 270, 4.5), N('wachturm-s7', 1.0, 0.875, 270, 5), N('wachturm-s10', 1.0, 0.928, 270, 6.4)] },
+  // Verteidigungen (seit 26.12., Wunsch des Users): Stufe gilt für alle Stücke einer Art zusammen, wie beim Wachturm. wehr: eigener Reiter im Shop
+  falle:          { name: 'Fallgrube', geb: 'falle', wehr: true, groesse: 3, flaeche: [3, 3], max: 4, mehrAb: { stufe: 6, max: 8 }, stueck: { holz: 80, eisen: 20 }, stufen: [S('falle', 1, 1)] },
+  speerschleuder: { name: 'Speerschleuder', geb: 'speerschleuder', wehr: true, groesse: 5, flaeche: [5, 5], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 400, lehm: 100, eisen: 250, gold: 40 }, stufen: [S('speerschleuder', 1, 1)] },
+  katapult:       { name: 'Katapult', geb: 'katapult', wehr: true, groesse: 7, flaeche: [7, 7], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 700, lehm: 300, eisen: 300, gold: 60 }, stufen: [S('katapult', 1, 1)] },
+  pechkessel:     { name: 'Pechkessel', geb: 'pechkessel', wehr: true, groesse: 4, flaeche: [4, 4], max: 2, mehrAb: { stufe: 6, max: 3 }, stueck: { holz: 300, lehm: 300, eisen: 300, gold: 40 }, stufen: [S('pechkessel', 1, 1)] },
   palisade:       { name: 'Mauerstück', geb: 'palisade', groesse: 6.4, max: 60, mehrAb: { stufe: 4, max: 80 }, mauer: true, stueck: { holz: 25 }, flaeche: [6, 2],
     // lang: in der Länge gestreckt (seit 24.12.). Die Pfähle enden vor der Erdplatte, zwischen zwei Stücken blieb sonst eine Lücke (0,2 bis 0,4 m, gemessen)
     stufen: [{ ...S('palisade', 0.98, 0.35), lang: 1.11 }, { ...S('palisade-s2', 0.98, 0.53), lang: 1.17 }, { ...S('palisade-s3', 0.98, 0.51), lang: 1.03 },

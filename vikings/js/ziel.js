@@ -9,7 +9,7 @@
 // - Leben steigt mit der Stufe, Beute: BEUTE_ANTEIL des Lagers (Holz, Lehm, Eisen im Vorratshaus, Gold im Langhaus).
 // - Wachen je nach Langhaus-Stufe um das Langhaus.
 // - Feld: Dorf in der Mitte, ringsum Wiese, vorn Strand; mauer = Rechteck um alle Gebäude (dort darf niemand absetzen).
-import { BAUTEN, EINHEITEN, staerkeVon, K, MAUER_LEBEN, TURM_SCHADEN, STUECK } from './sim.js';
+import { BAUTEN, EINHEITEN, staerkeVon, K, MAUER_LEBEN, TURM_SCHADEN, WEHR_SCHADEN, STUECK } from './sim.js';
 import { bonus, dorfwache } from './wirtschaft.js';
 import { BAUARTEN, grundflaeche, modellStufe, stueckStufe } from './dorfplan.js';
 
@@ -44,6 +44,8 @@ export function alsZiel(stand, name = 'Fremdes Dorf') {
     }
     const [w, d] = grundflaeche(o.art), rad = Math.max(0.9, Math.min(3.2, 0.42 * Math.sqrt(w * d) * MASS)), f = LEBEN_STUFE[st - 1];
     if (o.art === 'wachturm') { bauten.push({ typ: 'turm', x, z, r, leben: Math.round(BAUTEN.turm.leben * f), schaden: TURM_SCHADEN[st], art: o.art, si }); continue; }
+    // Verteidigungen (seit 26.12.): Typ heißt wie die Bauart. Eine ausgelöste Fallgrube (aus) wirkt nicht, bis sie wieder scharf ist
+    if (WEHR_SCHADEN[o.art]) { if (!o.aus) bauten.push({ typ: o.art, x, z, r, leben: Math.round(BAUTEN[o.art].leben * f), schaden: WEHR_SCHADEN[o.art][st], art: o.art, si, st, id: o.id }); continue; }
     if (o.art === 'langhaus') { bauten.push({ typ: 'langhaus', x, z, r, radius: rad, leben: Math.round(BAUTEN.langhaus.leben * f), art: o.art, si,
       beute: hatVorrat ? { gold: raub('gold') } : { holz: raub('holz'), lehm: raub('lehm'), eisen: raub('eisen'), gold: raub('gold') } }); continue; }
     if (o.art === 'vorratshaus') { bauten.push({ typ: 'vorrat', x, z, r, radius: rad, leben: Math.round(BAUTEN.vorrat.leben * f), art: o.art, si,

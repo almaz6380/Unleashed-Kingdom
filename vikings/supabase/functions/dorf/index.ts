@@ -1,9 +1,9 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 10. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 11. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
-// vikings/js/dorfplan.js
+// js/dorfplan.js
 var S = (m, x, z, r = 0, g, eng) => ({ m, xz: [x, z], r, g, eng });
 var N = (m, x, z, r, g, dehn = 1) => ({ m, xz: [x, z], r, g, eng: true, dehn });
 var BAUARTEN = {
@@ -111,6 +111,11 @@ var BAUARTEN = {
       N("wachturm-s10", 1, 0.928, 270, 6.4)
     ]
   },
+  // Verteidigungen (seit 26.12., Wunsch des Users): Stufe gilt für alle Stücke einer Art zusammen, wie beim Wachturm. wehr: eigener Reiter im Shop
+  falle: { name: "Fallgrube", geb: "falle", wehr: true, groesse: 3, flaeche: [3, 3], max: 4, mehrAb: { stufe: 6, max: 8 }, stueck: { holz: 80, eisen: 20 }, stufen: [S("falle", 1, 1)] },
+  speerschleuder: { name: "Speerschleuder", geb: "speerschleuder", wehr: true, groesse: 5, flaeche: [5, 5], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 400, lehm: 100, eisen: 250, gold: 40 }, stufen: [S("speerschleuder", 1, 1)] },
+  katapult: { name: "Katapult", geb: "katapult", wehr: true, groesse: 7, flaeche: [7, 7], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 700, lehm: 300, eisen: 300, gold: 60 }, stufen: [S("katapult", 1, 1)] },
+  pechkessel: { name: "Pechkessel", geb: "pechkessel", wehr: true, groesse: 4, flaeche: [4, 4], max: 2, mehrAb: { stufe: 6, max: 3 }, stueck: { holz: 300, lehm: 300, eisen: 300, gold: 40 }, stufen: [S("pechkessel", 1, 1)] },
   palisade: {
     name: "Mauerstück",
     geb: "palisade",
@@ -270,7 +275,7 @@ function alteOrte() {
   return o;
 }
 
-// vikings/js/sim.js
+// js/sim.js
 var DT = 1 / 30;
 var K = {
   BREITE: 40,
@@ -379,7 +384,22 @@ var BAUTEN = {
   // Palisade: ein Stück von STUECK Metern, hält Krieger auf, zählt nicht zu „Zerstört %“
   palisade: { name: "Palisade", leben: 300, radius: 0.85, mauer: true },
   // seit 6.12. für Dörfer anderer Spieler (js/ziel.js): jedes übrige Gebäude; Leben und Größe stehen am Gebäude selbst
-  haus: { name: "Gebäude", leben: 800, radius: 1.4 }
+  haus: { name: "Gebäude", leben: 800, radius: 1.4 },
+  // Verteidigungen (seit 26.12., Wunsch des Users; Werte ein Vorschlag, gemessen in tests/wehr.test.mjs). wehr: eigene Methode in Raubzug.
+  // Katapult: Stein auf alle im umkreis, nichts näher als mind; er fliegt dahin, wo der Krieger beim Wurf stand
+  katapult: { name: "Katapult", leben: 600, radius: 1.3, schaden: 6, takt: 5, reichweite: 13, mind: 4, umkreis: 1.7, wehr: "katapult" },
+  // Speerschleuder: auf den Krieger mit dem meisten Leben in Reichweite
+  speerschleuder: { name: "Speerschleuder", leben: 850, radius: 1, schaden: 18, takt: 3.6, reichweite: 11, wehr: "schleuder" },
+  // Pechkessel: alle im umkreis, dauernd
+  pechkessel: { name: "Pechkessel", leben: 900, radius: 0.8, schaden: 3, takt: 1.5, reichweite: 3, wehr: "pech" },
+  // Fallgrube: kein Hindernis, kein Ziel, zählt nicht zu „Zerstört %“; wirkt einmal auf alle, die darauf stehen
+  falle: { name: "Fallgrube", leben: 1, radius: 0.8, schaden: 25, halt: 2.5, falle: true, wehr: "fallgrube" }
+};
+var WEHR_SCHADEN = {
+  katapult: [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  speerschleuder: [0, 18, 21, 24, 26, 28, 30, 32, 34, 36, 40],
+  pechkessel: [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  falle: [0, 25, 30, 35, 38, 41, 44, 47, 50, 55, 60]
 };
 var STUECK = 1.6;
 var BEUTE = ["holz", "lehm", "eisen", "gold"];
@@ -453,14 +473,41 @@ var DOERFER = [
 ];
 var KAPITEL = [{ nr: 1, name: "Kapitel 1" }, { nr: 2, name: "Eisküste", ab: 6 }, { nr: 3, name: "Drachenküste", ab: 18 }];
 var drehePunkt = (x, z) => ({ x: -x, z: -10 - z });
+var WEHR = {
+  4: [1, 1, 0, 0, 0],
+  5: [1, 2, 0, 0, 0],
+  6: [1, 1, 1, 0, 0],
+  10: [1, 1, 0, 0, 0],
+  11: [1, 2, 0, 0, 0],
+  12: [1, 1, 1, 0, 0],
+  13: [1, 2, 0, 0, 0],
+  14: [1, 2, 0, 0, 0],
+  15: [1, 1, 1, 0, 0],
+  16: [1, 1, 1, 0, 0],
+  17: [1, 1, 0, 1, 0],
+  18: [1, 2, 0, 0, 0],
+  19: [1, 2, 0, 1, 0],
+  20: [1, 2, 0, 0, 1],
+  21: [1, 1, 0, 1, 1],
+  22: [1, 1, 0, 0, 1],
+  23: [1, 1, 1, 0, 1],
+  24: [3, 2, 0, 0, 0]
+};
+var WEHR_ORTE = { falle: [[9.3, -1.2], [-9.3, -7.4]], speerschleuder: [[8.4, 3.2]], katapult: [[8.4, -10.3]], pechkessel: [[2.6, 4.2]] };
+function wehrVon(n) {
+  const w = WEHR[n];
+  if (!w) return [];
+  return Object.entries(WEHR_ORTE).flatMap(([typ, orte], i) => orte.slice(0, w[i + 1]).map(([x, z]) => ({ typ, x, z, schaden: WEHR_SCHADEN[typ][w[0]], st: w[0] })));
+}
 var dorfVorher = (n) => n <= 1 ? 0 : DOERFER[n - 1]?.nach ?? n - 1;
-function dorfNr(n) {
+function dorfNr(n, wehr = true) {
   const d = DOERFER[Math.max(1, Math.min(DOERFER.length, n)) - 1], b = beispielDorf();
   if (d.turm3) b.bauten.splice(b.bauten.findIndex((x) => x.typ === "palisade"), 0, { typ: "turm", x: d.plan === "gedreht" ? -7.8 : 7.8, z: -12.6 });
   for (const x of b.bauten) {
     if (x.typ === "palisade") x.leben = Math.round(MAUER_LEBEN[d.mauer] * (d.staerke ?? 1));
     if (x.typ === "turm") x.schaden = Math.round(TURM_SCHADEN[d.turm] * (d.staerke ?? 1));
   }
+  if (wehr) for (const w of wehrVon(DOERFER.indexOf(d) + 1)) b.bauten.push({ ...w, schaden: Math.round(w.schaden * (d.staerke ?? 1)) });
   let wachen = [...b.wachen, ...d.extra];
   if (d.plan === "gedreht") {
     for (const x of b.bauten) Object.assign(x, drehePunkt(x.x, x.z));
@@ -484,7 +531,7 @@ function staerkerDorf(dorf, kraft = 3) {
     staerke: (dorf.staerke ?? 1) + wache,
     faktor: (dorf.faktor ?? 1) * beuteFaktor(kraft),
     wachen: [...dorf.wachen, ...neu],
-    bauten: dorf.bauten.map((b) => ({ ...b, leben: Math.round((b.leben ?? BAUTEN[b.typ].leben) * bau), ...b.typ === "turm" ? { schaden: Math.round((b.schaden ?? BAUTEN.turm.schaden) * pfeil) } : null }))
+    bauten: dorf.bauten.map((b) => ({ ...b, leben: Math.round((b.leben ?? BAUTEN[b.typ].leben) * bau), ...BAUTEN[b.typ].schaden ? { schaden: Math.round((b.schaden ?? BAUTEN[b.typ].schaden) * pfeil) } : null }))
   };
 }
 function staerkereSchlacht(s, kraft = 3) {
@@ -545,6 +592,8 @@ var Raubzug = class {
         beute: b.beute ?? t.beute ?? {},
         art: b.art,
         si: b.si,
+        ...b.st ? { st: b.st } : null,
+        ...b.id ? { id: b.id } : null,
         zerstoert: false,
         takt: 0.5 + i * 0.13
       };
@@ -565,7 +614,7 @@ var Raubzug = class {
   }
   // Was noch steht, in der Reihenfolge von bauten (seit 24.12. für Dörfer mit 80 Mauerstücken: spart über die Hälfte der Rechenzeit, Ergebnis unverändert)
   heileListe() {
-    this.heil = this.bauten.filter((b) => !b.zerstoert);
+    this.heil = this.bauten.filter((b) => !b.zerstoert && !BAUTEN[b.typ].falle);
     this.heileMauer = this.heil.filter((b) => BAUTEN[b.typ].mauer);
     this.luecken = this.altWeg ? [] : this.bauten.filter((b) => b.zerstoert && BAUTEN[b.typ].mauer);
   }
@@ -640,9 +689,9 @@ var Raubzug = class {
     return darfAbsetzen(x, z, this.mauer, this.feld);
   }
   haeuser() {
-    return this.bauten.filter((b) => !BAUTEN[b.typ].mauer);
+    return this.bauten.filter((b) => !BAUTEN[b.typ].mauer && !BAUTEN[b.typ].falle);
   }
-  // alles außer der Palisade
+  // alles außer Palisade und Fallgruben
   prozent() {
     let weg = 0, alle = 0;
     for (const b of this.haeuser()) {
@@ -667,7 +716,7 @@ var Raubzug = class {
       for (const o of jetzt) this.trifft(o);
     }
     for (const f of this.figuren) if (f.zustand !== "tot") this.denke(f);
-    for (const b of this.bauten) if (!b.zerstoert && BAUTEN[b.typ].schaden) this.turm(b);
+    for (const b of this.bauten) if (!b.zerstoert && BAUTEN[b.typ].schaden) this[BAUTEN[b.typ].wehr ?? "turm"](b);
     this.schiebe();
     this.pruefeEnde();
   }
@@ -719,7 +768,7 @@ var Raubzug = class {
         }
       }
       if (!best) for (const b of this.bauten) {
-        if (b.zerstoert || BAUTEN[b.typ].mauer) continue;
+        if (b.zerstoert || BAUTEN[b.typ].mauer || BAUTEN[b.typ].falle) continue;
         const d = this.abstand(f, b);
         if (d < bd) {
           bd = d;
@@ -790,6 +839,10 @@ var Raubzug = class {
   denke(f) {
     const t = EINHEITEN[f.typ], eilig = f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1;
     if (f.takt > 0) f.takt -= DT * eilig;
+    if (f.haelt > this.zeit) {
+      f.zustand = "steh";
+      return;
+    }
     if (t.heilt) return this.heile(f, t, eilig);
     if (t.tauchen && this.tauche(f, t)) return;
     if (t.flug && this.fliege(f, t)) return;
@@ -980,7 +1033,86 @@ var Raubzug = class {
     this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel: { fig: best.id }, schaden, pfeil: true });
     this.ereignisse.push({ art: "pfeil", vx: b.x, vz: b.z, vy: 3.4, nx: best.x, nz: best.z, ny: 0.9, dauer, turm: b.i });
   }
+  // ---------- Verteidigungen (seit 26.12.) ----------
+  streue(schaden) {
+    return Math.round(schaden * (1 + (this.rnd() * 2 - 1) * K.STREUUNG));
+  }
+  // Katapult: auf die Stelle, an der beim Wurf die meisten Krieger zusammenstehen (bei Gleichstand der nächste)
+  katapult(b) {
+    const t = BAUTEN[b.typ];
+    if (b.takt > 0) {
+      b.takt -= DT;
+      return;
+    }
+    const da = this.figuren.filter((g) => g.team === 0 && g.zustand !== "tot").map((g) => ({ g, d: Math.hypot(g.x - b.x, g.z - b.z) })).filter((e) => e.d >= t.mind && e.d <= t.reichweite);
+    let best = null, bn = 0, bd = Infinity;
+    for (const { g, d } of da) {
+      const n = da.filter((e) => Math.hypot(e.g.x - g.x, e.g.z - g.z) <= t.umkreis).length;
+      if (n > bn || n === bn && d < bd) {
+        best = g;
+        bn = n;
+        bd = d;
+      }
+    }
+    if (!best) return;
+    b.takt = t.takt;
+    const dauer = 0.5 + bd / 14;
+    this.offen.push({ tick: this.tick + Math.round(dauer / DT), ort: [best.x, best.z], umkreis: t.umkreis, schaden: this.streue(b.schaden) });
+    this.ereignisse.push({ art: "stein", bau: b.i, vx: b.x, vz: b.z, vy: 2.4, nx: best.x, nz: best.z, ny: 0.3, dauer });
+  }
+  schleuder(b) {
+    const t = BAUTEN[b.typ];
+    if (b.takt > 0) {
+      b.takt -= DT;
+      return;
+    }
+    let best = null, bd = 0;
+    for (const g of this.figuren) {
+      if (g.team !== 0 || g.zustand === "tot") continue;
+      const d = Math.hypot(g.x - b.x, g.z - b.z);
+      if (d <= t.reichweite && (!best || g.leben > best.leben)) {
+        best = g;
+        bd = d;
+      }
+    }
+    if (!best) return;
+    b.takt = t.takt;
+    const dauer = bd / (K.PFEIL_TEMPO * 1.4);
+    this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel: { fig: best.id }, schaden: this.streue(b.schaden), pfeil: true });
+    this.ereignisse.push({ art: "bolzen", bau: b.i, vx: b.x, vz: b.z, vy: 1.6, nx: best.x, nz: best.z, ny: 0.9, dauer });
+  }
+  pech(b) {
+    const t = BAUTEN[b.typ];
+    if (b.takt > 0) {
+      b.takt -= DT;
+      return;
+    }
+    const da = this.figuren.filter((g) => g.team === 0 && g.zustand !== "tot" && Math.hypot(g.x - b.x, g.z - b.z) <= t.reichweite);
+    if (!da.length) return;
+    b.takt = t.takt;
+    const schaden = this.streue(b.schaden);
+    this.ereignisse.push({ art: "pech", bau: b.i, x: b.x, z: b.z, r: t.reichweite, ziele: da.map((g) => g.id) });
+    for (const g of da) this.trifft({ ziel: { fig: g.id }, schaden });
+  }
+  fallgrube(b) {
+    if (b.aus) return;
+    const t = BAUTEN[b.typ], da = this.figuren.filter((g) => g.team === 0 && g.zustand !== "tot" && Math.hypot(g.x - b.x, g.z - b.z) <= b.radius);
+    if (!da.length) return;
+    b.aus = true;
+    const schaden = this.streue(b.schaden);
+    this.ereignisse.push({ art: "falle", bau: b.i, x: b.x, z: b.z, ziele: da.map((g) => g.id) });
+    for (const g of da) {
+      g.haelt = this.zeit + t.halt;
+      this.trifft({ ziel: { fig: g.id }, schaden });
+    }
+  }
   trifft(o) {
+    if (o.ort) {
+      const [x, z] = o.ort;
+      this.ereignisse.push({ art: "einschlag", x, z, r: o.umkreis });
+      for (const g2 of this.figuren) if (g2.team === 0 && g2.zustand !== "tot" && Math.hypot(g2.x - x, g2.z - z) <= o.umkreis) this.trifft({ ziel: { fig: g2.id }, schaden: o.schaden });
+      return;
+    }
     if (o.ziel.bau !== void 0) {
       const b = this.bauten[o.ziel.bau];
       if (b.zerstoert) return;
@@ -1250,7 +1382,7 @@ var Feldschlacht = class extends Raubzug {
   }
 };
 
-// vikings/js/wirtschaft.js
+// js/wirtschaft.js
 var ROHSTOFFE = ["holz", "lehm", "eisen", "gold"];
 var ROH_NAME = { holz: "Holz", lehm: "Lehm", eisen: "Eisen", gold: "Gold" };
 var MAX_STUFE = 10;
@@ -1330,6 +1462,39 @@ var DORF_GEBAEUDE = {
     kosten: { 1: { holz: 200, lehm: 50, eisen: 30 }, 2: { holz: 600, lehm: 200, eisen: 200 }, 3: { holz: 1e3, lehm: 1400, eisen: 500 } },
     zeit: { 1: 2, 2: 6, 3: 30 }
   },
+  // Verteidigungen (seit 26.12., Wunsch des Users; Zahlen ein Vorschlag). ab: so weit muss das Langhaus für den ersten Bau sein
+  falle: {
+    name: "Fallgruben",
+    was: "Angreifer sehen sie nicht. Wer hineinläuft, wird verletzt und steckt kurz fest. Danach musst du sie wieder scharf machen.",
+    ab: 2,
+    wehr: WEHR_SCHADEN.falle,
+    kosten: { 1: { holz: 200, eisen: 50 }, 2: { holz: 400, lehm: 100, eisen: 150 }, 3: { holz: 900, lehm: 300, eisen: 400 } },
+    zeit: { 1: 2, 2: 5, 3: 25 }
+  },
+  speerschleuder: {
+    name: "Speerschleuder",
+    was: "Schießt weit und hart auf den stärksten Krieger in Reichweite. Ab Stufe 6 darfst du zwei aufstellen.",
+    ab: 3,
+    wehr: WEHR_SCHADEN.speerschleuder,
+    kosten: { 1: { holz: 500, lehm: 150, eisen: 300 }, 2: { holz: 800, lehm: 300, eisen: 500 }, 3: { holz: 1300, lehm: 600, eisen: 900 } },
+    zeit: { 1: 5, 2: 10, 3: 35 }
+  },
+  katapult: {
+    name: "Katapult",
+    was: "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.",
+    ab: 4,
+    wehr: WEHR_SCHADEN.katapult,
+    kosten: { 1: { holz: 1e3, lehm: 500, eisen: 400 }, 2: { holz: 1400, lehm: 800, eisen: 600 }, 3: { holz: 2e3, lehm: 1200, eisen: 900 } },
+    zeit: { 1: 10, 2: 20, 3: 45 }
+  },
+  pechkessel: {
+    name: "Pechkessel",
+    was: "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.",
+    ab: 5,
+    wehr: WEHR_SCHADEN.pechkessel,
+    kosten: { 1: { holz: 600, lehm: 800, eisen: 600 }, 2: { holz: 900, lehm: 1200, eisen: 900 }, 3: { holz: 1300, lehm: 1700, eisen: 1300 } },
+    zeit: { 1: 10, 2: 20, 3: 45 }
+  },
   palisade: {
     name: "Palisade",
     was: "Die Mauer um dein Dorf. Sie hält Angreifer auf.",
@@ -1373,7 +1538,7 @@ for (const g of Object.values(DORF_GEBAEUDE)) for (let s = 4; s <= MAX_STUFE; s+
   g.kosten[s] = Object.fromEntries(Object.entries(g.kosten[3]).map(([r, n]) => [r, rund(n * JE_STUFE ** (s - 3))]));
   g.zeit[s] = ZEIT_AB_4[s];
 }
-var ERSTBAU_GOLD = { holzfaeller: 10, lehmgrube: 10, eisenmine: 10, vorratshaus: 20, wachturm: 20, trainingsplatz: 40, schmiede: 40, kaserne: 60, werft: 60, methalle: 80 };
+var ERSTBAU_GOLD = { holzfaeller: 10, lehmgrube: 10, eisenmine: 10, vorratshaus: 20, wachturm: 20, falle: 20, speerschleuder: 40, katapult: 60, pechkessel: 60, trainingsplatz: 40, schmiede: 40, kaserne: 60, werft: 60, methalle: 80 };
 for (const [g, n] of Object.entries(ERSTBAU_GOLD)) DORF_GEBAEUDE[g].kosten[1].gold = n;
 var LAGER_STUNDEN = 6;
 var GOLD_JE_MINUTE = 2;
@@ -1397,7 +1562,7 @@ function neuerSpielstand(jetzt) {
 }
 function ergaenze(stand) {
   const alt = !Array.isArray(stand.orte);
-  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt && k !== "methalle" && k !== "kaserne" ? 1 : 0;
+  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt && k !== "methalle" && k !== "kaserne" && !DORF_GEBAEUDE[k].wehr ? 1 : 0;
   if (alt) stand.orte = alteOrte();
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 };
@@ -1433,7 +1598,7 @@ function holeLohn(stand, geb) {
   return true;
 }
 var raubzugFrei = (stand) => stand.stufe.vorratshaus >= 1;
-var dorfLevel = (stand) => Math.max(1, Object.keys(DORF_GEBAEUDE).reduce((n, g) => n + (stand.stufe?.[g] ?? 0), 0) - 1);
+var dorfLevel = (stand) => Math.max(1, Object.keys(DORF_GEBAEUDE).reduce((n, g) => n + (DORF_GEBAEUDE[g].wehr ? 0 : stand.stufe?.[g] ?? 0), 0) - 1);
 function fehlt(stand, k) {
   const f = ROHSTOFFE.filter((r) => (k[r] ?? 0) > stand.roh[r]);
   return f.length ? "Es fehlt: " + f.map((r) => `${(k[r] - stand.roh[r]).toLocaleString("de")} ${ROH_NAME[r]}`).join(", ") : "";
@@ -1579,6 +1744,8 @@ function kannVerbessern(stand, geb) {
   if (imBau(stand, geb)) return { ok: false, grund: "Wird schon gebaut" };
   if (baustellen(stand).length >= arbeiter(stand)) return arbeiter(stand) === 1 ? { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` } : { ok: false, grund: "Alle Bauarbeiter sind beschäftigt" };
   if (geb !== "langhaus" && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
+  const ab = DORF_GEBAEUDE[geb].ab;
+  if (ab && stand.stufe.langhaus < ab) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ab} bringen` };
   const grund = fehlt(stand, preisFuer(stand, geb, ziel));
   return { ok: !grund, grund, roh: !!grund };
 }
@@ -1601,6 +1768,27 @@ function verbessereMauer(stand, o) {
   stand.stufe.palisade = Math.max(stand.stufe.palisade, ziel);
   return true;
 }
+var scharfPreis = (stand) => ({ holz: 20 + 10 * Math.max(1, stand.stufe?.falle ?? 1) });
+var ausgeloeste = (stand) => (stand.orte ?? []).filter((o) => o.art === "falle" && o.aus);
+function machScharf(stand, id = null) {
+  let n = 0;
+  for (const o of ausgeloeste(stand)) {
+    if (id && o.id !== id) continue;
+    if (!bezahle(stand, scharfPreis(stand))) break;
+    delete o.aus;
+    n++;
+  }
+  return n;
+}
+function loeseAus(stand, ids) {
+  let n = 0;
+  for (const o of stand.orte ?? []) if (o.art === "falle" && !o.aus && ids?.includes(o.id)) {
+    o.aus = true;
+    n++;
+  }
+  return n;
+}
+var ausgeloestIn = (kampf) => kampf.bauten.filter((b) => b.typ === "falle" && b.aus && b.id).map((b) => b.id);
 function verbessere(stand, geb, jetzt) {
   if (!kannVerbessern(stand, geb).ok) return false;
   aktualisiere(stand, jetzt);
@@ -1976,7 +2164,7 @@ function meldeSchlacht(stand, jetzt, { nr = 1, runen = 0, schreie = 0, holz = 0 
   if (runen > 0) meldeAufgabe(stand, jetzt, "sieg", 1);
 }
 
-// vikings/js/ziel.js
+// js/ziel.js
 var MASS = 0.5;
 var BEUTE_ANTEIL = 0.2;
 var LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];
@@ -2019,6 +2207,10 @@ function alsZiel(stand, name = "Fremdes Dorf") {
     const [w, d] = grundflaeche(o.art), rad = Math.max(0.9, Math.min(3.2, 0.42 * Math.sqrt(w * d) * MASS)), f = LEBEN_STUFE[st - 1];
     if (o.art === "wachturm") {
       bauten.push({ typ: "turm", x, z, r, leben: Math.round(BAUTEN.turm.leben * f), schaden: TURM_SCHADEN[st], art: o.art, si });
+      continue;
+    }
+    if (WEHR_SCHADEN[o.art]) {
+      if (!o.aus) bauten.push({ typ: o.art, x, z, r, leben: Math.round(BAUTEN[o.art].leben * f), schaden: WEHR_SCHADEN[o.art][st], art: o.art, si, st, id: o.id });
       continue;
     }
     if (o.art === "langhaus") {
@@ -2097,7 +2289,7 @@ function alsZiel(stand, name = "Fremdes Dorf") {
 }
 var angriffsOrt = (ziel) => ({ x: ziel.mauer.x0 - K.ABSTAND - 1, z: (ziel.mauer.z0 + ziel.mauer.z1) / 2 });
 
-// vikings/js/bots.js
+// js/bots.js
 var BOT_ZAHL = 400;
 var BOT_START = Date.UTC(2026, 11, 1);
 var BOT_WACHSEN = 2 * 24 * 36e5;
@@ -2300,10 +2492,23 @@ function botStand(n, jetzt) {
     if (p && (reihe(o) !== 1 || Math.hypot(p.x - o.x, p.z - o.z) < 0.5)) gesetzt.push({ ...p, id: neueId(gesetzt, o.art) });
   }
   st.orte = gesetzt;
+  stelleWehrAuf(st, level, mulberry32(4711 + n * 15485863 % 1e9));
   const lr = mulberry32(77 + n * 31 + Math.floor(jetzt / (12 * H)) * 7);
   st.roh = Object.fromEntries(ROHSTOFFE.map((k) => [k, Math.round(lagerGrenze(st, k) * (0.3 + 0.6 * lr()))]));
   st.schritte = Object.fromEntries(Object.keys(st.schritte ?? {}).map((k) => [k, true]));
   return st;
+}
+function stelleWehrAuf(st, level, r) {
+  const lh = st.stufe.langhaus, land = landVon(80);
+  for (const [art, wo] of [["falle", [[-12, -22], [12, -22], [-22, 0], [22, 0], [0, 14], [-8, -24], [8, -24], [0, -22]]], ["speerschleuder", [[-10, -22], [10, -22]]], ["katapult", [[8, -4], [-8, -4]]], ["pechkessel", [[-22, -12], [22, -12], [0, -24]]]]) {
+    const da = r() < 0.75, g = DORF_GEBAEUDE[art];
+    if (lh < g.ab || !da) continue;
+    st.stufe[art] = Math.max(1, Math.min(MAX_STUFE, lh - 1));
+    for (const [x, z] of wo.slice(0, hoechstens(art, st.stufe))) {
+      const p = freierPlatz(st.orte, art, x + Math.round((r() - 0.5) * 4), z, 0, land);
+      if (p && Math.hypot(p.x - x, p.z - z) < 14) st.orte.push({ ...p, id: neueId(st.orte, art) });
+    }
+  }
 }
 var botRuhm = (n, level) => Math.max(0, Math.round(level * 18 + (mulberry32(13 + n)() - 0.5) * 60));
 function alsGegner(n, jetzt) {
@@ -2348,14 +2553,15 @@ function botUeberfall(stand, jetzt, wurf = 0.5) {
     if (v) weg[k] = v;
   }
   stand.botAngriff ??= {};
+  const fallen = loeseAus(stand, ausgeloestIn(kampf));
   if (runen >= 1) stand.botAngriff.schutz = jetzt + SCHUTZ_STUNDEN * H;
   planeBotAngriff(stand, jetzt, wurf * 7.31 % 1);
-  const bericht = { id: "b" + jetzt, zeit: jetzt, bot: n, name: botName(n), runen, prozent: kampf.prozent(), beute: weg, seed };
+  const bericht = { id: "b" + jetzt, zeit: jetzt, bot: n, name: botName(n), runen, prozent: kampf.prozent(), beute: weg, seed, ...fallen ? { fallen } : null };
   stand.botBerichte = [...stand.botBerichte ?? [], bericht].slice(-20);
   return bericht;
 }
 
-// vikings/js/pruefung.js
+// js/pruefung.js
 var MAX_EINGABEN = 600;
 function truppeErlaubt(stand, truppe) {
   if (!truppe || typeof truppe !== "object") return false;
@@ -2374,8 +2580,8 @@ function eingabenGueltig(eingaben) {
   return eingaben.every((e) => e && Number.isInteger(e.tick) && e.tick >= 0 && e.tick <= 200 * 30 && ["setze", "schrei", "ende"].includes(e.art) && (e.art !== "setze" || typeof e.typ === "string" && Number.isFinite(e.x) && Number.isFinite(e.z)));
 }
 
-// vikings/js/dorfserver.js
-var REGELN = 10;
+// js/dorfserver.js
+var REGELN = 11;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H2 = 36e5;
@@ -2430,8 +2636,9 @@ function bereinige(roh2, jetzt) {
   if (Array.isArray(s.blockiert)) d.blockiert = blockListe(s.blockiert);
   return d;
 }
-function zieheAb(stand, beute, jetzt) {
+function zieheAb(stand, beute, jetzt, fallen = []) {
   aktualisiere(stand, jetzt);
+  loeseAus(stand, fallen);
   const weg = {};
   for (const r of ROHSTOFFE) {
     const n = Math.max(0, Math.min(Math.floor(stand.roh[r] ?? 0), Math.floor(+beute?.[r] || 0)));
@@ -2450,14 +2657,16 @@ var abbild = (s) => ({
 });
 var lagerVon = (s) => Object.fromEntries(ROHSTOFFE.map((k) => [k, Math.floor(s.roh[k] ?? 0)]));
 function feindVon(l) {
-  if (l.art === "dorf") return staerkerDorf(dorfNr(l.nr), l.kraft);
+  if (l.art === "dorf") return staerkerDorf(dorfNr(l.nr, !!l.wehr), l.kraft);
   if (l.art === "schlacht") return staerkereSchlacht(SCHLACHTEN[l.nr - 1], l.kraft);
   return alsZiel({ ...l.ziel.dorf, roh: l.ziel.lager ?? {} }, l.name);
 }
 var kampfKlasse = (l) => l.art === "schlacht" ? Feldschlacht : Raubzug;
 var nurBis3 = (dorf) => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
 function fuerAlte(stand, regeln) {
-  if (regeln >= 10 || !stand?.orte) return stand;
+  if (regeln >= 11 || !stand?.orte) return stand;
+  stand = ohneWehr(stand);
+  if (regeln >= 10) return stand;
   {
     const { krieger, ...rest2 } = stand;
     stand = rest2;
@@ -2469,6 +2678,18 @@ function fuerAlte(stand, regeln) {
   const orte = stand.orte.filter((o) => regeln >= 5 || !BAUARTEN[o.art]?.gold).map(({ s, ...o }) => o);
   return { ...stand, orte, stufe: { ...stand.stufe, ...stand.stufe ? { palisade: orte.some((o) => o.art === "palisade") ? kleinsteMauer(stand) : stand.stufe.palisade } : null } };
 }
+var istWehr = (art) => !!BAUARTEN[art]?.wehr;
+function ohneWehr(stand) {
+  const { bau, neben, ...s } = stand, L = [bau, ...neben ?? []].filter((b) => b && !istWehr(b.geb));
+  return {
+    ...s,
+    ..."bau" in stand ? { bau: L[0] ?? null } : null,
+    ...L.length > 1 ? { neben: L.slice(1) } : null,
+    orte: s.orte.filter((o) => !istWehr(o.art)),
+    ...s.stufe ? { stufe: Object.fromEntries(Object.entries(s.stufe).filter(([g]) => !istWehr(g))) } : null
+  };
+}
+var UPDATE_NOETIG = "Bitte aktualisiere die App. · Please update the app.";
 var zuAlt = (stand, regeln) => regeln < 4 && Object.values(stand?.stufe ?? {}).some((n) => n > 3);
 function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   if (!raubzugFrei(s)) return nein("Zuerst ein Vorratshaus bauen");
@@ -2500,13 +2721,14 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   l.truppe = bereiteTruppe(wer);
   l.bonus = bonus(wer);
   if (alt) l.bonus.altWeg = true;
-  if (regeln < 10 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
+  if (regeln >= 11 && art === "dorf") l.wehr = true;
+  if (regeln < 11 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
   if (regeln < 4) {
     if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) };
   } else if (art === "dorf" || art === "schlacht") l.kraft = kampfkraft(wer);
   s.laufend = l;
-  return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
+  return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, wehr: l.wehr, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
 }
 function rechneAb(s, uebrig = {}) {
   const l = s.laufend;
@@ -2560,7 +2782,7 @@ function kampfEnde(s, d, { jetzt, erlaubt }) {
       a.opfer = l.opfer;
       a.name = l.name;
       a.geraubt = roh2;
-      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh2 };
+      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh2, fallen: ausgeloestIn(r) };
     }
   }
   return { ok: true, antwort: a };
@@ -2569,6 +2791,7 @@ function imWeg(s, regeln, ort) {
   if (regeln < 8 && s.wild) s.wild.liste = s.wild.liste.filter((w) => passt([w], ort).ok);
   return hindernisse(s);
 }
+var altUndWehr = (s, regeln, ort) => regeln < 11 && s.orte.some((o) => istWehr(o.art) && o.id !== ort.id && !passt([o], ort).ok);
 function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, gegner = null, erlaubt = null, regeln = REGELN } = {}) {
   if (!Number.isFinite(jetzt)) return nein("Zeit fehlt");
   const s = stand ? kopie(stand) : neuesDorf(jetzt), d = aktion?.daten ?? {};
@@ -2599,7 +2822,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       const ort = rasterOrt({ id: neueId(s.orte, d.art), art: d.art, x: +d.x, z: +d.z, r: +d.r || 0 });
       if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein("Ort fehlt");
       const p = passt(imWeg(s, regeln, ort), ort, landFuer(s));
-      if (!p.ok) return nein(p.grund);
+      if (!p.ok) return nein(altUndWehr(s, regeln, ort) ? UPDATE_NOETIG : p.grund);
       if (b.geb && s.stufe[b.geb] === 0) {
         if (anzahl(s.orte, d.art) > 0) return nein("Wird schon gebaut");
         const k = kannVerbessern(s, b.geb);
@@ -2625,7 +2848,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       const ort = rasterOrt({ ...o, x: +d.x, z: +d.z, r: +d.r || 0 });
       if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein("Ort fehlt");
       const p = passt(imWeg(s, regeln, ort).filter((q) => q.id !== o.id), ort, landFuer(s));
-      if (!p.ok) return nein(p.grund);
+      if (!p.ok) return nein(altUndWehr(s, regeln, ort) ? UPDATE_NOETIG : p.grund);
       Object.assign(o, { x: ort.x, z: ort.z, r: ort.r });
       e = fertig(true, { ort: o });
       break;
@@ -2748,6 +2971,13 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       break;
     }
     // Baum fällen, Felsen wegräumen
+    case "scharf": {
+      if (!ausgeloeste(s).some((o) => d.id == null || o.id === d.id)) return nein("Alle Fallgruben sind scharf");
+      const n = machScharf(s, d.id ?? null);
+      if (!n) return nein("Zu wenig Rohstoffe");
+      e = fertig(true, { zahl: n });
+      break;
+    }
     case "gesehen":
       if (d.kapitel === 2 || d.kapitel === 3) {
         s.kapitel2Gesehen = true;
@@ -2778,7 +3008,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   return e;
 }
 
-// vikings/supabase/functions/dorf/kauf.js
+// supabase/functions/dorf/kauf.js
 var BUNDLE = "app.wellapps.vikings";
 var APPLE_WURZEL_SHA256 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
 var OID_BLATT = "1.2.840.113635.100.6.11.1";
@@ -2917,7 +3147,7 @@ async function pruefeGoogle(token, produkt, { konto, dauerhaft = false, bundle =
   return { ok: true, produkt, transaktion, konto: k.obfuscatedExternalAccountId ?? null, umgebung: k.purchaseType === 0 ? "Test" : "Production", abschliessen };
 }
 
-// vikings/supabase/functions/dorf/quelle.ts
+// supabase/functions/dorf/quelle.ts
 var KOPF = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
@@ -3049,7 +3279,7 @@ Deno.serve(async (req) => {
           const o = await lade(u.opfer);
           if (!o.stand) break;
           const os = erster(o.stand, null, jetzt);
-          zieheAb(os, erlaubt, jetzt);
+          zieheAb(os, erlaubt, jetzt, u.fallen);
           if (await speichere(u.opfer, o.version, os) !== null) break;
         }
         gemeldet = { erlaubt, extra: { gemeldet: m.ok, ruhm: m.ok ? 10 * (m.j?.runen ?? 0) : 0 } };

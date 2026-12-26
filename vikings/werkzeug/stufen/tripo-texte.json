@@ -275,6 +275,26 @@
    "text": "A single massive compact royal Viking barracks fortress, three storeys high, high thick walls of large light grey stones with dark timber beams, almost as tall as it is long, two strong square stone towers at the left and right front corners, taller than the main building, all roofs are simple steep Norse two-sided gable roofs with straight flat slopes and dark grey shingles, no curved eaves, no pagoda, a golden beam along the main ridge, a big iron-bound double gate with a golden frame in the middle of the long front side, two golden warrior statues beside the gate, long plain red banners with gold trim on both towers, a row of round red and gold shields along the wall, weapon racks with spears and axes. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors with accents of deep red and gold, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no smoke, no fire, no water, no people, no animals, no text.",
    "aufgabe": "01a29e5e-e261-721a-93e6-07fae6d02140",
    "modell": "01a29e62-495d-76e2-bd89-aee928197aef"
+  },
+  "katapult-s1": {
+   "schluessel": "vikings-katapult-s1-1",
+   "text": "A single simple early medieval Viking catapult, a sturdy low rectangular frame of rough unpainted logs tied together with thick rope, two upright posts with a padded crossbeam, one thick wooden throwing arm leaning back with a large wooden bowl at its end holding one round grey boulder, a small pile of round stones beside the frame. No wheels. Gritty semi-realistic style, weathered wood and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b346-c9c8-7a2c-a13a-4168291b66fa"
+  },
+  "katapult-s4": {
+   "schluessel": "vikings-katapult-s4-1",
+   "text": "A single solid Viking catapult, a heavy low rectangular frame of squared dark timber beams reinforced with thick black iron bands and big iron nails, two strong upright posts with a padded crossbeam wrapped in brown fur, one thick wooden throwing arm with iron fittings leaning back with a large iron-rimmed wooden bowl at its end holding one round grey boulder, a small pile of round stones beside the frame. No wheels. Gritty semi-realistic style, weathered wood, dark iron and rough stone, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b347-2475-7aef-bf41-8fd8863bf653"
+  },
+  "katapult-s7": {
+   "schluessel": "vikings-katapult-s7-1",
+   "text": "A single large Viking war catapult, a heavy low rectangular frame of thick dark timber beams with carved Norse knotwork painted deep red, wide black iron bands and big iron nails, a row of round red and white wooden shields fixed along both sides of the frame, two strong tall upright posts with a padded crossbeam, one very thick wooden throwing arm with iron fittings leaning back with a large iron bowl at its end holding one round grey boulder, a pile of round stones beside the frame. No wheels. Gritty semi-realistic style, weathered wood, dark iron and rough stone, muted earthy colors with accents of deep red, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b347-4710-7cce-a5d8-06d2c933d2c1"
+  },
+  "katapult-s10": {
+   "schluessel": "vikings-katapult-s10-1",
+   "text": "A single massive royal Viking war catapult, a heavy low rectangular frame of thick dark timber beams with golden bands, golden corner fittings and carved Norse knotwork, two big carved wooden dragon heads with golden details at the front of the frame, round red and gold shields fixed along both sides, two strong tall upright posts with golden caps and a padded crossbeam, one very thick wooden throwing arm with golden rings leaning back with a large golden-rimmed iron bowl at its end holding one round grey boulder, a pile of round stones beside the frame. No wheels. Gritty semi-realistic style, weathered wood, dark iron and rough stone, muted earthy colors with accents of deep red and gold, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b347-3d0d-7caa-ba70-07a37bfb7556"
   }
  },
  "vorschlag_zweitversuch_NUR_NACH_JA": {

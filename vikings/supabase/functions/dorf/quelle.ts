@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
         const m = await rpc('melde_ueberfall_geprueft', { angreifer: ich, opfer: u.opfer, seed: u.seed, eingaben: u.eingaben, runen: u.runen, beute: u.beute });
         const erlaubt = m.ok ? m.j?.beute ?? {} : {};
         if (m.ok) for (let w = 0; w < 3; w++) { const o = await lade(u.opfer); if (!o.stand) break; const os = erster(o.stand, null, jetzt);
-          zieheAb(os, erlaubt, jetzt); if (await speichere(u.opfer, o.version, os) !== null) break; }
+          zieheAb(os, erlaubt, jetzt, u.fallen); if (await speichere(u.opfer, o.version, os) !== null) break; }
         gemeldet = { erlaubt, extra: { gemeldet: m.ok, ruhm: m.ok ? 10 * (m.j?.runen ?? 0) : 0 } };
       }
       if (u && gemeldet) { e = fuehreAus(stand, { name: aktion, daten }, { ...umgebung, erlaubt: gemeldet.erlaubt }); extra = gemeldet.extra; }

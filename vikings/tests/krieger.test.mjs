@@ -64,7 +64,7 @@ console.log('Ältere Apps');
   ok(gleich(a.antwort.truppe, W.aufstellung(s)) && !a.antwort.bonus.stufen && a.antwort.kraft === W.kampfkraft({ ...s, krieger: undefined }), 'volle Truppe, kein Ausbau, Gegner wie früher');
   const r = Raubzug.wiederhole(a.antwort.seed, staerkerDorf(dorfNr(1), a.antwort.kraft), a.antwort.truppe, botEingaben('klug', a.antwort.truppe), a.antwort.bonus), e = tu(a.stand, 'kampfEnde', { eingaben: r.eingaben }, J + 3 * MIN, { regeln: 9 });
   ok(e.antwort.runen === r.runen() && gleich(e.stand.krieger.fertig, {}), 'Handy und Server kommen zum selben Ergebnis, niemand wird abgezogen');
-  ok(!fuerAlte(s, 9).krieger && fuerAlte(s, 9).wache && fuerAlte(s, 10) === s, 'der neue Teil des Dorfs bleibt für sie unsichtbar');
+  ok(!fuerAlte(s, 9).krieger && fuerAlte(s, 9).wache && fuerAlte(s, 11) === s, 'der neue Teil des Dorfs bleibt für sie unsichtbar');
   const g = tu(s, 'kampfStart', { art: 'spieler' }, J, { regeln: 9, gegner: { id: 'x', name: 'X', dorf: abbild(s), lager: {} } }); ok(!g.stand.laufend.ziel.dorf.krieger && g.antwort.ziel.dorf.wache, 'beim Überfall rechnen beide ohne Ausbau des Gegners');
   ok(W.dorfwache(tu(s, 'dorfwache', { truppe: { schild: 1 } }, J, { regeln: 9 }).stand)?.schild === 1, 'Dorfwache aus der alten App steht sofort');
   const alt = structuredClone(s); delete alt.krieger; alt.server = 9; const u = tu(alt, 'laden').stand; ok(gleich(u.krieger.fertig, Object.fromEntries(Object.entries(W.aufstellung(alt)).filter(([k]) => k !== 'anfuehrer'))) && u.krieger.wache.axt === 2, 'Umstieg: volle Truppe und bisherige Dorfwache'); }
