@@ -91,7 +91,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await warte(p, () => document.querySelector('#fenster.an h2')?.textContent === 'Gut gemacht!'), 'zurück im Dorf: einmal „Gut gemacht!“');
   await bild(p, '61-tipp-geschafft');
   await p.click('#fZu'); await p.waitForTimeout(1500);
-  ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an'))), 'danach: keine Tipps mehr');
+  // seit 1.3: abgesetzte Krieger sind weg, also noch ein Tipp zum Auffüllen
+  ok(await warte(p, () => VD.tipp() && document.querySelector('#tipp.an')?.textContent.includes('Truppe auffüllen')), 'danach: Tipp „Truppe auffüllen“ am Knopf „Truppe“'); await bild(p, '61b-tipp-auffuellen');
+  await p.click('#truppeKnopf'); await p.waitForTimeout(600); ok(!(await sichtbar(p, '#tipp.an')), 'im Fenster „Truppe“ keine Blase'); await p.click('#aFuellen'); await p.waitForTimeout(300); await p.click('#fZu'); await p.waitForTimeout(1500);
+  ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an'))), 'nach dem Auffüllen: keine Tipps mehr');
   await dorfOeffnen(p); await p.waitForTimeout(2000);
   ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent)), 'nach neuem Laden: weiterhin Ruhe');
   ohneFehler(p, 'keine Fehler zurück im Dorf'); await p.context().close();
@@ -109,7 +112,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   p = await kontext(true, { v: 3, zeit: Date.now(), roh: { holz: 700, lehm: 700, eisen: 300, gold: 200 }, stufe: { langhaus: 2, holzfaeller: 1, lehmgrube: 1, eisenmine: 1, vorratshaus: 1, schmiede: 0, trainingsplatz: 0, wachturm: 0, palisade: 0, werft: 0, methalle: 0, kaserne: 0 },
     voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 4, karte: { runen: { 1: 3 } } });
   await dorfOeffnen(p); await p.waitForTimeout(3000);
-  ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent)), 'altes Dorf mit Raubzügen: kein Tipp, kein Willkommen');
+  ok(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent) === 'Neu: Krieger ausbauen', 'altes Dorf mit Raubzügen: kein Willkommen, nur einmal „Neu: Krieger ausbauen“ (seit 1.3)'); await bild(p, '61c-neu-krieger');
+  await p.click('#fZu'); await p.waitForTimeout(1200); await dorfOeffnen(p); await p.waitForTimeout(2500); ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent)), 'danach auch nach neuem Laden Ruhe');
   await p.context().close();
   // ohne vk_tippsPruefung (alle anderen Prüfungen): aus
   p = await kontext(false); await dorfOeffnen(p); await p.waitForTimeout(3000);
