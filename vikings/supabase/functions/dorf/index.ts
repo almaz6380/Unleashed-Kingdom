@@ -112,10 +112,10 @@ var BAUARTEN = {
     ]
   },
   // Verteidigungen (seit 26.12., Wunsch des Users): Stufe gilt für alle Stücke einer Art zusammen, wie beim Wachturm. wehr: eigener Reiter im Shop
-  falle: { name: "Fallgrube", geb: "falle", wehr: true, groesse: 3, flaeche: [3, 3], max: 4, mehrAb: { stufe: 6, max: 8 }, stueck: { holz: 80, eisen: 20 }, stufen: [S("falle", 1, 1)] },
-  speerschleuder: { name: "Speerschleuder", geb: "speerschleuder", wehr: true, groesse: 5, flaeche: [5, 5], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 400, lehm: 100, eisen: 250, gold: 40 }, stufen: [S("speerschleuder", 1, 1)] },
-  katapult: { name: "Katapult", geb: "katapult", wehr: true, groesse: 7, flaeche: [7, 7], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 700, lehm: 300, eisen: 300, gold: 60 }, stufen: [S("katapult", 1, 1)] },
-  pechkessel: { name: "Pechkessel", geb: "pechkessel", wehr: true, groesse: 4, flaeche: [4, 4], max: 2, mehrAb: { stufe: 6, max: 3 }, stueck: { holz: 300, lehm: 300, eisen: 300, gold: 40 }, stufen: [S("pechkessel", 1, 1)] },
+  falle: { name: "Fallgrube", geb: "falle", wehr: true, groesse: 3, flaeche: [3, 3], max: 4, mehrAb: { stufe: 6, max: 8 }, stueck: { holz: 80, eisen: 20 }, stufen: [N("falle-s1", 0.905, 1, 0, 3, 0.5), N("falle-s4", 1, 1, 0, 3, 0.45), N("falle-s7", 1, 1, 0, 3, 0.9), N("falle-s10", 1, 0.987, 0, 3, 0.65)] },
+  speerschleuder: { name: "Speerschleuder", geb: "speerschleuder", wehr: true, groesse: 5, flaeche: [5, 5], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 400, lehm: 100, eisen: 250, gold: 40 }, stufen: [N("speerschleuder-s1", 1, 0.568, 90, 5), N("speerschleuder-s4", 1, 0.75, 270, 5), N("speerschleuder-s7", 1, 0.568, 270, 5, 1.15), N("speerschleuder-s10", 1, 0.817, 270, 5)] },
+  katapult: { name: "Katapult", geb: "katapult", wehr: true, groesse: 7, flaeche: [7, 7], max: 1, mehrAb: { stufe: 6, max: 2 }, stueck: { holz: 700, lehm: 300, eisen: 300, gold: 60 }, stufen: [N("katapult-s1", 0.591, 1, 180, 6.2), N("katapult-s4", 1, 0.693, 90, 6.4), N("katapult-s7", 0.776, 1, 0, 6.8, 1.1), N("katapult-s10", 0.819, 1, 0, 7)] },
+  pechkessel: { name: "Pechkessel", geb: "pechkessel", wehr: true, groesse: 4, flaeche: [4, 4], max: 2, mehrAb: { stufe: 6, max: 3 }, stueck: { holz: 300, lehm: 300, eisen: 300, gold: 40 }, stufen: [N("pechkessel-s1", 0.893, 1, 270, 3), N("pechkessel-s4", 0.463, 1, 270, 4), N("pechkessel-s7", 0.871, 0.995, 270, 3.8), N("pechkessel-s10", 0.928, 1, 270, 4)] },
   palisade: {
     name: "Mauerstück",
     geb: "palisade",
@@ -174,8 +174,10 @@ function grundflaeche(art) {
   return [ganz(x), ganz(z)];
 }
 var MODELL = [0, 0, 1, 2, 3, 3, 3, 4, 4, 4, 5];
+var MODELL_WEHR = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3];
 function modellStufe(art, stufe) {
-  return Math.min(BAUARTEN[art].stufen.length - 1, MODELL[Math.max(0, Math.min(10, stufe))]);
+  const b = BAUARTEN[art];
+  return Math.min(b.stufen.length - 1, (b.wehr ? MODELL_WEHR : MODELL)[Math.max(0, Math.min(10, stufe))]);
 }
 function ausmass(o) {
   const [b, t] = o.flaeche ?? grundflaeche(o.art), q = Math.abs(o.r % 180) === 90, w = q ? t : b, d = q ? b : t;

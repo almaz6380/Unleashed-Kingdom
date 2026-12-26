@@ -295,6 +295,66 @@
    "schluessel": "vikings-katapult-s10-1",
    "text": "A single massive royal Viking war catapult, a heavy low rectangular frame of thick dark timber beams with golden bands, golden corner fittings and carved Norse knotwork, two big carved wooden dragon heads with golden details at the front of the frame, round red and gold shields fixed along both sides, two strong tall upright posts with golden caps and a padded crossbeam, one very thick wooden throwing arm with golden rings leaning back with a large golden-rimmed iron bowl at its end holding one round grey boulder, a pile of round stones beside the frame. No wheels. Gritty semi-realistic style, weathered wood, dark iron and rough stone, muted earthy colors with accents of deep red and gold, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
    "modell": "01a2b347-3d0d-7caa-ba70-07a37bfb7556"
+  },
+  "speerschleuder-s1": {
+   "schluessel": "vikings-speerschleuder-s1-1",
+   "text": "A single simple early medieval Viking ballista, a giant wooden crossbow mounted on a sturdy low wooden trestle stand made of rough unpainted logs tied together with thick rope, a long straight wooden rail with one big heavy wooden spear lying on it, two short thick wooden bow arms spread to the left and right at the front, a small wooden winch at the back. No wheels. Gritty semi-realistic style, weathered wood, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35a-1385-7bd3-844c-8c3ba777672c"
+  },
+  "speerschleuder-s4": {
+   "schluessel": "vikings-speerschleuder-s4-1",
+   "text": "A single solid Viking ballista, a giant crossbow mounted on a heavy low stand of squared dark timber beams reinforced with thick black iron bands and big iron nails, a long straight wooden rail with iron fittings and one big heavy spear with an iron tip lying on it, two short thick bow arms wrapped in brown leather spread to the left and right at the front, a wooden winch with iron handles at the back, a piece of brown fur over the stand. No wheels. Gritty semi-realistic style, weathered wood and dark iron, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35b-3dcb-716f-a49e-55bf7d1ff955"
+  },
+  "speerschleuder-s7": {
+   "schluessel": "vikings-speerschleuder-s7-1",
+   "text": "A single large Viking war ballista, a giant crossbow mounted on a heavy stand of thick dark timber beams with carved Norse knotwork painted deep red, wide black iron bands and big iron nails, two round red and white wooden shields fixed to the front of the stand, a long straight wooden rail with iron fittings and one very big heavy spear with a broad iron tip lying on it, two thick curved bow arms painted deep red spread to the left and right at the front, a big iron winch at the back. No wheels. Gritty semi-realistic style, weathered wood and dark iron, muted earthy colors with accents of deep red, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35a-8a03-76ae-b3fd-7a9f4c002585"
+  },
+  "speerschleuder-s10": {
+   "schluessel": "vikings-speerschleuder-s10-1",
+   "text": "A single massive royal Viking war ballista, a giant crossbow mounted on a heavy stand of thick dark timber beams with golden bands, golden corner fittings and carved Norse knotwork, one big carved wooden dragon head with golden details at the front end of the long rail, one very big heavy spear with a broad golden tip lying on the rail, two thick curved bow arms with golden caps spread to the left and right at the front, round red and gold shields fixed to the sides of the stand, a big iron and gold winch at the back. No wheels. Gritty semi-realistic style, weathered wood and dark iron, muted earthy colors with accents of deep red and gold, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35b-51ae-7a7e-bcf3-26be0397ba87"
+  },
+  "falle-s1": {
+   "schluessel": "vikings-falle-s1-1",
+   "text": "A single simple Viking spike pit trap as a game prop, a low flat square frame of rough logs lying on the ground around a shallow square pit of dark brown earth, about nine thick sharpened wooden stakes standing upright inside the pit pointing up, a few broken branches and dry leaves at the edge. Low and wide, four times wider than high. Gritty semi-realistic style, weathered wood and dark soil, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from above, standing alone, plain light grey background, even lighting, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35b-9053-75fb-9d82-2f9e81c044bd"
+  },
+  "falle-s4": {
+   "schluessel": "vikings-falle-s4-1",
+   "text": "A single solid Viking spike pit trap as a game prop, a low flat square frame of squared dark timber beams with black iron corner fittings lying on the ground around a shallow square pit of dark brown earth, about nine thick wooden stakes with sharp iron tips standing upright inside the pit pointing up. Low and wide, four times wider than high. Gritty semi-realistic style, weathered wood, dark iron and dark soil, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from above, standing alone, plain light grey background, even lighting, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35b-2822-7f13-8ba7-75f9f4ff7dab"
+  },
+  "falle-s7": {
+   "schluessel": "vikings-falle-s7-1",
+   "text": "A single dangerous Viking spike pit trap as a game prop, a low flat square frame of grey stone blocks with thick dark timber beams painted deep red and wide black iron bands lying on the ground around a shallow square pit of dark earth, about nine thick sharp black iron spikes standing upright inside the pit pointing up, one weathered animal skull with horns on each of two corners of the frame. Low and wide, four times wider than high. Gritty semi-realistic style, rough stone, dark iron and weathered wood, muted earthy colors with accents of deep red, cold overcast light. The whole object is visible, seen in a three-quarter view from above, standing alone, plain light grey background, even lighting, no smoke, no fire, no water, no people, no text.",
+   "modell": "01a2b35b-4942-7475-a8cf-f11b95ad6e00"
+  },
+  "falle-s10": {
+   "schluessel": "vikings-falle-s10-1",
+   "text": "A single royal Viking spike pit trap as a game prop, a low flat square frame of dark carved stone blocks with a wide golden rim and carved Norse knotwork lying on the ground around a shallow square pit of dark earth, about nine thick sharp iron spikes with golden bands standing upright inside the pit pointing up, one small golden dragon head on each of the four corners of the frame. Low and wide, four times wider than high. Gritty semi-realistic style, rough dark stone, dark iron and gold, muted earthy colors with accents of deep red and gold, cold overcast light. The whole object is visible, seen in a three-quarter view from above, standing alone, plain light grey background, even lighting, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35b-7477-721b-8b19-e874995ead2c"
+  },
+  "pechkessel-s1": {
+   "schluessel": "vikings-pechkessel-s1-1",
+   "text": "A single simple Viking pitch cauldron as a game prop, a big round black iron cauldron filled to the rim with solid glossy black tar, hanging in a sturdy low stand of three thick rough logs tied together with thick rope, a small pile of firewood logs under the cauldron. Gritty semi-realistic style, weathered wood and dark iron, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35b-b992-783c-a1f1-fd216a365ecc"
+  },
+  "pechkessel-s4": {
+   "schluessel": "vikings-pechkessel-s4-1",
+   "text": "A single solid Viking pitch cauldron as a game prop, a big round black iron cauldron with thick iron handles filled to the rim with solid glossy black tar, standing on a round low base of rough grey stones with a fire opening full of firewood logs at the front, two strong squared timber posts with black iron bands left and right holding a thick crossbeam above the cauldron. Gritty semi-realistic style, rough stone, weathered wood and dark iron, muted earthy colors, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35b-57be-77de-95be-3d97fe5fee83"
+  },
+  "pechkessel-s7": {
+   "schluessel": "vikings-pechkessel-s7-1",
+   "text": "A single large Viking war pitch cauldron as a game prop, a very big round black iron cauldron with embossed Norse knotwork and thick iron rings filled to the rim with solid glossy black tar, standing on a heavy round base of fitted grey stone blocks with a fire opening full of firewood logs at the front, four round red and white wooden shields fixed around the stone base, two strong timber posts with carved knotwork painted deep red left and right holding a thick crossbeam above the cauldron. Gritty semi-realistic style, rough stone, weathered wood and dark iron, muted earthy colors with accents of deep red, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35d-d8fb-7a0c-9055-be2a305339c0"
+  },
+  "pechkessel-s10": {
+   "schluessel": "vikings-pechkessel-s10-1",
+   "text": "A single massive royal Viking pitch cauldron as a game prop, a very big round black iron cauldron with a wide golden rim and golden Norse knotwork filled to the rim with solid glossy black tar, two big golden dragon heads as handles on the left and right side of the cauldron, standing on a heavy round base of dark carved stone blocks with golden bands and a fire opening full of firewood logs at the front, round red and gold shields fixed around the stone base. Gritty semi-realistic style, rough dark stone, dark iron and gold, muted earthy colors with accents of deep red and gold, cold overcast light. The whole object is visible, seen in a three-quarter view from slightly above, standing alone, plain light grey background, even lighting, no ground plate, no thin strings, no smoke, no fire, no water, no people, no animals, no text.",
+   "modell": "01a2b35d-ae4c-77e3-acc2-23aede4bdc82"
   }
  },
  "vorschlag_zweitversuch_NUR_NACH_JA": {
