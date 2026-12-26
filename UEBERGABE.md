@@ -10,6 +10,7 @@
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
 > **26.12. nachts: Version 1.3 (Nummer 16) gebaut, nur zum Testen:** Krieger einzeln ausbauen, Kaserne bildet aus, neues Aussehen je Stufe, Krieger laufen durch Mauerlücken (`vikings/CLAUDE.md`, letzter Abschnitt, `REGELN` 10).
+> Nummer 16 liegt in TestFlight (`IN_BETA_TESTING`) und im internen Test bei Google. Alle Prüfungen grün, nur am nachgestellten Handy. Apple 1.2 war da noch `WAITING_FOR_REVIEW`.
 > Offen: Er fügt den neuen Server-Text ein (vom Zweig `claude/vibrant-goodall-e5o0x8`) und testet. `main` und Stores erst nach seinem Ja. Er fragte nach neuen Gebäuden/Türmen: für 1.3 keine; Idee für später: Katapult, Fallen (Tripo nur mit seinem Ja).
 > **26.12. abends: Version 1.2 (Nummer 15) ist bei BEIDEN Stores eingereicht:** Apple `WAITING_FOR_REVIEW` (erscheint nach Freigabe von selbst), Google `production` 15 für alle gesetzt, Google prüft. `main` ist auf 1.2. Er hat Nummer 15 getestet („Alles passt“), Server-Text `REGELN` 9 ist laut ihm drin, Plan zum Einreichen bei beiden Stores bestätigt.
 > Neuigkeiten nennen die längeren Bauzeiten. Danach offen: Krieger-Arten ausbauen (eigener Plan), Android-Kauf nie echt geprüft, Mail-Vorlagen.
