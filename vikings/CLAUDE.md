@@ -1070,3 +1070,19 @@ flächen nach“. **Krieger-Arten einzeln ausbauen kommt später, mit neuem Auss
 - **Fenster „Truppe“** (`js/truppe.js`): `zeigeKarten` für Raubzug und Dorfwache, auch vor dem Kampf in `js/spiel.js`. Darunter jeder Wert mit Gebäude, Tipp öffnet das Gebäude. Passt bei 640 × 360 ohne Rollen.
 - Gemessen (nur hier, ohne Grafikkarte): neues Dorf 150 MB, volles Dorf 120 × 120 mit 8 Wachen 277 MB Grafikspeicher (Grenze 300). Wie flüssig es läuft, zeigt nur das echte Handy.
 - Prüfung: `land.test.mjs`, `wild.test.cjs` (Bilder 70 bis 72), `truppe.test.cjs` (73 bis 76). Ältere Abschnitte mit 80 × 80 fest und Insel 330 m sind überholt.
+
+## Version 1.3: Krieger ausbauen und ausbilden (seit 26.12., Pläne vom User bestätigt; `REGELN` 10)
+Seine Wahl: jede Figur einzeln und vergleichbar („Jetzt“ / „Nach dem Ausbau“), Anführer auch, Aussehen ohne Tripo, Kaserne bildet aus, **alle abgesetzten Krieger sind weg**, Kosten Zeit und Rohstoffe,
+sofort fertig mit Gold. Zahlen sind mein Vorschlag, nur mit Computer-Spielern gemessen.
+- **Regeln** (`js/sim.js` `AUSBAU`, `werteVon`; `js/wirtschaft.js`): `stand.krieger = { stufen, bau, fertig, wache, reihe }`. Höchste Stufe: Anführer 10, Schild/Axt/Bogen 6, Berserker/Speer/Schildmaid 5, Seherin 4.
+  Immer nur ein Ausbau. `aufstellung` / `wacheWunsch` = gewünscht, `bereiteTruppe` / `dorfwache` = wirklich bereit. Aktionen `kriegerAusbau`, `ausbilden`, `kriegerSofort`. Prüfung `krieger.test.mjs`.
+- **Alte Apps** (Regeln < 10): volle Truppe ohne Ausbau, niemand geht verloren, `bonus.altWeg` (Krieger kennen den Weg durch Lücken nicht).
+- **Aussehen** `js/stufenlook.js`: färbt Stoff, Rüstung und Waffen je Stufe im Shader (gleiche Modelle), im Kampf, an der Dorfwache, bei Leuten im Dorf. Kartenbilder `bilder/figuren/stufen/`:
+  `werkzeug/krieger-bilder.cjs`, dann `.py`. Ansehen: `werkzeug/krieger-ansicht.html`. Neue Bilder unter gleichem Namen → `FASSUNG` hochzählen.
+- **Fenster** `js/truppe.js`: `zeigeKarten` (bereit / gewünscht, auffüllen), `zeigeAusbau`, `zeigeNachschub` (Ergebnis). `ticke` schreibt nur Zeiten und Goldpreise; `baue` erneuert das Fenster nur bei Änderungen.
+  Passt bei 640 × 360 ohne Rollen, auch das Startfenster vor dem Kampf.
+- **Abgebrochener Kampf:** Das Handy merkt sich Startzahl und Eingaben (`vk_kampf`), `meldeNach()` in `js/server.js` meldet sie beim nächsten Öffnen nach.
+- **Mauerlücken** (Rückmeldung des Users: „Die Krieger sind ein bisschen dumm … statt durch die Lücke durchzulaufen“): `durchLuecke` in `js/sim.js`: Ist ein Stück im Umkreis von `K.UMWEG` 9 m schon offen, gehen sie hindurch.
+  Gemessen: 1 bis 2 statt 4 bis 5 zerstörte Stücke je Raubzug. Ohne Ausbau sind Dorf 4 und 5 leichter (2,0 und 1,2 Runen statt 1,0 und 0,2), Dorf 11 schwerer (0); voll ausgebaut fast gleich.
+  Zwei Grenzen in `sim.test.mjs` sind deshalb weiter. **Werte der Dörfer nicht nachstellen, ohne ältere Apps zu trennen:** sie rechnen mit ihrer eigenen Tabelle.
+- Prüfung `tests/krieger.test.cjs [fenster|kampf|sprachen]` (Bilder 90 bis 99).

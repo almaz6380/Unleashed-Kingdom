@@ -3,7 +3,7 @@
 // dem Bildschirm; das Handy merkt sich nur, welche Tipps weggetippt sind (localStorage vk_tipps). Der Server weiß davon
 // nichts, deshalb muss die Funktion bei Änderungen hier NICHT neu eingefügt werden.
 // Vorgabe: leicht halten (die Liste „Erste Schritte“ war ihm am 6.12. „zu penetrant“): eine kleine Blase, nichts sperrt.
-import { DORF_GEBAEUDE, ERSTE_SCHRITTE, ersteSchritte, raubzugFrei } from './wirtschaft.js';
+import { DORF_GEBAEUDE, ERSTE_SCHRITTE, ersteSchritte, raubzugFrei, fehlende } from './wirtschaft.js';
 import { T, TF } from './sprache.js';
 
 // Orte: 'dorf' (nichts offen), 'liste' (Shop mit Gebäuden), 'setzen', 'fenster:<geb>' (Fenster eines Gebäudes), 'karte',
@@ -51,6 +51,11 @@ export const TIPPS = [
   // Spieler auf einem neuen Handy plötzlich „Gut gemacht“.
   { id: 'geschafft', fenster: true, wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && g.has('mitgemacht'),
     titel: T('Gut gemacht!'), text: T('Mit der Beute baust du weiter: Die <b>Schmiede</b> macht deine Krieger stärker, der <b>Trainingsplatz</b> bringt mehr Plätze. Oben links stehen jeden Tag neue Aufgaben, und auf der Karte findest du unter „Gegner suchen“ andere Wikinger.') },
+  // Krieger ausbilden und ausbauen (seit 26.12., Version 1.3): neue Spieler nach dem ersten Raubzug, wer schon länger spielt einmal als Fenster
+  { id: 'auffuellen', merkt: ['kriegerNeu'], wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && g.has('mitgemacht') && !!s.krieger && !s.krieger.reihe.length && Object.keys(fehlende(s)).length > 0, ziel: '#truppeKnopf',
+    text: T('Wer im Raubzug abgesetzt wurde, muss neu ausgebildet werden. Tippe auf <b>Truppe</b> und dann auf „Truppe auffüllen“.') },
+  { id: 'kriegerNeu', fenster: true, wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && !!s.krieger && !g.has('mitgemacht'),
+    titel: T('Neu: Krieger ausbauen'), text: T('Unter <b>Truppe</b> baust du jetzt jeden Krieger einzeln aus, er sieht dann auch stärker aus. Neu ist auch: Wer im Raubzug abgesetzt wird, muss danach neu ausgebildet werden. Das kostet etwas Zeit und Rohstoffe.') },
 ];
 
 // Nächster Tipp für diesen Ort oder null. Tipps verschwinden von selbst, wenn der Schritt erledigt ist, oder mit „×“

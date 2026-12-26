@@ -20,9 +20,10 @@ import { naechsterTipp } from './einfuehrung.js';
 import { tippAnzeige } from './tipp.js';
 import { mitWiederholung, zeigeFehlt, keinMetall } from './nachladen.js';
 import { BAUARTEN, laengsteSeite, modellStufe } from './dorfplan.js';
-import { kampfkraft, ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
+import { kampfkraft, ROH_BILD, rohBild, ROH_NAME, bonus as dorfBonus, truppeMit, aufstellung, bereiteTruppe, fehlende, stelleAuf, freieKrieger, plaetze, kriegerAb, aktualisiere, verbucheBeute, mehrBeute, meldeRaubzug, ergaenze, raubzugFrei, schlachtLohn, meldeSchlacht, schlachtRunen, schlachtFrei, dorfFrei } from './wirtschaft.js';
 import { staerkerDorf, staerkereSchlacht, DT, K, EINHEITEN, BAUTEN, BEUTE, KARTEN, TRUPPE, plaetzeVon, Raubzug, botEingaben, beispielDorf, mulberry32, DOERFER, dorfNr, dorfVorher, KAPITEL, kapitelVon, Feldschlacht, SCHLACHTEN, schlachtNr, heerVon, botSchlacht } from './sim.js';
-import { zeigeKarten } from './truppe.js';
+import { zeigeKarten, zeigeNachschub, kriegerBild } from './truppe.js';
+import { lookVon, faerbeFigur, faerbeWaffe } from './stufenlook.js';
 import { T, TF, uebersetzeSeite } from './sprache.js';
 uebersetzeSeite();   // feste Texte aus index.html
 
@@ -381,7 +382,7 @@ const AUSSEHEN = {
 };
 // Geladen werden nur Figuren, die vorkommen: die Gegner dieses Dorfs und die eigene Truppe (seit 8.12. selbst aufgestellt;
 // kommt beim Aufstellen ein neuer Krieger dazu, lädt ladeVorlagen ihn vor dem Start nach)
-const truppeJetzt = () => { const d = dorfSpeicher.lies(); return d && raubzugFrei(d) ? aufstellung(d) : TRUPPE; };
+const truppeJetzt = () => { const d = dorfSpeicher.lies(); return d && raubzugFrei(d) ? PROBE_UEBERFALL ? aufstellung(d) : bereiteTruppe(aktualisiere(d, server.jetzt())) : TRUPPE; };
 const BRAUCHT = new Set(['wache', ...FEIND.wachen.map(w => w.typ ?? 'wache'), ...(SCHLACHT ? heerVon(SCHLACHT).map(h => h.typ) : [])]);
 const brauche = truppe => { for (const [k, n] of Object.entries(truppe)) if (n > 0) BRAUCHT.add(k); };
 // Hinweis im Startfenster, wenn besondere Gegner kommen (seit 8.12. abends)
@@ -391,6 +392,11 @@ const GLUT = 0.38;   // Eigenleuchten: die kleinen Figuren sollen sich von der W
 // Feinheit der Waffen: vorläufig 30k, bis der User gewählt hat (?waffe=10k|30k|100k, ?waffe=ohne lässt sie weg)
 const WAFFE_FEIN = Q.get('waffe') === 'ohne' ? null : WAFFEN_FEINHEIT.includes(Q.get('waffe')) ? Q.get('waffe') : STANDARD_FEINHEIT;
 const waffeDatei = name => WAFFE_FEIN && WAFFEN[name] ? WAFFEN[name].datei(WAFFE_FEIN) : null;
+// Aussehen je Ausbau-Stufe (seit 26.12., js/stufenlook.js): Stufen der eigenen Krieger und der Dorfwache des Gegners.
+// Vor dem Kampf aus dem eigenen Dorf, ab kampfStart die des Servers (dieselben, mit denen gerechnet wird).
+let eigeneStufen = (() => { const d = dorfSpeicher.lies(); return d ? dorfBonus(d).stufen ?? {} : {}; })();
+const feindStufen = () => (ZIEL_SERVER?.dorf ?? ZIEL_STAND)?.krieger?.stufen ?? {};
+const lookFuer = (typ, eigen) => lookVon(typ, (eigen ? eigeneStufen : feindStufen())[typ] ?? 1);
 const loader = new GLTFLoader(), vorlagen = {}, fehlend = []; loader.setMeshoptDecoder(MeshoptDecoder);
 // Bilder auf Figuren und Waffen im Raubzug verkleinert (seit 5.12.): die Krieger sind im Bild klein, und mit den neuen
 // Gegnern kämen sonst bis zu 8 Figuren mit je 2048er-Bildern zusammen (fast 900 MB Grafikspeicher, Safari stürzt ab).
@@ -399,7 +405,7 @@ function verkleinere(t, max) { const i = t.image; if (!i?.width || i.width <= ma
   const c = document.createElement('canvas'), f = max / Math.max(i.width, i.height); c.width = Math.round(i.width * f); c.height = Math.round(i.height * f);
   c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close?.(); t.image = c; t.userData.klein = true; t.needsUpdate = true; }
 async function ladeVorlagen() {
-  const dateien = [...new Set(Object.entries(AUSSEHEN).filter(([k]) => BRAUCHT.has(k)).map(([, a]) => a).flatMap(a => [a.datei, a.waffe && waffeDatei(a.waffe), a.links && waffeDatei(a.links)]).filter(Boolean))]
+  const dateien = [...new Set(Object.entries(AUSSEHEN).filter(([k]) => BRAUCHT.has(k)).flatMap(([k, a]) => [a.datei, ...[lookFuer(k, true), lookFuer(k, false)].flatMap(l => [l.waffe ?? a.waffe, l.links ?? a.links]).map(w => w && waffeDatei(w))]).filter(Boolean))]
     .filter(d => !vorlagen[d] && !fehlend.includes(d));
   await Promise.all(dateien.map(async d => { if (Q.get('ohne') === 'modelle') { fehlend.push(d); return; }
     try { const g = await mitWiederholung(() => loader.loadAsync(d)), box = new THREE.Box3().setFromObject(g.scene);
@@ -409,22 +415,22 @@ async function ladeVorlagen() {
     catch (e) { fehlend.push(d); } }));
 }
 function baueFigur(f) {
-  const a = AUSSEHEN[f.typ], v = vorlagen[a.datei], grp = new THREE.Group(), eigen = f.team === 0;
+  const a = AUSSEHEN[f.typ], v = vorlagen[a.datei], grp = new THREE.Group(), eigen = f.team === 0, look = lookFuer(f.typ, eigen), waffe = look.waffe ?? a.waffe, links = look.links ?? a.links;
   // grp trägt nur die Lage; gedreht wird allein der Körper, damit Ring und Lebensbalken gerade bleiben
   const koerper = new THREE.Group(); grp.add(koerper);
   const s = { grp, koerper, mixer: null, akt: {}, jetzt: null, mats: [], r: f.r, schlagNr: f.schlagNr, zustand: '', totSeit: 0, eigen, glut: a.glut ?? GLUT, eigenMat: !!a.eigen, schreiEnde: 0 };
-  if (v) { const m = kloneSkelett(v.szene); m.position.y = -v.y0; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(a.hoehe / v.h); koerper.add(halter);
+  if (v) { const m = kloneSkelett(v.szene); m.position.y = -v.y0; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(a.hoehe / v.h * look.gross); koerper.add(halter);
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
-      if (a.eigen) { const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); return; }
+      if (a.eigen) { const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; faerbeFigur(neu, f.typ, look); o.material = neu; s.mats.push(neu); return; }
       const alt = o.material, neu = new THREE.MeshLambertMaterial({ map: alt.map, color: a.ton });
       neu.color.multiplyScalar(1.9); neu.emissive = new THREE.Color(a.ton); neu.emissiveMap = alt.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); });
     s.mixer = new THREE.AnimationMixer(m); for (const c of v.clips) s.akt[c.name] = s.mixer.clipAction(c);
-    const wv = a.waffe && vorlagen[waffeDatei(a.waffe)];   // Waffe in die rechte Hand, leuchtet beim Kriegsschrei mit
-    if (wv && v.clips.length) { s.waffe = haengeAn(m, wv.szene, WAFFEN[a.waffe], a.hoehe);
-      s.waffe?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
-    const sv = a.links && vorlagen[waffeDatei(a.links)];   // linke Hand: Schild (Schildträger) oder Bogen (Bogenschützin)
-    if (sv && v.clips.length) { s.links = haengeAn(m, sv.szene, WAFFEN[a.links], a.hoehe, 'Left');
-      s.links?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; o.material = neu; s.mats.push(neu); }); }
+    const wv = waffe && vorlagen[waffeDatei(waffe)];   // Waffe in die rechte Hand, leuchtet beim Kriegsschrei mit
+    if (wv && v.clips.length) { s.waffe = haengeAn(m, wv.szene, WAFFEN[waffe], a.hoehe);
+      s.waffe?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; faerbeWaffe(neu, waffe, look, o.geometry); o.material = neu; s.mats.push(neu); }); }
+    const sv = links && vorlagen[waffeDatei(links)];   // linke Hand: Schild (Schildträger) oder Bogen (Bogenschützin)
+    if (sv && v.clips.length) { s.links = haengeAn(m, sv.szene, WAFFEN[links], a.hoehe, 'Left');
+      s.links?.traverse(o => { if (!o.isMesh) return; const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; faerbeWaffe(neu, links, look, o.geometry); o.material = neu; s.mats.push(neu); }); }
     // Pfeil auf der Sehne (seit 5.12.): liegt beim Spannen von der rechten Hand zum Bogen, fliegt beim Schuss los
     if (a.schuss && s.links) { m.traverse(o => { if (/RightHand$/.test(o.name)) s.rHand = o; }); if (s.rHand) { s.sehne = new THREE.Mesh(pfeilGeo, pfeilMat); s.sehne.visible = false; grp.add(s.sehne); } }
     if (a.tier) { s.tier = macheTier(m, a.tier); s.tierArt = a.tier; s.hoehe = 0; s.schnapp = 0; s.feuerGlut = 0; s.ab = 0; }   // Drache, Seeschlange: Bewegung aus dem Code
@@ -436,7 +442,7 @@ function baueFigur(f) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(f.radius * (gross ? 1.25 : 1.05), f.radius * (gross ? 1.75 : 1.45), 24).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: eigen ? 0xffd27a : 0xff5a4a, transparent: true, opacity: 0.9, depthWrite: false }));
   ring.position.y = 0.04; grp.add(ring); s.ring = ring;
-  s.balken = balken(a.balkenBreite ?? (a.riese ? 2.2 : gross ? 1.5 : 1.0), eigen ? 0x6fd35a : 0xff6a5a); s.balken.position.y = a.hoehe + 0.4; grp.add(s.balken);
+  s.balken = balken(a.balkenBreite ?? (a.riese ? 2.2 : gross ? 1.5 : 1.0), eigen ? 0x6fd35a : 0xff6a5a); s.balken.position.y = a.hoehe * look.gross + 0.4; grp.add(s.balken);
   // Frostriese auffälliger (seit 9.12., Wunsch des Users): eisblaues Leuchten, eigenes Licht, pulsierender Ring, Zeiger über dem Kopf
   if (a.riese) { const st = a.leuchtStark ?? 0.55; for (const m of s.mats) if (m.emissive) { m.emissive.set(a.leucht ?? 0x3f8cff); m.emissiveIntensity = st; } s.glut = st;
     ring.material.color.set(a.zeigerFarbe ?? 0x58b4ff); ring.material.blending = THREE.AdditiveBlending; s.puls = ring; s.ringFarbe = a.zeigerFarbe ?? null;
@@ -685,7 +691,7 @@ function zeichneKarten() {
   for (const typ of KARTEN.filter(k => mit[k] > 0)) { const t = EINHEITEN[typ], n = r ? r.vorrat[typ] ?? 0 : TRUPPE[typ], b = document.createElement('button');
     b.className = 'kk' + (app.karte === typ && n > 0 ? ' an' : ''); b.dataset.karte = typ; b.disabled = n <= 0;
     // Bild der Figur (bilder/figuren/<typ>.webp, seit 7.12.); fehlt es, bleibt das Zeichen
-    b.innerHTML = `<span class="bild">${t.bild}</span><img src="bilder/figuren/${typ}.webp" alt="" draggable="false" onerror="this.remove()"><b>${TF(t.name)}</b><i>×${n}</i>`;
+    b.innerHTML = `<span class="bild">${t.bild}</span><img src="${kriegerBild(typ, app.dorf ? eigeneStufen[typ] ?? 1 : 1)}" alt="" draggable="false" onerror="this.remove()"><b>${TF(t.name)}</b><i>×${n}</i>`;
     b.addEventListener('click', () => { app.karte = typ; zeichneKarten(); klang('klick'); }); el.appendChild(b); }
 }
 // Mögliche Beute: was die noch stehenden Gebäude hergeben, gerechnet wie die Gutschrift im Ergebnis (seit 7.12.)
@@ -741,7 +747,7 @@ async function starte(opt = {}) {
   if (gesperrt() || app.startet) return;
   const dorf = dorfSpeicher.lies(); app.dorf = dorf ? aktualisiere(dorf, Date.now()) : null;
   app.ohneVorrat = !!app.dorf && !raubzugFrei(app.dorf); if (app.ohneVorrat) app.dorf = null;   // ohne Vorratshaus: Probekampf, nichts wird verbucht
-  let b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? aufstellung(app.dorf) : TRUPPE;
+  let b = app.dorf ? dorfBonus(app.dorf) : null, truppe = app.dorf ? truppeJetzt() : TRUPPE;   // nur wer ausgebildet ist; beim Probe-Überfall alle
   app.seed = opt.seed ?? (Q.get('seed') ? +Q.get('seed') : (Date.now() & 0x7fffffff) || 1); app.kampf = null;
   if (app.dorf && !PROBE_UEBERFALL) {   // Kampf beim Server anmelden (Probe-Überfall aufs eigene Dorf: nichts wird verbucht): er wählt die Startzahl und merkt sich Ziel und Truppe
     const art = SCHLACHT ? { art: 'schlacht', nr: SCHLACHT.nr } : GEGNER ? (GEGNER.bot !== undefined ? { art: 'bot', bot: GEGNER.bot } : { art: 'spieler', opfer: GEGNER.id }) : { art: 'dorf', nr: DORF_NR };
@@ -751,9 +757,10 @@ async function starte(opt = {}) {
     if (!e.ok) { $('meldung').textContent = (TF(e.fehler) ?? T('Der Server antwortet nicht.')) + (e.status === 0 ? ' ' + T('Ohne Verbindung zählt kein Kampf.') : ''); $('start').classList.add('an'); return; }
     const a = e.antwort; app.kampf = a; truppe = a.truppe; b = a.bonus; app.seed = a.seed;
     if (server.LOKAL && Q.get('seed')) { app.seed = +Q.get('seed'); const st = server.liesStand(); st.laufend.seed = app.seed; server.ersetze(st); }   // nur Prüfungen: feste Startzahl
+    app.gemerkt = -1;
     if (a.ziel) ZIEL_SERVER = a.ziel;
-    KRAFT = a.kraft ?? 3; const vorher = BRAUCHT.size; for (const w of neuesFeind().wachen) BRAUCHT.add(w.typ ?? 'wache');
-    if (BRAUCHT.size > vorher) await ladeVorlagen();   // Dorf inzwischen ausgebaut oder andere Dorfwache: weitere Wachen nachladen
+    KRAFT = a.kraft ?? 3; eigeneStufen = b?.stufen ?? {}; brauche(truppe); for (const w of neuesFeind().wachen) BRAUCHT.add(w.typ ?? 'wache');
+    await ladeVorlagen();   // Dorf inzwischen ausgebaut, andere Dorfwache oder andere Waffen: Fehlendes nachladen
   }
   raeumeAuf(); app.truppe = truppe;
   app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = neuesFeind().faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
@@ -771,8 +778,10 @@ async function verbucheAmServer(r, n) {
   if (GEGNER) try { localStorage.removeItem('vk_gegner'); } catch (e) {}   // ein Gegner, ein Überfall
   const meldet = ' · ' + T('Wird gemeldet …');
   $('ergText').textContent += meldet; $('ergBeute').innerHTML = '';
-  const e = await server.aktion('kampfEnde', { eingaben: r.eingaben.slice() }, { sofort: false }).fertig;
+  const e = await server.aktion('kampfEnde', { seed: app.seed, eingaben: r.eingaben.slice() }, { sofort: false }).fertig;
+  if (e.ok || server.LOKAL || e.status === 200) server.merkeKampf(null);
   let t = $('ergText').textContent.replace(meldet, '');
+  if (!e.ok && e.status === 0) { $('ergText').textContent = t + ' · ' + T('Keine Verbindung. Der Kampf wird beim nächsten Öffnen nachgemeldet.'); return; }
   if (!e.ok) { $('ergText').textContent = t + ' · ' + T`Konnte nicht gemeldet werden (${TF(e.fehler) ?? T('keine Verbindung')}). Dieser Kampf zählt nicht.`; return; }
   const a = e.antwort; app.gemeldet = a; app.beute = a.beute ?? {};
   if (a.runen !== n) { n = a.runen; $('ergTitel').textContent = ergTitel(n);
@@ -786,12 +795,21 @@ async function verbucheAmServer(r, n) {
     if (neu.length) t += ' · ' + T`Neu frei: ${neu.join(', ')}.`;
     const kn = KAPITEL.find(k => k.ab === DORF_NR); if (kn) { t += ` · ${kn.nr === 3 ? '🐉' : '❄️'} ` + T`Kapitel ${kn.nr} „${TF(kn.name)}“ ist frei!`; app.kapitelNeu = kn.nr; } }
   const voll = BEUTE.filter(k => (app.beute[k] ?? 0) > (a.da?.[k] ?? 0)); if (voll.length) t += ' · ' + T`Lager voll: nicht alles passte hinein (${voll.map(k => TF(BEUTE_NAME[k])).join(', ')}).`;
-  $('ergText').textContent = t;
+  $('ergText').textContent = t; zeigeVerlust();
   $('ergBeute').innerHTML = BEUTE.filter(k => app.beute[k]).map(k => `<span>${BEUTE_BILD[k]} ${app.beute[k]} ${TF(BEUTE_NAME[k])}</span>`).join('');
 }
+// Wer im Kampf abgesetzt wurde, ist weg (seit 26.12.): Namen und gleich „Truppe auffüllen“
+function zeigeVerlust() {
+  const el = $('ergTruppe'), weg = Object.entries(app.gemeldet?.weg ?? {}), d = weg.length && $('ergebnis').classList.contains('an') && eigenesDorf(); if (!d) { el.innerHTML = ''; return; }
+  if (!el.firstChild) el.innerHTML = '<div></div><div></div>';
+  const t = T`Eingesetzt, müssen neu ausgebildet werden: ${weg.map(([k, n]) => `${n} × ${TF(EINHEITEN[k].name)}`).join(', ')}`; if (el.firstChild.textContent !== t) el.firstChild.textContent = t;
+  zeigeNachschub(el.lastChild, { stand: eigenesDorf, jetzt: server.jetzt, tu: (aktion, daten) => { const e = server.aktion(aktion, daten); if (e.ok) klang('klick'); zeigeVerlust(); e.fertig.then(zeigeVerlust); } });
+}
+const eigenesDorf = () => { const d = dorfSpeicher.lies(); return d && aktualisiere(d, server.jetzt()); };
+setInterval(() => { if ($('ergebnis').classList.contains('an')) zeigeVerlust(); else if ($('start').classList.contains('an') && !app.startet) zeigeAufstellung(); }, 1000);
 const ergTitel = n => n === 3 ? T('Großer Sieg!') : n > 0 ? T('Sieg!') : SCHLACHT ? T('Schlacht verloren') : T('Raubzug gescheitert');
 function zeigeErgebnis() {
-  const r = app.r; if (!r?.fertig) return; app.läuft = false; eingabe.halten = null; $('karten').style.display = 'none'; $('schrei').style.display = 'none'; hinweis('');
+  const r = app.r; if (!r?.fertig) return; app.läuft = false; app.gemeldet = null; $('ergTruppe').innerHTML = ''; eingabe.halten = null; $('karten').style.display = 'none'; $('schrei').style.display = 'none'; hinweis('');
   { const sieg = r.runen() > 0; musik(null); klang(sieg ? 'sieg' : 'niederlage', { tonhoehe: 0 }); setTimeout(() => { if (!app.läuft) musik('dorf'); }, sieg ? 5500 : 4500); }
   const n = r.runen(), sek = Math.round(r.zeit), gefallen = r.figuren.filter(f => f.team === 0 && f.zustand === 'tot').length, alle = r.figuren.filter(f => f.team === 0).length;
   $('ergTitel').textContent = ergTitel(n);
@@ -815,15 +833,16 @@ function zeigeErgebnis() {
 }
 // Starten: fehlen Figuren der Aufstellung (neu dazu genommen), erst laden
 async function losGehts() { brauche(truppeJetzt()); $('los').disabled = $('nochmal').disabled = true; await ladeVorlagen(); pruefeFehlt(); $('los').disabled = $('nochmal').disabled = false; starte(); }
-$('los').addEventListener('click', losGehts); $('nochmal').addEventListener('click', losGehts);
+$('los').addEventListener('click', losGehts); // „Nochmal“: fehlen Krieger, zuerst das Startfenster zum Auffüllen
+$('nochmal').addEventListener('click', () => { const d = app.kampf && eigenesDorf(); if (d && Object.keys(fehlende(d)).length + d.krieger.reihe.length) { $('ergebnis').classList.remove('an'); zeigeAufstellung(); $('start').classList.add('an'); return; } losGehts(); });
 
 // Truppe aufstellen (seit 8.12., Wunsch des Users): im Startfenster je Krieger − / Anzahl / +, bis die Plätze voll sind
 function zeigeAufstellung() {
   const el = $('aufstellung'), d = dorfSpeicher.lies(); if (!el) return;
   if (!d || !raubzugFrei(d) || app.gesperrt) { el.innerHTML = ''; el.style.display = 'none'; el.closest('.karte').classList.remove('breit'); return; }
   el.style.display = ''; el.closest('.karte').classList.add('breit');
-  zeigeKarten(el, 'raubzug', { stand: () => dorfSpeicher.lies(), fuss: GEGNER_HINWEIS ? ` <span id="aGegner">${GEGNER_HINWEIS}</span>` : '',
-    tu: (aktion, daten) => { const e = server.aktion(aktion, daten); if (e.ok) klang('klick'); zeigeAufstellung(); e.fertig.then(zeigeAufstellung); } });
+  zeigeKarten(el, 'raubzug', { stand: eigenesDorf, jetzt: server.jetzt, fuss: (PROBE_UEBERFALL ? ' <b>' + T('Beim Testen kämpft deine volle Truppe, und niemand geht verloren.') + '</b>' : '') + (GEGNER_HINWEIS ? ` <span id="aGegner">${GEGNER_HINWEIS}</span>` : ''),
+    tu: (aktion, daten) => { const e = server.aktion(aktion, daten); if (e.ok) klang('klick'); else $('meldung').textContent = TF(e.fehler); zeigeAufstellung(); e.fertig.then(zeigeAufstellung); } });
 }
 const zeichneTon = () => { $('sTon').textContent = stand.ton ? T('Ton: an') : T('Ton: aus'); };
 $('sTon').addEventListener('click', () => { const an = !stand.ton; setzeMusik(an); setzeGeraeusch(an); zeichneTon(); });   // ein Schalter für beides; einzeln im Dorf-Menü
@@ -850,6 +869,7 @@ function bild() {
     const h = eingabe.halten; if (h && !r.fertig) { h.t += echt; if (h.t >= 0.2) { h.t = 0; if (absetzen(h.x, h.y)) h.n++; else eingabe.halten = null; } }
     app.rest += echt * app.tempo; let n = 0; while (app.rest >= DT && n++ < 90) { app.rest -= DT; if (!r.fertig) schritt(r); }
   }
+  if (r && app.kampf && !app.verbucht && r.eingaben.length !== app.gemerkt) { app.gemerkt = r.eingaben.length; server.merkeKampf({ seed: app.seed, eingaben: r.eingaben }); }   // falls die App jetzt geschlossen wird
   if (r) { const anteil = r.fertig ? 1 : klemme(app.rest / DT, 0, 1);
     for (const f of r.figuren) { let s = app.figBild.get(f.id); if (!s) { s = baueFigur(f); app.figBild.set(f.id, s); } if (s.grp.visible) zeigeFigur(s, f, echt, anteil, r); }
     r.bauten.forEach((b, i) => zeigeBau(app.bauBild[i], b, echt)); zeigeAnzeige(); }
@@ -862,6 +882,7 @@ function bild() {
 }
 
 async function init() {
+  if (dorfSpeicher.lies()) await Promise.race([server.meldeNach(), new Promise(f => setTimeout(f, 4000))]);   // ein unterbrochener Kampf zählt zuerst
   brauche(truppeJetzt()); zeigeAufstellung();
   app.r = neuerKampf(1); if (SCHLACHT || LICHT) lichtDerSchlacht(); else if (SCHNEE) lichtImSchnee(); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen

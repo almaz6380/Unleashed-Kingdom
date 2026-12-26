@@ -45,7 +45,8 @@ async function frage(name, daten) {
 // Eine Aktion: rechnet sofort auf dem Handy (Ergebnis zurück, gleich), schickt sie an den Server; `fertig` ist ein
 // Versprechen auf die Antwort des Servers { ok, stand, antwort, fehler }.
 // sofort: false = nicht vorab auf dem Handy rechnen (Kämpfe, Laden: dort entscheidet nur der Server, mit seinem Zufall)
-export function aktion(name, daten = {}, { sofort = true } = {}) {
+// leise: Fehler nicht anzeigen (Nachmelden)
+export function aktion(name, daten = {}, { sofort = true, leise = false } = {}) {
   const vorher = liesStand();
   if (LOKAL) {
     // Schein-Kauf (?kaufvorschau) nur lokal, für das Prüfer-Bild und die Prüfungen: gutschreiben ohne Store
@@ -64,17 +65,26 @@ export function aktion(name, daten = {}, { sofort = true } = {}) {
     if (a.status !== 200) {   // keine Verbindung oder Server-Fehler: zurück zum letzten bestätigten Stand
       netz.verbunden = a.status !== 0 ? netz.verbunden : false; netz.fehler = a.fehler;
       if (basis) { schreib(basis); melde('stand', basis); }
-      melde('fehler', a.fehler, a.status); return { ok: false, fehler: a.fehler, status: a.status };
+      if (!leise) melde('fehler', a.fehler, a.status); return { ok: false, fehler: a.fehler, status: a.status };
     }
     netz.verbunden = true; netz.fehler = ''; netz.server = a.regeln;
     if (a.regeln > REGELN) netz.veraltet = true;   // der Server hat neuere Regeln: Seite neu laden
     if (a.stand) { basis = a.stand; let s = a.stand;
       for (const o of offen) if (o.sofort) { const e = fuehreAus(s, { name: o.name, daten: o.daten }, { jetzt: uhr() }); if (e.ok) s = e.stand; }   // noch Unbestätigtes darüber
       schreib(s); melde('stand', s); }
-    if (!a.ok) melde('fehler', a.fehler, 200);
+    if (!a.ok && !leise) melde('fehler', a.fehler, 200);
     return a;
   });
   return { ...vorab, antwort: {}, fertig };
+}
+// Ein Kampf, der nicht zu Ende gemeldet wurde (App geschlossen, kein Netz): Das Handy merkt sich während des Kampfs Startzahl und Eingaben
+// und meldet ihn beim nächsten Öffnen nach. So gehen nur die Krieger verloren, die wirklich abgesetzt wurden.
+export function merkeKampf(k) { try { if (k) localStorage.setItem('vk_kampf', JSON.stringify(k)); else localStorage.removeItem('vk_kampf'); } catch (_) {} }
+export async function meldeNach() {
+  let k = null; try { k = JSON.parse(liesLS('vk_kampf') ?? 'null'); } catch (_) {} if (!k) return null;
+  const e = await aktion('kampfEnde', { seed: k.seed, eingaben: k.eingaben ?? [] }, { sofort: false, leise: true }).fertig;
+  if (LOKAL || e.status === 200) merkeKampf(null);   // angenommen oder längst erledigt; ohne Netz beim nächsten Mal wieder
+  return e.ok ? e.antwort : null;
 }
 // Stand vom Server holen (dabei rechnet er auch Angriffe von Computer-Wikingern aus)
 export const lade = () => aktion('laden', {}, { sofort: false }).fertig;

@@ -25,14 +25,15 @@ import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, mauerPreis, kannMauer, verbessere, sofort, goldFuerSofort, preisFuer, fuellPreis, kannFuellen,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei,
-  baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP, WILD_LOHN, dorfwache } from './wirtschaft.js';
+  baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP, WILD_LOHN, dorfwache, kriegerStufe, goldFuerKrieger, fehlende } from './wirtschaft.js';
 import * as kauf from './kauf.js';
 import { schmuckTeile } from './schmuck.js';
 import { stueckStufe, kleinsteMauer, hoechstens, BAUARTEN, ARTEN_GEBAEUDE, LAND, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId, landFuer, hindernisse, dorfplatz } from './dorfplan.js';
-import { DOERFER, SCHLACHTEN, KAPITEL, kapitelVon } from './sim.js';
+import { DOERFER, SCHLACHTEN, KAPITEL, kapitelVon, EINHEITEN } from './sim.js';
 import { botGegner, alsGegner } from './bots.js';
 import { naechsterTipp } from './einfuehrung.js';
-import { zeigeKarten, werte } from './truppe.js';
+import { zeigeKarten, zeigeAusbau } from './truppe.js';
+import { lookVon, faerbeFigur, faerbeWaffe } from './stufenlook.js';
 import { tippAnzeige, tippsAn, setzeTipps } from './tipp.js';
 import { T, TF, zahlText, uhrzeitText, SPRACHE, SPRACHEN, waehleSprache, rechtSeite, uebersetzeSeite } from './sprache.js';
 // Sprachen (seit 14.12.): feste Texte von dorf.html übersetzen, bevor etwas angezeigt wird
@@ -336,9 +337,11 @@ function wegeAus() {
 }
 function neueWege() { wachStand = ''; const w = wegeAus(); figuren.filter(f => !f.baut).forEach((f, i) => { f.weg = w[i % 3]; f.ziel %= f.weg.length; }); }
 const figuren = [];
-const neueFigur = (g, hoehe, ton) => { if (!g) return null; const m = kloneSkelett(g.scene), box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, grp = new THREE.Group();
-  m.position.y = -box.min.y; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(hoehe / h); grp.add(halter);
-  m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; if (ton) { o.material = o.material.clone(); o.material.color?.multiply(new THREE.Color(ton)); } });
+// look { typ, stufe }: Aussehen je Ausbau-Stufe (js/stufenlook.js), auch für die Waffen (bewaffne)
+const bewaffne = (m, vorlage, name, hoehe, seite, look) => haengeAn(m, vorlage.scene, WAFFEN[name], hoehe, seite)?.traverse(o => { if (o.isMesh && look) o.material = faerbeWaffe(o.material.clone(), name, look, o.geometry); });
+const neueFigur = (g, hoehe, ton, typ, look) => { if (!g) return null; const m = kloneSkelett(g.scene), box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, grp = new THREE.Group();
+  m.position.y = -box.min.y; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(hoehe / h * (look?.gross ?? 1)); grp.add(halter);
+  m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; if (look) o.material = faerbeFigur(o.material.clone(), typ, look); if (ton) { o.material = o.material.clone(); o.material.color?.multiply(new THREE.Color(ton)); } });
   stilFuer(m); const mixer = new THREE.AnimationMixer(m), akt = {}; for (const c of g.animations) akt[c.name] = mixer.clipAction(c); scene.add(grp);
   return { grp, m, mixer, akt, jetzt: null }; };
 const spiele = (f, n) => { const a = f.akt[n]; if (!a || f.jetzt === a) return; a.reset().play(); if (f.jetzt) a.crossFadeFrom(f.jetzt, 0.25, false); f.jetzt = a; };
@@ -354,14 +357,20 @@ function wachOrte(n) {
   return L;
 }
 async function stelleWachen() {
-  const w = dorfwache(dorf), s = JSON.stringify(w); if (s === wachStand) return; wachStand = s; const lauf = ++wachLauf, liste = [], rest = { ...w }, max = GRAFIK === 'sparsam' ? 4 : 8;
+  const w = dorfwache(dorf), s = JSON.stringify([w, Object.keys(w ?? {}).map(k => kriegerStufe(dorf, k))]); if (s === wachStand) return; wachStand = s; const lauf = ++wachLauf, liste = [], rest = { ...w }, max = GRAFIK === 'sparsam' ? 4 : 8;
   while (liste.length < max && Object.values(rest).some(n => n > 0)) for (const k of Object.keys(rest)) if (rest[k] > 0 && liste.length < max) { rest[k]--; liste.push(k); }
   const orte = wachOrte(liste.length), klein = (g, n) => g?.scene.traverse(o => { if (o.isMesh) { Object.assign(o.material, { normalMap: null, roughnessMap: null, metalnessMap: null, aoMap: null, metalness: 0.2, roughness: 0.6 }); if (o.material.map) verkleinere(o.material.map, n); } });   // nur das Farbbild: spart Grafikspeicher
-  const neu = await Promise.all(orte.map(async (o, i) => { const k = liste[i], [hoehe, rechts, links] = WACHT[k], g = await lade(`modelle/klein/${k}.glb`), wr = rechts && await lade(WAFFEN[rechts].datei('10k')), wl = links && await lade(WAFFEN[links].datei('10k'));
-    if (lauf !== wachLauf || !g) return null; klein(wr, 256); klein(wl, 256); const f = neueFigur(g, hoehe); if (wr) haengeAn(f.m, wr.scene, WAFFEN[rechts], hoehe); if (wl) haengeAn(f.m, wl.scene, WAFFEN[links], hoehe, 'Left');
+  const neu = await Promise.all(orte.map(async (o, i) => { const k = liste[i], look = lookVon(k, kriegerStufe(dorf, k)), hoehe = WACHT[k][0], rechts = look.waffe ?? WACHT[k][1], links = look.links ?? WACHT[k][2], g = await lade(`modelle/klein/${k}.glb`), wr = rechts && await lade(WAFFEN[rechts].datei('10k')), wl = links && await lade(WAFFEN[links].datei('10k'));
+    if (lauf !== wachLauf || !g) return null; klein(wr, 256); klein(wl, 256); const f = neueFigur(g, hoehe, null, k, look); if (wr) bewaffne(f.m, wr, rechts, hoehe, 'Right', look); if (wl) bewaffne(f.m, wl, links, hoehe, 'Left', look);
     f.grp.position.set(o.x, 0, o.z); f.grp.rotation.y = o.r; spiele(f, 'steh'); f.mixer.update(i * 0.7); return f; }));
   if (lauf !== wachLauf) { for (const f of neu) if (f) scene.remove(f.grp); return; }
   for (const f of wachen) { f.mixer.stopAllAction(); scene.remove(f.grp); } wachen.length = 0; wachen.push(...neu.filter(Boolean)); stand.wachen = wachen.length;
+}
+let baueLeute = null, leuteStand = ''; const leuteStufen = () => kriegerStufe(dorf, 'anfuehrer') + '/' + kriegerStufe(dorf, 'axt');
+function pruefeLeute() {
+  if (!baueLeute || leuteStufen() === leuteStand) return; leuteStand = leuteStufen();
+  baueLeute().forEach((neu, i) => { const alt = figuren[i]; if (!neu || !alt?.akt || alt.baut) { if (neu) scene.remove(neu.grp); return; }
+    neu.grp.position.copy(alt.grp.position); neu.grp.rotation.copy(alt.grp.rotation); scene.remove(alt.grp); alt.mixer.stopAllAction(); Object.assign(alt, { grp: neu.grp, m: neu.m, mixer: neu.mixer, akt: neu.akt, jetzt: null }); });
 }
 async function baueFiguren() {
   const anf = await lade('modelle/anfuehrer-250k.glb'), kr = await lade('../modelle/krieger.glb'), sch = await lade('../modelle/schurkin.glb'), axk = await lade('modelle/axtkaempfer-80k.glb');
@@ -370,8 +379,12 @@ async function baueFiguren() {
   // Im Dorf sind die Figuren klein: ihre Bilder auf höchstens 1024 Punkte verkleinern (spart über 100 MB Grafikspeicher)
   for (const g of [anf, axt]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
   for (const g of [axk, axtE]) g?.scene.traverse(o => { if (o.isMesh) for (const k in o.material) { const t = o.material[k]; if (t?.isTexture) verkleinere(t, 1024); } });
-  const a = neueFigur(anf, 1.9); if (a && axt) haengeAn(a.m, axt.scene, WAFFEN.axtAnfuehrer, 1.9);
-  const ax = neueFigur(axk, 1.8); if (ax && axtE) haengeAn(ax.m, axtE.scene, WAFFEN.axtEinfach, 1.8);   // seit 4.12.: der Axtkämpfer statt eines Platzhalters
+  // Anführer und Axtkämpfer gehen so durchs Dorf, wie sie ausgebaut sind (nach einem Ausbau neu, pruefeLeute)
+  baueLeute = () => { const la = lookVon('anfuehrer', kriegerStufe(dorf, 'anfuehrer')), lx = lookVon('axt', kriegerStufe(dorf, 'axt'));
+    const a = neueFigur(anf, 1.9, null, 'anfuehrer', la); if (a && axt) bewaffne(a.m, axt, 'axtAnfuehrer', 1.9, 'Right', la);
+    const ax = neueFigur(axk, 1.8, null, 'axt', lx), w = lx.waffe === 'axtAnfuehrer' ? axt : axtE; if (ax && w) { bewaffne(ax.m, w, lx.waffe ?? 'axtEinfach', 1.8, 'Right', lx); if (lx.links) bewaffne(ax.m, w, lx.links, 1.8, 'Left', lx); }
+    return [a, ax]; };
+  leuteStand = leuteStufen(); const [a, ax] = baueLeute();   // seit 4.12.: der Axtkämpfer statt eines Platzhalters
   const leute = [a, ax ?? neueFigur(kr, 1.8), neueFigur(sch, 1.7, 0xdde8cc)];
   const wege = wegeAus();
   leute.forEach((f, i) => { if (!f) return; Object.assign(f, { weg: wege[i], ziel: 1 % wege[i].length, pause: 0, tempo: i === 0 ? 1.9 : 1.6, spiele });
@@ -610,6 +623,7 @@ setInterval(pruefeStart, 100);
 let geladen = false;   // erst nach dem ersten Stand vom Server Tipps zeigen (sonst sähe ein alter Spieler kurz „Willkommen“)
 async function vomServer() {
   if (mussAnmelden()) return zeigeKonto('an');
+  const nach = await server.meldeNach(); if (nach) zeigeKurz('⚔️ ' + T`Dein unterbrochener Kampf wurde gewertet. Runen: ${nach.runen}`);
   const a = await server.lade(); if (a.ok && a.stand) { nimm(a.stand); if (!geladen) zentriere(); geladen = true; }
   start.server = true;
   if (a.ok && a.antwort?.bericht) zeigeBotBericht(a.antwort.bericht);
@@ -733,7 +747,7 @@ function zeigeStufen() {
       const o = g.scene.clone(true), gr = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
       o.scale.setScalar(5 / Math.max(gr.x, gr.z)); o.traverse(k => { if (k.isMesh) k.castShadow = true; }); scene.add(o); geruest.o = o; geruest.geb = dorf.bau.geb; zeigeStufen(); }); }
   if (geruest.o) { const o = ersterOrt(geruest.geb); if (o) { const [x, z] = ecken(o, 0.5)[2]; geruest.o.position.set(x, 0, z); } geruest.o.visible = !!o; }
-  stelleArbeiter(); pruefeLand(); zeigeWild(); stelleWachen();
+  stelleArbeiter(); pruefeLand(); zeigeWild(); stelleWachen(); pruefeLeute();
 }
 // Nach jedem Setzen, Verschieben oder Wegräumen: Boden, Gras, Feuer und Wege folgen den Orten
 function orteGeaendert() { maleMaske(); maske.erneuere(); streueDorf(); setzeFeuer(); neueWege(); zeigeStufen(); }
@@ -762,7 +776,9 @@ function tu(name, daten = {}) {
 const netzZeile = (() => { const d = document.createElement('div'); d.id = 'netz';
   Object.assign(d.style, { position: 'fixed', top: '6px', left: '50%', transform: 'translateX(-50%)', zIndex: 40, background: 'rgba(120,30,20,.92)', color: '#fff', padding: '5px 12px', borderRadius: '8px', font: '13px system-ui', display: 'none', pointerEvents: 'none' });
   document.body.appendChild(d); return d; })();
-server.beiFehler((text, status) => { netzZeile.textContent = status === 0 ? '📡 ' + T('Keine Verbindung: Änderungen gehen erst mit Netz.') : '⚠️ ' + TF(text); netzZeile.style.display = 'block';
+// Kurze gute Nachricht oben (z. B. Ausbau fertig)
+function zeigeKurz(html) { netzZeile.innerHTML = html; netzZeile.style.background = 'rgba(24,80,38,.95)'; netzZeile.style.display = 'block'; clearTimeout(netzZeile.zu); netzZeile.zu = setTimeout(() => { netzZeile.style.display = 'none'; netzZeile.style.background = 'rgba(120,30,20,.92)'; }, 6000); }
+server.beiFehler((text, status) => { netzZeile.style.background = 'rgba(120,30,20,.92)'; netzZeile.textContent = status === 0 ? '📡 ' + T('Keine Verbindung: Änderungen gehen erst mit Netz.') : '⚠️ ' + TF(text); netzZeile.style.display = 'block';
   clearTimeout(netzZeile.zu); netzZeile.zu = setTimeout(() => { netzZeile.style.display = 'none'; }, 6000); });
 
 // ---------- Fenster eines Orts ----------
@@ -788,6 +804,7 @@ function zeigeFenster(id) {
     if (g.prod && st > 0) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>${T('Einsammeln')}</button>`;
     if (b) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt(), geb) ? 'disabled' : ''}>${T`Sofort fertig (${goldFuerSofort(dorf, jetzt(), geb)} ${rohBild('gold')})`}</button>`;
     else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>${T('Verbessern')}</button>`;
+    if (geb === 'kaserne' && st > 0) h += `<button id="fAusbau">${T('Krieger ausbauen')}</button>`;
     if (!b && f && kann.roh) h += `<button id="fFuellen" ${kannFuellen(dorf, k) || kauf.kaufMoeglich() ? '' : 'disabled'}>${T('Mit Gold auffüllen')} (${zahl(f.gold)} ${rohBild('gold')})</button>`;
     if (!mauer && !b && k && !kann.ok && baustellen(dorf).length >= arbeiter(dorf) && arbeiter(dorf) < 3) h += `<button class="zwei" id="fArbeiter">${T('Mehr Bauarbeiter')}</button>`;
     h += `<button class="zwei" id="fVerschieben">${o.art === 'palisade' ? T('Dieses Stück verschieben') : T('Verschieben')}</button>`;
@@ -797,7 +814,7 @@ function zeigeFenster(id) {
   // nur neu aufbauen, wenn sich etwas geändert hat (sonst geht ein Tipp auf einen Knopf ins Leere)
   if ($('fensterInhalt').dataset.html === h && $('fenster').classList.contains('an')) return;
   $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an');
-  $('fZu').onclick = schliesse;
+  $('fZu').onclick = schliesse; if ($('fAusbau')) $('fAusbau').onclick = () => zeigeTruppe('ausbau');
   $('fVerschieben').onclick = () => { schliesse(); starteSetzen(o.art, id); };
   if ($('fWeg')) $('fWeg').onclick = () => { schliesse(); tu('entfernen', { id }); };
   if ($('fSammeln')) $('fSammeln').onclick = () => { if (tu('sammeln', { geb })) klang('muenzen'); };
@@ -964,7 +981,7 @@ let gespeichert = 0;
 function wirtschaftTakt() {   // jede Sekunde: sammeln, Bau fertig?, Anzeige
   aktualisiere(dorf, jetzt());
   zeigeStufen();
-  zeigeRoh(); zeigeSchritte(); if (offen) zeigeFenster(offen.id);
+  zeigeRoh(); zeigeSchritte(); if (offen) zeigeFenster(offen.id); maleTruppe(); zeigeTruppeZeit();
   if (++gespeichert % 60 === 30 && !setz && !anpassen && !$('fenster').classList.contains('an')) vomServer();   // jede Minute: neuer Stand, Angriffe
 }
 // Erste Schritte (seit 2.12.): Liste oben links, Belohnung abholen; „Raubzug“ gesperrt, bis das Vorratshaus steht
@@ -1146,14 +1163,30 @@ function zeigeName(meldung = '', danachSuchen = true) {
     if (!a.ok) { $('nMeld').textContent = TF(a.fehler); return; }
     await server.lade(); await ladeWikinger(); if (danachSuchen) gegnerSuchen(); else schliesse(); };   // laden: Dorf und Lager für andere sichtbar
 }
-// Fenster „Truppe“ (seit 26.12.): zwei Seiten, Raubzug und Dorfwache; darunter, welches Gebäude welchen Wert verbessert
-function zeigeTruppe(seite = 'raubzug') {
-  zeigeFensterHtml(`<div class="oben2"><h2>${T('Truppe')}</h2><div class="reiter">` + [['raubzug', '⚔️ ' + T('Raubzug')], ['wache', '🛡️ ' + T('Dorfwache')]].map(([k, n]) => `<button data-seite="${k}" class="${k === seite ? 'an' : ''}">${n}</button>`).join('')
-    + `<button class="zwei" id="fZu" aria-label="${T('Schließen')}">✕</button></div></div><div id="aufstellung"></div><p>${T('Stärker werden sie durch deine Gebäude:')}</p>${werte(seite, dorf)}`);
+// Fenster „Truppe“ (seit 26.12.): Raubzug, Dorfwache und Ausbauen. Jede Sekunde nachgeführt (maleTruppe), solange es offen ist
+let truppe = { seite: 'raubzug', typ: null };
+function zeigeTruppe(seite = 'raubzug', typ = null) {
+  truppe = { seite, typ };
+  zeigeFensterHtml(`<div class="oben2"><h2>${T('Truppe')}</h2><div class="reiter">` + [['raubzug', '⚔️ ' + T('Raubzug')], ['wache', '🛡️ ' + T('Dorfwache')], ['ausbau', '▲ ' + T('Ausbauen')]].map(([k, n]) => `<button data-seite="${k}" class="${k === seite ? 'an' : ''}">${n}</button>`).join('')
+    + `<button class="zwei" id="fZu" aria-label="${T('Schließen')}">✕</button></div></div><div id="aufstellung"></div>`);
   $('fensterInhalt').classList.add('truppeFenster'); $('fZu').onclick = schliesse;
-  zeigeKarten($('aufstellung'), seite, { stand: () => dorf, tu: (aktion, daten) => { if (tu(aktion, daten)) { klang('klick'); zeigeTruppe(seite); } } });
   for (const b of document.querySelectorAll('[data-seite]')) b.onclick = () => zeigeTruppe(b.dataset.seite);
-  for (const b of document.querySelectorAll('[data-werte]')) b.onclick = () => { const o = ersterOrt(b.dataset.werte); schliesse(); if (o) zeigeFenster(o.id); else zeigeShop(); };
+  maleTruppe();
+}
+function maleTruppe() {
+  const el = $('aufstellung'); if (!el || !$('fensterInhalt').classList.contains('truppeFenster') || !$('fenster').classList.contains('an')) return;
+  const wie = { stand: () => dorf, jetzt, tu: (aktion, daten) => { if (tu(aktion, daten)) { klang(aktion === 'kriegerAusbau' ? 'bauen' : 'klick'); maleTruppe(); zeigeTruppeZeit(); } } };
+  if (truppe.seite === 'ausbau') zeigeAusbau(el, { ...wie, typ: truppe.typ, waehle: typ => zeigeTruppe('ausbau', typ), gebaeude: geb => { const o = ersterOrt(geb); schliesse(); if (o) zeigeFenster(o.id); else zeigeShop(); } });
+  else zeigeKarten(el, truppe.seite, wie);
+}
+// Am Knopf „Truppe“: Restzeit der Ausbildung bzw. des Ausbaus, sonst „!“, wenn Krieger für den Raubzug fehlen. Ausbau fertig: kurze Meldung
+let ausbauAlt = (() => { try { return JSON.parse(localStorage.getItem('vk_ausbau') ?? 'null'); } catch (_) { return null; } })();
+function zeigeTruppeZeit() {
+  const k = dorf.krieger; if (!k) return; const bis = k.reihe.at(-1)?.bis ?? k.bau?.bis, t = bis ? uhrText(Math.max(0, Math.ceil((bis - jetzt()) / 1000))) : raubzugFrei(dorf) && Object.keys(fehlende(dorf)).length ? '!' : '', el = $('truppeZeit');
+  if (el.textContent !== t) { el.textContent = t; el.style.display = t ? '' : 'none'; }
+  const neu = k.bau && { typ: k.bau.typ, stufe: k.bau.stufe }; if (JSON.stringify(neu) === JSON.stringify(ausbauAlt)) return;
+  if (ausbauAlt && !neu && kriegerStufe(dorf, ausbauAlt.typ) >= ausbauAlt.stufe) { klang('sieg'); zeigeKurz('▲ ' + T`${ausbauAlt.typ === 'anfuehrer' ? T('Anführer') : TF(EINHEITEN[ausbauAlt.typ].name)} ist jetzt Stufe ${ausbauAlt.stufe}!`); }
+  ausbauAlt = neu; try { if (neu) localStorage.setItem('vk_ausbau', JSON.stringify(neu)); else localStorage.removeItem('vk_ausbau'); } catch (_) {}
 }
 $('truppeKnopf').onclick = () => { if (mussAnmelden()) return zeigeKonto('start'); if (!setz) zeigeTruppe(); };
 function zeigeKarte(kap) {

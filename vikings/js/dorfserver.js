@@ -122,7 +122,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   if (s.laufend) rechneAb(s);   // ein Kampf, der nie zu Ende gemeldet wurde: seine Krieger sind weg
   // Vor Regeln 10 zieht immer die volle Truppe ohne Ausbau los, und niemand geht verloren
   const alt = regeln < 10, wer = alt ? { ...s, krieger: undefined } : s; if (alt) l.alt = true;
-  l.truppe = bereiteTruppe(wer); l.bonus = bonus(wer);
+  l.truppe = bereiteTruppe(wer); l.bonus = bonus(wer); if (alt) l.bonus.altWeg = true;   // altWeg: ihre Krieger kennen den Weg durch eine Mauerlücke nicht
   if (regeln < 10 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };   // sonst rechnet die alte App mit einem anderen Feld als der Server
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };   // die ältere App rechnet mit voller Mauer, der Server dann auch
   if (regeln < 4) { if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) }; } else if (art === 'dorf' || art === 'schlacht') l.kraft = kampfkraft(wer);
@@ -138,7 +138,7 @@ function rechneAb(s, uebrig = {}) {
 }
 
 function kampfEnde(s, d, { jetzt, erlaubt }) {
-  const l = s.laufend; if (!l) return nein('Kein Kampf begonnen');
+  const l = s.laufend; if (!l || (d?.seed !== undefined && d.seed !== l.seed)) return nein('Kein Kampf begonnen');   // seed: nachgemeldeter Kampf (js/server.js meldeNach)
   const eingaben = d?.eingaben ?? [], lesbar = d?.eingaben && eingabenGueltig(eingaben);
   const zuSpaet = jetzt - l.start > KAMPF_MINUTEN * 60e3;
   if (!zuSpaet && !eingabenGueltig(eingaben)) { const weg = rechneAb(s); return { ok: true, antwort: { art: l.art, runen: 0, beute: {}, da: {}, weg, fehler: 'Eingaben ungültig' } }; }
