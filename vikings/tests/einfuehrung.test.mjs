@@ -56,7 +56,9 @@ g.add('geschafft'); ok(['dorf', 'liste', 'karte', 'raubzug-start', 'raubzug'].ev
 
 console.log('Alte Dörfer und Ausnahmen');
 const alt = { ...s, raubzuege: 7 };
-ok(['dorf', 'liste', 'setzen', 'karte', 'raubzug-start', 'raubzug'].every(o => id(alt, o, new Set(), { gesetzt: 1, schrei: true }) === null), 'altes Dorf (ohne Tipps-Speicher, z. B. neues Handy): kein einziger Tipp');
+ok(['liste', 'setzen', 'karte', 'raubzug-start', 'raubzug'].every(o => id(alt, o, new Set(), { gesetzt: 1, schrei: true }) === null), 'altes Dorf (ohne Tipps-Speicher, z. B. neues Handy): keine Tipps für Neue');
+ok(id(alt, 'dorf', new Set(), {}) === 'kriegerNeu' && id(alt, 'dorf', new Set(['kriegerNeu']), {}) === null, 'altes Dorf: nur einmal der Hinweis, dass Krieger jetzt ausgebaut und ausgebildet werden');
+{ const n = { ...s, raubzuege: 1, krieger: { ...s.krieger, fertig: {}, reihe: [] } }, g = new Set(['mitgemacht', 'geschafft']); ok(id(n, 'dorf', g, {}) === 'auffuellen', 'nach dem ersten Raubzug: Tipp „Truppe auffüllen“, wenn Krieger fehlen'); }
 ok(id(null, 'dorf', new Set()) === null && id({}, 'dorf', new Set()) === null, 'ohne Stand: kein Tipp, kein Absturz');
 ok(id(tu(null, 'laden', {}), 'dorf', new Set(TIPPS.map(t => t.id))) === null, 'alles gesehen („Ohne Tipps spielen“): nichts');
 

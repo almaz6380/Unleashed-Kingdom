@@ -362,7 +362,7 @@ export function kannAusbauen(stand, typ) {
   const s = kriegerStufe(stand, typ) + 1; if (s > AUSBAU[typ].max) return { ok: false, grund: 'Höchste Stufe erreicht' };
   if (typ !== 'anfuehrer' && !freieKrieger(stand).includes(typ)) return { ok: false, grund: `Kaserne Stufe ${kriegerAb(typ)}` };
   const b = ausbauBraucht(typ, s); if ((stand.stufe[b.geb] ?? 0) < b.stufe) return { ok: false, grund: `Braucht ${DORF_GEBAEUDE[b.geb].name} Stufe ${b.stufe}` };
-  if (stand.krieger?.bau) return { ok: false, grund: 'Die Kaserne baut gerade einen anderen Krieger aus' };
+  if (stand.krieger?.bau) return { ok: false, grund: 'Es wird schon ein anderer Krieger ausgebaut' };
   const f = fehlt(stand, ausbauKosten(s)); return f ? { ok: false, grund: f } : { ok: true, grund: '' };
 }
 export function baueKriegerAus(stand, typ, jetzt) {

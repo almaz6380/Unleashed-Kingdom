@@ -111,7 +111,7 @@ export function uebersetzeSeite(wurzel = typeof document !== 'undefined' ? docum
   if (document.title && W[glatt(document.title)] != null) document.title = W[glatt(document.title)];
 }
 
-export const zahlText = n => Math.floor(n).toLocaleString(GEBIETSCODE);
+export const zahlText = (n, stellen = 0) => stellen ? n.toLocaleString(GEBIETSCODE, { maximumFractionDigits: stellen }) : Math.floor(n).toLocaleString(GEBIETSCODE);
 export const uhrzeitText = t => new Date(t).toLocaleTimeString(GEBIETSCODE, { hour: '2-digit', minute: '2-digit' });
 export const datumText = (t, art = { day: 'numeric', month: 'short' }) => new Date(t).toLocaleDateString(GEBIETSCODE, art);
 // Rechtliche Seiten gibt es auf Deutsch und Englisch

@@ -53,7 +53,7 @@ function faerbe(m, code, schluessel, extra = '') {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix( metalnessFactor, slMetall, slGanz );')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  totalEmissiveRadiance = mix( totalEmissiveRadiance, emissive * diffuseColor.rgb, slGanz );${extra}`);
   };
-  m.customProgramCacheKey = () => schluessel; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => schluessel; m.umgefaerbt = true; m.needsUpdate = true; return m;
 }
 const setze = (farbe, metall, ref) => `  diffuseColor.rgb = mix( diffuseColor.rgb, ${v3(farbe)} * clamp( hell / ${f(ref)}, 0.1, 1.6 ), maske ); slMetall = max( slMetall * ( 1.0 - maske ), maske * ${f(metall)} ); slGanz = max( slGanz, maske );\n`;
 

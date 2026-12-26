@@ -18,6 +18,7 @@ export const K = {
   PFEIL_TEMPO: 16,                   // Meter je Sekunde
   SCHLAG_VERZUG: 0.25,               // so lange nach dem Ausholen sitzt ein Nahkampf-Treffer
   STREUUNG: 0.1,                     // Schaden schwankt um ±10 %
+  UMWEG: 9,                          // so weit (Meter) geht ein Krieger zu einer offenen Stelle in der Mauer
   NEU_ZIELEN: 10,                    // alle so viele Schritte sucht sich jeder ein neues Ziel
   SCHLACHT_ZEIT: 180,                // Feldschlacht (seit 8.12.): Dauer in Sekunden
   FRONT: 3,                          // Feldschlacht: eigene Krieger nur in der eigenen Hälfte absetzen (z ab hier)
@@ -221,7 +222,7 @@ export function darfAbsetzen(x, z, mauer = beispielDorf().mauer, feld = FELD) {
 export class Raubzug {
   // bonus: was das eigene Dorf mitgibt (js/wirtschaft.js bonus()): schaden- und leben-Faktor, Dauer des Kriegsschreis
   constructor(seed = 1, dorf = beispielDorf(), truppe = TRUPPE, bonus = null) {
-    this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, kaserne: 1, ...(bonus ?? {}) }; this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null; this.feld = dorf.feld ?? FELD;
+    this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, kaserne: 1, ...(bonus ?? {}) }; this.altWeg = !!bonus?.altWeg; this.seed = seed; this.rnd = mulberry32(seed); this.mauer = dorf.mauer ?? null; this.feld = dorf.feld ?? FELD;
     this.tick = 0; this.zeit = 0; this.fertig = false; this.grund = '';
     this.vorrat = { ...truppe };                      // noch nicht abgesetzte Krieger
     this.figuren = []; this.naechsteId = 0;
@@ -240,7 +241,7 @@ export class Raubzug {
   }
 
   // Was noch steht, in der Reihenfolge von bauten (seit 24.12. für Dörfer mit 80 Mauerstücken: spart über die Hälfte der Rechenzeit, Ergebnis unverändert)
-  heileListe() { this.heil = this.bauten.filter(b => !b.zerstoert); this.heileMauer = this.heil.filter(b => BAUTEN[b.typ].mauer); }
+  heileListe() { this.heil = this.bauten.filter(b => !b.zerstoert); this.heileMauer = this.heil.filter(b => BAUTEN[b.typ].mauer); this.luecken = this.altWeg ? [] : this.bauten.filter(b => b.zerstoert && BAUTEN[b.typ].mauer); }
 
   // Kaserne ab Stufe 4: ihre vier Krieger sind zäher und schlagen fester (die Seherin heilt mehr)
   // Dazu kommt seit 25.12. die Ausbau-Stufe jeder Krieger-Art (staerkeVon). Je Kampf einmal gerechnet.
@@ -321,7 +322,9 @@ export class Raubzug {
       if (!best) return null;
       // Steht ein Stück Palisade im Weg, wird zuerst das eingerissen
       const z = best.bau !== undefined ? this.bauten[best.bau] : this.figuren[best.fig], m = this.mauerImWeg(f, z.x, z.z);
-      return m ? { bau: m.i } : best;
+      if (!m) return best;
+      if (this.luecken.length) { const w = this.durchLuecke(f, z, m); if (w) return { ...best, ueber: w }; }
+      return { bau: m.i };
     }
     for (const g of this.figuren) { if (g.team !== 0 || g.zustand === 'tot') continue;
       const d = this.abstand(f, g); if (d < K.WACH_SICHT && Math.hypot(g.x - f.posten.x, g.z - f.posten.z) < K.WACH_LEINE && d < bd) { bd = d; best = { fig: g.id }; } }
@@ -337,6 +340,25 @@ export class Raubzug {
       const px = f.x + dx * t - b.x, pz = f.z + dz * t - b.z; if (px * px + pz * pz > (b.radius + f.radius * 0.5) ** 2) continue;
       if (t < bt) { bt = t; best = b; } }
     return best;
+  }
+
+  // Ist die Mauer in der Nähe schon offen, geht es durch die Lücke statt das nächste Stück einzureißen (seit 26.12., Wunsch des Users;
+  // altWeg: Apps vor Regeln 10 rechnen noch ohne). Gibt den nächsten Punkt des Wegs [x, z] zurück oder null.
+  durchLuecke(f, z, m) {
+    const seite = (b, p) => (p.z - b.z) * Math.cos(b.r) - (p.x - b.x) * Math.sin(b.r);
+    // Beide auf derselben Seite dieses Stücks: Der gerade Weg streift die Mauer nur, laufe() gleitet daran vorbei
+    if (seite(m, f) * seite(m, z) > 0 && Math.abs(seite(m, z)) > m.radius) return [z.x, z.z];
+    let weg = null, bd = Infinity;
+    for (const b of this.luecken) {
+      const c = Math.cos(b.r), s = Math.sin(b.r), da = seite(b, f), dort = seite(b, z); if (da * dort >= 0) continue;   // beide auf derselben Seite: hilft nicht
+      const v = Math.sign(da), davor = Math.hypot(f.x - b.x, f.z - b.z); if (davor > K.UMWEG || davor >= bd) continue;
+      if (this.heileMauer.some(q => (q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (q.radius + f.radius) ** 2)) continue;   // zu schmal
+      const ab = b.radius + f.radius + 0.1, vx = b.x - s * v * ab, vz = b.z + c * v * ab, laengs = Math.abs((f.x - b.x) * c + (f.z - b.z) * s);
+      if (laengs < 0.6 && Math.abs(da) < ab + 0.8) { weg = [b.x + s * v * ab, b.z - c * v * ab]; bd = davor; continue; }   // steht davor: hindurch
+      if (this.mauerImWeg(f, vx, vz)) continue;
+      weg = [vx, vz]; bd = davor;
+    }
+    return weg;
   }
 
   denke(f) {
@@ -362,7 +384,7 @@ export class Raubzug {
         else this.offen.push({ tick: this.tick + Math.round(K.SCHLAG_VERZUG / DT), ziel, schaden, ...(t.wucht ? { wucht: t.wucht } : null), ...(t.reichweite >= 1.5 ? { lang: true } : null) });
         this.ereignisse.push({ art: 'schlag', id: f.id });
       }
-    } else { f.zustand = 'lauf'; this.laufe(f, z.x, z.z, t.tempo * eilig, z); }
+    } else { f.zustand = 'lauf'; const w = f.ziel.ueber; if (w) this.laufe(f, w[0], w[1], t.tempo * eilig, z); else this.laufe(f, z.x, z.z, t.tempo * eilig, z); }
   }
 
   // Seeschlange (seit 10.12.): taucht nach festem Takt unter (ohne Zufall, versetzt je Figur). Gibt true zurück, solange

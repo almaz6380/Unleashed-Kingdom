@@ -94,6 +94,7 @@
   #hinweis { top: calc(104px + env(safe-area-inset-top)); bottom: auto; left: calc(14px + env(safe-area-inset-left)); right: auto; text-align: left; transition: opacity .8s; } #hinweis.weg { opacity: 0; }
   #unten { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; }
   #truppeKnopf { border: 0; border-radius: 999px; padding: 11px 17px; font-size: 15px; font-weight: 900; background: rgba(22,32,42,.92); color: #ffe3a6; box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.55); }
+  #truppeZeit { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #ffd27a; color: #2a1806; font-size: 12px; font-variant-numeric: tabular-nums; }
   body.setzt #unten, body.imStart #truppeKnopf { display: none; }
   #raubzug { border: 0; border-radius: 999px;
     padding: 12px 22px; font-size: 17px; font-weight: 900; background: #ffd27a; color: #2a1806; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
@@ -277,7 +278,7 @@
 <div id="oben"><img src="bilder/figuren/anfuehrer.webp" alt=""><span id="obenLevel" aria-hidden="true"></span><div class="wer"><b id="obenName">Dein Dorf</b><div id="obenInfo"></div><div id="mess"></div></div></div>
 <div id="roh"></div><button id="arbeiterFrei"></button>
 <div id="baut"></div>
-<div id="unten"><button id="truppeKnopf">🪓 Truppe</button><a id="raubzug" href="index.html">⚔️ Raubzug</a></div>
+<div id="unten"><button id="truppeKnopf">🪓 Truppe<small id="truppeZeit" style="display:none"></small></button><a id="raubzug" href="index.html">⚔️ Raubzug</a></div>
 <div id="raubzugHinweis">Bau zuerst das Vorratshaus – sonst geht die Beute verloren. Öffne den Shop.</div>
 <div id="schritte"></div>
 <div id="setz"><span id="setzText"></span><button class="zwei" id="setzDreh">↻ Drehen</button><button id="setzOk">Hier bauen</button><button class="zwei" id="setzWeg">Abbrechen</button><button class="zwei" id="apSchmuck">Schmuck</button><button class="zwei" id="apWeg">Wegräumen</button><button class="zwei" id="apZurueck">Rückgängig</button><button id="apFertig">Fertig</button></div>

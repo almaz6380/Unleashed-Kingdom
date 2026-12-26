@@ -3,7 +3,7 @@
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
-// js/dorfplan.js
+// vikings/js/dorfplan.js
 var S = (m, x, z, r = 0, g, eng) => ({ m, xz: [x, z], r, g, eng });
 var N = (m, x, z, r, g, dehn = 1) => ({ m, xz: [x, z], r, g, eng: true, dehn });
 var BAUARTEN = {
@@ -270,7 +270,7 @@ function alteOrte() {
   return o;
 }
 
-// js/sim.js
+// vikings/js/sim.js
 var DT = 1 / 30;
 var K = {
   BREITE: 40,
@@ -297,6 +297,8 @@ var K = {
   // so lange nach dem Ausholen sitzt ein Nahkampf-Treffer
   STREUUNG: 0.1,
   // Schaden schwankt um ±10 %
+  UMWEG: 9,
+  // so weit (Meter) geht ein Krieger zu einer offenen Stelle in der Mauer
   NEU_ZIELEN: 10,
   // alle so viele Schritte sucht sich jeder ein neues Ziel
   SCHLACHT_ZEIT: 180,
@@ -510,6 +512,7 @@ var Raubzug = class {
   // bonus: was das eigene Dorf mitgibt (js/wirtschaft.js bonus()): schaden- und leben-Faktor, Dauer des Kriegsschreis
   constructor(seed = 1, dorf = beispielDorf(), truppe = TRUPPE, bonus2 = null) {
     this.bonus = { schaden: 1, leben: 1, schrei: K.SCHREI_DAUER, kaserne: 1, ...bonus2 ?? {} };
+    this.altWeg = !!bonus2?.altWeg;
     this.seed = seed;
     this.rnd = mulberry32(seed);
     this.mauer = dorf.mauer ?? null;
@@ -564,6 +567,7 @@ var Raubzug = class {
   heileListe() {
     this.heil = this.bauten.filter((b) => !b.zerstoert);
     this.heileMauer = this.heil.filter((b) => BAUTEN[b.typ].mauer);
+    this.luecken = this.altWeg ? [] : this.bauten.filter((b) => b.zerstoert && BAUTEN[b.typ].mauer);
   }
   // Kaserne ab Stufe 4: ihre vier Krieger sind zäher und schlagen fester (die Seherin heilt mehr)
   // Dazu kommt seit 25.12. die Ausbau-Stufe jeder Krieger-Art (staerkeVon). Je Kampf einmal gerechnet.
@@ -724,7 +728,12 @@ var Raubzug = class {
       }
       if (!best) return null;
       const z = best.bau !== void 0 ? this.bauten[best.bau] : this.figuren[best.fig], m = this.mauerImWeg(f, z.x, z.z);
-      return m ? { bau: m.i } : best;
+      if (!m) return best;
+      if (this.luecken.length) {
+        const w = this.durchLuecke(f, z, m);
+        if (w) return { ...best, ueber: w };
+      }
+      return { bau: m.i };
     }
     for (const g of this.figuren) {
       if (g.team !== 0 || g.zustand === "tot") continue;
@@ -753,6 +762,30 @@ var Raubzug = class {
       }
     }
     return best;
+  }
+  // Ist die Mauer in der Nähe schon offen, geht es durch die Lücke statt das nächste Stück einzureißen (seit 26.12., Wunsch des Users;
+  // altWeg: Apps vor Regeln 10 rechnen noch ohne). Gibt den nächsten Punkt des Wegs [x, z] zurück oder null.
+  durchLuecke(f, z, m) {
+    const seite = (b, p) => (p.z - b.z) * Math.cos(b.r) - (p.x - b.x) * Math.sin(b.r);
+    if (seite(m, f) * seite(m, z) > 0 && Math.abs(seite(m, z)) > m.radius) return [z.x, z.z];
+    let weg = null, bd = Infinity;
+    for (const b of this.luecken) {
+      const c = Math.cos(b.r), s = Math.sin(b.r), da = seite(b, f), dort = seite(b, z);
+      if (da * dort >= 0) continue;
+      const v = Math.sign(da), davor = Math.hypot(f.x - b.x, f.z - b.z);
+      if (davor > K.UMWEG || davor >= bd) continue;
+      if (this.heileMauer.some((q) => (q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (q.radius + f.radius) ** 2)) continue;
+      const ab = b.radius + f.radius + 0.1, vx = b.x - s * v * ab, vz = b.z + c * v * ab, laengs = Math.abs((f.x - b.x) * c + (f.z - b.z) * s);
+      if (laengs < 0.6 && Math.abs(da) < ab + 0.8) {
+        weg = [b.x + s * v * ab, b.z - c * v * ab];
+        bd = davor;
+        continue;
+      }
+      if (this.mauerImWeg(f, vx, vz)) continue;
+      weg = [vx, vz];
+      bd = davor;
+    }
+    return weg;
   }
   denke(f) {
     const t = EINHEITEN[f.typ], eilig = f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1;
@@ -785,7 +818,9 @@ var Raubzug = class {
       }
     } else {
       f.zustand = "lauf";
-      this.laufe(f, z.x, z.z, t.tempo * eilig, z);
+      const w = f.ziel.ueber;
+      if (w) this.laufe(f, w[0], w[1], t.tempo * eilig, z);
+      else this.laufe(f, z.x, z.z, t.tempo * eilig, z);
     }
   }
   // Seeschlange (seit 10.12.): taucht nach festem Takt unter (ohne Zufall, versetzt je Figur). Gibt true zurück, solange
@@ -1215,7 +1250,7 @@ var Feldschlacht = class extends Raubzug {
   }
 };
 
-// js/wirtschaft.js
+// vikings/js/wirtschaft.js
 var ROHSTOFFE = ["holz", "lehm", "eisen", "gold"];
 var ROH_NAME = { holz: "Holz", lehm: "Lehm", eisen: "Eisen", gold: "Gold" };
 var MAX_STUFE = 10;
@@ -1735,7 +1770,7 @@ function kannAusbauen(stand, typ) {
   if (typ !== "anfuehrer" && !freieKrieger(stand).includes(typ)) return { ok: false, grund: `Kaserne Stufe ${kriegerAb(typ)}` };
   const b = ausbauBraucht(typ, s);
   if ((stand.stufe[b.geb] ?? 0) < b.stufe) return { ok: false, grund: `Braucht ${DORF_GEBAEUDE[b.geb].name} Stufe ${b.stufe}` };
-  if (stand.krieger?.bau) return { ok: false, grund: "Die Kaserne baut gerade einen anderen Krieger aus" };
+  if (stand.krieger?.bau) return { ok: false, grund: "Es wird schon ein anderer Krieger ausgebaut" };
   const f = fehlt(stand, ausbauKosten(s));
   return f ? { ok: false, grund: f } : { ok: true, grund: "" };
 }
@@ -1941,7 +1976,7 @@ function meldeSchlacht(stand, jetzt, { nr = 1, runen = 0, schreie = 0, holz = 0 
   if (runen > 0) meldeAufgabe(stand, jetzt, "sieg", 1);
 }
 
-// js/ziel.js
+// vikings/js/ziel.js
 var MASS = 0.5;
 var BEUTE_ANTEIL = 0.2;
 var LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];
@@ -2062,7 +2097,7 @@ function alsZiel(stand, name = "Fremdes Dorf") {
 }
 var angriffsOrt = (ziel) => ({ x: ziel.mauer.x0 - K.ABSTAND - 1, z: (ziel.mauer.z0 + ziel.mauer.z1) / 2 });
 
-// js/bots.js
+// vikings/js/bots.js
 var BOT_ZAHL = 400;
 var BOT_START = Date.UTC(2026, 11, 1);
 var BOT_WACHSEN = 2 * 24 * 36e5;
@@ -2320,7 +2355,7 @@ function botUeberfall(stand, jetzt, wurf = 0.5) {
   return bericht;
 }
 
-// js/pruefung.js
+// vikings/js/pruefung.js
 var MAX_EINGABEN = 600;
 function truppeErlaubt(stand, truppe) {
   if (!truppe || typeof truppe !== "object") return false;
@@ -2339,7 +2374,7 @@ function eingabenGueltig(eingaben) {
   return eingaben.every((e) => e && Number.isInteger(e.tick) && e.tick >= 0 && e.tick <= 200 * 30 && ["setze", "schrei", "ende"].includes(e.art) && (e.art !== "setze" || typeof e.typ === "string" && Number.isFinite(e.x) && Number.isFinite(e.z)));
 }
 
-// js/dorfserver.js
+// vikings/js/dorfserver.js
 var REGELN = 10;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
@@ -2464,6 +2499,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   if (alt) l.alt = true;
   l.truppe = bereiteTruppe(wer);
   l.bonus = bonus(wer);
+  if (alt) l.bonus.altWeg = true;
   if (regeln < 10 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
   if (regeln < 4) {
@@ -2483,7 +2519,7 @@ function rechneAb(s, uebrig = {}) {
 }
 function kampfEnde(s, d, { jetzt, erlaubt }) {
   const l = s.laufend;
-  if (!l) return nein("Kein Kampf begonnen");
+  if (!l || d?.seed !== void 0 && d.seed !== l.seed) return nein("Kein Kampf begonnen");
   const eingaben = d?.eingaben ?? [], lesbar = d?.eingaben && eingabenGueltig(eingaben);
   const zuSpaet = jetzt - l.start > KAMPF_MINUTEN * 6e4;
   if (!zuSpaet && !eingabenGueltig(eingaben)) {
@@ -2742,7 +2778,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   return e;
 }
 
-// supabase/functions/dorf/kauf.js
+// vikings/supabase/functions/dorf/kauf.js
 var BUNDLE = "app.wellapps.vikings";
 var APPLE_WURZEL_SHA256 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
 var OID_BLATT = "1.2.840.113635.100.6.11.1";
@@ -2881,7 +2917,7 @@ async function pruefeGoogle(token, produkt, { konto, dauerhaft = false, bundle =
   return { ok: true, produkt, transaktion, konto: k.obfuscatedExternalAccountId ?? null, umgebung: k.purchaseType === 0 ? "Test" : "Production", abschliessen };
 }
 
-// supabase/functions/dorf/quelle.ts
+// vikings/supabase/functions/dorf/quelle.ts
 var KOPF = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",

@@ -62,6 +62,7 @@ function toon(m) {
   const t = new THREE.MeshToonMaterial({ map: m.map ?? null, color: m.color?.clone() ?? new THREE.Color(0xffffff), gradientMap: stufen,
     transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side,
     emissive: m.emissive?.clone() ?? new THREE.Color(0), emissiveMap: m.emissiveMap ?? null, emissiveIntensity: m.emissiveIntensity ?? 1 });
+  if (m.umgefaerbt) { t.onBeforeCompile = m.onBeforeCompile; t.customProgramCacheKey = m.customProgramCacheKey; t.umgefaerbt = true; }   // Farben der Ausbau-Stufe (js/stufenlook.js)
   toonVon.set(m, t); return t;
 }
 
