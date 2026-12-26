@@ -25,11 +25,12 @@ import { clanTeil } from './clan.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, mauerPreis, kannMauer, verbessere, sofort, goldFuerSofort, preisFuer, fuellPreis, kannFuellen,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei,
-  baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP, WILD_LOHN, dorfwache, kriegerStufe, goldFuerKrieger, fehlende } from './wirtschaft.js';
+  baustellen, imBau, arbeiter, ARBEITER2_GOLD, SHOP, WILD_LOHN, dorfwache, kriegerStufe, goldFuerKrieger, fehlende, ausgeloeste, scharfPreis } from './wirtschaft.js';
 import * as kauf from './kauf.js';
 import { schmuckTeile } from './schmuck.js';
 import { stueckStufe, kleinsteMauer, hoechstens, BAUARTEN, ARTEN_GEBAEUDE, LAND, grundflaeche, laengsteSeite, modellStufe, ecken, passt, rasterOrt, freierPlatz, anzahl, neueId, landFuer, hindernisse, dorfplatz } from './dorfplan.js';
-import { DOERFER, SCHLACHTEN, KAPITEL, kapitelVon, EINHEITEN } from './sim.js';
+import { DOERFER, SCHLACHTEN, KAPITEL, kapitelVon, EINHEITEN, BAUTEN, WEHR_SCHADEN } from './sim.js';
+import { MASS as KAMPF_MASS, LEBEN_STUFE } from './ziel.js';
 import { botGegner, alsGegner } from './bots.js';
 import { naechsterTipp } from './einfuehrung.js';
 import { zeigeKarten, zeigeAusbau } from './truppe.js';
@@ -517,7 +518,7 @@ function zeigeLoeschen() {
 
 // ---------- Konto (seit 6.12.): anlegen, anmelden, Passwort vergessen, neues Passwort; seit 10.12. Pflicht ----------
 const schutz = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function zeigeFensterHtml(h) { offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
+function zeigeFensterHtml(h) { offen = null; zeigeKreis(null); seitlich(null); $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fensterInhalt').dataset.html = h; $('fensterInhalt').innerHTML = h; $('fenster').classList.add('an'); }
 // modus: 'start' (zwei Knöpfe auf dem Startbild), 'neu' (Schritt 1: Name), 'neu2' (Schritt 2: E-Mail und Passwort), 'an' (anmelden),
 // 'vergessen', 'passwort' (neues Passwort nach dem Link aus der Mail). Seit 22.12. auf dem Startbild und in kleinen Schritten
 // (Wunsch des Users: „das Onboarding ist nicht schön“).
@@ -648,7 +649,7 @@ async function ladeWikinger() {
       : (runen === 1 ? T`<b>${wer}</b> hat dein Dorf überfallen und ${runen} Rune geholt.` : T`<b>${wer}</b> hat dein Dorf überfallen und ${runen} Runen geholt.`);
     if (!$('fenster').classList.contains('an')) zeigeHinweis(neu.length > 1 ? T`${neu.length} Überfälle!` : T('Überfall!'), satz
       + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : '<br>' + T('Geraubt wurde nichts.')) + (wik.schutz > Date.now() ? '<br>' + T`Dein Dorf ist bis ${uhrzeit(wik.schutz)} geschützt.` : '')
-      + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.'));
+      + fallenSatz() + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.'), `${fallenKnopf()}<button class="zwei" id="fZu">${T('Schließen')}</button>`), verbindeFallen();
     konto.gesehen(neu.map(b => b.id));
   }
 }
@@ -733,13 +734,16 @@ function zeigeStufen() {
   for (const geb of Object.keys(DORF_GEBAEUDE)) {   // die Mauer zeigt ihre Stufe nur im Fenster (sonst stehen Schilder an jedem Stück)
     const st = dorf.stufe[geb], o = geb === 'palisade' ? null : ersterOrt(geb), ob = o && objekte.get(o.id);
     const prod = DORF_GEBAEUDE[geb].prod, bereit = prod && st > 0 ? Math.floor(dorf.voll[geb]) : 0;
-    const text = !ob ? '' : st === 0 ? (imBau(dorf, geb) ? T('Im Bau') : '') : prod && bereit >= 10 ? zahl(bereit) : st > 1 ? T`Stufe ${st}` : '';
+    const text = !ob || geb === 'falle' && o.aus ? '' : st === 0 ? (imBau(dorf, geb) ? T('Im Bau') : '') : prod && bereit >= 10 ? zahl(bereit) : st > 1 ? T`Stufe ${st}` : '';
     const roh = prod && bereit >= 10 ? prod : null, schluessel = (roh ?? '') + text;
     const alt = schilder[geb];
     if (alt && (alt.text !== schluessel || !ob)) { alt.el.remove(); delete schilder[geb]; }
     if (!text) continue;
     schilder[geb] ??= { el: schild(text, roh ? '#9be37a' : '#ffd27a', roh), text: schluessel, geb, ort: new THREE.Vector3() };
     schilder[geb].ort.set(o.x, ob.g.position.y + ob.hoehe + 1.6, o.z); }
+  // Ausgelöste Fallgruben (seit 26.12.): rotes Schild, bis sie wieder scharf sind
+  for (const k of Object.keys(schilder)) if (k.startsWith('aus:') && !dorf.orte.some(o => o.aus && 'aus:' + o.id === k && objekte.has(o.id))) { schilder[k].el.remove(); delete schilder[k]; }
+  for (const o of ausgeloeste(dorf)) { const ob = objekte.get(o.id), k = 'aus:' + o.id; if (!ob) continue; schilder[k] ??= { el: schild(T('Ausgelöst'), '#ff7a5a'), text: '', geb: 'falle', id: o.id, ort: new THREE.Vector3() }; schilder[k].ort.set(o.x, ob.g.position.y + ob.hoehe + 1.6, o.z); }
   // Baustelle: das Gerüst steht an der Ecke des Gebäudes, das gerade gebaut wird
   const b = dorf.bau, gv = vorlagen['modelle/dorf/geruest.glb'];
   if (geruest.o && (!b || geruest.geb !== b.geb)) { scene.remove(geruest.o); geruest.o = null; }
@@ -785,25 +789,27 @@ server.beiFehler((text, status) => { netzZeile.style.background = 'rgba(120,30,2
 let offen = null;   // { id }
 function zeigeFenster(id) {
   const o = dorf.orte.find(q => q.id === id); if (!o) return schliesse();
-  const art = BAUARTEN[o.art], geb = art.geb; offen = { id };
+  const art = BAUARTEN[o.art], geb = art.geb; offen = { id }; zeigeKreis(o); seitlich(o);
   let h;
   if (!geb) {   // Tor und Schmuck: nur Verschieben (Schmuck auch Wegräumen)
     h = `<h2>${TF(art.name)}</h2><p>${art.gold ? T('Besonderer Schmuck. Er gehört dir für immer: Räumst du ihn weg, stellst du ihn kostenlos wieder auf.') : art.schmuck ? T('Schmuck für dein Dorf. Kostenlos, du kannst es jederzeit verschieben oder wegräumen.') : T('Das Tor in deiner Mauer.')}</p><div class="knoepfe">` +
       `<button id="fVerschieben">${T('Verschieben')}</button>${art.schmuck ? `<button class="zwei" id="fWeg">${T('Wegräumen')}</button>` : ''}<button class="zwei" id="fZu">${T('Schließen')}</button></div>`;
   } else {
     const mauer = o.art === 'palisade', g = DORF_GEBAEUDE[geb], st = mauer ? stueckStufe(dorf, o) : dorf.stufe[geb], ziel = st + 1, k = mauer ? mauerPreis(ziel) : st > 0 ? preisFuer(dorf, geb, ziel) : null, f = k && fuellPreis(dorf, k), kann = mauer ? kannMauer(dorf, o) : kannVerbessern(dorf, geb), b = imBau(dorf, geb);
-    h = `<h2>${TF(mauer ? art.name : g.name)}</h2><div class="stufe">${st === 0 ? T('Wird gebaut') : T`Stufe ${st} von ${MAX_STUFE}`}</div><p>${TF(g.was)}</p>`;
-    if (st > 0) h += `<p>${T`<b>Jetzt:</b> ${TF(wirkung(geb, st, dorf.landMin))}`}</p>`;
+    h = `<h2>${TF(mauer ? art.name : g.name)}</h2><div class="stufe">${st === 0 ? T('Wird gebaut') : T`Stufe ${st} von ${MAX_STUFE}`}</div>${geb === 'falle' && o.aus ? '' : `<p>${TF(g.was)}</p>`}`;
+    if (art.wehr && st > 0) h += wehrTabelle(o, st);
+    else if (st > 0) h += `<p>${T`<b>Jetzt:</b> ${TF(wirkung(geb, st, dorf.landMin))}`}</p>`;
     if (g.prod && st > 0) h += `<p>${T`<b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${TF(ROH_NAME[g.prod])} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})`}</p>`;
     if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)), was = b.stufe === 1 ? T('Wird gebaut') : T`Wird verbessert auf Stufe ${b.stufe}`;
       h += rest < 60 ? `<p>${rest === 1 ? T`<b>${was}</b>, noch etwa ${rest} Minute.` : T`<b>${was}</b>, noch etwa ${rest} Minuten.`}</p>` : `<p><b>${was}</b> · ⏱ ${dauerText(rest)}</p>`; }
-    else if (k) { h += `<p>${mauer ? `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))}` : g.zeit[ziel] < 60 ? T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · Bauzeit ${g.zeit[ziel]} Minuten` : `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · ⏱ ${dauerText(g.zeit[ziel])}`}</p><div class="kosten">` +
+    else if (k) { h += art.wehr ? `<p><b>${T`Ausbau auf Stufe ${ziel}`}</b> · ⏱ ${dauerText(g.zeit[ziel])}</p><div class="kosten">` : `<p>${mauer ? `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))}` : g.zeit[ziel] < 60 ? T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · Bauzeit ${g.zeit[ziel]} Minuten` : `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · ⏱ ${dauerText(g.zeit[ziel])}`}</p><div class="kosten">` +
         ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(k[r])}</span>`).join('') + '</div>';
       if (!kann.ok) h += `<div class="grund">${TF(kann.grund)}</div>`; }
     h += '<div class="knoepfe">';
     if (g.prod && st > 0) h += `<button id="fSammeln" ${dorf.voll[geb] < 1 ? 'disabled' : ''}>${T('Einsammeln')}</button>`;
     if (b) h += `<button id="fSofort" ${dorf.roh.gold < goldFuerSofort(dorf, jetzt(), geb) ? 'disabled' : ''}>${T`Sofort fertig (${goldFuerSofort(dorf, jetzt(), geb)} ${rohBild('gold')})`}</button>`;
     else if (k) h += `<button id="fBauen" ${kann.ok ? '' : 'disabled'}>${T('Verbessern')}</button>`;
+    if (geb === 'falle') { const n = ausgeloeste(dorf).length, p = scharfPreis(dorf).holz; if (n) h += `<button id="fScharf" ${dorf.roh.holz < p ? 'disabled' : ''}>${n > 1 ? T('Alle scharf machen') : T('Scharf machen')} (${zahl(p * n)} ${rohBild('holz')})</button>`; }
     if (geb === 'kaserne' && st > 0) h += `<button id="fAusbau">${T('Krieger ausbauen')}</button>`;
     if (!b && f && kann.roh) h += `<button id="fFuellen" ${kannFuellen(dorf, k) || kauf.kaufMoeglich() ? '' : 'disabled'}>${T('Mit Gold auffüllen')} (${zahl(f.gold)} ${rohBild('gold')})</button>`;
     if (!mauer && !b && k && !kann.ok && baustellen(dorf).length >= arbeiter(dorf) && arbeiter(dorf) < 3) h += `<button class="zwei" id="fArbeiter">${T('Mehr Bauarbeiter')}</button>`;
@@ -817,13 +823,33 @@ function zeigeFenster(id) {
   $('fZu').onclick = schliesse; if ($('fAusbau')) $('fAusbau').onclick = () => zeigeTruppe('ausbau');
   $('fVerschieben').onclick = () => { schliesse(); starteSetzen(o.art, id); };
   if ($('fWeg')) $('fWeg').onclick = () => { schliesse(); tu('entfernen', { id }); };
+  if ($('fScharf')) $('fScharf').onclick = macheScharf;
   if ($('fSammeln')) $('fSammeln').onclick = () => { if (tu('sammeln', { geb })) klang('muenzen'); };
   if ($('fBauen')) $('fBauen').onclick = () => { if (tu('verbessern', o.art === 'palisade' ? { id } : { geb })) klang('bauen'); };
   if ($('fFuellen')) $('fFuellen').onclick = () => { const m = o.art === 'palisade'; if (!kannFuellen(dorf, m ? mauerPreis(stueckStufe(dorf, dorf.orte.find(q => q.id === id)) + 1) : preisFuer(dorf, geb, dorf.stufe[geb] + 1))) return zeigeShop('gold'); if (tu('auffuellen', m ? { id } : { geb })) klang('muenzen'); };
   if ($('fSofort')) $('fSofort').onclick = () => { tu('sofort', { geb }); };
   if ($('fArbeiter')) $('fArbeiter').onclick = () => zeigeShop('gold');
 }
-function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+// Verteidigungen (seit 26.12.): Werte jetzt und nach dem Ausbau nebeneinander, Reichweite als Kreis am Boden (auch bei Wachtürmen)
+const WEHR_TYP = art => BAUARTEN[art]?.wehr ? art : art === 'wachturm' ? 'turm' : null;
+function wehrTabelle(o, st) {
+  const b = BAUTEN[o.art], voll = st >= MAX_STUFE, falle = o.art === 'falle', leben = s => zahl(Math.round(b.leben * LEBEN_STUFE[s - 1])), z = (n, f) => `<tr><td>${n}</td><td>${f(st)}</td>${voll ? '' : `<td class="${f(st) === f(st + 1) ? '' : 'besser'}">${f(st + 1)}</td>`}</tr>`;
+  const komma = n => n.toLocaleString(document.documentElement.lang || 'de');
+  return (falle && o.aus ? `<div class="grund">${T('Ausgelöst: wirkt erst wieder, wenn du sie scharf machst.')}</div>` : '')
+    + `<table class="wTabelle"><tr><th></th><th>${T('Jetzt')}</th>${voll ? '' : `<th>${T('Nach dem Ausbau')}</th>`}</tr>${z(T('Schaden'), s => WEHR_SCHADEN[o.art][s])}${falle ? z(T('Hält fest'), () => `${komma(b.halt)} s`) : z(T('Leben'), leben) + z(T('Wirkt alle'), () => `${komma(b.takt)} s`) + z(T('Reichweite'), () => T`${b.reichweite / KAMPF_MASS} m`)}</table>`;
+}
+const macheScharf = () => { if (!tu('scharf')) return; klang('bauen'); schliesse(); zeigeKurz('🪤 ' + (ausgeloeste(dorf).length ? T('Für die übrigen Fallgruben fehlt Holz.') : T('Alle Fallgruben sind wieder scharf.'))); };
+// Fenster einer Verteidigung steht schmal an der Seite, damit man das Stück und seinen Kreis sieht
+function seitlich(o) { const f = $('fenster'), an = !!(o && WEHR_TYP(o.art)); f.classList.toggle('seite', an); if (an) f.classList.toggle('links', new THREE.Vector3(o.x, 1, o.z).project(camera).x > 0.05); }
+const kreis = new THREE.Group(); kreis.visible = false; scene.add(kreis);
+function zeigeKreis(o) {   // o: Ort oder null
+  const t = o && WEHR_TYP(o.art), b = t && BAUTEN[t]; kreis.visible = !!b?.reichweite; if (!kreis.visible) return;
+  if (kreis.userData.t !== t) { kreis.userData.t = t; for (const k of [...kreis.children]) { kreis.remove(k); k.geometry.dispose(); k.material.dispose(); }
+    const R = b.reichweite / KAMPF_MASS, ring = (i, a, farbe, opa) => { const m = new THREE.Mesh(new THREE.RingGeometry(i, a, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: opa, depthWrite: false })); m.renderOrder = 4; kreis.add(m); };
+    ring((b.mind ?? 0) / KAMPF_MASS, R, 0xffd27a, 0.13); ring(R - 0.35, R, 0xffe9b0, 0.85); if (b.mind) ring(b.mind / KAMPF_MASS - 0.25, b.mind / KAMPF_MASS, 0xff7a5a, 0.8); }
+  kreis.position.set(o.x, 0.16, o.z);
+}
+function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; if (!setz) zeigeKreis(null); $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -833,7 +859,7 @@ function tippe(cx, cy) {
 }
 function unterTipp(cx, cy, mitWild = false) {   // welches Gebäude liegt unter dem Finger?
   _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera);
-  const s = Object.values(schilder).filter(s => s.da && Math.abs(cx - s.x) <= s.w / 2 && Math.abs(cy - s.y) <= s.h / 2).sort((a, b) => a.tiefe - b.tiefe)[0]; if (s) return ersterOrt(s.geb)?.id ?? null;   // die Schilder liegen vor den Häusern
+  const s = Object.values(schilder).filter(s => s.da && Math.abs(cx - s.x) <= s.w / 2 && Math.abs(cy - s.y) <= s.h / 2).sort((a, b) => a.tiefe - b.tiefe)[0]; if (s) return s.id ?? ersterOrt(s.geb)?.id ?? null;   // die Schilder liegen vor den Häusern
   for (const t of strahl.intersectObjects([...objekte.values(), ...(mitWild ? wildes.values() : [])].map(ob => ob.g), true)) { if (!t.object.visible) continue; let o = t.object; while (o && !o.userData.id && !o.userData.wild) o = o.parent;
     if (o) return o.userData.id ?? o.userData.wild; }
   // neben den dünnen Stamm getippt? Dann zählt der Fuß des Baums
@@ -846,7 +872,7 @@ function unterTipp(cx, cy, mitWild = false) {   // welches Gebäude liegt unter 
 function bauListe() {
   const L = [];
   for (const art of Object.keys(BAUARTEN)) { const b = BAUARTEN[art], n = anzahl(dorf.orte, art), max = hoechstens(art, dorf.stufe); if (art === 'langhaus') continue;
-    const e = { art, name: b.name, n, max, gruppe: b.schmuck ? 'schmuck' : b.mauer ? 'mauer' : 'haus', erst: ERSTE_SCHRITTE.some(s => s.geb === art) && dorf.stufe[art] === 0 };
+    const e = { art, name: b.name, n, max, gruppe: b.schmuck ? 'schmuck' : b.wehr ? 'wehr' : b.mauer ? 'mauer' : 'haus', erst: ERSTE_SCHRITTE.some(s => s.geb === art) && dorf.stufe[art] === 0 };
     if (n >= max) { e.grund = max === 1 ? T('Steht schon') : T`Alle ${max} gesetzt`; L.push(e); continue; }
     if (b.geb && dorf.stufe[b.geb] === 0) {   // erster Bau mit Bauzeit
       e.preis = preisFuer(dorf, b.geb, 1); e.zeit = DORF_GEBAEUDE[b.geb].zeit[1];
@@ -859,15 +885,16 @@ function bauListe() {
   return L;
 }
 // Karten im Shop (seit 22.12., Wunsch des Users: Gebäude, die man noch nicht hat, gibt es im Shop, ausgebaut wird am Gebäude selbst)
-const BAU_REITER = { haus: T('Gebäude'), mauer: T('Mauer und Türme'), schmuck: T('Schmuck') };
+const BAU_REITER = { haus: T('Gebäude'), mauer: T('Mauer und Türme'), wehr: T('Verteidigung'), schmuck: T('Schmuck') };
 function bauKarten(gruppe) {
   const preis = e => e.preis ? ROHSTOFFE.filter(r => e.preis[r]).map(r => `<span class="${dorf.roh[r] < e.preis[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(e.preis[r])}</span>`).join('') : `<span>${e.gehoert ? T('gehört dir') : T('kostenlos')}</span>`;
   const L = bauListe().filter(e => e.gruppe === gruppe && (gruppe !== 'haus' || e.n < e.max && !(e.n > 0)));   // Gebäude, die schon stehen oder gebaut werden, fehlen hier
   if (!L.length) return `<p class="leer">${T('Du hast schon alle Gebäude. Tippe sie im Dorf an, um sie auszubauen.')}</p>`;
-  return `<div class="waren${gruppe === 'mauer' ? ' gross' : L.length > 10 ? ' sechs' : ''}">` + L.map(e => `<button class="ware" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}>${e.erst ? '<i class="stern">★</i>' : ''}${e.max > 1 ? `<small class="anzahl">${e.n}/${e.max}</small>` : e.zeit ? `<small class="anzahl">⏱ ${T`${e.zeit} Min.`}</small>` : ''}`
+  return `<div class="waren${gruppe === 'mauer' ? ' gross' : gruppe === 'wehr' ? ' reihe' : L.length > 10 ? ' sechs' : ''}">` + L.map(e => `<button class="ware" data-bau="${e.art}" ${e.ok ? '' : 'disabled'}>${e.erst ? '<i class="stern">★</i>' : ''}${e.max > 1 ? `<small class="anzahl">${e.n}/${e.max}</small>` : e.zeit ? `<small class="anzahl">⏱ ${T`${e.zeit} Min.`}</small>` : ''}`
     + `<img src="bilder/shop/${e.art}.webp" alt=""><b>${TF(e.name)}</b><div class="kosten">${e.n >= e.max ? '' : preis(e)}</div>`
     + `${e.fuellen ? `<div class="grund">+ ${zahl(e.fuellen.gold)} ${rohBild('gold')}</div>` : e.grund && !e.nurRoh && !(e.preis && BAUARTEN[e.art].gold && e.n < e.max) ? `<div class="grund">${e.grund}</div>` : ''}</button>`).join('') + '</div>'
-    + `<p class="klein">${gruppe === 'haus' ? T('Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.') : T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
+    + `<p class="klein">${gruppe === 'haus' ? T('Der erste Bau kostet auch etwas Gold. Zum Ausbauen tippst du das Gebäude im Dorf an, das geht ohne Gold.') 
+      : gruppe === 'wehr' ? T('Ausgebaut werden alle Stücke einer Art zusammen: Tippe eines davon im Dorf an. Der Kreis am Boden zeigt die Reichweite.') : T('Wähle aus, dann setzt du es selbst auf die Felder: auf den Boden tippen oder mit dem Finger ziehen. Drehen geht in Vierteln.')}</p>`;
 }
 
 // Setzen und Verschieben: das Gebäude halb durchsichtig, darunter ein Rahmen (grün = passt, rot = nicht)
@@ -907,10 +934,10 @@ function pruefeSetz() {
   if (p.grund === 'Hier ist kein Bauland' && passt([], o).ok) p.grund = 'Dieses Land wird frei, wenn du dein Langhaus ausbaust';   // Wald auf gesperrtem Land
   setz.ok = p.ok; setz.grund = p.grund;
   if (ob) { ob.g.position.set(o.x, bodenY(o.x, o.z) + 0.05, o.z); ob.g.rotation.y = o.r * Math.PI / 180; }
-  rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
+  zeigeKreis(o); rahmen.visible = true; rahmen.position.set(o.x, 0.12, o.z); rahmen.rotation.y = o.r * Math.PI / 180; rahmen.scale.set(b, 1, t); rahmen.material.color.set(p.ok ? 0x6fe06f : 0xff5a4a);
   $('setzText').textContent = p.ok ? T`${TF(BAUARTEN[o.art].name)}: hier ist Platz` : p.grund.startsWith('Dieses Land') ? T('Dieses Land wird frei, wenn du dein Langhaus ausbaust') : TF(p.grund); $('setzText').classList.toggle('rot', !p.ok); $('setzOk').disabled = !p.ok;
 }
-function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; rahmen.visible = false; gitter.visible = !!anpassen; document.body.classList.toggle('setzt', !!anpassen); zeigeLeiste(); }
+function endeSetzen() { const ob = setz && objekte.get(setz.ort.id); if (ob) { ob.geist = false; geisterhaft(ob.g, false); } setz = null; zeigeKreis(null); rahmen.visible = false; gitter.visible = !!anpassen; document.body.classList.toggle('setzt', !!anpassen); zeigeLeiste(); }
 function setzFertig() {
   if (!setz?.ok) return false;
   const { art, ort, neu } = setz;
@@ -1060,6 +1087,10 @@ function zeigeGegner(g, rache = false) {
 // eigenen Raubzug. Ausgang ausgerechnet (js/bots.js), Bericht mit „Rache“. ?botangriff erzwingt einen Angriff (Tests).
 // Seit 10.12. rechnet der Server die Angriffe aus (Aktion „laden“, mit seinem Zufall); hier nur der Bericht.
 let botBerichteGezeigt = 0;
+// Ausgelöste Fallgruben im Bericht nach einem Überfall: Satz und Knopf „Alle scharf machen“
+const fallenSatz = () => { const n = ausgeloeste(dorf).length; return n ? '<br>' + (n > 1 ? T`🪤 ${n} Fallgruben wurden ausgelöst.` : T('🪤 Eine Fallgrube wurde ausgelöst.')) : ''; };
+const fallenKnopf = () => { const n = ausgeloeste(dorf).length, p = scharfPreis(dorf).holz; return n ? `<button id="bScharf" ${dorf.roh.holz < p ? 'disabled' : ''}>${n > 1 ? T('Alle scharf machen') : T('Scharf machen')} (${zahl(p * n)} ${rohBild('holz')})</button>` : ''; };
+const verbindeFallen = () => { if ($('bScharf')) $('bScharf').onclick = macheScharf; };
 async function pruefeBotAngriff() {
   if (Q.has('botangriff') && server.LOKAL && !pruefeBotAngriff.erzwungen && raubzugFrei(server.liesStand() ?? dorf)) { pruefeBotAngriff.erzwungen = true;   // nur in den Prüfungen
     const st = server.liesStand(); st.raubzuege = Math.max(1, st.raubzuege ?? 0); st.botAngriff = { naechster: 1 }; server.ersetze(st); }
@@ -1070,10 +1101,10 @@ function zeigeBotBericht(b) {
   zeigeHinweis(b.runen ? T('Überfall!') : T('Angriff abgewehrt!'), b.runen
     ? (b.runen === 1 ? T`<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} Rune geholt.` : T`<b>${schutz(b.name)}</b> hat dein Dorf überfallen, ${b.prozent} % zerstört und ${b.runen} Runen geholt.`)
       + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : '<br>' + T('Geraubt wurde nichts.'))
-      + (dorf.botAngriff?.schutz > t ? '<br>' + T`Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.')
-    : T`<b>${schutz(b.name)}</b> hat dein Dorf angegriffen, aber deine Wachen, Mauern und Türme haben gehalten (${b.prozent} % beschädigt).` + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : ''),
-    `<button id="gRache">⚔️ ${T('Rache')}</button><button class="zwei" id="fZu">${T('Schließen')}</button>`);
-  botBerichteGezeigt++;
+      + (dorf.botAngriff?.schutz > t ? '<br>' + T`Dein Dorf ist bis ${uhrzeit(dorf.botAngriff.schutz)} geschützt.` : '') + fallenSatz() + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.')
+    : T`<b>${schutz(b.name)}</b> hat dein Dorf angegriffen, aber deine Wachen, Mauern und Türme haben gehalten (${b.prozent} % beschädigt).` + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : '') + fallenSatz(),
+    `<button id="gRache">⚔️ ${T('Rache')}</button>${fallenKnopf()}<button class="zwei" id="fZu">${T('Schließen')}</button>`);
+  botBerichteGezeigt++; verbindeFallen();
   $('gRache').onclick = () => zeigeGegner(alsGegner(b.bot, jetzt()), true);
 }
 // Clans mit Chat (seit 7.12., js/clan.js, supabase/clans.sql): Knopf 🛡️ oben rechts unter ⚙️, mit Zahl neuer Nachrichten
@@ -1278,7 +1309,7 @@ function pruefeTipp() {
   if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
 }
 setInterval(pruefeTipp, 300);
-const VD = window.VD = { tipp: () => tipp.jetzt(), server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { tipp: () => tipp.jetzt(), kreis: () => kreis.visible, server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   tippeWild: () => { const o = dorf.wild.liste[0]; if (o) zeigeWildFenster(o.id); return o; }, wild: () => ({ da: wildes.size, faellt: faellt.length }), anpassen: () => anpassen && { zurueck: anpassen.zurueck.length }, setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);

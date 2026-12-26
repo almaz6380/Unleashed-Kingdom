@@ -3,7 +3,7 @@
 // dem Bildschirm; das Handy merkt sich nur, welche Tipps weggetippt sind (localStorage vk_tipps). Der Server weiß davon
 // nichts, deshalb muss die Funktion bei Änderungen hier NICHT neu eingefügt werden.
 // Vorgabe: leicht halten (die Liste „Erste Schritte“ war ihm am 6.12. „zu penetrant“): eine kleine Blase, nichts sperrt.
-import { DORF_GEBAEUDE, ERSTE_SCHRITTE, ersteSchritte, raubzugFrei, fehlende } from './wirtschaft.js';
+import { ausgeloeste, DORF_GEBAEUDE, ERSTE_SCHRITTE, ersteSchritte, raubzugFrei, fehlende } from './wirtschaft.js';
 import { T, TF } from './sprache.js';
 
 // Orte: 'dorf' (nichts offen), 'liste' (Shop mit Gebäuden), 'setzen', 'fenster:<geb>' (Fenster eines Gebäudes), 'karte',
@@ -56,6 +56,11 @@ export const TIPPS = [
     text: T('Wer im Raubzug abgesetzt wurde, muss neu ausgebildet werden. Tippe auf <b>Truppe</b> und dann auf „Truppe auffüllen“.') },
   { id: 'kriegerNeu', fenster: true, wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && !!s.krieger && !g.has('mitgemacht'),
     titel: T('Neu: Krieger ausbauen'), text: T('Unter <b>Truppe</b> baust du jetzt jeden Krieger einzeln aus, er sieht dann auch stärker aus. Neu ist auch: Wer im Raubzug abgesetzt wird, muss danach neu ausgebildet werden. Das kostet etwas Zeit und Rohstoffe.') },
+  // Verteidigungen (seit 26.12., Version 1.4)
+  { id: 'scharf', wann: (s, o) => o === 'dorf' && ausgeloeste(s).length > 0, ziel: { geb: 'falle' },
+    text: T('Eine Fallgrube wurde ausgelöst. Tippe sie an und mach alle wieder scharf.') },
+  { id: 'fallen', wann: (s, o) => o === 'dorf' && (s.raubzuege ?? 0) >= 2 && s.stufe.langhaus >= 2 && s.stufe.falle === 0 && !(s.orte ?? []).some(q => q.art === 'falle'), ziel: '#shopKnopf',
+    text: T('Neu im Shop unter <b>Verteidigung</b>: Fallgruben. Angreifer sehen sie nicht und laufen hinein.') },
 ];
 
 // Nächster Tipp für diesen Ort oder null. Tipps verschwinden von selbst, wenn der Schritt erledigt ist, oder mit „×“

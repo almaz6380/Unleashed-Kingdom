@@ -15,7 +15,7 @@ import { BAUARTEN, grundflaeche, modellStufe, stueckStufe } from './dorfplan.js'
 
 export const MASS = 0.5;                 // Meter im Kampf je Meter im eigenen Dorf
 export const BEUTE_ANTEIL = 0.2;         // so viel vom Lager kann man rauben (Vorschlag, der User kann ändern)
-const LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];   // Leben der Gebäude je Stufe (4–10 seit 22.12.)
+export const LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];   // Leben der Gebäude je Stufe (4–10 seit 22.12.)
 const WACHEN = [3, 4, 5, 5, 6, 6, 7, 7, 8, 8];                // Wachen je Langhaus-Stufe
 export const WACHE_TEIL = 0.65;          // Leben und Schaden der eigenen Dorfwache gegenüber denselben Kriegern im Raubzug (gemessen in tests/ziel.test.mjs)
 const RAND = 9;                          // Wiese rings um das Dorf (Meter im Kampf)

@@ -47,9 +47,10 @@ const LICHT = SCHLACHT ? SCHLACHT.licht : !SPIELER ? DOERFER[DORF_NR - 1]?.licht
 const dorfSpeicher = { lies() { if ((Q.has('auto') && !Q.has('dorf') && !GEGNER) || Q.has('neu')) return null; const d = server.liesStand(); return d ? ergaenze(d) : null; } };
 // Kampfkraft des eigenen Dorfs (seit 22.12.): ab Stufe 4 wachsen Dörfer und Schlachten der Karte mit; im Kampf gilt der Wert vom Server
 let KRAFT = (() => { const s = dorfSpeicher.lies(); return s && raubzugFrei(s) ? kampfkraft(s) : 3; })();
+let WEHR_AN = true;   // seit 26.12.: Verteidigungen auf der Karte; im Kampf gilt, was der Server gemeldet hat (alter Server: ohne)
 let ZIEL_SERVER = null;   // seit 10.12.: Dorf und Lager des Gegners, wie der Server sie bei kampfStart festgelegt hat
 const neuesFeind = () => SCHLACHT ? { name: SCHLACHT.name, bauten: [], wachen: [], deko: [], mauer: null, mauerStufe: 1, turmStufe: 1, faktor: 1, plan: 'normal' }
-  : ZIEL_SERVER ? alsZiel({ ...ZIEL_SERVER.dorf, roh: ZIEL_SERVER.lager ?? {} }, GEGNER?.name ?? T('Fremdes Dorf')) : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : T('Dein Dorf')) : staerkerDorf(dorfNr(DORF_NR), KRAFT);
+  : ZIEL_SERVER ? alsZiel({ ...ZIEL_SERVER.dorf, roh: ZIEL_SERVER.lager ?? {} }, GEGNER?.name ?? T('Fremdes Dorf')) : SPIELER ? alsZiel(ZIEL_STAND, GEGNER ? GEGNER.name : T('Dein Dorf')) : staerkerDorf(dorfNr(DORF_NR, WEHR_AN), KRAFT);
 const neuerKampf = (seed, truppe = TRUPPE, b = null) => SCHLACHT ? new Feldschlacht(seed, staerkereSchlacht(SCHLACHT, KRAFT), truppe, b) : new Raubzug(seed, neuesFeind(), truppe, b);
 const FEIND = neuesFeind(), MAUER = SPIELER ? FEIND.mauer : beispielDorf().mauer;   // Feldschlacht: MAUER bleibt nur für Bildteile, die es dort nicht gibt
 // Name des Ziels zum Anzeigen: feste Dörfer und Schlachten aus sim.js übersetzt, Spieler-Namen roh (Ersatznamen sind schon mit T übersetzt)
@@ -219,6 +220,7 @@ async function ladeBauten() {
   if (Q.get('ohne') === 'modelle') return;
   const deko = SPIELER ? [] : SCHLACHT ? [{ datei: DEKO.felsen }, { datei: DEKO.kiefer }] : PROBE ? Object.values(DEKO).map(datei => ({ datei })) : [];
   // Spieler-Dorf: Gebäude und Schmuck mit den Modellen aus dem eigenen Dorf (nur die, die vorkommen)
+  if (!SPIELER) for (const b of FEIND.bauten) if (BAUTEN[b.typ].wehr) deko.push(dorfModell(b.typ, wehrStelle(b)));
   if (SPIELER) for (const b of [...FEIND.bauten, ...FEIND.deko]) if (b.art && !['palisade', 'tor', 'wachturm'].includes(b.art)) deko.push(dorfModell(b.art, b.si ?? 0)); else if (b.art === 'palisade') deko.push(mauerModell(b.si ?? 0));
   await Promise.all([...(SCHLACHT ? [KULISSE.kiefer] : [...Object.values(GEBAEUDE), ...Object.values(KULISSE)]), ...deko].map(async g => { if (bauVorlagen[g.datei]) return;
     try { const v = await mitWiederholung(() => loader.loadAsync(g.datei)); keinMetall(v.scene).traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); bauVorlagen[g.datei] = v.scene; }
@@ -226,6 +228,7 @@ async function ladeBauten() {
 }
 // Modell eines Gebäudes aus dem eigenen Dorf (js/dorfplan.js), im Kampf auf MASS verkleinert
 const dorfModell = (art, si) => { const st = BAUARTEN[art].stufen[si]; return { datei: `modelle/dorf/${st.m}.glb`, r: st.r, dehn: st.dehn, senk: 0.08 * MASS }; };
+const wehrStelle = b => b.si ?? modellStufe(b.typ, b.st ?? 1);   // Modell einer Verteidigung (seit 26.12.), auf der Karte wie im Dorf eines Spielers
 const dorfMass = (art, si) => BAUARTEN[art].hoehe ? { hoehe: BAUARTEN[art].hoehe * MASS } : { breite: laengsteSeite(art, si) * MASS };
 // Klon eines Modells auf Maß gebracht; gibt die Gruppe und ihre Höhe zurück (oder null)
 function modell(g, mass = {}) {
@@ -321,6 +324,7 @@ function dach(breite, hoehe, tiefe, farbe) { // Satteldach, First entlang x
 }
 const kasten = (w, h, d, farbe) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(farbe));
 function baueBau(b) {
+  if (BAUTEN[b.typ].wehr) return baueWehr(b);
   const grp = new THREE.Group(), haus = new THREE.Group(); grp.add(haus); let hoehe = 2;
   const teil = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; haus.add(m); return m; };
   const tuer = (h, z) => teil(kasten(0.55, h, 0.08, 0x2e1c10), 0, h / 2, z);        // Tür an der Seite zur Kamera
@@ -340,7 +344,26 @@ function baueBau(b) {
   grp.position.set(b.x, 0, b.z); scene.add(grp);
   return { grp, haus, balken: lb, hoehe, weg: false, t: 0, wackel: 0, modell: !!echt };
 }
+// Verteidigungen (seit 26.12.): Katapult und Speerschleuder drehen sich zum Ziel und rucken beim Schuss zurück; eine Fallgrube
+// sieht man erst, wenn sie zuschnappt. Fehlt das Modell, steht ein Klotz da.
+function baueWehr(b) {
+  const grp = new THREE.Group(), haus = new THREE.Group(), falle = !!BAUTEN[b.typ].falle, si = wehrStelle(b); grp.add(haus); let hoehe = 1.2;
+  const echt = modell(dorfModell(b.typ, si), dorfMass(b.typ, si));
+  if (echt) { haus.add(echt.grp); hoehe = echt.hoehe; } else { const k = kasten(b.radius * 1.6, falle ? 0.2 : 1.2, b.radius * 1.6, falle ? 0x2a1c10 : 0x6a4a2a); k.position.y = falle ? 0.1 : 0.6; k.castShadow = true; haus.add(k); }
+  haus.rotation.y = b.r ?? 0; haus.visible = !falle;
+  const lb = balken(Math.max(1.4, b.radius * 1.6), 0xff6a5a); lb.position.y = hoehe + 0.5; lb.visible = !falle; grp.add(lb);
+  grp.position.set(b.x, 0, b.z); scene.add(grp);
+  return { grp, haus, balken: lb, hoehe, weg: false, t: 0, wackel: 0, modell: !!echt, falle, r: b.r ?? 0, ziel: null, ruck: 0, auf: 0 };
+}
+function zeigeWehr(s, dt) {   // vor zeigeBau: Drehung zum Ziel, Rückstoß, Aufklappen
+  if (s.falle) { if (s.haus.visible && s.auf < 1) { s.auf = Math.min(1, s.auf + dt / 0.28); const k = 1 + 0.25 * Math.sin(Math.PI * s.auf); s.haus.scale.set(s.auf * k, k, s.auf * k); } return; }
+  if (s.weg) return;
+  if (s.ziel !== null) { let d = s.ziel - s.r; d = Math.atan2(Math.sin(d), Math.cos(d)); s.r += d * (1 - Math.exp(-dt * 12)); s.haus.rotation.y = s.r; }
+  s.ruck = Math.max(0, s.ruck - dt / 0.45); const k = s.ruck * s.ruck * 0.35; s.haus.position.set(-Math.sin(s.r) * k, 0, -Math.cos(s.r) * k); s.haus.rotation.x = 0;
+}
+function schiesst(bau, x, z) { const s = app.bauBild[bau]; if (!s) return; s.ziel = Math.atan2(x - s.grp.position.x, z - s.grp.position.z); s.ruck = 1; }
 function zeigeBau(s, b, dt) {
+  if (s.ruck !== undefined) { zeigeWehr(s, dt); if (s.falle) return; }
   setzeBalken(s.balken, b.leben / b.maxLeben);
   if (b.zerstoert && !s.weg) { s.weg = true; s.t = 0; s.haus.traverse(o => { if (o.isMesh && !o.userData.umriss) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.45); } }); }
   if (s.weg) { s.t = Math.min(1, s.t + dt / 0.6); s.haus.scale.set(1 + 0.15 * s.t, lerp(1, 0.14, s.t), 1 + 0.15 * s.t); }
@@ -534,12 +557,19 @@ function funken(x, y, z, farbe, n, wucht, staub = false) {
 }
 const pfeilGeo = new THREE.BoxGeometry(0.05, 0.05, 0.7), pfeilMat = new THREE.MeshBasicMaterial({ color: 0x3a2a18 });
 function pfeil(e) { const m = new THREE.Mesh(pfeilGeo, pfeilMat); m.userData = { pfeil: true, t: 0, d: Math.max(0.08, e.dauer), a: new THREE.Vector3(e.vx, e.vy, e.vz), b: new THREE.Vector3(e.nx, e.ny, e.nz) }; m.position.copy(m.userData.a); scene.add(m); teile.push(m); }
+// Katapult, Speerschleuder, Pech (seit 26.12.): Stein im hohen Bogen, dicker Speer, brennende Lache
+const steinGeo = new THREE.IcosahedronGeometry(0.34, 0), steinMat = new THREE.MeshLambertMaterial({ color: 0x8a857c, flatShading: true }), speerGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.9, 6).rotateX(Math.PI / 2), speerMat = new THREE.MeshLambertMaterial({ color: 0x5a3c20 });
+const spitzeGeo = new THREE.ConeGeometry(0.11, 0.34, 6).rotateX(Math.PI / 2).translate(0, 0, 1.1), spitzeMat = new THREE.MeshLambertMaterial({ color: 0xb8bcc2 });
+function fliege(m, e, art) { m.userData = { [art]: true, t: 0, d: Math.max(0.08, e.dauer), a: new THREE.Vector3(e.vx, e.vy, e.vz), b: new THREE.Vector3(e.nx, e.ny, e.nz) }; m.position.copy(m.userData.a); m.castShadow = true; scene.add(m); teile.push(m); }
+function lache(x, z, r, farbe, d, o) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: o, depthWrite: false })); m.position.set(x, 0.05, z); m.userData = { pfuetze: true, t: 0, d, o }; scene.add(m); teile.push(m); }
 function welle(x, z, farbe = 0xffe2a0, weit = K.SCHREI_RADIUS) { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
   m.position.set(x, 0.08, z); m.userData = { welle: true, t: 0, d: 0.55, weit }; scene.add(m); teile.push(m); }
 const _p = new THREE.Vector3();
 function bewegeTeile(dt) {
   for (let i = teile.length - 1; i >= 0; i--) { const s = teile[i], u = s.userData; u.t += dt; const k = u.t / u.d;
-    if (k >= 1) { scene.remove(s); if (!u.pfeil) { s.material.dispose(); if (u.welle) s.geometry.dispose(); } teile.splice(i, 1); continue; }
+    if (k >= 1) { scene.remove(s); if (!u.pfeil && !u.stein) { s.material.dispose(); if (u.welle || u.pfuetze) s.geometry.dispose(); } teile.splice(i, 1); continue; }
+    if (u.stein) { s.position.copy(u.a).lerp(u.b, k); s.position.y += Math.sin(Math.PI * k) * (1.2 + u.d * 3.2); s.rotation.x += dt * 7; s.rotation.z += dt * 4; continue; }
+    if (u.pfuetze) { s.material.opacity = u.o * (1 - k * k); continue; }
     if (u.pfeil) { _p.copy(u.a).lerp(u.b, k); _p.y += Math.sin(Math.PI * k) * (0.6 + u.d * 2); s.lookAt(_p); s.position.copy(_p); continue; }
     if (u.welle) { s.scale.setScalar(lerp(0.5, u.weit, k)); s.material.opacity = 0.9 * (1 - k); continue; }
     u.vy -= u.fall * dt; s.position.x += u.vx * dt; s.position.y = Math.max(0.05, s.position.y + u.vy * dt); s.position.z += u.vz * dt; s.scale.setScalar(u.g * (1 + k * (u.fall < 5 ? 1.5 : -0.5))); s.material.opacity = u.o * (1 - k); }
@@ -586,6 +616,13 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   else if (e.art === 'pfeil') { const s = e.id !== undefined && app.figBild.get(e.id);   // Pfeil der Bogenschützin fliegt vom Bogen los
     if (s?.links) { s.links.getWorldPosition(_bogen); e = { ...e, vx: _bogen.x, vy: _bogen.y, vz: _bogen.z }; }
     pfeil(e); klang('pfeil', { laut: e.turm !== undefined ? 0.7 : 1 }) || (e.turm !== undefined && ton(900, 0.05, 'triangle', 0.02, 500)); }
+  // Verteidigungen (seit 26.12.)
+  else if (e.art === 'stein') { app.wehrSchuesse++; schiesst(e.bau, e.nx, e.nz); fliege(new THREE.Mesh(steinGeo, steinMat), e, 'stein'); funken(e.vx, 1.2, e.vz, 0xc8b898, 4, 1.4, true); klang('axt', { laut: 0.7 }) || ton(110, 0.2, 'triangle', 0.06, 60); }
+  else if (e.art === 'einschlag') { welle(e.x, e.z, 0xe8d0a0, e.r); lache(e.x, e.z, e.r * 0.8, 0x2a2018, 1.6, 0.5); funken(e.x, 0.3, e.z, 0xa89880, 12, 3, true); wackel = Math.max(wackel, 0.22); klang('einsturz', { laut: 0.5 }) || ton(80, 0.25, 'sawtooth', 0.08, 35); }
+  else if (e.art === 'bolzen') { app.wehrSchuesse++; schiesst(e.bau, e.nx, e.nz); const m = new THREE.Mesh(speerGeo, speerMat); m.add(new THREE.Mesh(spitzeGeo, spitzeMat)); fliege(m, e, 'pfeil'); klang('pfeil', { laut: 1, tonhoehe: 0 }) || ton(500, 0.1, 'triangle', 0.04, 250); }
+  else if (e.art === 'pech') { app.wehrSchuesse++; lache(e.x, e.z, e.r, 0x14100c, 1.3, 0.45); for (const id of e.ziele) { const g = r.figuren[id]; if (g) funken(g.x, 0.3, g.z, 0xff8a28, 6, 1.8); } funken(e.x, 1.4, e.z, 0xff7a18, 6, 1.6);
+    if (zeit - (app.pechUhr ?? -9) > 1.2) { app.pechUhr = zeit; klang('zischen', { laut: 0.6 }) || ton(200, 0.3, 'sawtooth', 0.03, 90); } }
+  else if (e.art === 'falle') { app.fallen++; const s = app.bauBild[e.bau]; if (s) { s.haus.visible = true; s.auf = 0; s.haus.scale.set(0.01, 1, 0.01); } funken(e.x, 0.2, e.z, 0x8a7050, 14, 2.6, true); schweb(e.x, e.z, 2.4, T('Fallgrube!')); wackel = Math.max(wackel, 0.2); klang('fall', { laut: 1 }); klang('einsturz', { laut: 0.35 }) || ton(140, 0.3, 'sawtooth', 0.08, 40); }
   else if (e.art === 'treffer') { if (e.bau !== undefined) { app.bauBild[e.bau].wackel = 0.18; funken(e.x + (Math.random() - 0.5), 0.9, e.z + 0.8, 0xd8b070, 2, 2); } else funken(e.x, 1.2, e.z, 0xffe8c0, 3, 2.4);
     if (zeit - letzterSchlag > 0.07) { letzterSchlag = zeit; klang(e.bau !== undefined ? 'axt' : (e.id & 1 ? 'schwert' : 'axt')) || ton(e.bau !== undefined ? 130 : 180, 0.09, 'sawtooth', 0.035, 60); } }
   else if (e.art === 'tod') { funken(e.x, 1, e.z, e.team === 0 ? 0xffb090 : 0xffe0a0, 8, 3); klang('fall', { tonhoehe: 0.12 }) || ton(e.team === 0 ? 150 : 240, 0.25, 'sawtooth', 0.06, 50); }
@@ -759,12 +796,12 @@ async function starte(opt = {}) {
     if (server.LOKAL && Q.get('seed')) { app.seed = +Q.get('seed'); const st = server.liesStand(); st.laufend.seed = app.seed; server.ersetze(st); }   // nur Prüfungen: feste Startzahl
     app.gemerkt = -1;
     if (a.ziel) ZIEL_SERVER = a.ziel;
-    KRAFT = a.kraft ?? 3; eigeneStufen = b?.stufen ?? {}; brauche(truppe); for (const w of neuesFeind().wachen) BRAUCHT.add(w.typ ?? 'wache');
+    KRAFT = a.kraft ?? 3; WEHR_AN = !!a.wehr; eigeneStufen = b?.stufen ?? {}; brauche(truppe); for (const w of neuesFeind().wachen) BRAUCHT.add(w.typ ?? 'wache');
     await ladeVorlagen();   // Dorf inzwischen ausgebaut, andere Dorfwache oder andere Waffen: Fehlendes nachladen
   }
   raeumeAuf(); app.truppe = truppe;
   app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = neuesFeind().faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
-  app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.feuerstoesse = 0; app.taucher = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
+  app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.wehrSchuesse = 0; app.fallen = 0; app.pechUhr = -9; app.feuerstoesse = 0; app.taucher = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
   app.bot = Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(neuesFeind()) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
   if (SCHLACHT) $('beuteTitel').textContent = T('Lohn für den Sieg');
@@ -884,7 +921,7 @@ function bild() {
 async function init() {
   if (dorfSpeicher.lies()) await Promise.race([server.meldeNach(), new Promise(f => setTimeout(f, 4000))]);   // ein unterbrochener Kampf zählt zuerst
   brauche(truppeJetzt()); zeigeAufstellung();
-  app.r = neuerKampf(1); if (SCHLACHT || LICHT) lichtDerSchlacht(); else if (SCHNEE) lichtImSchnee(); maleBoden(app.r.bauten); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
+  app.r = neuerKampf(1); if (SCHLACHT || LICHT) lichtDerSchlacht(); else if (SCHNEE) lichtImSchnee(); maleBoden(app.r.bauten.filter(b => !BAUTEN[b.typ].falle)); await ladeBauten(); baueKulisse(); setzeGrafik(grafik.stufe); zeichneTon(); await ladeVorlagen();
   app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);   // Dorf schon hinter dem Startfenster zeigen
   renderer.compile(scene, camera); requestAnimationFrame(bild);
   $('meldung').textContent = fehlend.length ? T('Figuren nicht geladen, es geht mit Ersatzfiguren weiter.') : ''; $('los').disabled = false;
