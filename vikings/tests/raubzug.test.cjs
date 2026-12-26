@@ -475,7 +475,8 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const gespeichert = await rz.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')).aufstellung?.truppe);
     ok(JSON.stringify(gespeichert) === JSON.stringify({ schild: 2, axt: 1, bogen: 2, seherin: 1, berserker: 1, speer: 1, schildmaid: 1 }) && await rz.isDisabled('[data-k="axt"] [data-m="1"]'),
       'Aufstellung mit + und − geändert und im Dorf gespeichert; volle Plätze sperren „+“');
-    await bild(rz, '34-truppe');
+    await bild(rz, '34-truppe'); ok(/Krieger fehlen/.test(await rz.textContent('#aufstellung')), 'neu gewählte Krieger müssen erst ausgebildet werden (seit 1.3)');
+    await rz.click('#aFuellen'); await rz.waitForTimeout(200); await rz.click('[data-sofort="reihe"]'); await rz.waitForTimeout(200); ok(!(await rz.$('.aBereit.wenig')), 'aufgefüllt und mit Gold sofort bereit');
     await rz.click('#los'); await rz.waitForFunction(() => VK.app.läuft, null, { timeout: 240000 });
     ok((await rz.$$('.kk')).length === 8, 'unten 8 Karten: alle mitgenommenen Krieger samt Anführer');
     await rz.waitForTimeout(9000); await bild(rz, '35-neue-krieger');
@@ -530,7 +531,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(sn.gelaende === 'schnee' && sn.typen.includes('hauptmann') && sn.typen.includes('draugr') && !sn.typen.includes('wache') && sn.feindeUebrig > 0, 'Schlacht 6 im Schnee: Draugr statt Wachen, mit Hauptmann');
     await bild(rz, '39-schlacht-schnee'); ohneFehler(rz, 'keine Fehler im Schnee');
     // Frostriese (seit 8.12. abends): Schlacht 8 mit voll ausgebautem Dorf, er kommt mit der letzten Welle nach 45 s
-    await rz.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); for (const k of Object.keys(d.stufe)) d.stufe[k] = 3; delete d.aufstellung;
+    await rz.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); delete d.krieger; delete d.laufend; localStorage.removeItem('vk_kampf'); for (const k of Object.keys(d.stufe)) d.stufe[k] = 3; delete d.aufstellung;
       d.karte ??= { runen: {} }; d.karte.schlachten = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }; d.zeit = Date.now(); localStorage.setItem('vk_dorf', JSON.stringify(d)); });
     await rz.goto(URL + '?grafik=sparsam&schlacht=8&auto&dorf&tempo=8&seed=3'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     const st8 = await rz.evaluate(() => ({ hinweis: document.getElementById('aGegner')?.textContent ?? document.getElementById('startText').textContent, los: document.getElementById('los').textContent }));
@@ -616,7 +617,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok((await kp.textContent('#start h1')) === 'Eiswacht' && await kp.isVisible('#los'), 'Schlacht 11 „Eiswacht“ lässt sich starten');
     await kp.goto(URL + '?grafik=sparsam&dorf=14'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 }); await kp.waitForTimeout(300);
     const g14 = await kp.textContent('#startText'); ok(g14.includes('Noch gesperrt') && g14.includes('Reifhafen'), `Dorf 14 über die Adresse gesperrt: „${g14}“`);
-    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); for (let n = 13; n <= 17; n++) d.karte.runen[n] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
+    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); delete d.krieger; delete d.laufend; localStorage.removeItem('vk_kampf'); for (let n = 13; n <= 17; n++) d.karte.runen[n] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
     await kp.goto(URL + '?grafik=sparsam&dorf=18&auto&tempo=2&seed=5'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     const i18 = await kp.evaluate(() => VK.info());
     ok(i18.dorfName === 'Jarlsfeste' && i18.typen.includes('frostriese') && i18.schnee && (await kp.textContent('#start')).includes('Frostriese'), 'Dorf 18 „Jarlsfeste“: der Frostriese steht unter den Wachen, Hinweis im Startfenster');
@@ -645,7 +646,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ohneFehler(kp, 'keine Fehler auf der Karte von Kapitel 3');
     // Seeschlange in Dorf 21 „Glutstrand“
     await kp.goto(DORF.replace('dorf.html', 'impressum.html')); // Dorf zuerst schließen, sonst schreibt es beim Verlassen den alten Stand zurück
-    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); d.karte.runen[19] = 1; d.karte.runen[20] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
+    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); delete d.krieger; delete d.laufend; localStorage.removeItem('vk_kampf'); d.karte.runen[19] = 1; d.karte.runen[20] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
     await kp.goto(URL + '?grafik=sparsam&dorf=21&tempo=2&seed=3'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     const i21 = await kp.evaluate(() => ({ ...VK.info(), text: document.querySelector('#start').textContent }));
     ok(i21.dorfName === 'Glutstrand' && i21.typen.includes('seeschlange') && i21.text.includes('Kapitel 3') && i21.text.includes('Seeschlange'), 'Dorf 21 „Glutstrand“: Seeschlange vor dem Strand, Hinweis im Startfenster');
@@ -657,7 +658,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok(ta && s21.fehlend === 0 && s21.tex < 300, `sie taucht unter und wieder auf, Modell geladen, ${s21.tex} MB Grafikspeicher (unter 300)`);
     await bild(kp, '52-seeschlange'); ohneFehler(kp, 'keine Fehler mit der Seeschlange');
     // Drache in Schlacht 20 „Drachenhort“ (voll ausgebaut, gemischte Truppe; er kommt mit der letzten Welle nach 45 s)
-    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); for (let n = 16; n <= 19; n++) d.karte.schlachten[n] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
+    await kp.evaluate(() => { const d = JSON.parse(localStorage.getItem('vk_dorf')); delete d.krieger; delete d.laufend; localStorage.removeItem('vk_kampf'); for (let n = 16; n <= 19; n++) d.karte.schlachten[n] = 1; localStorage.setItem('vk_dorf', JSON.stringify(d)); });
     await kp.goto(URL + '?grafik=sparsam&schlacht=20&auto&dorf&tempo=8&seed=3'); await kp.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     const st20 = await kp.evaluate(() => document.getElementById('aGegner')?.textContent ?? document.getElementById('startText').textContent);
     ok(st20.includes('Drache') && st20.includes('Pfeile und Speere'), `Startfenster warnt vor dem Drachen: „${st20}“`);
