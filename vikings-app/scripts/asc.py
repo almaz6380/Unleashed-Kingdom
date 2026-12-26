@@ -775,6 +775,21 @@ def version_anlegen(tok, nummer):
         a = v['attributes']
         if a.get('appStoreState') not in fertig:
             print(f'  Offene Version {a["versionString"]} ({a.get("appStoreState")}) existiert schon — nichts angelegt.')
+            # Zurueckgezogene Version (26.12.2026): bekommt die neue Nummer, eine zweite erlaubt Apple nicht.
+            if a['versionString'] != nummer:
+                if a.get('appStoreState') not in ('DEVELOPER_REJECTED', 'PREPARE_FOR_SUBMISSION'):
+                    print('  Nummer nicht aenderbar, solange sie geprueft wird — erst --zurueckziehen.')
+                    if not TROCKEN:
+                        sys.exit(1)
+                    return
+                if TROCKEN:
+                    print(f'  [trocken] {a["versionString"]} bekaeme die Nummer {nummer}')
+                    return
+                res = api(tok, f'appStoreVersions/{v["id"]}', 'PATCH', {'data': {'type': 'appStoreVersions', 'id': v['id'],
+                          'attributes': {'versionString': nummer}}}, fatal=False)
+                if res.get('_fehler'):
+                    sys.exit(f'  Nummer nicht geaendert: {fehler_text(res)}')
+                print(f'  heisst jetzt {res["data"]["attributes"].get("versionString")}')
             return
     if TROCKEN:
         print(f'  [trocken] Version {nummer} wuerde angelegt')
@@ -882,6 +897,38 @@ def aufraeumen(tok):
         print(f'    FEHLER: {fehler_text(res)}' if res.get('_fehler') else '    zurueckgezogen')
 
 
+def zurueckziehen(tok):
+    """Laufende Einreichung aus der Pruefung nehmen (26.12.2026, Wunsch des Users: 1.2 zurueckziehen, gleich 1.3 einreichen).
+    Danach ist die Version DEVELOPER_REJECTED und bearbeitbar. Apple braucht dafuer manchmal laenger (CANCELING)."""
+    aid = app_id(tok)
+    lauf = [s for s in api(tok, f'apps/{aid}/reviewSubmissions?limit=20').get('data', [])
+            if s['attributes'].get('state') in ('WAITING_FOR_REVIEW', 'IN_REVIEW', 'CANCELING')]
+    if not lauf:
+        print('  Keine laufende Einreichung — nichts zurueckzuziehen.')
+        return
+    v = offene_version(tok, aid)
+    print(f'  Version {v["attributes"]["versionString"]} ({v["attributes"].get("appStoreState")})')
+    for s in lauf:
+        print(f'  Einreichung {s["id"]}  {s["attributes"].get("state")}')
+        if TROCKEN:
+            print('  [trocken] wuerde zurueckgezogen')
+            continue
+        if s['attributes'].get('state') != 'CANCELING':
+            res = api(tok, f'reviewSubmissions/{s["id"]}', 'PATCH', {
+                'data': {'type': 'reviewSubmissions', 'id': s['id'], 'attributes': {'canceled': True}}}, fatal=False)
+            if res.get('_fehler'):
+                sys.exit(f'  Nicht zurueckgezogen: {fehler_text(res)}')
+        for _ in range(40):
+            st = api(tok, f'reviewSubmissions/{s["id"]}')['data']['attributes'].get('state')
+            vs = api(tok, f'appStoreVersions/{v["id"]}')['data']['attributes'].get('appStoreState')
+            if st == 'COMPLETE' and vs not in IN_PRUEFUNG:
+                print(f'  zurueckgezogen — Einreichung {st}, Version {vs}')
+                break
+            time.sleep(15)
+        else:
+            sys.exit(f'  Apple ist noch nicht fertig: Einreichung {st}, Version {vs}. Spaeter noch einmal starten.')
+
+
 def zeige_status(tok):
     aid = app_id(tok)
     info = bearbeitbares_app_info(tok, aid)
@@ -963,7 +1010,7 @@ def main():
     global TROCKEN
     p = argparse.ArgumentParser()
     for name in ('status', 'texte', 'screenshots', 'exportfrage', 'inhaberrechte',
-                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen', 'hauptsprache', 'kaeufe', 'testflight'):
+                 'alter-setzen', 'vervollstaendigen', 'einreichen', 'aufraeumen', 'zurueckziehen', 'hauptsprache', 'kaeufe', 'testflight'):
         p.add_argument(f'--{name}', action='store_true')
     p.add_argument('--build', metavar='NUMMER')
     p.add_argument('--version-anlegen', metavar='VERSION')
@@ -977,6 +1024,8 @@ def main():
         zeige_status(tok)
     if a.hauptsprache:
         hauptsprache(tok)
+    if a.zurueckziehen:
+        zurueckziehen(tok)
     if a.version_anlegen:
         version_anlegen(tok, a.version_anlegen)
     if a.texte:
