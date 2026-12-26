@@ -1,6 +1,6 @@
 // Verteidigungen in der Anzeige (seit 26.12., Version 1.4): Shop-Reiter, aufstellen, Fenster mit Werten und Kreis, Ausbau, ausgelöste
 // Fallgruben, Kampf mit Stein, Speer, Pech und Falle (Probe-Überfall), Dorf auf der Karte.
-// Aufruf: im Repo-Ordner python3 -m http.server 8766, dann NODE_PATH=$(npm root -g) node vikings/tests/wehr.test.cjs
+// Aufruf: im Repo-Ordner python3 -m http.server 8766, dann NODE_PATH=$(npm root -g) node vikings/tests/wehr.test.cjs [dorf|kampf|karte|sprachen] (NUR=ru,fr nur diese Sprachen)
 const { chromium } = require('playwright');
 const B = 'http://localhost:8766/vikings/', BILD = __dirname + '/screenshots/';
 let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t); if (!b) fehler++; };
@@ -27,7 +27,7 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
     await klick('[data-bau="katapult"]'); await p.waitForTimeout(700); ok(await p.evaluate(() => VD.setz()?.art === 'katapult' && VD.kreis()), 'Katapult zum Setzen bereit, Kreis für die Reichweite an'); await p.evaluate(() => VD.setzFertig()); await p.waitForTimeout(400);
     ok(await p.evaluate(() => VD.dorf.orte.some(o => o.art === 'katapult') && !VD.kreis()), 'Katapult steht, Kreis wieder aus');
     await setze(p, true); await los('&neigung=48&abstand=44'); await p.evaluate(() => VD.zeigeFenster('katapult1')); await p.waitForTimeout(400);
-    ok(/Jetzt/.test(await text()) && /Nach dem Ausbau/.test(await text()) && /26 m/.test(await text()), 'Fenster: Werte jetzt und nach dem Ausbau, Reichweite'); ok(await passt(), 'Fenster passt ohne Rollen'); ok(await p.evaluate(() => VD.kreis()), 'Kreis zeigt die Reichweite'); await p.screenshot({ path: BILD + '81-wehr-fenster.png' });
+    ok(/Jetzt/.test(await text()) && /Nach dem Ausbau/.test(await text()) && /26 m/.test(await text()), 'Fenster: Werte jetzt und nach dem Ausbau, Reichweite'); ok(await p.evaluate(() => document.querySelectorAll('#fensterInhalt .kosten span').length >= 3), 'Kosten des Ausbaus stehen da'); ok(await passt(), 'Fenster passt ohne Rollen'); ok(await p.evaluate(() => VD.kreis()), 'Kreis zeigt die Reichweite'); for (const id of ['speerschleuder1', 'pechkessel1', 'falle4', 'falle1', 'katapult1']) { await p.evaluate(id => VD.zeigeFenster(id), id); await p.waitForTimeout(150); ok(await p.evaluate(id => { const k = document.getElementById('fensterInhalt').getBoundingClientRect(), b = VD.bildpunkt(id); return b.x > 0 && b.x < innerWidth && (b.x < k.left - 15 || b.x > k.right + 15); }, id), id + ' steht frei neben dem Fenster'); } await p.screenshot({ path: BILD + '81-wehr-fenster.png' });
     await klick('#fBauen'); await p.waitForTimeout(200); ok(await p.evaluate(() => VD.dorf.bau?.geb === 'katapult'), 'Ausbau läuft'); await klick('#fZu'); ok(await p.evaluate(() => !VD.kreis()), 'Schließen nimmt den Kreis weg'); await p.waitForTimeout(300); await p.screenshot({ path: BILD + '82-wehr-dorf.png' });
     // ausgelöst und wieder scharf
     await p.evaluate(() => { const s = VD.server.liesStand(); for (const o of s.orte) if (o.id === 'falle2' || o.id === 'falle3') o.aus = true; VD.server.ersetze(s); VD.nimm(s); }); await p.waitForTimeout(500);
@@ -43,6 +43,15 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
     let bild = 0; const bis = Date.now() + 100000;
     while (Date.now() < bis) { const s = await p.evaluate(() => ({ s: VK.app.wehrSchuesse, f: VK.app.fallen, e: VK.app.r.fertig })); if (s.s >= 3 && s.f && !bild) { bild = 1; await p.screenshot({ path: BILD + '85-wehr-kampf.png' }); break; } if (s.e) break; await p.waitForTimeout(150); }
     const e = await p.evaluate(() => ({ s: VK.app.wehrSchuesse, f: VK.app.fallen, sicht: VK.app.r.bauten.filter((b, i) => b.typ === 'falle' && VK.app.bauBild[i].haus.visible).length })); ok(e.s >= 3, `die Verteidigungen schießen (${e.s})`); ok(e.f >= 1 && e.sicht === e.f, `Fallgrube schnappt zu und wird sichtbar (${e.f})`);
+  }, async sprachen() {   // Shop-Reiter und Fenster in allen Sprachen bei 640 × 360 ohne Rollen
+    const L = ['ar', 'en', 'es', 'fr', 'hi', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'sv', 'th', 'tr', 'uk', 'vi', 'zh-Hans', 'zh-Hant'].filter(l => !process.env.NUR || process.env.NUR.split(',').includes(l)), eine = async l => { const { p, los, passt } = l, zu = [];
+      await los('&neu'); await setze(p, true); await p.evaluate(() => { const s = VD.server.liesStand(); s.orte.find(o => o.id === 'falle2').aus = true; s.roh.holz = 10; VD.server.ersetze(s); });
+      while (L.length) { const sp = L.shift(), eng = []; await los('&ohne=modelle&sprache=' + sp); await p.evaluate(() => VD.zeigeShop('wehr')); await p.waitForTimeout(250);
+        const r = await p.evaluate(() => { const b = [...document.querySelectorAll('.reiter button')].map(k => k.getBoundingClientRect()); return b.length === 5 && b.every((r, i) => r.left >= 0 && r.right <= innerWidth && (!i || r.left >= b[i - 1].right - 1)) && Math.max(...b.map(r => r.top)) - Math.min(...b.map(r => r.top)) < 4 && [...document.querySelectorAll('.reiter button')].every(k => k.scrollWidth <= k.clientWidth + 1); }); if (!r) eng.push('Reiter'); if (!await passt()) eng.push('Shop');
+        if (['ru', 'fr', 'ar'].includes(sp)) await p.screenshot({ path: BILD + '87-wehr-shop-' + sp + '.png' });
+        for (const id of ['katapult1', 'speerschleuder1', 'pechkessel1', 'falle1', 'falle2']) { await p.evaluate(id => VD.zeigeFenster(id), id); await p.waitForTimeout(60); if (!await passt()) { eng.push(id); await p.screenshot({ path: BILD + '88-wehr-eng-' + sp + '-' + id + '.png' }); } }
+        ok(!eng.length, sp + ': alles passt ohne Rollen ' + eng.join()); } };
+    await Promise.all([eine(await neu()), eine(await neu())]);
   }, async karte() {
     const { p, los, kampf } = await neu(); await los('&neu'); await setze(p, false); await kampf('&dorf=6&auto=klug&start&seed=3'); await p.waitForFunction(() => VK.app.läuft, null, { timeout: 60000 });
     ok(await p.evaluate(() => VK.app.r.bauten.some((b, i) => b.typ === 'speerschleuder' && VK.app.bauBild[i].modell)), 'Dorf 6 auf der Karte: Speerschleuder steht da'); await p.waitForTimeout(1500); await p.screenshot({ path: BILD + '86-wehr-karte.png' });
