@@ -802,7 +802,7 @@ function zeigeFenster(id) {
     if (g.prod && st > 0) h += `<p>${T`<b>Bereit zum Einsammeln:</b> ${zahl(dorf.voll[geb])} ${TF(ROH_NAME[g.prod])} (Platz im Gebäude: ${zahl(eigenesLager(dorf, geb))})`}</p>`;
     if (b) { const rest = Math.max(0, Math.ceil((b.bis - jetzt()) / 60000)), was = b.stufe === 1 ? T('Wird gebaut') : T`Wird verbessert auf Stufe ${b.stufe}`;
       h += rest < 60 ? `<p>${rest === 1 ? T`<b>${was}</b>, noch etwa ${rest} Minute.` : T`<b>${was}</b>, noch etwa ${rest} Minuten.`}</p>` : `<p><b>${was}</b> · ⏱ ${dauerText(rest)}</p>`; }
-    else if (k) { h += art.wehr ? `<p><b>${T`Ausbau auf Stufe ${ziel}`}</b> · ⏱ ${dauerText(g.zeit[ziel])}</p><div class="kosten">` : `<p>${mauer ? `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))}` : g.zeit[ziel] < 60 ? T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · Bauzeit ${g.zeit[ziel]} Minuten` : `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · ⏱ ${dauerText(g.zeit[ziel])}`}</p><div class="kosten">` +
+    else if (k) { h += (art.wehr ? `<p><b>${T`Ausbau auf Stufe ${ziel}`}</b> · ⏱ ${dauerText(g.zeit[ziel])}</p><div class="kosten">` : `<p>${mauer ? `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))}` : g.zeit[ziel] < 60 ? T`<b>Stufe ${ziel}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · Bauzeit ${g.zeit[ziel]} Minuten` : `<b>${T`Stufe ${ziel}`}:</b> ${TF(wirkung(geb, ziel, dorf.landMin))} · ⏱ ${dauerText(g.zeit[ziel])}`}</p><div class="kosten">`) +
         ROHSTOFFE.filter(r => k[r]).map(r => `<span class="${dorf.roh[r] < k[r] ? 'fehlt' : ''}">${rohBild(r)} ${zahl(k[r])}</span>`).join('') + '</div>';
       if (!kann.ok) h += `<div class="grund">${TF(kann.grund)}</div>`; }
     h += '<div class="knoepfe">';
@@ -840,7 +840,11 @@ function wehrTabelle(o, st) {
 }
 const macheScharf = () => { if (!tu('scharf')) return; klang('bauen'); schliesse(); zeigeKurz('🪤 ' + (ausgeloeste(dorf).length ? T('Für die übrigen Fallgruben fehlt Holz.') : T('Alle Fallgruben sind wieder scharf.'))); };
 // Fenster einer Verteidigung steht schmal an der Seite, damit man das Stück und seinen Kreis sieht
-function seitlich(o) { const f = $('fenster'), an = !!(o && WEHR_TYP(o.art)); f.classList.toggle('seite', an); if (an) f.classList.toggle('links', new THREE.Vector3(o.x, 1, o.z).project(camera).x > 0.05); }
+function seitlich(o) {
+  const f = $('fenster'), an = !!(o && WEHR_TYP(o.art)); f.classList.toggle('seite', an); camera.clearViewOffset(); if (!an) return;
+  const x = (new THREE.Vector3(o.x, 1, o.z).project(camera).x + 1) / 2, links = x > 0.52, frei = 1 - Math.min(345 / innerWidth, 0.54); f.classList.toggle('links', links);
+  const ziel = links ? Math.min(0.9, Math.max(x, 1 - frei / 2)) : Math.max(0.1, Math.min(x, frei / 2)); if (Math.abs(ziel - x) > 0.01) camera.setViewOffset(1000, 1000, (x - ziel) * 1000, 0, 1000, 1000);   // das Bild rückt nur, solange das Fenster offen ist
+}
 const kreis = new THREE.Group(); kreis.visible = false; scene.add(kreis);
 function zeigeKreis(o) {   // o: Ort oder null
   const t = o && WEHR_TYP(o.art), b = t && BAUTEN[t]; kreis.visible = !!b?.reichweite; if (!kreis.visible) return;
@@ -849,7 +853,7 @@ function zeigeKreis(o) {   // o: Ort oder null
     ring((b.mind ?? 0) / KAMPF_MASS, R, 0xffd27a, 0.13); ring(R - 0.35, R, 0xffe9b0, 0.85); if (b.mind) ring(b.mind / KAMPF_MASS - 0.25, b.mind / KAMPF_MASS, 0xff7a5a, 0.8); }
   kreis.position.set(o.x, 0.16, o.z);
 }
-function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; if (!setz) zeigeKreis(null); $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; seitlich(null); if (!setz) zeigeKreis(null); $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -1309,7 +1313,7 @@ function pruefeTipp() {
   if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
 }
 setInterval(pruefeTipp, 300);
-const VD = window.VD = { tipp: () => tipp.jetzt(), kreis: () => kreis.visible, server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { tipp: () => tipp.jetzt(),  bildpunkt: id => { const o = dorf.orte.find(q => q.id === id), v = new THREE.Vector3(o.x, 1, o.z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }, kreis: () => kreis.visible, server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   tippeWild: () => { const o = dorf.wild.liste[0]; if (o) zeigeWildFenster(o.id); return o; }, wild: () => ({ da: wildes.size, faellt: faellt.length }), anpassen: () => anpassen && { zurueck: anpassen.zurueck.length }, setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);
