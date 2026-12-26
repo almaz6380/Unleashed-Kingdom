@@ -8,7 +8,7 @@
 // Das Handy schickt nur noch Wünsche (Aktionen). Was nicht erlaubt ist, weist fuehreAus ab und ändert nichts.
 import { DORF_GEBAEUDE, ROHSTOFFE, MAX_STUFE, neuerSpielstand, ergaenze, aktualisiere, sammle, kannVerbessern, verbessere, mauerPreis, kannMauer, verbessereMauer, sofort, bezahle,
   holeLohn, holeAufgabe, holeWochenAufgabe, stelleAuf, bonus, dorfwache, bereiteTruppe, verbrauche, kannAusbauen, baueKriegerAus, fehlende, bildeAus, goldFuerKrieger, sofortKrieger, raubzugFrei, dorfFrei, schlachtFrei, mehrBeute,
-  verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, kampfkraft, lagerGrenze, kaufeArbeiter2, raeume, stelleWacheAuf, schreibeGut, SHOP, preisFuer, fuellPreis, fuelleAuf } from './wirtschaft.js';
+  verbucheBeute, meldeRaubzug, schlachtLohn, meldeSchlacht, kampfkraft, lagerGrenze, kaufeArbeiter2, raeume, machScharf, loeseAus, ausgeloestIn, ausgeloeste, stelleWacheAuf, schreibeGut, SHOP, preisFuer, fuellPreis, fuelleAuf } from './wirtschaft.js';
 import { BAUARTEN, landFuer, hindernisse, passt, rasterOrt, anzahl, hoechstens, neueId, stueckStufe, kleinsteMauer } from './dorfplan.js';
 import { Raubzug, Feldschlacht, DOERFER, SCHLACHTEN, BEUTE, dorfNr, staerkerDorf, staerkereSchlacht } from './sim.js';
 import { alsZiel } from './ziel.js';
@@ -18,7 +18,7 @@ import { eingabenGueltig, truppeErlaubt } from './pruefung.js';
 // Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
 // ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
 // älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
-export const REGELN = 10;   // 10: Krieger ausbauen und ausbilden (25.12.); 9: Bauzeit ab Stufe 4 doppelt so lang (26.12., Wunsch des Users); 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
+export const REGELN = 11;   // 11: Katapult, Speerschleuder, Pechkessel, Fallgruben (26.12.); 10: Krieger ausbauen und ausbilden (25.12.); 9: Bauzeit ab Stufe 4 doppelt so lang (26.12., Wunsch des Users); 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
 export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
 export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
 const H = 3600e3;
@@ -69,8 +69,9 @@ export function bereinige(roh, jetzt) {
 }
 
 // Beute aus dem Dorf eines überfallenen Spielers abziehen (höchstens, was da ist). Gibt zurück, was wirklich fehlt.
-export function zieheAb(stand, beute, jetzt) {
-  aktualisiere(stand, jetzt); const weg = {};
+// fallen: ausgelöste Fallgruben (seit 26.12.)
+export function zieheAb(stand, beute, jetzt, fallen = []) {
+  aktualisiere(stand, jetzt); loeseAus(stand, fallen); const weg = {};
   for (const r of ROHSTOFFE) { const n = Math.max(0, Math.min(Math.floor(stand.roh[r] ?? 0), Math.floor(+beute?.[r] || 0))); stand.roh[r] -= n; if (n) weg[r] = n; }
   return weg;
 }
@@ -84,7 +85,7 @@ export const lagerVon = s => Object.fromEntries(ROHSTOFFE.map(k => [k, Math.floo
 // kampfStart legt fest, wogegen gekämpft wird, mit welcher Truppe und welcher Startzahl (vom Server, damit niemand eine
 // günstige ausprobieren kann). kampfEnde rechnet den Kampf aus den Eingaben nach und verbucht.
 function feindVon(l) {
-  if (l.art === 'dorf') return staerkerDorf(dorfNr(l.nr), l.kraft);   // ohne kraft: Kampf von vor dem 22.12. oder App 1.0
+  if (l.art === 'dorf') return staerkerDorf(dorfNr(l.nr, !!l.wehr), l.kraft);   // ohne kraft: Kampf von vor dem 22.12. oder App 1.0
   if (l.art === 'schlacht') return staerkereSchlacht(SCHLACHTEN[l.nr - 1], l.kraft);
   return alsZiel({ ...l.ziel.dorf, roh: l.ziel.lager ?? {} }, l.name);
 }
@@ -95,7 +96,8 @@ const nurBis3 = dorf => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dor
 // Ältere Apps kennen den Schmuck für Gold nicht und würden daran abstürzen: für sie bleibt er unsichtbar (im Dorf steht er weiter)
 // Apps vor Regeln 7 kennen nur eine Stufe für die ganze Mauer: Sie sehen die des schwächsten Stücks (auch als Gegner, sonst rechnen Handy und Server verschieden)
 export function fuerAlte(stand, regeln) {
-  if (regeln >= 10 || !stand?.orte) return stand;
+  if (regeln >= 11 || !stand?.orte) return stand;
+  stand = ohneWehr(stand); if (regeln >= 10) return stand;   // vor Regeln 11: die neuen Verteidigungen bleiben unsichtbar (im Dorf stehen sie weiter)
   { const { krieger, ...rest } = stand; stand = rest; }   // vor Regeln 10: kein Ausbau, keine Ausbildung
   if (regeln >= 8) return stand;
   const { wache, wild, ...rest } = stand; stand = rest;   // vor Regeln 8: weder eigene Dorfwache noch Wildwuchs
@@ -103,6 +105,13 @@ export function fuerAlte(stand, regeln) {
   const orte = stand.orte.filter(o => regeln >= 5 || !BAUARTEN[o.art]?.gold).map(({ s, ...o }) => o);
   return { ...stand, orte, stufe: { ...stand.stufe, ...(stand.stufe ? { palisade: orte.some(o => o.art === 'palisade') ? kleinsteMauer(stand) : stand.stufe.palisade } : null) } };
 }
+const istWehr = art => !!BAUARTEN[art]?.wehr;
+function ohneWehr(stand) {
+  const { bau, neben, ...s } = stand, L = [bau, ...(neben ?? [])].filter(b => b && !istWehr(b.geb));
+  return { ...s, ...('bau' in stand ? { bau: L[0] ?? null } : null), ...(L.length > 1 ? { neben: L.slice(1) } : null), orte: s.orte.filter(o => !istWehr(o.art)),
+    ...(s.stufe ? { stufe: Object.fromEntries(Object.entries(s.stufe).filter(([g]) => !istWehr(g))) } : null) };
+}
+export const UPDATE_NOETIG = 'Bitte aktualisiere die App. · Please update the app.';
 export const zuAlt = (stand, regeln) => regeln < 4 && Object.values(stand?.stufe ?? {}).some(n => n > 3);
 
 function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
@@ -123,11 +132,12 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   // Vor Regeln 10 zieht immer die volle Truppe ohne Ausbau los, und niemand geht verloren
   const alt = regeln < 10, wer = alt ? { ...s, krieger: undefined } : s; if (alt) l.alt = true;
   l.truppe = bereiteTruppe(wer); l.bonus = bonus(wer); if (alt) l.bonus.altWeg = true;   // altWeg: ihre Krieger kennen den Weg durch eine Mauerlücke nicht
-  if (regeln < 10 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };   // sonst rechnet die alte App mit einem anderen Feld als der Server
+  if (regeln >= 11 && art === 'dorf') l.wehr = true;
+  if (regeln < 11 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };   // sonst rechnet die alte App mit einem anderen Feld als der Server
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };   // die ältere App rechnet mit voller Mauer, der Server dann auch
   if (regeln < 4) { if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) }; } else if (art === 'dorf' || art === 'schlacht') l.kraft = kampfkraft(wer);
   s.laufend = l;
-  return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
+  return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, wehr: l.wehr, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
 }
 
 // Krieger eines beendeten Kampfs abziehen: `uebrig` sind die nicht abgesetzten; ohne Angabe gilt die ganze Truppe als eingesetzt
@@ -164,7 +174,7 @@ function kampfEnde(s, d, { jetzt, erlaubt }) {
     if (l.art === 'bot') { s.botSchutz = Object.fromEntries(Object.entries(s.botSchutz ?? {}).filter(([, bis]) => bis > jetzt));
       if (runen > 0) s.botSchutz['bot-' + l.bot] = jetzt + SCHUTZ_STUNDEN * H; a.bot = l.bot; a.name = l.name; }
     else { a.opfer = l.opfer; a.name = l.name; a.geraubt = roh;   // geraubt: was dem Opfer fehlt (ohne Methalle des Angreifers)
-      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh }; }
+      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh, fallen: ausgeloestIn(r) }; }
   }
   return { ok: true, antwort: a };
 }
@@ -174,6 +184,9 @@ function imWeg(s, regeln, ort) {
   if (regeln < 8 && s.wild) s.wild.liste = s.wild.liste.filter(w => passt([w], ort).ok);
   return hindernisse(s);
 }
+
+// Ältere Apps sehen die Verteidigungen nicht: steht dort eine, sagt die Meldung, woran es liegt
+const altUndWehr = (s, regeln, ort) => regeln < 11 && s.orte.some(o => istWehr(o.art) && o.id !== ort.id && !passt([o], ort).ok);
 
 // ---------- alle Aktionen ----------
 // stand: das Dorf (wird nicht verändert); aktion: { name, daten }; umgebung: { jetzt, wurf: () => 0…1, schutzOnline,
@@ -198,7 +211,7 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
       const max = hoechstens(d.art, s.stufe); if (anzahl(s.orte, d.art) >= max) return nein(max === 1 ? 'Steht schon' : `Alle ${max} gesetzt`);
       const ort = rasterOrt({ id: neueId(s.orte, d.art), art: d.art, x: +d.x, z: +d.z, r: +d.r || 0 });
       if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein('Ort fehlt');
-      const p = passt(imWeg(s, regeln, ort), ort, landFuer(s)); if (!p.ok) return nein(p.grund);
+      const p = passt(imWeg(s, regeln, ort), ort, landFuer(s)); if (!p.ok) return nein(altUndWehr(s, regeln, ort) ? UPDATE_NOETIG : p.grund);
       if (b.geb && s.stufe[b.geb] === 0) { if (anzahl(s.orte, d.art) > 0) return nein('Wird schon gebaut'); const k = kannVerbessern(s, b.geb); if (!k.ok) return nein(k.grund); verbessere(s, b.geb, jetzt); }
       else if (b.stueck) { if (!bezahle(s, s.ohneGold ? { ...b.stueck, gold: 0 } : b.stueck)) return nein('Zu wenig Rohstoffe'); }
       else if (b.gold) { const hat = s.besitz?.[d.art] ?? 0;   // besonderer Schmuck: einmal bezahlt, danach frei
@@ -210,7 +223,7 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
       const o = s.orte.find(q => q.id === d.id); if (!o) return nein('Gebäude nicht gefunden');
       const ort = rasterOrt({ ...o, x: +d.x, z: +d.z, r: +d.r || 0 });
       if (![ort.x, ort.z, ort.r].every(Number.isFinite)) return nein('Ort fehlt');
-      const p = passt(imWeg(s, regeln, ort).filter(q => q.id !== o.id), ort, landFuer(s)); if (!p.ok) return nein(p.grund);
+      const p = passt(imWeg(s, regeln, ort).filter(q => q.id !== o.id), ort, landFuer(s)); if (!p.ok) return nein(altUndWehr(s, regeln, ort) ? UPDATE_NOETIG : p.grund);
       Object.assign(o, { x: ort.x, z: ort.z, r: ort.r }); e = fertig(true, { ort: o }); break; }
     case 'entfernen': {
       const o = s.orte.find(q => q.id === d.id); if (!o) return nein('Gebäude nicht gefunden');
@@ -256,6 +269,7 @@ export function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline
       const n = bildeAus(s, jetzt, d.art); if (!n) return nein('Zu wenig Rohstoffe'); e = fertig(true, { zahl: n }); break; }
     case 'kriegerSofort': if (!goldFuerKrieger(s, jetzt, d.was)) return nein('Nichts zu beschleunigen'); if (!sofortKrieger(s, jetzt, d.was)) return nein('Zu wenig Gold'); e = fertig(true); break;
     case 'raeumen': { const r = raeume(s, d.id); if (!r) return nein('Ist schon weg'); e = fertig(true, r); break; }   // Baum fällen, Felsen wegräumen
+    case 'scharf': { if (!ausgeloeste(s).some(o => d.id == null || o.id === d.id)) return nein('Alle Fallgruben sind scharf'); const n = machScharf(s, d.id ?? null); if (!n) return nein('Zu wenig Rohstoffe'); e = fertig(true, { zahl: n }); break; }
     case 'gesehen':   // Hinweise, die nur einmal kommen (kein Einfluss auf das Spiel)
       if (d.kapitel === 2 || d.kapitel === 3) { s.kapitel2Gesehen = true; if (d.kapitel === 3) s.kapitel3Gesehen = true; }
       if (Array.isArray(d.berichte)) s.berichte = [...(s.berichte ?? []), ...d.berichte.filter(x => typeof x === 'string' || Number.isInteger(x)).slice(0, 50)].slice(-50);

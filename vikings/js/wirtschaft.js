@@ -12,7 +12,7 @@ export const rohBild = k => `<img class="roh" src="bilder/roh/${k}-128.webp" alt
 export const MAX_STUFE = 10;   // seit 22.12. (vorher 3), Werte und Zeiten vom User so bestätigt (STUFEN-PLAN.md)
 const MIN = 60 * 1000;
 import { BAUARTEN, startOrte, alteOrte, rasterOrt, passt, freierPlatz, stueckStufe, landFuer, landFelder, hindernisse, dorfplatz, ausmass } from './dorfplan.js';
-import { mulberry32, MAUER_LEBEN, TURM_SCHADEN, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, EINHEITEN, AUSBAU, GRUND_PLAETZE, plaetzeVon } from './sim.js';
+import { mulberry32, MAUER_LEBEN, TURM_SCHADEN, WEHR_SCHADEN, DOERFER, dorfVorher, KAPITEL, SCHLACHTEN, TRUPPE, BAUTEN, EINHEITEN, AUSBAU, GRUND_PLAETZE, plaetzeVon } from './sim.js';
 
 // Je Gebäude: kosten[stufe] = was die Verbesserung AUF diese Stufe kostet, zeit[stufe] in Minuten.
 // prod: Rohstoff, der je Stunde entsteht; lager: so viele Stunden füllt sich das eigene Lager, bevor es voll ist.
@@ -39,6 +39,15 @@ export const DORF_GEBAEUDE = {
   wachturm:      { name: 'Wachtürme', was: 'Bis zu zwei Türme, ab Stufe 6 drei, frei aufzustellen. Ihre Schützen schießen auf Angreifer.',
     pfeil: TURM_SCHADEN,
     kosten: { 1: { holz: 200, lehm: 50, eisen: 30 }, 2: { holz: 600, lehm: 200, eisen: 200 }, 3: { holz: 1000, lehm: 1400, eisen: 500 } }, zeit: { 1: 2, 2: 6, 3: 30 } },
+  // Verteidigungen (seit 26.12., Wunsch des Users; Zahlen ein Vorschlag). ab: so weit muss das Langhaus für den ersten Bau sein
+  falle:         { name: 'Fallgruben', was: 'Angreifer sehen sie nicht. Wer hineinläuft, wird verletzt und steckt kurz fest. Danach musst du sie wieder scharf machen.', ab: 2, wehr: WEHR_SCHADEN.falle,
+    kosten: { 1: { holz: 200, eisen: 50 }, 2: { holz: 400, lehm: 100, eisen: 150 }, 3: { holz: 900, lehm: 300, eisen: 400 } }, zeit: { 1: 2, 2: 5, 3: 25 } },
+  speerschleuder: { name: 'Speerschleuder', was: 'Schießt weit und hart auf den stärksten Krieger in Reichweite. Ab Stufe 6 darfst du zwei aufstellen.', ab: 3, wehr: WEHR_SCHADEN.speerschleuder,
+    kosten: { 1: { holz: 500, lehm: 150, eisen: 300 }, 2: { holz: 800, lehm: 300, eisen: 500 }, 3: { holz: 1300, lehm: 600, eisen: 900 } }, zeit: { 1: 5, 2: 10, 3: 35 } },
+  katapult:      { name: 'Katapult', was: 'Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.', ab: 4, wehr: WEHR_SCHADEN.katapult,
+    kosten: { 1: { holz: 1000, lehm: 500, eisen: 400 }, 2: { holz: 1400, lehm: 800, eisen: 600 }, 3: { holz: 2000, lehm: 1200, eisen: 900 } }, zeit: { 1: 10, 2: 20, 3: 45 } },
+  pechkessel:    { name: 'Pechkessel', was: 'Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.', ab: 5, wehr: WEHR_SCHADEN.pechkessel,
+    kosten: { 1: { holz: 600, lehm: 800, eisen: 600 }, 2: { holz: 900, lehm: 1200, eisen: 900 }, 3: { holz: 1300, lehm: 1700, eisen: 1300 } }, zeit: { 1: 10, 2: 20, 3: 45 } },
   palisade:      { name: 'Palisade', was: 'Die Mauer um dein Dorf. Sie hält Angreifer auf.',
     mauerLeben: MAUER_LEBEN,
     kosten: { 2: { holz: 500, lehm: 300, eisen: 100 }, 3: { holz: 900, lehm: 1200, eisen: 300 } }, zeit: { 2: 5, 3: 25 } },
@@ -60,7 +69,7 @@ for (const g of Object.values(DORF_GEBAEUDE)) for (let s = 4; s <= MAX_STUFE; s+
   g.kosten[s] = Object.fromEntries(Object.entries(g.kosten[3]).map(([r, n]) => [r, rund(n * JE_STUFE ** (s - 3))])); g.zeit[s] = ZEIT_AB_4[s]; }
 // Der allererste Bau kostet zusätzlich Gold, der Ausbau nie (seit 22.12., Wunsch des Users; Höhe ein Vorschlag). Die vier
 // Ersten Schritte zusammen genau das Startgold (50).
-export const ERSTBAU_GOLD = { holzfaeller: 10, lehmgrube: 10, eisenmine: 10, vorratshaus: 20, wachturm: 20, trainingsplatz: 40, schmiede: 40, kaserne: 60, werft: 60, methalle: 80 };
+export const ERSTBAU_GOLD = { holzfaeller: 10, lehmgrube: 10, eisenmine: 10, vorratshaus: 20, wachturm: 20, falle: 20, speerschleuder: 40, katapult: 60, pechkessel: 60, trainingsplatz: 40, schmiede: 40, kaserne: 60, werft: 60, methalle: 80 };
 for (const [g, n] of Object.entries(ERSTBAU_GOLD)) DORF_GEBAEUDE[g].kosten[1].gold = n;
 export const LAGER_STUNDEN = 6;                       // so lange sammelt ein Gebäude, bevor sein eigenes Lager voll ist
 export const GOLD_JE_MINUTE = 2, GOLD_JE_STUNDE = 40;   // Bau sofort fertig: 2 Gold je Minute, was über eine Stunde hinausgeht 40 Gold je Stunde
@@ -77,7 +86,7 @@ export function neuerSpielstand(jetzt) {
 // und hatten mindestens Stufe 1: die bleiben so stehen, wie der User sie kennt.
 export function ergaenze(stand) {
   const alt = !Array.isArray(stand.orte);
-  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt && k !== 'methalle' && k !== 'kaserne' ? 1 : 0;   // Methalle (5.12.) und Kaserne (8.12.) standen nie fest
+  for (const k of Object.keys(DORF_GEBAEUDE)) stand.stufe[k] ??= alt && k !== 'methalle' && k !== 'kaserne' && !DORF_GEBAEUDE[k].wehr ? 1 : 0;   // Methalle (5.12.) und Kaserne (8.12.) standen nie fest
   if (alt) stand.orte = alteOrte();
   if (!alt && (stand.v ?? 0) < 3) stand.orte = stand.orte.map(rasterOrt);   // seit 2.12. auf Feldern (Drehung 90°)
   stand.voll ??= { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }; stand.v = 3;
@@ -108,7 +117,7 @@ export function holeLohn(stand, geb) {
 }
 export const raubzugFrei = stand => stand.stufe.vorratshaus >= 1;
 // Level des Spielers (seit 6.12., Vorschlag): Summe aller Gebäude-Stufen, mindestens 1 (neu 1, alles auf Stufe 3 = 35, alles auf Stufe 10 = 119)
-export const dorfLevel = stand => Math.max(1, Object.keys(DORF_GEBAEUDE).reduce((n, g) => n + (stand.stufe?.[g] ?? 0), 0) - 1);   // −1: die Palisade hat von Anfang an Stufe 1
+export const dorfLevel = stand => Math.max(1, Object.keys(DORF_GEBAEUDE).reduce((n, g) => n + (DORF_GEBAEUDE[g].wehr ? 0 : stand.stufe?.[g] ?? 0), 0) - 1);   // ohne die Verteidigungen vom 26.12., damit Level und Gegner bleiben, wie sie waren. −1: die Palisade hat von Anfang an Stufe 1
 // Reichen die Rohstoffe? '' oder der Grund
 export function fehlt(stand, k) {
   const f = ROHSTOFFE.filter(r => (k[r] ?? 0) > stand.roh[r]);
@@ -213,6 +222,7 @@ export function kannVerbessern(stand, geb) {
   if (baustellen(stand).length >= arbeiter(stand)) return arbeiter(stand) === 1
     ? { ok: false, grund: `Es wird schon gebaut: ${DORF_GEBAEUDE[stand.bau.geb].name}` } : { ok: false, grund: 'Alle Bauarbeiter sind beschäftigt' };
   if (geb !== 'langhaus' && ziel > stand.stufe.langhaus + 1) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ziel - 1} bringen` };
+  const ab = DORF_GEBAEUDE[geb].ab; if (ab && stand.stufe.langhaus < ab) return { ok: false, grund: `Zuerst das Langhaus auf Stufe ${ab} bringen` };
   const grund = fehlt(stand, preisFuer(stand, geb, ziel));
   return { ok: !grund, grund, roh: !!grund };
 }
@@ -229,6 +239,16 @@ export function verbessereMauer(stand, o) {
   const ziel = stueckStufe(stand, o) + 1; if (!bezahle(stand, mauerPreis(ziel))) return false;
   o.s = ziel; stand.stufe.palisade = Math.max(stand.stufe.palisade, ziel); return true;
 }
+// Ausgelöste Fallgruben wieder scharf machen (seit 26.12.): Preis je Stück in Holz. id: nur diese, sonst alle, so weit das Holz reicht. Gibt die Anzahl zurück.
+export const scharfPreis = stand => ({ holz: 20 + 10 * Math.max(1, stand.stufe?.falle ?? 1) });
+export const ausgeloeste = stand => (stand.orte ?? []).filter(o => o.art === 'falle' && o.aus);
+export function machScharf(stand, id = null) {
+  let n = 0; for (const o of ausgeloeste(stand)) { if (id && o.id !== id) continue; if (!bezahle(stand, scharfPreis(stand))) break; delete o.aus; n++; }
+  return n;
+}
+// Nach einem Überfall: diese Fallgruben haben ausgelöst
+export function loeseAus(stand, ids) { let n = 0; for (const o of stand.orte ?? []) if (o.art === 'falle' && !o.aus && ids?.includes(o.id)) { o.aus = true; n++; } return n; }
+export const ausgeloestIn = kampf => kampf.bauten.filter(b => b.typ === 'falle' && b.aus && b.id).map(b => b.id);
 export function verbessere(stand, geb, jetzt) {
   if (!kannVerbessern(stand, geb).ok) return false;
   aktualisiere(stand, jetzt);
@@ -434,6 +454,10 @@ export function wirkung(geb, s, landMin = 0) {
   if (geb === 'werft') return `Kriegsschrei ${g.schrei[s].toLocaleString('de')} Sekunden`;
   if (geb === 'methalle') return s ? `+${Math.round(g.beute[s] * 100)} % Beute je Raubzug` : 'noch keine Feste';
   if (geb === 'wachturm') return `${g.pfeil[s]} Schaden je Pfeil`;
+  if (geb === 'katapult') return `${g.wehr[s]} Schaden je Stein`;
+  if (geb === 'speerschleuder') return `${g.wehr[s]} Schaden je Speer`;
+  if (geb === 'pechkessel') return `${g.wehr[s]} Schaden alle ${BAUTEN.pechkessel.takt.toLocaleString('de')} Sekunden`;
+  if (geb === 'falle') return `${g.wehr[s]} Schaden, hält ${BAUTEN.falle.halt.toLocaleString('de')} Sekunden fest`;
   if (geb === 'palisade') return `${g.mauerLeben[s]} Leben je Mauerstück` + (s === 1 ? ' (Holzpfähle)' : s === 2 ? ' (Pfähle auf Steinfundament)' : s === 3 ? ' (Steinmauer mit Pfählen)' : '');
   return '';
 }

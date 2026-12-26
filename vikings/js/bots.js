@@ -9,8 +9,8 @@
 // - botUeberfall rechnet aus, wie ein Bot das Dorf des Spielers überfällt (Raubzug mit dem klugen Computer-Spieler).
 //   Verlust wie bei echten Überfällen: höchstens BEUTE_ANTEIL aus zerstörten Lagern, danach SCHUTZ_STUNDEN Schutz.
 import { mulberry32, Raubzug, botEingaben } from './sim.js';
-import { DORF_GEBAEUDE, MAX_STUFE, ROHSTOFFE, neuerSpielstand, dorfLevel, lagerGrenze, bonus, aufstellung, raubzugFrei, ersteSchritte } from './wirtschaft.js';
-import { alteOrte, freierPlatz, neueId, landVon } from './dorfplan.js';
+import { DORF_GEBAEUDE, MAX_STUFE, ROHSTOFFE, neuerSpielstand, dorfLevel, lagerGrenze, bonus, aufstellung, raubzugFrei, ersteSchritte, loeseAus, ausgeloestIn } from './wirtschaft.js';
+import { alteOrte, freierPlatz, neueId, landVon, hoechstens } from './dorfplan.js';
 import { alsZiel, angriffsOrt } from './ziel.js';
 
 export const BOT_ZAHL = 400;
@@ -98,12 +98,21 @@ export function botStand(n, jetzt) {
   const gesetzt = [];
   for (const o of [...orte].sort((a, b) => reihe(a) - reihe(b))) { const p = freierPlatz(gesetzt, o.art, o.x, o.z, o.r ?? 0, landVon(80));   // 80 Felder wie bis 25.12.: die Computer-Dörfer bleiben gleich
     if (p && (reihe(o) !== 1 || Math.hypot(p.x - o.x, p.z - o.z) < 0.5)) gesetzt.push({ ...p, id: neueId(gesetzt, o.art) }); }
-  st.orte = gesetzt;
+  st.orte = gesetzt; stelleWehrAuf(st, level, mulberry32(4711 + n * 15485863 % 1e9));   // eigener Zufall: alles andere bleibt gleich
   // Lager: zwischen 30 und 90 % der Grenze, jeden halben Tag neu gefüllt
   const lr = mulberry32(77 + n * 31 + Math.floor(jetzt / (12 * H)) * 7);
   st.roh = Object.fromEntries(ROHSTOFFE.map(k => [k, Math.round(lagerGrenze(st, k) * (0.3 + 0.6 * lr()))]));
   st.schritte = Object.fromEntries(Object.keys(st.schritte ?? {}).map(k => [k, true]));
   return st;
+}
+// Verteidigungen eines Bots (seit 26.12.): je nach Langhaus, nicht jeder hat alles. Ihre Stufen zählen nicht zum Level.
+function stelleWehrAuf(st, level, r) {
+  const lh = st.stufe.langhaus, land = landVon(80);
+  for (const [art, wo] of [['falle', [[-12, -22], [12, -22], [-22, 0], [22, 0], [0, 14], [-8, -24], [8, -24], [0, -22]]], ['speerschleuder', [[-10, -22], [10, -22]]], ['katapult', [[8, -4], [-8, -4]]], ['pechkessel', [[-22, -12], [22, -12], [0, -24]]]]) {
+    const da = r() < 0.75, g = DORF_GEBAEUDE[art]; if (lh < g.ab || !da) continue;
+    st.stufe[art] = Math.max(1, Math.min(MAX_STUFE, lh - 1));
+    for (const [x, z] of wo.slice(0, hoechstens(art, st.stufe))) { const p = freierPlatz(st.orte, art, x + Math.round((r() - 0.5) * 4), z, 0, land);
+      if (p && Math.hypot(p.x - x, p.z - z) < 14) st.orte.push({ ...p, id: neueId(st.orte, art) }); } }
 }
 const botRuhm = (n, level) => Math.max(0, Math.round(level * 18 + (mulberry32(13 + n)() - 0.5) * 60));
 
@@ -150,9 +159,10 @@ export function botUeberfall(stand, jetzt, wurf = 0.5) {
   const runen = kampf.runen(), weg = {};
   for (const k of ROHSTOFFE) { const v = Math.max(0, Math.min(stand.roh[k] ?? 0, kampf.beute[k] ?? 0)); stand.roh[k] = (stand.roh[k] ?? 0) - v; if (v) weg[k] = v; }
   stand.botAngriff ??= {};
+  const fallen = loeseAus(stand, ausgeloestIn(kampf));
   if (runen >= 1) stand.botAngriff.schutz = jetzt + SCHUTZ_STUNDEN * H;
   planeBotAngriff(stand, jetzt, (wurf * 7.31) % 1);
-  const bericht = { id: 'b' + jetzt, zeit: jetzt, bot: n, name: botName(n), runen, prozent: kampf.prozent(), beute: weg, seed };
+  const bericht = { id: 'b' + jetzt, zeit: jetzt, bot: n, name: botName(n), runen, prozent: kampf.prozent(), beute: weg, seed, ...(fallen ? { fallen } : null) };
   stand.botBerichte = [...(stand.botBerichte ?? []), bericht].slice(-20);
   return bericht;
 }

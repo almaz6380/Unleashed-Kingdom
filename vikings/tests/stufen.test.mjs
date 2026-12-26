@@ -65,7 +65,7 @@ console.log('Server');
 console.log('Computer-Wikinger');
 { const T = t => Array.from({ length: BOT_ZAHL }, (_, n) => botLevel(n, t)), spaet = T(BOT_GRUPPEN + 120 * 864e5);
   ok(Math.min(...spaet) <= 3 && Math.max(...spaet) === BOT_MAX_LEVEL && Math.max(...T(BOT_GRUPPEN - 1)) <= 38, 'auch nach Monaten gibt es schwache und starke Gegner');
-  const n = spaet.indexOf(BOT_MAX_LEVEL); ok(Object.values(botStand(n, BOT_GRUPPEN + 120 * 864e5).stufe).every(v => v === 10), 'der stärkste hat alles auf Stufe 10'); }
+  const n = spaet.indexOf(BOT_MAX_LEVEL); ok(Object.entries(botStand(n, BOT_GRUPPEN + 120 * 864e5).stufe).every(([g, v]) => G[g].wehr || v === 10), 'der stärkste hat alles auf Stufe 10 (Verteidigungen vom 26.12. je nach Dorf)'); }
 
 console.log('Schwierigkeit (kluger Computer-Spieler, je 4 Kämpfe, beste aus zwei Truppen)');
 const mess = await Promise.all([3, 5, 7, 10].map(s => new Promise((ja, nein) => { const p = fork(fileURLToPath(import.meta.url), ['mess', s]); let m; p.on('message', x => m = x); p.on('exit', () => m ? ja(m) : nein(new Error('Messung ' + s))); })));

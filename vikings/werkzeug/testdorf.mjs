@@ -20,6 +20,10 @@ export function testDorf() {
   nah('holzfaeller', -30, -20); nah('lehmgrube', 30, -20, 90); nah('wachturm', -30, -39); nah('wachturm', 30, -39); nah('wachturm', 30, 8);
   nah('feuerstelle', 0, 2); nah('golddrache', 0, -39); nah('brunnen', 5, 6); for (const x of [-7, 7]) nah('kriegsbanner', x, 11); for (const x of [-8, 8]) nah('kriegsbanner', x, -28);
   for (const x of [-30, -30]) nah('huette', x, 6); nah('runenstein', -6, 5);
+  // Verteidigungen (seit 26.12.): Katapulte innen, Schleudern hinten zwischen den Ringen, Pechkessel an den Seiten, Fallgruben vor der Mauer
+  for (const x of [-4, 6]) nah('katapult', x, -4); for (const x of [-12, 12]) nah('speerschleuder', x, -39);
+  for (const [x, z] of [[-30, -8], [30, -8], [-18, 18]]) nah('pechkessel', x, z);
+  for (const [x, z] of [[-39, -36], [-39, -24], [-39, -12], [-39, 0], [39, -36], [39, -24], [39, -12], [39, 0]]) nah('falle', x, z);
   for (const z of [-33, 15, -9]) for (const x of [-27, -33, 27, 33]) if (anzahl(orte, 'palisade') < hoechstens('palisade', d.stufe)) fest('palisade', x, z);   // Rest: Querstücke zwischen den Ringen
   d.orte = orte;
   const karte = L => Object.fromEntries(L.map((_, i) => [i + 1, 1]));
