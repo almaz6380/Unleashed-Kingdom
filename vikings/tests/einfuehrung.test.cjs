@@ -113,7 +113,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     voll: { holzfaeller: 0, lehmgrube: 0, eisenmine: 0 }, bau: null, raubzuege: 4, karte: { runen: { 1: 3 } } });
   await dorfOeffnen(p); await p.waitForTimeout(3000);
   ok(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent) === 'Neu: Krieger ausbauen', 'altes Dorf mit Raubzügen: kein Willkommen, nur einmal „Neu: Krieger ausbauen“ (seit 1.3)'); await bild(p, '61c-neu-krieger');
-  await p.click('#fZu'); await p.waitForTimeout(1200); await dorfOeffnen(p); await p.waitForTimeout(2500); ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent)), 'danach auch nach neuem Laden Ruhe');
+  await p.click('#fZu'); await p.waitForTimeout(1200); await dorfOeffnen(p); await p.waitForTimeout(2500);
+  ok(await warte(p, () => /Fallgruben/.test(document.getElementById('tipp')?.textContent) && !document.querySelector('#fenster.an')), 'danach nur noch der Tipp zu den Fallgruben (seit 1.4)'); await bild(p, '61d-neu-fallgruben');
+  await p.click('#tipp .tZu'); await p.waitForTimeout(800); await dorfOeffnen(p); await p.waitForTimeout(2500); ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent)), 'danach auch nach neuem Laden Ruhe');
   await p.context().close();
   // ohne vk_tippsPruefung (alle anderen Prüfungen): aus
   p = await kontext(false); await dorfOeffnen(p); await p.waitForTimeout(3000);
