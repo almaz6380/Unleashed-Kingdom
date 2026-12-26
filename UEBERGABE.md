@@ -9,10 +9,9 @@
 > nur intern, nichts eingereicht. Beide Apps sind hochgeladen (iPhone erst im 7. Versuch, vorher hatte GitHub keinen Mac frei). Mit echter E-Mail noch nicht durchgespielt.
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
-> **26.12. abends: Version 1.4 „vier neue Verteidigungen“ in Arbeit** (Plan bestätigt): Katapult, Speerschleuder, Fallgruben, Pechkessel, überall, je vier Modelle (Stufe 1, 4, 7, 10).
-> **Fertig:** Regeln (`REGELN` 11, `tests/wehr.test.mjs`), auch für die Karte (Dorf 4–6, 10–24), Computer-Dörfer und alte Apps (sehen sie nicht, Kämpfe bitgleich mit 1.3). Er hat **alle 16 Modelle bei Tripo erlaubt** (je 40 Credits, einmal je Stück;
-> schwache nur auf seine Ansage neu). Die 4 Katapulte sind erzeugt, Originale in Unleashed2 `vorlagen/katapult-s*`, Prompts in `vikings/werkzeug/stufen/tripo-texte.json`, Bild ging an ihn. **Zugesagt: Die anderen 12 erst, wenn er die Katapulte gesehen hat.**
-> **Offen:** 12 Modelle, Einbau (bis dahin meldet `dorfplan.test.mjs` „jede Stufe hat ihr Modell“), Shop-Reiter, Fenster, Kampf-Bilder, 20 Sprachen, Test-App Nummer 17, Server-Text. Nichts davon ist auf `main`.
+> **26.12. abends: Version 1.4 (Nummer 17) „vier neue Verteidigungen“, nur zum Testen:** Katapult, Speerschleuder, Fallgruben, Pechkessel, überall (`REGELN` 11, `vikings/CLAUDE.md`, letzter Abschnitt).
+> Alle 16 freigegebenen Tripo-Modelle sind erzeugt und eingebaut (je einmal, Originale in Unleashed2 `vorlagen/`); **jedes weitere oder neue Modell braucht wieder sein Ja.** Schwächster Fund: Speerschleuder Stufe 1 (Speer liegt verkehrt herum zum Bogen).
+> Offen: Er fügt den Server-Text mit `REGELN` 11 ein (vom Zweig `claude/vibrant-goodall-e5o0x8`) und testet Nummer 17. `main` und Stores erst nach seinem Ja. Nur am nachgestellten Handy geprüft.
 > **26.12. nachmittags: Version 1.3 (Nummer 16) ist bei BEIDEN Stores eingereicht** (er hat getestet: „Passt, veröffentlichen“). `main` ist auf 1.3 (`REGELN` 10). Apple: 1.2 zurückgezogen (ging sofort), 1.3 mit Build 16 `WAITING_FOR_REVIEW`, erscheint nach Freigabe von selbst. Google: `production` 16 für alle gesetzt, Google prüft.
 > Offen: Ergebnis der Prüfungen, Android-Kauf nie echt geprüft, Mail-Vorlagen. Idee für danach: neue Verteidigung (Katapult, Fallen; Tripo nur mit seinem Ja). Der Absatz darunter ist damit erledigt.
 > **26.12. nachts: Version 1.3 (Nummer 16) gebaut, nur zum Testen:** Krieger einzeln ausbauen, Kaserne bildet aus, neues Aussehen je Stufe, Krieger laufen durch Mauerlücken (`vikings/CLAUDE.md`, letzter Abschnitt, `REGELN` 10).

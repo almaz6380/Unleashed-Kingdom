@@ -1087,3 +1087,16 @@ sofort fertig mit Gold. Zahlen sind mein Vorschlag, nur mit Computer-Spielern ge
   Zwei Grenzen in `sim.test.mjs` sind deshalb weiter. **Werte der Dörfer nicht nachstellen, ohne ältere Apps zu trennen:** sie rechnen mit ihrer eigenen Tabelle.
 - Seit 26.12. auf `main` und bei beiden Stores eingereicht (Nummer 16).
 - Prüfung `tests/krieger.test.cjs [fenster|kampf|sprachen]` (Bilder 90 bis 99).
+
+## Version 1.4: vier Verteidigungen (seit 26.12., Plan vom User bestätigt; `REGELN` 11, Nummer 17)
+Seine Wahl: Katapult, Speerschleuder, Fallgruben, Pechkessel; „Vier Modelle je Stück“; „Überall, auch auf der Karte“. Zahlen sind mein Vorschlag, nur mit Computer-Spielern gemessen.
+- **Regeln** (`js/sim.js` `BAUTEN` mit `wehr`, `WEHR_SCHADEN` je Stufe): Katapult ab Langhaus 4 (Stein trifft den Ort, `mind` = nicht direkt daneben), Speerschleuder ab 3 (stärkster Krieger in Reichweite), Pechkessel ab 5
+  (alle im Umkreis), Fallgruben ab 2 (unsichtbar, einmal, halten 2,5 s fest, zählen nicht zu Prozent und Runen). Eine Stufe je Art für alle Stücke. Ausgelöst = `aus` am Ort, Aktion `scharf`, `scharfPreis` Holz je Grube.
+  Karte: Feld `wehr` in `DOERFER` (Dorf 4–6 und 10–24). Dorf 20 und 24 vertragen keine stärkeren, sonst sind sie unschaffbar. Computer-Dörfer nach Level.
+- **Alte Apps** (Regeln < 11) sehen sie nicht und rechnen genau wie vorher (`wehr.test.mjs` vergleicht 108 Kämpfe).
+- **Aussehen:** `BAUARTEN` mit `wehr` haben vier Modelle (`MODELL_WEHR`: 1, 4, 7, 10), dazwischen Schmuck. Drehung `r` so, dass die Schussrichtung nach vorn zeigt; `dehn` staucht zu hohe Pfähle der Gruben.
+  Gebaut mit `figur-stufen.mjs --art=gebaeude --stufen=…` (7.000 bis 18.000 Flächen) und `texturen-klein.mjs`. Prompts und Nummern: `werkzeug/stufen/tripo-texte.json`. Die Modelle sind starr: Rückstoß als Ganzes, Stein und Speer sind eigene Teile.
+- **Dorf:** Shop-Reiter `wehr`; Fenster schmal an der Seite (`seitlich`, das Bild rückt solange mit `setViewOffset`), `zeigeKreis` = Reichweite (roter Kreis = zu nah fürs Katapult), Schild „Ausgelöst“, ein Knopf macht alle scharf.
+- **Schmuckteile `teil-*`** sind seitdem leichter (1.100 bis 2.600 Flächen): Mauern auf Stufe 9 hatten fast 600.000 Flächen nur für Schmuck. `FASSUNG` 'vikings-22'.
+- Gemessen (nur hier): volles Dorf mit allem 274 MB (Stufe 10) und 271 MB (Stufe 9), 5 Wachen zu sehen; Kampf 269 MB; 1,25 bzw. 1,83 Mio. Flächen. Wie flüssig es läuft, zeigt nur das echte Handy.
+- Prüfung `tests/wehr.test.mjs`, `tests/wehr.test.cjs [dorf|kampf|karte|sprachen]` (Bilder 80 bis 88).
