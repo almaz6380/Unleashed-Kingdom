@@ -9,6 +9,8 @@
 > nur intern, nichts eingereicht. Beide Apps sind hochgeladen (iPhone erst im 7. Versuch, vorher hatte GitHub keinen Mac frei). Mit echter E-Mail noch nicht durchgespielt.
 > **Frist:** Apple nimmt ab April 2027 nur noch Apps an, die mit dem iOS-27-SDK gebaut sind (jetzt iOS 26.5); dann den Bau-Ablauf auf ein neueres Xcode stellen.
 
+> **26.12. nachmittags: Version 1.3 (Nummer 16) ist bei BEIDEN Stores eingereicht** (er hat getestet: „Passt, veröffentlichen“). `main` ist auf 1.3 (`REGELN` 10). Apple: 1.2 zurückgezogen (ging sofort), 1.3 mit Build 16 `WAITING_FOR_REVIEW`, erscheint nach Freigabe von selbst. Google: `production` 16 für alle gesetzt, Google prüft.
+> Offen: Ergebnis der Prüfungen, Android-Kauf nie echt geprüft, Mail-Vorlagen. Idee für danach: neue Verteidigung (Katapult, Fallen; Tripo nur mit seinem Ja). Der Absatz darunter ist damit erledigt.
 > **26.12. nachts: Version 1.3 (Nummer 16) gebaut, nur zum Testen:** Krieger einzeln ausbauen, Kaserne bildet aus, neues Aussehen je Stufe, Krieger laufen durch Mauerlücken (`vikings/CLAUDE.md`, letzter Abschnitt, `REGELN` 10).
 > **Server-Text mit `REGELN` 10 ist laut User drin.** Plan bestätigt: Er testet Nummer 16. Erst nach seinem „Passt, veröffentlichen“: `main`, bei Apple **1.2 zurückziehen** (seine Wahl; `zurueckziehen`, dann `version-anlegen` 1.3, `texte`, `build` 16, `pflicht`, `einreichen`), Google `produktion` 16. Ist 1.2 dann schon frei, entfällt das Zurückziehen und die fünf Zeilen zu 1.2 unter `whatsNew` müssen weg. Entwickler berichten, dass ein Rückzug bei Apple manchmal länger hängt (`CANCELING`).
 > Nummer 16 liegt in TestFlight (`IN_BETA_TESTING`) und im internen Test bei Google. Alle Prüfungen grün, nur am nachgestellten Handy. Apple 1.2 war da noch `WAITING_FOR_REVIEW`.

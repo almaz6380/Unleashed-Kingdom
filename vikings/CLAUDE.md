@@ -1085,4 +1085,5 @@ sofort fertig mit Gold. Zahlen sind mein Vorschlag, nur mit Computer-Spielern ge
 - **Mauerlücken** (Rückmeldung des Users: „Die Krieger sind ein bisschen dumm … statt durch die Lücke durchzulaufen“): `durchLuecke` in `js/sim.js`: Ist ein Stück im Umkreis von `K.UMWEG` 9 m schon offen, gehen sie hindurch.
   Gemessen: 1 bis 2 statt 4 bis 5 zerstörte Stücke je Raubzug. Ohne Ausbau sind Dorf 4 und 5 leichter (2,0 und 1,2 Runen statt 1,0 und 0,2), Dorf 11 schwerer (0); voll ausgebaut fast gleich.
   Zwei Grenzen in `sim.test.mjs` sind deshalb weiter. **Werte der Dörfer nicht nachstellen, ohne ältere Apps zu trennen:** sie rechnen mit ihrer eigenen Tabelle.
+- Seit 26.12. auf `main` und bei beiden Stores eingereicht (Nummer 16).
 - Prüfung `tests/krieger.test.cjs [fenster|kampf|sprachen]` (Bilder 90 bis 99).
