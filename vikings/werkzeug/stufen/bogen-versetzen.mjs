@@ -18,4 +18,5 @@ while(nach.size){const [s]=nach.keys();const R=[];let k=s;while(nach.has(k)){con
  for(const [a,b] of R) push2([a[0],b[0],m],N,u)}
 function push2(q,N,u){const x=(a,b)=>a.map((v,i)=>v-b[i]),e=x(q[1],q[0]),f=x(q[2],q[0]);const nz=e[0]*f[1]-e[1]*f[0];const r=nz*N[2]>0?q:[q[0],q[2],q[1]];r.forEach(v=>push([v,N,u]))}
 console.log('Dreiecke Bogen',n,'Ringe',ringe,'gesamt',o[0].length/9);
-const B=d.getRoot().listBuffers()[0]; ['POSITION','NORMAL','TEXCOORD_0'].forEach((s,k)=>p.setAttribute(s,d.createAccessor().setType(k==2?'VEC2':'VEC3').setArray(new Float32Array(o[k])).setBuffer(B))); p.setIndices(null); await d.transform(weld()); await io.write(aus,d);
+const B=d.getRoot().listBuffers()[0]; ['POSITION','NORMAL','TEXCOORD_0'].forEach((s,k)=>p.setAttribute(s,d.createAccessor().setType(k==2?'VEC2':'VEC3').setArray(new Float32Array(o[k])).setBuffer(B))); p.setIndices(null); o[0].forEach((x,i)=>o[0][i]=x*.5); p.getAttribute('POSITION').setArray(new Float32Array(o[0]));   // auf 1 m Länge wie die anderen Modelle
+  await d.transform(weld()); await io.write(aus,d);
