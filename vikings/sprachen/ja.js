@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "リプレイ",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "<b>{0}</b>にメールを送りました。メール内のリンクをタップすると、村が保存されます。",
 "Ziel der Woche": "今週の目標",
+"Clan gegen Clan": "クラン対クラン",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "今週はクラン同士の対決です。日曜日までに多くのルーンを集めた方が勝ちです。",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "今週はあなたのクランに対戦相手がいません。月曜日に新しく組み合わせが決まります。",
+"Letzte Woche gegen {0}: {1} : {2}": "先週の {0} 戦: {1} : {2}",
 };

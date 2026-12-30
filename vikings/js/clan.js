@@ -220,17 +220,29 @@ export function clanTeil(h) {
       zeigeSpende(m, a.ok ? T`Dein Krieger ist unterwegs zu ${m.name}.` : TF(a.fehler)); };
   }
   // ---------- Ziel der Woche, Truhe, Rangliste der Clans, Einladen ----------
+  // Clan gegen Clan: Gegner der Woche mit beiden Ständen, darunter das Ergebnis der letzten Woche. Kennt der Server das noch nicht, steht hier nichts.
+  function duellHtml(du, c) {
+    if (!du || typeof du !== 'object') return '';
+    const g = du.gegner, l = du.letzte, summe = Math.max(1, du.punkte + (g?.punkte ?? 0));
+    return `<h3>⚔️ ${T('Clan gegen Clan')} <small>🏆 ${du.siege ?? 0}</small></h3>`
+      + (g ? `<p>${T('Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.')}</p>`
+          + `<div class="duell"><span>${S(c.zeichen)} <b>${S(c.name)}</b></span><span>${S(g.zeichen)} <b>${S(g.name)}</b></span></div>`
+          + `<div class="balken duellBalken"><i style="width:${Math.round(100 * du.punkte / summe)}%"></i><span>◆ ${du.punkte} : ${g.punkte} ◆</span></div>`
+        : `<p class="grund">${T('Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.')}</p>`)
+      + (l && l.name ? `<p class="grund">${l.sieg ? '🏆 ' : ''}${T`Letzte Woche gegen ${l.name}: ${l.wir ?? 0} : ${l.sie ?? 0}`}</p>` : '');
+  }
   async function zeigeZiel(meldung = '') {
     stopp(); const c = z.clan;
     h.fenster(kopf() + `<div id="clanZiel"><p>${T('Einen Moment …')}</p></div><p class="grund" id="clanMeld">${S(meldung)}</p>`);
     document.getElementById('fensterInhalt').classList.add('clanFenster'); verbinde();
-    const [st, rang] = await Promise.all([konto.clanZiel(), konto.clanRangliste()]); if (!$('clanZiel')) return;
+    const [st, rang, du] = await Promise.all([konto.clanZiel(), konto.clanRangliste(), konto.clanDuell().catch(() => null)]); if (!$('clanZiel')) return;
     if (!st || st.fehler) { $('clanZiel').innerHTML = `<p class="grund">${S(st?.fehler ?? T('Das Ziel der Woche ist noch nicht eingerichtet.'))}</p>`; return; }
     const ziel = clanZiel(st.mitglieder), voll = st.punkte >= ziel, geholt = h.dorf.truhe === wocheNr(h.jetzt());
     $('clanZiel').innerHTML = `<h3>🎯 ${T('Ziel der Woche')}</h3><p>${T('Jede Rune aus einem Raubzug oder Überfall zählt für den ganzen Clan. Ist das Ziel erreicht, holt sich jeder die Truhe.')}</p>`
       + `<div class="balken"><i style="width:${Math.min(100, Math.round(100 * st.punkte / ziel))}%"></i><span>◆ ${st.punkte} / ${ziel}</span></div>`
       + `<p>🧰 ${lohnHtml(CLAN_TRUHE)}</p><div class="knoepfe">${geholt ? `<span class="grund">${T('Truhe für diese Woche geholt. ✓')}</span>` : `<button id="clanTruhe" ${voll ? '' : 'disabled'}>${T('Truhe öffnen')}</button>`}`
       + `<button class="zwei" id="clanEinladen">${T('➕ Einladen')}</button></div>`
+      + duellHtml(du, c)
       + `<h3>🏆 ${T('Die besten Clans der Woche')}</h3><div id="rangListe">` + (Array.isArray(rang) && rang.length ? rang.map((r, i) => `<div class="${r.id === c.id ? 'ich' : ''}"><span class="nr">${i + 1}</span><span class="wer">${S(r.zeichen)} <b>${S(r.name)}</b> <small>👥 ${r.mitglieder}</small></span><span>◆ ${r.punkte}</span></div>`).join('') : `<p>${T('Noch hat kein Clan Runen gesammelt.')}</p>`) + '</div>';
     if ($('clanTruhe')) $('clanTruhe').onclick = async () => { $('clanTruhe').disabled = true; const a = await h.tuServer('truhe', {}); if (!$('clanZiel')) return; if (a.ok) h.klang('muenzen'); zeigeZiel(a.ok ? T('Die Truhe ist dein!') : TF(a.fehler)); };
     $('clanEinladen').onclick = async () => { const link = konto.einladung(c.name), text = T`Komm in meinen Clan „${c.name}“ bei Vikings: Unleashed Kingdom!`;

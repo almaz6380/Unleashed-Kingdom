@@ -238,6 +238,8 @@ export const clanLoeschen = nachricht => clanRuf('clan_loeschen', { nachricht })
 // Seit Regeln 12 (supabase/etappen.sql): Rangliste, Clan-Ziel der Woche, Rangliste der Clans
 export async function rangliste() { const a = await clanRuf('rangliste'); return a.ok && a.j ? a.j : { fehler: a.fehler || T('Die Rangliste ist noch nicht eingerichtet.') }; }
 export async function clanZiel() { const a = await clanRuf('clan_ziel'); return a.ok ? a.j : { fehler: a.fehler }; }
+// Clan gegen Clan: { punkte, siege, gegner: { name, zeichen, mitglieder, punkte } | null, letzte: { name, wir, sie, sieg } | null }; null, solange der Server das nicht kennt
+export async function clanDuell() { const a = await clanRuf('clan_duell_stand'); return a.ok ? a.j : null; }
 export async function clanRangliste() { const a = await clanRuf('clan_rangliste'); return a.ok ? (a.j ?? []) : { fehler: a.fehler }; }
 // Ein Überfall zum Ansehen: { seed, eingaben, kampf, angreifer_name } oder null
 export async function ueberfallZumAnsehen(id) {

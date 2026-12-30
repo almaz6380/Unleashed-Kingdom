@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Tayangan Ulang",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Kami mengirim email ke <b>{0}</b>. Ketuk tautan di dalamnya, lalu desamu aman.",
 "Ziel der Woche": "Target Mingguan",
+"Clan gegen Clan": "Klan lawan klan",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Minggu ini klan kalian saling berhadapan. Yang mengumpulkan rune terbanyak sampai hari Minggu menang.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Klanmu tidak punya lawan minggu ini. Undian baru dilakukan hari Senin.",
+"Letzte Woche gegen {0}: {1} : {2}": "Minggu lalu melawan {0}: {1} : {2}",
 };

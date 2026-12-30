@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Replay",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Abbiamo inviato un'email a <b>{0}</b>. Tocca il link al suo interno e il tuo villaggio sarà al sicuro.",
 "Ziel der Woche": "Obiettivo della settimana",
+"Clan gegen Clan": "Clan contro clan",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Questa settimana i vostri clan si sfidano. Vince chi raccoglie più rune entro domenica.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Questa settimana il tuo clan non ha avversari. Lunedì si sorteggia di nuovo.",
+"Letzte Woche gegen {0}: {1} : {2}": "La settimana scorsa contro {0}: {1} : {2}",
 };

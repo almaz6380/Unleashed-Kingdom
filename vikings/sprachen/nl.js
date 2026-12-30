@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Herhaling",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "We hebben een e-mail gestuurd naar <b>{0}</b>. Tik op de link erin, dan is je dorp veiliggesteld.",
 "Ziel der Woche": "Weekdoel",
+"Clan gegen Clan": "Clan tegen clan",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Deze week nemen jullie clans het tegen elkaar op. Wie tot zondag de meeste runen verzamelt, wint.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Je clan heeft deze week geen tegenstander. Maandag wordt er opnieuw geloot.",
+"Letzte Woche gegen {0}: {1} : {2}": "Vorige week tegen {0}: {1} : {2}",
 };

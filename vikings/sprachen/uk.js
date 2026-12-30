@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Повтор",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Ми надіслали листа на <b>{0}</b>. Натисни посилання в ньому — і твоє село буде збережено.",
 "Ziel der Woche": "Ціль тижня",
+"Clan gegen Clan": "Клан проти клану",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Цього тижня ваші клани змагаються. Перемагає той, хто до неділі збере більше рун.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Цього тижня ваш клан не має суперника. У понеділок буде нове жеребкування.",
+"Letzte Woche gegen {0}: {1} : {2}": "Минулого тижня проти {0}: {1} : {2}",
 };

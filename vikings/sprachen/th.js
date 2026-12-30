@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "รีเพลย์",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "เราส่งอีเมลไปที่ <b>{0}</b> แล้ว แตะลิงก์ในอีเมลเพื่อบันทึกหมู่บ้านของคุณ",
 "Ziel der Woche": "เป้าหมายประจำสัปดาห์",
+"Clan gegen Clan": "แคลนปะทะแคลน",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "สัปดาห์นี้แคลนของพวกคุณต้องประชันกัน ใครเก็บรูนได้มากกว่าภายในวันอาทิตย์เป็นฝ่ายชนะ",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "สัปดาห์นี้แคลนของคุณไม่มีคู่แข่ง วันจันทร์จะจับคู่ใหม่",
+"Letzte Woche gegen {0}: {1} : {2}": "สัปดาห์ที่แล้วพบกับ {0}: {1} : {2}",
 };

@@ -29,7 +29,7 @@ create policy \"eigenen anlegen\" on public.spielstand for insert to authenticat
 create policy \"eigenen aendern\" on public.spielstand for update to authenticated using (nutzer = auth.uid());
 grant select, insert, update on public.spielstand to authenticated; grant all on all tables in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;" >/dev/null
-for f in ueberfall namen clans clans bots bots server server etappen etappen kauf kauf loeschen loeschen verwerfen verwerfen; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
+for f in ueberfall namen clans clans bots bots server server etappen etappen wettstreit wettstreit kauf kauf loeschen loeschen verwerfen verwerfen; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
   cp "supabase/$f.sql" "$SQL"; out=$($P "psql -X -q -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1) || { echo "  ✗ supabase/$f.sql: $out"; exit 1; }
 done
 echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, server.sql, kauf.sql, loeschen.sql und verwerfen.sql (zweimal) laufen ohne Fehler"
@@ -147,6 +147,14 @@ for i in 1 2 3 4 5 6 7; do q "$S select public.spende_merken('$A', '$B', 'axt')"
 ok "$(q "$S select jsonb_array_length(public.spenden_holen('$B'))")" "6" "höchstens 6 warten beim Freund"
 ok "$(als $B "select count(*) from public.clan_nachricht where art = 'info' and inhalt like 'Ragnar%Astrid'" )" "8" "der Clan sieht im Chat, wer wem Krieger schickt"
 ok "$(als $A "select public.spenden_holen('$A')" | grep -c denied)$(als $A "select count(*) from public.clan_spende" | grep -c denied)" "11" "das Handy kommt an die Spenden nicht heran"
+
+echo "Clan gegen Clan (wettstreit.sql)"
+ok "$(als $A "select (d->'gegner'->>'name') || ' ' || (d->>'punkte') || ':' || (d->'gegner'->>'punkte') || ' ' || (d->>'siege') || ' ' || (d->'letzte' is null or d->>'letzte' is null) from public.clan_duell_stand() d")" "Raben 5:1 0 true" "die zwei Clans treten diese Woche gegeneinander an, beide Stände sind zu sehen"
+ok "$(q "select count(*) from public.clan_duell")" "1" "ein zweiter Blick legt kein zweites Paar an"
+q "insert into public.clan_duell (woche, a, b) select woche - 1, a, b from public.clan_duell; insert into public.clan_punkte (clan, woche, punkte) select clan, woche - 1, punkte from public.clan_punkte;" >/dev/null
+ok "$(als $A "select (d->>'siege') || ' ' || (d->'letzte'->>'name') || ' ' || (d->'letzte'->>'wir') || ':' || (d->'letzte'->>'sie') || ' ' || (d->'letzte'->>'sieg') from public.clan_duell_stand() d")" "1 Raben 5:1 true" "nach der Woche: Sieg für den Clan mit mehr Runen, er zählt mit"
+ok "$(als $C "select (d->>'siege') || ' ' || (d->'letzte'->>'wir') || ':' || (d->'letzte'->>'sie') || ' ' || (d->'letzte'->>'sieg') from public.clan_duell_stand() d")" "0 1:5 false" "der Verlierer sieht dasselbe Ergebnis von seiner Seite"
+ok "$(q "set role anon; select public.clan_duell_stand()" | grep -c denied)$(als $A "select public.clan_duell_paare()" | grep -c denied)$(als $A "select count(*) from public.clan_duell" | grep -c denied)" "111" "ohne Anmeldung kein Wettstreit, und das Handy legt keine Paare an"
 
 als $A "select public.clan_verlassen()" >/dev/null
 ok "$(als $B "select (public.mein_clan()->>'anfuehrer') = '$B'")" "t" "Anführer geht: Astrid wird Anführerin"

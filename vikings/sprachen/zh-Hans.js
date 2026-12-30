@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "回放",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "我们已向<b>{0}</b>发送了一封邮件。点击其中的链接，你的村庄就保存好了。",
 "Ziel der Woche": "本周目标",
+"Clan gegen Clan": "部落对部落",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "本周你们的部落互相较量。到周日为止收集符文更多的一方获胜。",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "本周你的部落没有对手。周一重新抽签。",
+"Letzte Woche gegen {0}: {1} : {2}": "上周对阵 {0}：{1} : {2}",
 };

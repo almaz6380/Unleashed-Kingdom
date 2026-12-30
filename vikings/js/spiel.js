@@ -698,7 +698,13 @@ function passeAn() {
     for (const [x, z] of [[-HX, -HZ], [HX, -HZ], [-HX, HZ], [HX, HZ]]) { _p.set(x, 0, z).project(camera); if (_p.x < xl || _p.x > xr || _p.y > oben || _p.y < unten) passt = false; }
     if (passt) { kam.dMax = d; break; } }
   kam.dMax ||= 120; kam.dStart = kam.dMax * 0.42;
-  if (!kam.fertig) { const ganz = Q.has('auto') || !!WDH; kam.d = ganz ? kam.dMax * 0.8 : kam.dStart; kam.x = ganz ? 0 : 1; kam.s = ganz ? 0 : -1; kam.fertig = true; }
+  if (!kam.fertig) { const ganz = Q.has('auto') || !!WDH; kam.d = ganz ? kam.dMax * 0.8 : kam.dStart; kam.x = ganz ? 0 : 1; kam.s = ganz ? 0 : -1; kam.fertig = true;
+    // Seit Regeln 12 startet der Raubzug näher am Dorf (0,36 statt 0,42). Damit die Wiese vor der Palisade, auf der man absetzt, nicht unter
+    // die Karten rutscht, wandert der Blick so weit nach vorn, bis 6 m vor der Mauer frei über den Karten liegen. Passt das Dorf dann oben
+    // nicht mehr ins Bild, bleibt es beim alten Abstand.
+    if (!ganz && !SCHLACHT && MAUER) { const alt = { d: kam.d, s: kam.s }, frei = ndc(h - RAND.unten - 46); kam.d = kam.dMax * 0.36; let gut = false;
+      for (let i = 0; i < 40 && !gut; i++) { setzeKamera(); _p.set(0, 0, MAUER.z1 + 6).project(camera); if (_p.y >= frei) gut = true; else kam.s += 0.5; }
+      setzeKamera(); _p.set(0, 2, MAUER.z0).project(camera); if (!gut || _p.y > ndc(RAND.oben + 8)) Object.assign(kam, alt); } }
   else Object.assign(kam, merk);
   kam.d = klemme(kam.d, kam.dMax * 0.3, kam.dMax); setzeKamera();
 }

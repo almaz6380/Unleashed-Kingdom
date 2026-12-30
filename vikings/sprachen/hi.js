@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "रीप्ले",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "हमने <b>{0}</b> पर ईमेल भेजा है। उसमें दिए लिंक पर टैप करें, फिर आपका गाँव सुरक्षित हो जाएगा।",
 "Ziel der Woche": "सप्ताह का लक्ष्य",
+"Clan gegen Clan": "क्लैन बनाम क्लैन",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "इस हफ़्ते आपके क्लैन आमने-सामने हैं। रविवार तक जो ज़्यादा रून जुटाएगा, वही जीतेगा।",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "इस हफ़्ते आपके क्लैन का कोई प्रतिद्वंद्वी नहीं है। सोमवार को नई जोड़ियाँ बनेंगी।",
+"Letzte Woche gegen {0}: {1} : {2}": "पिछले हफ़्ते {0} के ख़िलाफ़: {1} : {2}",
 };

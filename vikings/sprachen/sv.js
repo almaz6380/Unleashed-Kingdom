@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Repris",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Vi har skickat ett mejl till <b>{0}</b>. Tryck på länken i det, så är din by säkrad.",
 "Ziel der Woche": "Veckans mål",
+"Clan gegen Clan": "Klan mot klan",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Den här veckan möts era klaner. Den som samlar flest runor till söndag vinner.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Din klan har ingen motståndare den här veckan. På måndag lottas det på nytt.",
+"Letzte Woche gegen {0}: {1} : {2}": "Förra veckan mot {0}: {1} : {2}",
 };

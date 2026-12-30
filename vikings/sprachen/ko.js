@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "다시 보기",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "<b>{0}</b> 주소로 이메일을 보냈어요. 메일 속 링크를 누르면 마을이 저장돼요.",
 "Ziel der Woche": "이번 주 목표",
+"Clan gegen Clan": "클랜 대 클랜",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "이번 주에는 두 클랜이 맞붙습니다. 일요일까지 룬을 더 많이 모은 쪽이 승리합니다.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "이번 주에는 클랜의 상대가 없습니다. 월요일에 새로 추첨합니다.",
+"Letzte Woche gegen {0}: {1} : {2}": "지난주 {0} 상대: {1} : {2}",
 };

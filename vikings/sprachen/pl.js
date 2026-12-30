@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Powtórka",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Wysłaliśmy e-mail na adres <b>{0}</b>. Stuknij link w wiadomości, a twoja wioska będzie zabezpieczona.",
 "Ziel der Woche": "Cel tygodnia",
+"Clan gegen Clan": "Klan kontra klan",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "W tym tygodniu wasze klany mierzą się ze sobą. Wygrywa ten, kto do niedzieli zbierze więcej run.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "W tym tygodniu twój klan nie ma przeciwnika. W poniedziałek nowe losowanie.",
+"Letzte Woche gegen {0}: {1} : {2}": "W zeszłym tygodniu przeciwko {0}: {1} : {2}",
 };

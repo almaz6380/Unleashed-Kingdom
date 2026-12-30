@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Xem lại",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Chúng tôi đã gửi email đến <b>{0}</b>. Chạm vào liên kết trong đó là làng của bạn được lưu giữ.",
 "Ziel der Woche": "Mục tiêu tuần",
+"Clan gegen Clan": "Bang đấu bang",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Tuần này hai bang đối đầu nhau. Bên nào gom được nhiều rune hơn trước Chủ nhật sẽ thắng.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Tuần này bang của bạn không có đối thủ. Thứ Hai sẽ bốc thăm lại.",
+"Letzte Woche gegen {0}: {1} : {2}": "Tuần trước gặp {0}: {1} : {2}",
 };

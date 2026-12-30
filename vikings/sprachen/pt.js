@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Replay",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Enviamos um e-mail para <b>{0}</b>. Toque no link dele e sua aldeia estará protegida.",
 "Ziel der Woche": "Meta da semana",
+"Clan gegen Clan": "Clã contra clã",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Esta semana os vossos clãs enfrentam-se. Ganha quem juntar mais runas até domingo.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "O teu clã não tem adversário esta semana. Na segunda-feira há novo sorteio.",
+"Letzte Woche gegen {0}: {1} : {2}": "Semana passada contra {0}: {1} : {2}",
 };

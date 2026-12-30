@@ -343,7 +343,7 @@ function wegeAus() {
     for (const z of meine) w.push([p.x + (i - 1) * 1.5, p.z + 1.5], z);
     return w.length ? w : [[p.x - 3, p.z + 2], [p.x + 3, p.z + 2], [p.x, p.z - 3]]; });
 }
-function neueWege() { wachStand = ''; const w = wegeAus(); figuren.filter(f => !f.baut).forEach((f, i) => { f.weg = w[i % 3]; f.ziel %= f.weg.length; }); }
+function neueWege() { wachStand = ''; const w = wegeAus(); figuren.filter(f => !f.baut).forEach((f, i) => { f.weg = i < 3 ? w[i] : [...w[i % 3]].reverse(); f.ziel %= f.weg.length; }); }
 const figuren = [];
 // look { typ, stufe }: Aussehen je Ausbau-Stufe (js/stufenlook.js), auch für die Waffen (bewaffne)
 const bewaffne = (m, vorlage, name, hoehe, seite, look) => haengeAn(m, vorlage.scene, WAFFEN[name], hoehe, seite)?.traverse(o => { if (o.isMesh && look) o.material = faerbeWaffe(o.material.clone(), name, look, o.geometry); });
@@ -400,6 +400,11 @@ async function baueFiguren() {
   // Baustelle: einer hämmert am Gebäude, das gerade gebaut wird, sonst am Baumaterial (stelleArbeiter)
   const b = neueFigur(kr, 1.8, 0xc8d4ff); if (b) { b.baut = true; b.spiele = spiele; figuren.push(b); }
   stelleArbeiter();
+  // Mehr Leben im Dorf (seit Regeln 12): drei weitere Dorfleute aus den schon geladenen Figuren, anders gefärbt, auf denselben Wegen
+  // in Gegenrichtung und mit eigenem Schritt. In der sparsamen Stufe nicht.
+  if (GRAFIK !== 'sparsam') [[sch, 1.65, 0xe8c9a8, 1.3], [kr, 1.75, 0xb9c7a0, 1.45], [sch, 1.6, 0xc9b6e0, 1.2]].forEach(([g, hoch, ton, tempo], i) => {
+    const f = neueFigur(g, hoch, ton); if (!f) return; const weg = [...wege[i]].reverse(), ab = Math.floor(weg.length / 2);
+    Object.assign(f, { weg, ziel: (ab + 1) % weg.length, pause: i * 1.5, tempo, spiele }); f.grp.position.set(weg[ab][0] + 0.8, 0, weg[ab][1] - 0.8); figuren.push(f); });
   stand.figuren = figuren.length;
 }
 function stelleArbeiter() {

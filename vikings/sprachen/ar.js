@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "إعادة العرض",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "أرسلنا رسالة إلى <b>{0}</b>. اضغط على الرابط فيها وستصبح قريتك محفوظة.",
 "Ziel der Woche": "هدف الأسبوع",
+"Clan gegen Clan": "عشيرة ضد عشيرة",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "هذا الأسبوع تتواجه عشيرتاكما. من يجمع رونات أكثر حتى يوم الأحد يفوز.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "لا خصم لعشيرتك هذا الأسبوع. تُجرى قرعة جديدة يوم الاثنين.",
+"Letzte Woche gegen {0}: {1} : {2}": "الأسبوع الماضي ضد {0}: {1} : {2}",
 };

@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Tekrar",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "<b>{0}</b> adresine bir e-posta gönderdik. İçindeki bağlantıya dokun, köyün güvenceye alınsın.",
 "Ziel der Woche": "Haftanın Hedefi",
+"Clan gegen Clan": "Klan klana karşı",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Bu hafta klanlarınız karşı karşıya. Pazar gününe kadar daha çok rün toplayan kazanır.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Klanının bu hafta rakibi yok. Pazartesi yeniden kura çekilir.",
+"Letzte Woche gegen {0}: {1} : {2}": "Geçen hafta {0} karşısında: {1} : {2}",
 };

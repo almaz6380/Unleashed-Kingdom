@@ -831,4 +831,8 @@ export default {
 "Wiederholung": "Repetición",
 "Wir haben eine E-Mail an <b>{0}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.": "Hemos enviado un correo a <b>{0}</b>. Toca el enlace y tu aldea quedará a salvo.",
 "Ziel der Woche": "Objetivo de la semana",
+"Clan gegen Clan": "Clan contra clan",
+"Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Esta semana vuestros clanes se enfrentan. Gana quien reúna más runas hasta el domingo.",
+"Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Tu clan no tiene rival esta semana. El lunes se sortea de nuevo.",
+"Letzte Woche gegen {0}: {1} : {2}": "La semana pasada contra {0}: {1} : {2}",
 };
