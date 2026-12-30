@@ -1148,7 +1148,7 @@ if (Q.get('clan')) try { localStorage.setItem('vk_einladung', JSON.stringify(Q.g
 if (!server.LOKAL) $('clanKnopf').style.display = 'block';
 const _mv = new THREE.Vector3();
 const mehr = mehrTeil({ fenster: zeigeFensterHtml, hinweis: (t, h, k) => zeigeHinweis(t, h, k), schliesse: () => schliesse(), schutz: t => schutz(t), tu: (n, d) => tu(n, d), dorf, wik, jetzt: () => jetzt(), klang: n => klang(n), rohBild,
-  bereit: onlineBereit, scene, hoehe, kurz: h => zeigeKurz(h), frei: () => !setz && !anpassen && !$('fenster').classList.contains('an') && anzeige.art === '3d', sichern: () => zeigeKonto('sichern'),
+  bereit: onlineBereit, scene, hoehe, kurz: h => zeigeKurz(h), frei: () => !setz && !anpassen && !$('fenster').classList.contains('an') && anzeige.art === '3d', sichern: () => zeigeKonto('sichern'), ruhig: () => !tipp.jetzt(),
   weltZuBild: (x, y, z) => { _mv.set(x, y, z).project(camera); return { x: (_mv.x + 1) / 2 * innerWidth, y: (1 - _mv.y) / 2 * innerHeight }; } });
 // Meldungen aufs Handy (seit Regeln 12, nur in der App): beim Verlassen planen, was fertig wird
 document.addEventListener('visibilitychange', () => planeMeldungen(document.hidden ? dorf : null, jetzt()));

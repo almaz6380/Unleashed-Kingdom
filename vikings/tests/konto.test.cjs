@@ -252,6 +252,7 @@ async function antworte(route) {
     await tippe(p, '#kStartNeu'); ok(!(await p.$('#kPw')) && !(await p.$('#kMail')) && !!(await p.$('#fensterInhalt .recht a')), 'nur der Name wird gefragt, mit Hinweis auf Nutzungsbedingungen und Datenschutz');
     await p.fill('#kName', 'Gunnar'); await p.click('#kLos'); await p.waitForFunction(() => !document.getElementById('kForm') && !document.body.classList.contains('imStart'), null, { timeout: 30000 }).catch(() => {});
     const s = await p.evaluate(() => JSON.parse(localStorage.getItem('vk_sitzung') ?? localStorage.getItem('vk_konto') ?? 'null'));
+    await p.waitForFunction(() => !!VD.server.liesStand()?.server, null, { timeout: 30000 }).catch(() => {});
     ok(await p.evaluate(() => !document.getElementById('kForm') && !!VD.server.liesStand()?.server), 'nach dem Namen steht gleich das Dorf vom Server, ohne E-Mail und Passwort');
     await p.evaluate(() => document.getElementById('fenster').classList.contains('an') && document.getElementById('fZu')?.click()); await tippe(p, '#einst');
     ok(/als Gast/.test(await fenster(p)) && !!(await p.$('#kSichern')) && !(await p.$('#kAb')), 'Einstellungen: „Du spielst als Gast“ mit Knopf „Dorf sichern“, ohne Abmelden'); await bild(p, '118-gast');

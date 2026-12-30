@@ -697,7 +697,7 @@ function passeAn() {
   for (let d = 10; d <= 220; d += 1) { kam.d = d; setzeKamera(); let passt = true;
     for (const [x, z] of [[-HX, -HZ], [HX, -HZ], [-HX, HZ], [HX, HZ]]) { _p.set(x, 0, z).project(camera); if (_p.x < xl || _p.x > xr || _p.y > oben || _p.y < unten) passt = false; }
     if (passt) { kam.dMax = d; break; } }
-  kam.dMax ||= 120; kam.dStart = kam.dMax * 0.38;   // seit Regeln 12 etwas näher am Dorf (vorher 0,42)
+  kam.dMax ||= 120; kam.dStart = kam.dMax * 0.42;
   if (!kam.fertig) { const ganz = Q.has('auto') || !!WDH; kam.d = ganz ? kam.dMax * 0.8 : kam.dStart; kam.x = ganz ? 0 : 1; kam.s = ganz ? 0 : -1; kam.fertig = true; }
   else Object.assign(kam, merk);
   kam.d = klemme(kam.d, kam.dMax * 0.3, kam.dMax); setzeKamera();

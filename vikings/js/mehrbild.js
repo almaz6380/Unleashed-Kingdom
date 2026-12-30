@@ -104,19 +104,17 @@ export function mehrTeil(h) {
   $('mHandel').addEventListener('click', () => merke('vk_handelGesehen', tagNr(h.jetzt())));
 
   // ---------- nach dem Laden vom Server ----------
-  let tagGezeigt = false;
   function nachLaden(antwort) {
     if (!an()) return;
     if (antwort?.verst) h.kurz('⚔️ ' + (antwort.verst === 1 ? T('Ein Krieger aus deinem Clan verstärkt jetzt dein Dorf.') : T`${antwort.verst} Krieger aus deinem Clan verstärken jetzt dein Dorf.`));
-    if (antwort?.saison && h.frei()) { const s = antwort.saison;
+    if (antwort?.saison && h.frei() && h.ruhig()) { const s = antwort.saison;
       h.hinweis(`${LIGA_BILD[s.liga]} ${T('Die Saison ist zu Ende')}`, T`Deine beste Liga war die <b>${LIGA_NAME[s.liga]}</b>. Dein Lohn:` + '<br>' + lohnHtml(s.lohn) + '<br>' + T('Eine neue Saison hat begonnen.')); h.klang('muenzen'); return; }
     // Gast: ab und zu daran erinnern, das Dorf zu sichern (höchstens einmal am Tag, erst wenn schon etwas zu verlieren ist)
-    if (konto.istGast() && h.frei() && ((d.raubzuege ?? 0) >= 2 || d.stufe.langhaus >= 2) && lies('vk_gastErinnert') !== tagNr(h.jetzt())) {
+    if (konto.istGast() && h.frei() && h.ruhig() && ((d.raubzuege ?? 0) >= 2 || d.stufe.langhaus >= 2) && lies('vk_gastErinnert') !== tagNr(h.jetzt())) {
       merke('vk_gastErinnert', tagNr(h.jetzt()));
       h.hinweis(T('Sichere dein Dorf'), T('Du spielst als Gast: Dein Dorf gibt es nur auf diesem Handy. Mit E-Mail und Passwort bleibt es dir auch bei einem neuen Handy erhalten.'),
         `<button id="gastJa">${T('Jetzt sichern')}</button><button class="zwei" id="fZu">${T('Später')}</button>`); $('gastJa').onclick = h.sichern; return; }
-    // von selbst erst ab dem zweiten Raubzug: direkt nach dem ersten erklärt die Einführung, wie es weitergeht
-    if (!tagGezeigt && h.frei() && (d.raubzuege ?? 0) >= 2 && tageslohn(d, h.jetzt()).frei) { tagGezeigt = true; zeigeTag(); }
+    // Der Tageslohn geht nicht von selbst auf (Vorgabe: nichts Aufdringliches): Der Knopf unten links hüpft, bis er abgeholt ist.
   }
   // Was neue Spieler wissen sollten, als kurze Zeile fürs Truppe-Fenster
   const schonText = () => an() && schonzeit(d) ? T`Schonzeit: Bis dein Langhaus Stufe ${SCHON_BIS} hat, kommen alle Krieger vom Raubzug zurück.` : '';
