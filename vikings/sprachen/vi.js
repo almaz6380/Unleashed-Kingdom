@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Tuần này hai bang đối đầu nhau. Bên nào gom được nhiều rune hơn trước Chủ nhật sẽ thắng.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Tuần này bang của bạn không có đối thủ. Thứ Hai sẽ bốc thăm lại.",
 "Letzte Woche gegen {0}: {1} : {2}": "Tuần trước gặp {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} đẩy lùi · {1} thua · {2} thắng",
+"Abgewehrt": "Đã đẩy lùi",
+"Angriff": "Tấn công",
+"Kriegsbuch": "Sổ chiến tranh",
+"Noch keine Kämpfe gegen andere Wikinger.": "Chưa có trận nào với Viking khác.",
 };

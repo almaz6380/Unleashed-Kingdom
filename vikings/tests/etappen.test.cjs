@@ -65,5 +65,13 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
   ok(await p.evaluate(() => VK.app.r.figuren.filter(f => f.team === 0).length === 6 && VK.app.r.eingaben.some(e => e.art === 'kraft')), 'die Eingaben des Angreifers laufen ab (6 Krieger, eine Fähigkeit)'); await p.screenshot({ path: BILD + '117-wiederholung.png' });
   await klick('#aufgeben'); await p.waitForFunction(() => document.getElementById('ergebnis').classList.contains('an'), null, { timeout: 60000 }).catch(() => {});
   ok(/Wiederholung/.test(await p.evaluate(() => document.getElementById('ergTitel').textContent)), 'am Ende: „Wiederholung“, nichts wird verbucht');
+  // ---------- Kriegsbuch (Daten nachgestellt, im echten Spiel aus der Tabelle ueberfall) ----------
+  await dorf('');
+  await p.evaluate(() => VD.mehr.zeigeKriegsbuch({ abwehr: [{ id: 5, angreifer_name: 'Ragnar', zeit: Date.now() - 3600e3, runen: 2, beute: { holz: 300, gold: 12 }, ruhm: 14, ansehbar: true }, { id: 4, angreifer_name: 'Astrid', zeit: Date.now() - 2 * 864e5, runen: 0, beute: {}, ruhm: -8, ansehbar: false }],
+    angriff: [{ id: 9, opfer_name: 'Bjorn', zeit: Date.now() - 7200e3, runen: 3, beute: { lehm: 500 }, ruhm: 22, ansehbar: false }] })); await p.waitForTimeout(300);
+  ok(/1 abgewehrt · 1 verloren · 1 Siege/.test(await text()), 'Kriegsbuch: Bilanz aus Verteidigung und Angriff');
+  ok(await p.evaluate(() => document.querySelectorAll('.kriegsbuch > div').length === 2 && document.querySelectorAll('[data-ansehen]').length === 1 && /Abgewehrt/.test(document.querySelector('.kriegsbuch .sieg').textContent)), 'Verteidigung: zwei Überfälle, einer abgewehrt, „Ansehen“ nur wo der Kampf noch da ist');
+  ok(await p.evaluate(() => { const k = document.getElementById('fensterInhalt'); return k.getBoundingClientRect().bottom <= innerHeight; }), 'passt bei 640 × 360'); await p.screenshot({ path: BILD + '120-kriegsbuch.png' });
+  await klick('#kbAngriff'); await p.waitForTimeout(200); ok(/Bjorn/.test(await text()) && /\+22 Ruhm/.test(await text()), 'Angriff: Name des Opfers, Beute und Ruhm');
   ok(!seite.length, 'keine Seiten-Fehler ' + seite.slice(0, 3).join(' | ')); await br.close(); console.log(fehler ? `${fehler} Fehler` : 'Etappen in Ordnung'); process.exit(fehler ? 1 : 0);
 })();

@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Den här veckan möts era klaner. Den som samlar flest runor till söndag vinner.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Din klan har ingen motståndare den här veckan. På måndag lottas det på nytt.",
 "Letzte Woche gegen {0}: {1} : {2}": "Förra veckan mot {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} avvärjda · {1} förlorade · {2} segrar",
+"Abgewehrt": "Avvärjt",
+"Angriff": "Anfall",
+"Kriegsbuch": "Krigsbok",
+"Noch keine Kämpfe gegen andere Wikinger.": "Inga strider mot andra vikingar ännu.",
 };

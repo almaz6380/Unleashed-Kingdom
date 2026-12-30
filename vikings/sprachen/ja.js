@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "今週はクラン同士の対決です。日曜日までに多くのルーンを集めた方が勝ちです。",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "今週はあなたのクランに対戦相手がいません。月曜日に新しく組み合わせが決まります。",
 "Letzte Woche gegen {0}: {1} : {2}": "先週の {0} 戦: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "防衛成功 {0} · 敗北 {1} · 勝利 {2}",
+"Abgewehrt": "防衛成功",
+"Angriff": "攻撃",
+"Kriegsbuch": "戦記",
+"Noch keine Kämpfe gegen andere Wikinger.": "他のヴァイキングとの戦いはまだありません。",
 };

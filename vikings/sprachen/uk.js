@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Цього тижня ваші клани змагаються. Перемагає той, хто до неділі збере більше рун.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Цього тижня ваш клан не має суперника. У понеділок буде нове жеребкування.",
 "Letzte Woche gegen {0}: {1} : {2}": "Минулого тижня проти {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "Відбито: {0} · Програно: {1} · Перемог: {2}",
+"Abgewehrt": "Відбито",
+"Angriff": "Напад",
+"Kriegsbuch": "Воєнна книга",
+"Noch keine Kämpfe gegen andere Wikinger.": "Поки немає боїв з іншими вікінгами.",
 };

@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "本周你们的部落互相较量。到周日为止收集符文更多的一方获胜。",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "本周你的部落没有对手。周一重新抽签。",
 "Letzte Woche gegen {0}: {1} : {2}": "上周对阵 {0}：{1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "防守成功 {0} · 失败 {1} · 胜利 {2}",
+"Abgewehrt": "防守成功",
+"Angriff": "进攻",
+"Kriegsbuch": "战争记录",
+"Noch keine Kämpfe gegen andere Wikinger.": "还没有与其他维京人的战斗。",
 };

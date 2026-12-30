@@ -133,6 +133,7 @@ S="set role service_role;"
 q "$S select public.merke_kampf('$A', '$C', 1, '{\"truppe\":{\"axt\":2}}')" >/dev/null
 ok "$(als $C "select kampf->'truppe'->>'axt' from public.ueberfall where opfer = '$C' order by zeit desc limit 1")" "2" "das Opfer kann den Kampf zum Ansehen lesen"
 ok "$(als $B "select count(*) from public.ueberfall where opfer = '$C'")" "0" "ein Dritter sieht ihn nicht"
+ok "$(als $A "select count(*) > 0 from public.ueberfall where angreifer = '$A'")" "t" "der Angreifer liest seine eigenen Überfälle (Kriegsbuch)"
 ok "$(als $A "select public.merke_kampf('$A', '$C', 1, '{}')" | grep -c denied)" "1" "das Handy darf keinen Kampf hinterlegen"
 ok "$(als $A "select (public.rangliste()->>'platz') || ' ' || jsonb_array_length(public.rangliste()->'liste') || ' ' || (public.rangliste()->'liste'->0->>'name')")" "1 3 Ragnar" "Rangliste: der mit dem meisten Ruhm steht oben, eigener Platz stimmt"
 ok "$(q "set role anon; select public.rangliste()" | grep -c denied)" "1" "ohne Anmeldung keine Rangliste"

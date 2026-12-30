@@ -699,12 +699,14 @@ function passeAn() {
     if (passt) { kam.dMax = d; break; } }
   kam.dMax ||= 120; kam.dStart = kam.dMax * 0.42;
   if (!kam.fertig) { const ganz = Q.has('auto') || !!WDH; kam.d = ganz ? kam.dMax * 0.8 : kam.dStart; kam.x = ganz ? 0 : 1; kam.s = ganz ? 0 : -1; kam.fertig = true;
-    // Seit Regeln 12 startet der Raubzug näher am Dorf (0,36 statt 0,42). Damit die Wiese vor der Palisade, auf der man absetzt, nicht unter
-    // die Karten rutscht, wandert der Blick so weit nach vorn, bis 6 m vor der Mauer frei über den Karten liegen. Passt das Dorf dann oben
-    // nicht mehr ins Bild, bleibt es beim alten Abstand.
-    if (!ganz && !SCHLACHT && MAUER) { const alt = { d: kam.d, s: kam.s }, frei = ndc(h - RAND.unten - 46); kam.d = kam.dMax * 0.36; let gut = false;
-      for (let i = 0; i < 40 && !gut; i++) { setzeKamera(); _p.set(0, 0, MAUER.z1 + 6).project(camera); if (_p.y >= frei) gut = true; else kam.s += 0.5; }
-      setzeKamera(); _p.set(0, 2, MAUER.z0).project(camera); if (!gut || _p.y > ndc(RAND.oben + 8)) Object.assign(kam, alt); } }
+    // Seit Regeln 12 startet der Raubzug näher am Dorf, wo der Bildschirm das hergibt (Tablets, hohe Fenster): Das Langhaus muss unter der
+    // Anzeige oben bleiben und 6 m Wiese vor der Mauer über den Karten. Auf flachen Handys füllt das Dorf diesen Streifen schon aus,
+    // dort bleibt es beim alten Abstand.
+    if (!ganz && !SCHLACHT && MAUER) { const alt = { d: kam.d, s: kam.s }, maß = id => document.getElementById(id)?.getBoundingClientRect(), o = maß('oben'), k = maß('karten');
+      const obenY = ndc(Math.max(120, o?.bottom ?? 0) + 6), untenY = ndc((k && k.width > k.height && k.top > h / 2 ? k.top : h - RAND.unten - 46) - 6), lh = FEIND.bauten?.find(b => b.typ === 'langhaus'), hinten = lh ? [lh.x, lh.z] : [0, MAUER.z0];
+      const passt = () => { setzeKamera(); _p.set(0, 0, MAUER.z1 + 6).project(camera); const vorn = _p.y; _p.set(hinten[0], 0, hinten[1]).project(camera); return vorn >= untenY && _p.y <= obenY; };
+      let gut = false; for (const f of [0.34, 0.37, 0.4]) { kam.d = kam.dMax * f; for (kam.s = -3; kam.s <= 8 && !(gut = passt()); kam.s += 0.5); if (gut) break; }
+      if (!gut) Object.assign(kam, alt); } }
   else Object.assign(kam, merk);
   kam.d = klemme(kam.d, kam.dMax * 0.3, kam.dMax); setzeKamera();
 }

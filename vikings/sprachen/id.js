@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Minggu ini klan kalian saling berhadapan. Yang mengumpulkan rune terbanyak sampai hari Minggu menang.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Klanmu tidak punya lawan minggu ini. Undian baru dilakukan hari Senin.",
 "Letzte Woche gegen {0}: {1} : {2}": "Minggu lalu melawan {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} ditangkis · {1} kalah · {2} kemenangan",
+"Abgewehrt": "Ditangkis",
+"Angriff": "Serangan",
+"Kriegsbuch": "Buku Perang",
+"Noch keine Kämpfe gegen andere Wikinger.": "Belum ada pertempuran melawan Viking lain.",
 };

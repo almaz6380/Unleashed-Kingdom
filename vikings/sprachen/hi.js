@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "इस हफ़्ते आपके क्लैन आमने-सामने हैं। रविवार तक जो ज़्यादा रून जुटाएगा, वही जीतेगा।",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "इस हफ़्ते आपके क्लैन का कोई प्रतिद्वंद्वी नहीं है। सोमवार को नई जोड़ियाँ बनेंगी।",
 "Letzte Woche gegen {0}: {1} : {2}": "पिछले हफ़्ते {0} के ख़िलाफ़: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} रोके · {1} हारे · {2} जीत",
+"Abgewehrt": "रोक दिया",
+"Angriff": "हमला",
+"Kriegsbuch": "युद्ध पुस्तिका",
+"Noch keine Kämpfe gegen andere Wikinger.": "अभी तक दूसरे वाइकिंगों से कोई लड़ाई नहीं हुई।",
 };

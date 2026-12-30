@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Cette semaine, vos clans s’affrontent. Celui qui récolte le plus de runes d’ici dimanche l’emporte.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Votre clan n’a pas d’adversaire cette semaine. Nouveau tirage lundi.",
 "Letzte Woche gegen {0}: {1} : {2}": "La semaine dernière contre {0} : {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} repoussés · {1} perdus · {2} victoires",
+"Abgewehrt": "Repoussé",
+"Angriff": "Attaque",
+"Kriegsbuch": "Journal de guerre",
+"Noch keine Kämpfe gegen andere Wikinger.": "Pas encore de combats contre d’autres Vikings.",
 };

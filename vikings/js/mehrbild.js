@@ -3,7 +3,7 @@
 // gelten auf dem Server; hier wird nur gezeigt und die Aktion losgeschickt.
 import * as THREE from 'three';
 import * as konto from './konto.js';
-import { T, TF } from './sprache.js';
+import { T, TF, uhrzeitText, datumText } from './sprache.js';
 import { ROHSTOFFE, ROH_NAME, tagNr } from './wirtschaft.js';
 import { neuerServer, TAGESLOHN, tageslohn, haendler, LIGEN, ligaVon, saisonEnde, ZAUBER_AB, schonzeit, SCHON_BIS } from './mehr.js';
 
@@ -20,9 +20,9 @@ export function mehrTeil(h) {
 
   // ---------- Knöpfe unten links ----------
   const leiste = document.createElement('div'); leiste.id = 'mehrKnoepfe';
-  leiste.innerHTML = `<button id="mTag" aria-label="${T('Tageslohn')}">🎁<i></i></button><button id="mHandel" aria-label="${T('Händler')}">⛵<i></i></button><button id="mRang" aria-label="${T('Rangliste')}">🏆</button>`;
+  leiste.innerHTML = `<button id="mTag" aria-label="${T('Tageslohn')}">🎁<i></i></button><button id="mHandel" aria-label="${T('Händler')}">⛵<i></i></button><button id="mRang" aria-label="${T('Rangliste')}">🏆</button><button id="mKrieg" aria-label="${T('Kriegsbuch')}">📖</button>`;
   document.body.appendChild(leiste);
-  $('mTag').onclick = () => { if (h.frei()) zeigeTag(); }; $('mHandel').onclick = () => { if (h.frei()) zeigeHandel(); }; $('mRang').onclick = () => { if (h.frei()) zeigeRang(); };
+  $('mTag').onclick = () => { if (h.frei()) zeigeTag(); }; $('mHandel').onclick = () => { if (h.frei()) zeigeHandel(); }; $('mRang').onclick = () => { if (h.frei()) zeigeRang(); }; $('mKrieg').onclick = () => { if (h.frei()) zeigeKriegsbuch(); };
 
   // ---------- Tageslohn ----------
   function zeigeTag() {
@@ -48,6 +48,27 @@ export function mehrTeil(h) {
   }
 
   // ---------- Rangliste und Ligen ----------
+  // ---------- Kriegsbuch: die letzten Kämpfe gegen andere Wikinger ----------
+  // daten nur für Prüfungen: { abwehr, angriff } wie von konto.kriegsbuch()
+  async function zeigeKriegsbuch(daten, reiter = 'abwehr') {
+    const kopf = `📖 ${T('Kriegsbuch')}`;
+    if (!daten) { if (!(await h.bereit())) return; h.hinweis(kopf, T('Einen Moment …')); daten = await konto.kriegsbuch(); if (!$('fZu')) return; if (daten?.fehler) return h.hinweis(kopf, S(TF(daten.fehler))); }
+    const ab = daten.abwehr ?? [], an2 = daten.angriff ?? [], liste = reiter === 'abwehr' ? ab : an2;
+    const wann = t => { const z = new Date(t); return datumText(z, { day: 'numeric', month: 'numeric' }) + ' ' + uhrzeitText(z); };
+    const zeile = u => { const sieg = reiter === 'abwehr' ? u.runen === 0 : u.runen > 0, beute = lohnHtml(u.beute);
+      return `<div class="${sieg ? 'sieg' : 'verloren'}"><span class="wer"><b>${S(reiter === 'abwehr' ? u.angreifer_name : u.opfer_name)}</b> <small>${wann(u.zeit)}</small><br>`
+        + (reiter === 'abwehr' && sieg ? `🛡️ ${T('Abgewehrt')}` : `${'◆'.repeat(u.runen)}${'◇'.repeat(3 - u.runen)} ${reiter === 'abwehr' && beute ? '−' : ''}${beute}`) + (reiter === 'angriff' && u.ruhm ? ` <small>${T`${(u.ruhm > 0 ? '+' : '') + u.ruhm} Ruhm`}</small>` : '') + '</span>'
+        + (u.ansehbar ? `<button class="zwei klein" data-ansehen="${Number(u.id)}">▶ ${T('Ansehen')}</button>` : '') + '</div>'; };
+    h.fenster(`<h2>${kopf}</h2><p>${T`${ab.filter(u => u.runen === 0).length} abgewehrt · ${ab.filter(u => u.runen > 0).length} verloren · ${an2.filter(u => u.runen > 0).length} Siege`}</p>`
+      + `<div class="knoepfe"><button class="${reiter === 'abwehr' ? '' : 'zwei'}" id="kbAbwehr">🛡️ ${T('Verteidigung')}</button><button class="${reiter === 'angriff' ? '' : 'zwei'}" id="kbAngriff">⚔️ ${T('Angriff')}</button></div>`
+      + `<div id="rangListe" class="kriegsbuch">${liste.length ? liste.map(zeile).join('') : `<p class="grund">${T('Noch keine Kämpfe gegen andere Wikinger.')}</p>`}</div>`
+      + `<div class="knoepfe"><button class="zwei" id="fZu">${T('Schließen')}</button></div>`);
+    $('fZu').onclick = h.schliesse; $('kbAbwehr').onclick = () => zeigeKriegsbuch(daten, 'abwehr'); $('kbAngriff').onclick = () => zeigeKriegsbuch(daten, 'angriff');
+    for (const k of document.querySelectorAll('[data-ansehen]')) k.onclick = async () => { k.disabled = true; const u = await konto.ueberfallZumAnsehen(+k.dataset.ansehen);
+      if (!u?.kampf) { k.textContent = '✕'; return; }
+      try { localStorage.setItem('vk_wdh', JSON.stringify({ seed: u.seed, eingaben: u.eingaben ?? [], kampf: u.kampf, name: u.angreifer_name })); } catch (_) { return; } location.href = 'index.html?wdh'; };
+  }
+
   async function zeigeRang() {
     if (!(await h.bereit())) return;
     h.hinweis(`🏆 ${T('Rangliste')}`, T('Einen Moment …'));
@@ -97,6 +118,7 @@ export function mehrTeil(h) {
   function takt() {
     const zeigen = an() && !document.body.classList.contains('imStart') && (d.raubzuege ?? 0) >= 1;
     leiste.style.display = zeigen ? 'flex' : 'none'; if (!zeigen) return;
+    $('mKrieg').style.display = konto.sitzung() ? '' : 'none';   // ohne Konto gibt es keine Kämpfe gegen andere Wikinger
     $('mTag').classList.toggle('neu', tageslohn(d, h.jetzt()).frei);
     $('mHandel').classList.toggle('neu', haendler(d, h.jetzt()).some(a => !a.weg) && lies('vk_handelGesehen') !== tagNr(h.jetzt()));
   }
@@ -122,5 +144,5 @@ export function mehrTeil(h) {
     return st < ZAUBER_AB.blitz ? T`Ab Langhaus Stufe ${ZAUBER_AB.blitz} kannst du im Kampf einen Blitz schleudern.` : st < ZAUBER_AB.heilung ? T`Ab Langhaus Stufe ${ZAUBER_AB.heilung} kannst du im Kampf deine Krieger heilen.` : ''; };
 
   setInterval(takt, 1000); takt();
-  return { bild, nachLaden, zeigeTag, zeigeHandel, zeigeRang, schonText, zauberText, an, info: () => ({ leiste: leiste.style.display, kiste: kiste.visible, marke: marke.style.display }) };
+  return { bild, nachLaden, zeigeTag, zeigeHandel, zeigeRang, zeigeKriegsbuch, schonText, zauberText, an, info: () => ({ leiste: leiste.style.display, kiste: kiste.visible, marke: marke.style.display }) };
 }

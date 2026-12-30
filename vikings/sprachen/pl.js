@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "W tym tygodniu wasze klany mierzą się ze sobą. Wygrywa ten, kto do niedzieli zbierze więcej run.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "W tym tygodniu twój klan nie ma przeciwnika. W poniedziałek nowe losowanie.",
 "Letzte Woche gegen {0}: {1} : {2}": "W zeszłym tygodniu przeciwko {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} odpartych · {1} przegranych · {2} zwycięstw",
+"Abgewehrt": "Odparty",
+"Angriff": "Atak",
+"Kriegsbuch": "Księga wojenna",
+"Noch keine Kämpfe gegen andere Wikinger.": "Nie ma jeszcze walk z innymi wikingami.",
 };

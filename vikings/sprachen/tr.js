@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Bu hafta klanlarınız karşı karşıya. Pazar gününe kadar daha çok rün toplayan kazanır.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Klanının bu hafta rakibi yok. Pazartesi yeniden kura çekilir.",
 "Letzte Woche gegen {0}: {1} : {2}": "Geçen hafta {0} karşısında: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} savunuldu · {1} kaybedildi · {2} zafer",
+"Abgewehrt": "Savunuldu",
+"Angriff": "Saldırı",
+"Kriegsbuch": "Savaş Defteri",
+"Noch keine Kämpfe gegen andere Wikinger.": "Henüz diğer Vikinglerle savaş yok.",
 };

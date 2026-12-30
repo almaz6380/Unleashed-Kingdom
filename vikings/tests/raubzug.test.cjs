@@ -354,12 +354,10 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     ok((await page.$$('#schritte > div')).length === 4 && /Vorratshaus/.test(await page.textContent('#schritte')), 'Tippen klappt die „Ersten Schritte“ mit vier Gebäuden auf');
     await bild(page, '10-dorf-erste-schritte-offen');
     await page.click('#schritte [data-klapp]'); await page.waitForTimeout(200);
-    { const vorher = page.url();   // Tippen und Nachsehen in einem Zug: der Hinweis verschwindet nach 3,5 s, das nachgespielte Handy ist manchmal langsamer
-      const hinweis = await page.evaluate(() => { const r = document.getElementById('raubzug'); r.click(); return getComputedStyle(document.getElementById('raubzugHinweis')).display !== 'none' && r.classList.contains('gesperrt'); });
-      await page.waitForTimeout(400);
-      ok(page.url() === vorher && hinweis, '„Raubzug“ gesperrt, bis das Vorratshaus steht (Tipp zeigt den Grund)'); }
-    { const rz = await ctx.newPage(); await rz.goto(URL + '?start&grafik=sparsam', { timeout: 120000 }); await rz.waitForFunction('window.VK && VK.bereit && VK.app.r', null, { timeout: 240000 });
-      ok(await rz.evaluate(() => VK.app.ohneVorrat === true && !VK.app.dorf), 'Raubzug direkt geöffnet ohne Vorratshaus: nur Probekampf, nichts wird verbucht'); await rz.close(); }
+    // seit Regeln 12: der erste Raubzug ist ohne Vorratshaus frei und zählt (vorher: gesperrt, nur Probekampf)
+    ok(await page.evaluate(() => !document.getElementById('raubzug').classList.contains('gesperrt')), '„Raubzug“ ist beim ersten Mal ohne Vorratshaus frei (seit Regeln 12)');
+    { const rz = await ctx.newPage(); await rz.goto(URL + '?dorf=1&start&grafik=sparsam', { timeout: 120000 }); await rz.waitForFunction('window.VK && VK.bereit && VK.app.r', null, { timeout: 240000 });
+      ok(await rz.evaluate(() => VK.app.erster === true && !VK.app.ohneVorrat), 'erster Raubzug ohne Vorratshaus: zählt, kein Probekampf'); await rz.close(); }
     // Lagerfeuer (Schmuck, kostenlos)
     await waehle('feuerstelle'); await klick(0, 2); await page.click('#setzOk');
     ok(await warte(page, () => VD.info().feuerTeile > 5, null, 20000) && (await page.evaluate(() => VD.dorf.roh.holz)) === 400, 'Lagerfeuer gesetzt: es brennt, kostet nichts');

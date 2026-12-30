@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "이번 주에는 두 클랜이 맞붙습니다. 일요일까지 룬을 더 많이 모은 쪽이 승리합니다.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "이번 주에는 클랜의 상대가 없습니다. 월요일에 새로 추첨합니다.",
 "Letzte Woche gegen {0}: {1} : {2}": "지난주 {0} 상대: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "방어 {0} · 패배 {1} · 승리 {2}",
+"Abgewehrt": "방어 성공",
+"Angriff": "공격",
+"Kriegsbuch": "전쟁 기록",
+"Noch keine Kämpfe gegen andere Wikinger.": "아직 다른 바이킹과의 전투가 없습니다.",
 };

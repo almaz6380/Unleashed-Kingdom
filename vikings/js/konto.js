@@ -202,6 +202,17 @@ export async function neueBerichte() {
   const a = await rufe('/rest/v1/ueberfall?select=id,angreifer_name,zeit,runen,beute&gesehen=is.false&opfer=eq.' + encodeURIComponent(s.id) + '&order=zeit', { token: s.access_token });
   return a.ok && Array.isArray(a.j) ? a.j : [];
 }
+// Kriegsbuch: die letzten 20 Überfälle auf mich und meine letzten 20 auf andere Spieler (beide darf ich lesen, ueberfall.sql).
+// ansehbar: Der Kampf zum Nachspielen ist noch da (7 Tage). Die Namen der Opfer kommen aus der Tabelle spieler.
+export async function kriegsbuch() {
+  const s = await frisch(); if (!s) return { fehler: 'Bitte melde dich neu an.' };
+  const feld = '/rest/v1/ueberfall?select=id,angreifer,angreifer_name,opfer,zeit,runen,beute,ruhm,ansehbar:kampf->truppe&order=zeit.desc&limit=20&', ich = encodeURIComponent(s.id);
+  const [ab, an] = await Promise.all([rufe(feld + 'opfer=eq.' + ich, { token: s.access_token }), rufe(feld + 'angreifer=eq.' + ich, { token: s.access_token })]);
+  if (!ab.ok || !an.ok || !Array.isArray(ab.j) || !Array.isArray(an.j)) return { fehler: (ab.ok ? an : ab).fehler ?? 'Keine Verbindung.' };
+  const ids = [...new Set(an.j.map(u => u.opfer))].filter(i => /^[0-9a-f-]{36}$/i.test(i)), namen = {};
+  if (ids.length) { const n = await rufe('/rest/v1/spieler?select=id,name&id=in.(' + ids.join(',') + ')', { token: s.access_token }); if (n.ok && Array.isArray(n.j)) for (const x of n.j) namen[x.id] = x.name; }
+  return { abwehr: ab.j.map(u => ({ ...u, ansehbar: !!u.ansehbar })), angriff: an.j.map(u => ({ ...u, ansehbar: false, opfer_name: namen[u.opfer] ?? '?' })) };
+}
 export async function gesehen(ids) {
   const s = await frisch(); if (!s || !ids.length) return;
   await rufe('/rest/v1/ueberfall?id=in.(' + ids.map(Number).join(',') + ')', { methode: 'PATCH', token: s.access_token, kopf: { Prefer: 'return=minimal' }, daten: { gesehen: true } });

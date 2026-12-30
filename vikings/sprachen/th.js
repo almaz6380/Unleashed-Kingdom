@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "สัปดาห์นี้แคลนของพวกคุณต้องประชันกัน ใครเก็บรูนได้มากกว่าภายในวันอาทิตย์เป็นฝ่ายชนะ",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "สัปดาห์นี้แคลนของคุณไม่มีคู่แข่ง วันจันทร์จะจับคู่ใหม่",
 "Letzte Woche gegen {0}: {1} : {2}": "สัปดาห์ที่แล้วพบกับ {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "ป้องกันได้ {0} · แพ้ {1} · ชนะ {2}",
+"Abgewehrt": "ป้องกันได้",
+"Angriff": "โจมตี",
+"Kriegsbuch": "บันทึกสงคราม",
+"Noch keine Kämpfe gegen andere Wikinger.": "ยังไม่มีการต่อสู้กับไวกิ้งคนอื่น",
 };

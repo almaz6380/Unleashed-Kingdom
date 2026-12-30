@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "هذا الأسبوع تتواجه عشيرتاكما. من يجمع رونات أكثر حتى يوم الأحد يفوز.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "لا خصم لعشيرتك هذا الأسبوع. تُجرى قرعة جديدة يوم الاثنين.",
 "Letzte Woche gegen {0}: {1} : {2}": "الأسبوع الماضي ضد {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "صُدّ {0} · خُسر {1} · {2} انتصارات",
+"Abgewehrt": "تم الصد",
+"Angriff": "هجوم",
+"Kriegsbuch": "سجل الحرب",
+"Noch keine Kämpfe gegen andere Wikinger.": "لا معارك ضد فايكنغ آخرين بعد.",
 };

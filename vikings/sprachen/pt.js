@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Esta semana os vossos clãs enfrentam-se. Ganha quem juntar mais runas até domingo.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "O teu clã não tem adversário esta semana. Na segunda-feira há novo sorteio.",
 "Letzte Woche gegen {0}: {1} : {2}": "Semana passada contra {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} defendidos · {1} perdidos · {2} vitórias",
+"Abgewehrt": "Defendido",
+"Angriff": "Ataque",
+"Kriegsbuch": "Diário de guerra",
+"Noch keine Kämpfe gegen andere Wikinger.": "Ainda não há combates contra outros vikings.",
 };

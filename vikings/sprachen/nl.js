@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Deze week nemen jullie clans het tegen elkaar op. Wie tot zondag de meeste runen verzamelt, wint.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Je clan heeft deze week geen tegenstander. Maandag wordt er opnieuw geloot.",
 "Letzte Woche gegen {0}: {1} : {2}": "Vorige week tegen {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} afgeslagen · {1} verloren · {2} overwinningen",
+"Abgewehrt": "Afgeslagen",
+"Angriff": "Aanval",
+"Kriegsbuch": "Oorlogsboek",
+"Noch keine Kämpfe gegen andere Wikinger.": "Nog geen gevechten tegen andere Vikingen.",
 };

@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "Questa settimana i vostri clan si sfidano. Vince chi raccoglie più rune entro domenica.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Questa settimana il tuo clan non ha avversari. Lunedì si sorteggia di nuovo.",
 "Letzte Woche gegen {0}: {1} : {2}": "La settimana scorsa contro {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} respinti · {1} persi · {2} vittorie",
+"Abgewehrt": "Respinto",
+"Angriff": "Attacco",
+"Kriegsbuch": "Diario di guerra",
+"Noch keine Kämpfe gegen andere Wikinger.": "Ancora nessuna battaglia contro altri vichinghi.",
 };

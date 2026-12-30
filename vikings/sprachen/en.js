@@ -835,4 +835,9 @@ export default {
 "Diese Woche tretet ihr gegeneinander an. Wer bis Sonntag mehr Runen sammelt, gewinnt.": "This week your clans face each other. Whoever collects more runes by Sunday wins.",
 "Diese Woche hat euer Clan keinen Gegner. Am Montag wird neu gelost.": "Your clan has no opponent this week. New pairings are drawn on Monday.",
 "Letzte Woche gegen {0}: {1} : {2}": "Last week vs {0}: {1} : {2}",
+"{0} abgewehrt · {1} verloren · {2} Siege": "{0} defended · {1} lost · {2} victories",
+"Abgewehrt": "Defended",
+"Angriff": "Attack",
+"Kriegsbuch": "War Log",
+"Noch keine Kämpfe gegen andere Wikinger.": "No battles against other Vikings yet.",
 };
