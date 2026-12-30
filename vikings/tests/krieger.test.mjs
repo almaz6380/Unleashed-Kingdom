@@ -43,7 +43,7 @@ console.log('Ausbilden');
   const t = dorf(10); t.krieger.fertig = {}; ok(W.ausbildungsZeit(t, 'axt') === 10 * S, 'Kaserne 10 bildet doppelt so schnell aus'); t.krieger.stufen.axt = 6; ok(W.ausbildungsPreis(t, 'axt').holz === 23, 'ausgebaute Krieger kosten mehr'); }
 
 console.log('Kampf');
-{ const s = dorf(2), voll = { ...s.krieger.fertig }, a = tu(s, 'kampfStart', { art: 'dorf', nr: 1 }), ein = botEingaben('klug', a.antwort.truppe).filter(e => e.art !== 'setze' || e.typ === 'axt' || e.typ === 'anfuehrer');
+{ const s = dorf(3), voll = { ...s.krieger.fertig }, a = tu(s, 'kampfStart', { art: 'dorf', nr: 1 }), ein = botEingaben('klug', a.antwort.truppe).filter(e => e.art !== 'setze' || e.typ === 'axt' || e.typ === 'anfuehrer');
   const e = tu(a.stand, 'kampfEnde', { eingaben: ein }, J + 3 * MIN);
   ok(e.ok && !e.stand.krieger.fertig.axt && e.stand.krieger.fertig.schild === voll.schild && e.antwort.weg.axt === voll.axt && Object.keys(e.antwort.weg).length === 1, 'nur Abgesetzte sind weg, der Rest bleibt');
   const b = tu(e.stand, 'kampfStart', { art: 'dorf', nr: 1 }, J + 4 * MIN); ok(b.antwort.truppe.anfuehrer === 1 && !b.antwort.truppe.axt && b.antwort.truppe.schild === voll.schild, 'mit dem Rest losziehen geht, der Anführer ist immer dabei');

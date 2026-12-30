@@ -51,7 +51,7 @@ async function rufe(pfad, { methode = 'GET', daten, token, kopf = {}, behalten =
 function nimmSitzung(j) {
   if (!j?.access_token) return null;
   const s = { access_token: j.access_token, refresh_token: j.refresh_token, bis: Date.now() + (+j.expires_in || 3600) * 1000,
-    email: j.user?.email ?? lies()?.email ?? '', id: j.user?.id ?? lies()?.id ?? '' };
+    email: j.user?.email ?? lies()?.email ?? '', id: j.user?.id ?? lies()?.id ?? '', ...((j.user ? j.user.is_anonymous : lies()?.gast) ? { gast: true } : {}) };
   merke(s); return s;
 }
 
@@ -77,6 +77,27 @@ export async function registriere(email, passwort, name) {
   // Hat die E-Mail schon ein bestätigtes Konto, sagt Supabase trotzdem „ok“, schickt aber keine Mail. Erkennbar nur an der leeren Liste identities.
   if ((a.j?.identities ?? a.j?.user?.identities)?.length === 0) return { ok: false, fehler: text(400, { code: 'user_already_exists' }) };
   return { ok: true, bestaetigen: true };   // Supabase schickt eine Mail mit Bestätigungs-Link
+}
+// Als Gast spielen (seit Regeln 12, Wunsch des Users: „sofort losspielen“): Supabase legt ein Konto ohne E-Mail an (im Dashboard
+// „Allow anonymous sign-ins“). Der Name reist mit wie beim Registrieren. Das Dorf hängt dann an diesem Handy, bis man es mit
+// sichere() an E-Mail und Passwort bindet. aus: true = Gäste sind im Projekt nicht erlaubt (dann der alte Weg mit E-Mail).
+export const istGast = () => !!lies()?.gast;
+export async function gast(name) {
+  const f = await nameFrei(name); if (!f.ok) return f;
+  const a = await rufe('/auth/v1/signup', { methode: 'POST', daten: { data: { name, sprache: SPRACHE } } });
+  if (!a.ok) { if (a.status === 500) { const g = await nameFrei(name); if (!g.ok) return g; }
+    return { ok: false, fehler: a.fehler, aus: a.status === 422 || a.status === 400 || /anonymous/i.test(JSON.stringify(a.j ?? '')) }; }
+  const s = nimmSitzung(a.j); if (!s) return { ok: false, fehler: text(a.status, a.j), aus: true };
+  merke({ ...s, gast: true }); return { ok: true };
+}
+// Gast-Dorf sichern: E-Mail und Passwort an das bestehende Konto hängen. Supabase schickt eine Mail zum Bestätigen; erst danach
+// gilt die E-Mail (bis dahin bleibt man auf diesem Handy angemeldet und weiter Gast).
+export async function sichere(email, passwort) {
+  const s = await frisch(); if (!s) return { ok: false, fehler: T('Bitte melde dich neu an.') };
+  const a = await rufe('/auth/v1/user?redirect_to=' + encodeURIComponent(zurueck()), { methode: 'PUT', token: s.access_token, daten: { email, password: passwort } });
+  if (!a.ok) return { ok: false, fehler: a.fehler };
+  const fertig = a.j?.email === email && !a.j?.is_anonymous;
+  merke({ ...lies(), ...(fertig ? { gast: false, email } : {}) }); return { ok: true, bestaetigen: !fertig };
 }
 // Anmelden mit E-Mail oder Wikinger-Name: zum Namen gibt die Datenbank die E-Mail nur heraus, wenn das Passwort stimmt
 export async function meldeAn(kennung, passwort) {
@@ -143,7 +164,7 @@ export async function ausLink() {
   if (!h.has('access_token')) return { fehler: T('Der Link aus der Mail ist abgelaufen oder schon benutzt. Bitte fordere einen neuen an.') };
   const s = nimmSitzung({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: h.get('expires_in') });
   const u = await rufe('/auth/v1/user', { token: s.access_token });
-  if (u.ok && u.j) merke({ ...s, email: u.j.email ?? '', id: u.j.id ?? '' });
+  if (u.ok && u.j) { const { gast: _, ...ohne } = s; merke({ ...ohne, email: u.j.email ?? '', id: u.j.id ?? '', ...(u.j.is_anonymous ? { gast: true } : {}) }); }   // nach „Dorf sichern“ ist man kein Gast mehr
   return { art: h.get('type') || 'signup' };
 }
 
@@ -211,7 +232,19 @@ export const clanVerlassen = () => clanRuf('clan_verlassen');
 export const clanRauswerfen = wer => clanRuf('clan_rauswerfen', { wer });
 export const clanSenden = (art, inhalt) => clanRuf('clan_senden', { art, inhalt: String(inhalt) });
 export const clanMelden = (nachricht, grund) => clanRuf('clan_melden', { nachricht, grund });
+// Einladung in den Clan (seit Regeln 12): Link auf die Web-Fassung, der die Clan-Suche mit diesem Namen öffnet
+export const einladung = name => IM_NETZ + '?clan=' + encodeURIComponent(name);
 export const clanLoeschen = nachricht => clanRuf('clan_loeschen', { nachricht });
+// Seit Regeln 12 (supabase/etappen.sql): Rangliste, Clan-Ziel der Woche, Rangliste der Clans
+export async function rangliste() { const a = await clanRuf('rangliste'); return a.ok && a.j ? a.j : { fehler: a.fehler || T('Die Rangliste ist noch nicht eingerichtet.') }; }
+export async function clanZiel() { const a = await clanRuf('clan_ziel'); return a.ok ? a.j : { fehler: a.fehler }; }
+export async function clanRangliste() { const a = await clanRuf('clan_rangliste'); return a.ok ? (a.j ?? []) : { fehler: a.fehler }; }
+// Ein Überfall zum Ansehen: { seed, eingaben, kampf, angreifer_name } oder null
+export async function ueberfallZumAnsehen(id) {
+  const s = await frisch(); if (!s) return null;
+  const a = await rufe('/rest/v1/ueberfall?select=id,seed,eingaben,kampf,angreifer_name,runen&id=eq.' + Number(id), { token: s.access_token });
+  return a.ok && a.j?.[0]?.kampf ? a.j[0] : null;
+}
 // Nachrichten des eigenen Clans nach der Nummer `nach` (die Datenbank zeigt nur den eigenen Clan), die neuesten 60
 export async function clanNachrichten(nach = 0) {
   const s = await frisch(); if (!s) return { fehler: 'abgemeldet' };

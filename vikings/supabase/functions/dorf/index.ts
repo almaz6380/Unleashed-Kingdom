@@ -1,9 +1,9 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 11. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 12. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
-// js/dorfplan.js
+// vikings/js/dorfplan.js
 var S = (m, x, z, r = 0, g, eng) => ({ m, xz: [x, z], r, g, eng });
 var N = (m, x, z, r, g, dehn = 1) => ({ m, xz: [x, z], r, g, eng: true, dehn });
 var BAUARTEN = {
@@ -277,7 +277,7 @@ function alteOrte() {
   return o;
 }
 
-// js/sim.js
+// vikings/js/sim.js
 var DT = 1 / 30;
 var K = {
   BREITE: 40,
@@ -373,6 +373,19 @@ function lebenVon(typ, bonus2 = {}) {
   const k = AUS_KASERNE.has(typ) ? bonus2.kaserne ?? 1 : 1, a = AUSBAU[typ], n = a ? Math.max(0, Math.min(a.max, bonus2.stufen?.[typ] ?? 1) - 1) : 0;
   return Math.round(EINHEITEN[typ].leben * (bonus2.leben ?? 1) * k * (1 + (n ? a.leben * n : 0)));
 }
+var KRAFT = {
+  schild: { name: "Schildwall", dauer: 6, nimmt: 0.4 },
+  axt: { name: "Ansturm", dauer: 5, eilig: 1.6, schaden: 1.3 },
+  bogen: { name: "Pfeilhagel", dauer: 5, eilig: 2.5 },
+  berserker: { name: "Raserei", dauer: 6, schaden: 1.8, nimmt: 1.25 },
+  speer: { name: "Speerwurf", wurf: 3, weit: 8 },
+  schildmaid: { name: "Standhaft", dauer: 8, nimmt: 0.5 },
+  seherin: { name: "Heilwelle", heil: 0.4, weit: 8 }
+};
+var ZAUBER = {
+  blitz: { name: "Blitz", umkreis: 2.6, wert: [0, 150, 190, 230, 270, 310, 350, 390, 430, 470, 520] },
+  heilung: { name: "Heilung", umkreis: 4, wert: [0, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150] }
+};
 var KARTEN = ["schild", "axt", "anfuehrer", "bogen", "berserker", "speer", "schildmaid", "seherin"];
 var AUS_KASERNE = /* @__PURE__ */ new Set(["berserker", "speer", "schildmaid", "seherin"]);
 var TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
@@ -577,6 +590,9 @@ var Raubzug = class {
     this.ereignisse = [];
     this.eingaben = [];
     this.schrei = { frei: true, bis: 0 };
+    this.kraefte = {};
+    this.zauber = { ...this.bonus.zauber ?? {} };
+    for (const k of Object.keys(this.zauber)) this.zauber[k] = this.zauber[k] > 0 ? 1 : 0;
     this.beute = Object.fromEntries(BEUTE.map((b) => [b, 0]));
     this.bauten = dorf.bauten.map((b, i) => {
       const t = BAUTEN[b.typ];
@@ -673,6 +689,76 @@ var Raubzug = class {
     this.eingaben.push({ tick: this.tick, art: "schrei" });
     for (const f of this.figuren) if (f.team === 0 && f.zustand !== "tot" && Math.hypot(f.x - a.x, f.z - a.z) <= K.SCHREI_RADIUS) f.schreiBis = this.schrei.bis;
     this.ereignisse.push({ art: "schrei", x: a.x, z: a.z });
+    return true;
+  }
+  // Fähigkeit einer Krieger-Art (seit Regeln 12): einmal je Kampf, braucht mindestens einen lebenden Krieger der Art auf dem Feld
+  kraftMoeglich(typ) {
+    return !this.fertig && !!this.bonus.kraft && !!KRAFT[typ] && !this.kraefte[typ] && this.figuren.some((f) => f.team === 0 && f.typ === typ && f.zustand !== "tot");
+  }
+  kraft(typ) {
+    if (!this.kraftMoeglich(typ)) return false;
+    const k = KRAFT[typ], wer = this.figuren.filter((f) => f.team === 0 && f.typ === typ && f.zustand !== "tot");
+    this.kraefte[typ] = true;
+    this.eingaben.push({ tick: this.tick, art: "kraft", typ });
+    if (k.dauer) for (const f of wer) f.kraftBis = this.zeit + k.dauer;
+    if (k.wurf) for (const f of wer) {
+      let z = this.zielVon(f), ziel = z ? f.ziel.bau !== void 0 ? { bau: f.ziel.bau } : { fig: f.ziel.fig } : null;
+      if (!z || this.abstand(f, z) > k.weit) {
+        z = null;
+        let bd = k.weit;
+        for (const g of this.figuren) {
+          if (g.team !== 1 || g.zustand === "tot" || g.unten) continue;
+          const d = this.abstand(f, g);
+          if (d < bd) {
+            bd = d;
+            z = g;
+            ziel = { fig: g.id };
+          }
+        }
+        if (!z) for (const b of this.heil) {
+          const d = this.abstand(f, b);
+          if (d < bd) {
+            bd = d;
+            z = b;
+            ziel = { bau: b.i };
+          }
+        }
+      }
+      if (!z) continue;
+      const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO, schaden = Math.round(EINHEITEN[typ].schaden * this.staerke(typ).schaden * k.wurf);
+      this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, lang: true });
+      this.ereignisse.push({ art: "pfeil", id: f.id, vx: f.x, vz: f.z, vy: 1.3, nx: z.x, nz: z.z, ny: 0.9, dauer, speer: true });
+    }
+    if (k.heil) {
+      const geheilt = /* @__PURE__ */ new Set();
+      for (const f of wer) for (const g of this.figuren) {
+        if (g.team !== 0 || g.zustand === "tot" || g.leben >= g.maxLeben || geheilt.has(g.id) || Math.hypot(g.x - f.x, g.z - f.z) > k.weit) continue;
+        g.leben = Math.min(g.maxLeben, g.leben + Math.round(g.maxLeben * k.heil));
+        geheilt.add(g.id);
+      }
+      for (const f of wer) this.ereignisse.push({ art: "heil", id: f.id, x: f.x, z: f.z, ziele: [...geheilt], gross: k.weit });
+    }
+    this.ereignisse.push({ art: "kraft", typ, ids: wer.map((f) => f.id) });
+    return true;
+  }
+  aktiv(f) {
+    return f.kraftBis > this.zeit ? KRAFT[f.typ] : null;
+  }
+  // die gerade wirkende Fähigkeit dieses Kriegers
+  // Zauber (seit Regeln 12): Blitz oder Heilung auf eine Stelle im Feld
+  zauberMoeglich(was) {
+    return !this.fertig && !!ZAUBER[was] && this.zauber[was] > 0;
+  }
+  zaubere(was, x, z) {
+    if (!this.zauberMoeglich(was) || !Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > this.feld.b / 2 || Math.abs(z) > this.feld.t / 2) return false;
+    const Z = ZAUBER[was], wert = Z.wert[Math.max(1, Math.min(10, Math.floor(this.bonus.zauber[was])))];
+    this.zauber[was]--;
+    this.eingaben.push({ tick: this.tick, art: "zauber", was, x, z });
+    this.ereignisse.push({ art: "zauber", was, x, z, r: Z.umkreis });
+    if (was === "blitz") {
+      for (const g of this.figuren) if (g.team === 1 && g.zustand !== "tot" && Math.hypot(g.x - x, g.z - z) <= Z.umkreis + g.radius) this.trifft({ ziel: { fig: g.id }, schaden: wert, lang: true });
+      for (const b of [...this.heil]) if (!b.zerstoert && Math.hypot(b.x - x, b.z - z) <= Z.umkreis + b.radius) this.trifft({ ziel: { bau: b.i }, schaden: wert });
+    } else for (const g of this.figuren) if (g.team === 0 && g.zustand !== "tot" && Math.hypot(g.x - x, g.z - z) <= Z.umkreis) g.leben = Math.min(g.maxLeben, g.leben + wert);
     return true;
   }
   gibAuf() {
@@ -839,7 +925,7 @@ var Raubzug = class {
     return weg;
   }
   denke(f) {
-    const t = EINHEITEN[f.typ], eilig = f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1;
+    const t = EINHEITEN[f.typ], kr = f.kraftBis > this.zeit ? KRAFT[f.typ] : null, eilig = Math.max(f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1, kr?.eilig ?? 1);
     if (f.takt > 0) f.takt -= DT * eilig;
     if (f.haelt > this.zeit) {
       f.zustand = "steh";
@@ -863,7 +949,7 @@ var Raubzug = class {
       if (f.takt <= 0) {
         f.takt = t.takt;
         f.schlagNr++;
-        const schaden = Math.round(t.schaden * (f.team === 0 ? this.staerke(f.typ).schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== void 0 ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
+        const schaden = Math.round(t.schaden * (f.team === 0 ? this.staerke(f.typ).schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG) * (kr?.schaden ?? 1)), ziel = f.ziel.bau !== void 0 ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) {
           const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
@@ -1137,6 +1223,7 @@ var Raubzug = class {
       return;
     }
     if (o.pfeil && EINHEITEN[g.typ].pfeilfest) o.schaden = Math.max(1, Math.round(o.schaden / 2));
+    if (g.kraftBis > this.zeit && KRAFT[g.typ].nimmt) o.schaden = Math.max(1, Math.round(o.schaden * KRAFT[g.typ].nimmt));
     g.leben -= o.schaden;
     this.ereignisse.push({ art: "treffer", x: g.x, z: g.z, id: g.id, schaden: o.schaden });
     if (g.leben <= 0) {
@@ -1215,6 +1302,8 @@ var Raubzug = class {
         const e = plan[i++];
         if (e.art === "setze") r.setze(e.typ, e.x, e.z);
         else if (e.art === "schrei") r.schreie();
+        else if (e.art === "kraft") r.kraft(e.typ);
+        else if (e.art === "zauber") r.zaubere(e.was, e.x, e.z);
         else if (e.art === "ende") r.gibAuf();
       }
       if (!r.fertig) r.step();
@@ -1384,7 +1473,7 @@ var Feldschlacht = class extends Raubzug {
   }
 };
 
-// js/wirtschaft.js
+// vikings/js/wirtschaft.js
 var ROHSTOFFE = ["holz", "lehm", "eisen", "gold"];
 var ROH_NAME = { holz: "Holz", lehm: "Lehm", eisen: "Eisen", gold: "Gold" };
 var MAX_STUFE = 10;
@@ -1681,13 +1770,13 @@ function wachse(stand, ausser = null) {
 function lassWachsen(stand, jetzt) {
   const w = stand.wild;
   if (!w) return;
-  const H3 = WILD_STUNDEN * 36e5;
+  const H4 = WILD_STUNDEN * 36e5;
   while (w.naechster <= jetzt && w.liste.length < WILD_MAX) {
     wachse(stand);
-    w.naechster += H3;
-    if (w.naechster < jetzt - WILD_MAX * H3) w.naechster = jetzt - WILD_MAX * H3;
+    w.naechster += H4;
+    if (w.naechster < jetzt - WILD_MAX * H4) w.naechster = jetzt - WILD_MAX * H4;
   }
-  if (w.liste.length >= WILD_MAX) w.naechster = Math.max(w.naechster, jetzt + H3);
+  if (w.liste.length >= WILD_MAX) w.naechster = Math.max(w.naechster, jetzt + H4);
 }
 function raeume(stand, id) {
   const w = stand.wild, o = w?.liste.find((q) => q.id === id);
@@ -2166,7 +2255,7 @@ function meldeSchlacht(stand, jetzt, { nr = 1, runen = 0, schreie = 0, holz = 0 
   if (runen > 0) meldeAufgabe(stand, jetzt, "sieg", 1);
 }
 
-// js/ziel.js
+// vikings/js/ziel.js
 var MASS = 0.5;
 var BEUTE_ANTEIL = 0.2;
 var LEBEN_STUFE = [1, 1.3, 1.7, 1.9, 2.1, 2.35, 2.6, 2.85, 3.1, 3.4];
@@ -2275,6 +2364,13 @@ function alsZiel(stand, name = "Fremdes Dorf") {
       wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: f.leben * WACHE_TEIL, schaden: f.schaden * WACHE_TEIL });
     });
   }
+  {
+    const liste = Object.entries(stand.verst ?? {}).flatMap(([typ, z]) => EINHEITEN[typ] && !EINHEITEN[typ].heilt ? Array(Math.max(0, Math.min(6, Math.floor(z) || 0))).fill(typ) : []).slice(0, 6);
+    liste.forEach((typ, i) => {
+      const w = i / liste.length * Math.PI * 2 + 1.1, a = (lh.radius ?? 2) + 3.8;
+      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: WACHE_TEIL, schaden: WACHE_TEIL });
+    });
+  }
   return {
     spieler: true,
     name,
@@ -2291,7 +2387,7 @@ function alsZiel(stand, name = "Fremdes Dorf") {
 }
 var angriffsOrt = (ziel) => ({ x: ziel.mauer.x0 - K.ABSTAND - 1, z: (ziel.mauer.z0 + ziel.mauer.z1) / 2 });
 
-// js/bots.js
+// vikings/js/bots.js
 var BOT_ZAHL = 400;
 var BOT_START = Date.UTC(2026, 11, 1);
 var BOT_WACHSEN = 2 * 24 * 36e5;
@@ -2563,7 +2659,7 @@ function botUeberfall(stand, jetzt, wurf = 0.5) {
   return bericht;
 }
 
-// js/pruefung.js
+// vikings/js/pruefung.js
 var MAX_EINGABEN = 600;
 function truppeErlaubt(stand, truppe) {
   if (!truppe || typeof truppe !== "object") return false;
@@ -2579,14 +2675,162 @@ function truppeErlaubt(stand, truppe) {
 }
 function eingabenGueltig(eingaben) {
   if (!Array.isArray(eingaben) || eingaben.length > MAX_EINGABEN) return false;
-  return eingaben.every((e) => e && Number.isInteger(e.tick) && e.tick >= 0 && e.tick <= 200 * 30 && ["setze", "schrei", "ende"].includes(e.art) && (e.art !== "setze" || typeof e.typ === "string" && Number.isFinite(e.x) && Number.isFinite(e.z)));
+  return eingaben.every((e) => e && Number.isInteger(e.tick) && e.tick >= 0 && e.tick <= 200 * 30 && ["setze", "schrei", "ende", "kraft", "zauber"].includes(e.art) && (e.art !== "setze" || typeof e.typ === "string" && Number.isFinite(e.x) && Number.isFinite(e.z)) && (e.art !== "kraft" || typeof e.typ === "string") && (e.art !== "zauber" || typeof e.was === "string" && Number.isFinite(e.x) && Number.isFinite(e.z)));
 }
 
-// js/dorfserver.js
-var REGELN = 11;
+// vikings/js/mehr.js
+var H2 = 36e5;
+function schreibeLohn(stand, lohn) {
+  const da = {};
+  for (const r of ROHSTOFFE) {
+    const n = lohn?.[r] ?? 0;
+    if (!(n > 0)) continue;
+    const neu = Math.min(Math.max(stand.roh[r], lagerGrenze(stand, r)), stand.roh[r] + n);
+    da[r] = neu - stand.roh[r];
+    stand.roh[r] = neu;
+  }
+  return da;
+}
+var TAGESLOHN = [
+  { gold: 10, holz: 100 },
+  { gold: 15, lehm: 150 },
+  { gold: 20, eisen: 100 },
+  { gold: 25, holz: 300 },
+  { gold: 30, lehm: 300 },
+  { gold: 40, eisen: 250 },
+  { gold: 100, holz: 500, lehm: 500, eisen: 300 }
+];
+function tageslohn(stand, jetzt) {
+  const heute = tagNr(jetzt), t = stand.tag, frei = t?.nr !== heute;
+  const reihe = !t ? 1 : !frei ? t.reihe : t.nr === heute - 1 ? t.reihe % 7 + 1 : 1;
+  return { frei, reihe, lohn: TAGESLOHN[reihe - 1] };
+}
+function holeTageslohn(stand, jetzt) {
+  const t = tageslohn(stand, jetzt);
+  if (!t.frei) return null;
+  stand.tag = { nr: tagNr(jetzt), reihe: t.reihe };
+  return { reihe: t.reihe, lohn: t.lohn, da: schreibeLohn(stand, t.lohn) };
+}
+var TREIBGUT_STUNDEN = 4;
+var TREIBGUT_ERSTES = 3 * 6e4;
+function lassTreiben(stand, jetzt) {
+  const t = stand.treibgut ??= { nr: 0, naechstes: jetzt + TREIBGUT_ERSTES, da: null };
+  if (t.da || jetzt < t.naechstes) return;
+  t.nr++;
+  const rnd = mulberry32(Math.floor(stand.wild?.seed ?? 1) + t.nr * 104729 | 0), st = Math.max(1, stand.stufe.langhaus), lohn = {};
+  const art = ["holz", "lehm", "eisen"][Math.floor(rnd() * 3)];
+  lohn[art] = Math.round((art === "eisen" ? 40 : 80) * st * (0.7 + rnd() * 0.6));
+  if (rnd() < 0.3) lohn.gold = 5 + Math.floor(rnd() * 11);
+  t.da = { nr: t.nr, lohn };
+}
+function birgTreibgut(stand, jetzt) {
+  const t = stand.treibgut;
+  if (!t?.da) return null;
+  const lohn = t.da.lohn, da = schreibeLohn(stand, lohn);
+  t.da = null;
+  t.naechstes = jetzt + TREIBGUT_STUNDEN * H2;
+  return { lohn, da };
+}
+function haendler(stand, jetzt) {
+  const tag = tagNr(jetzt), st = Math.max(1, stand.stufe.langhaus), rnd = mulberry32(tag * 31337 + 5), weg = stand.handel?.tag === tag ? stand.handel.weg : [];
+  const wert = { holz: 1, lehm: 1.1, eisen: 2 }, liste = [];
+  for (let i = 0; i < 2; i++) {
+    const arten = ["holz", "lehm", "eisen"], a = arten.splice(Math.floor(rnd() * 3), 1)[0], b = arten[Math.floor(rnd() * 2)];
+    const gib = Math.round(100 * st * (1 + Math.floor(rnd() * 3)) / wert[a] / 10) * 10, nimm = Math.round(gib * wert[a] / wert[b] * (1.15 + rnd() * 0.25) / 10) * 10;
+    liste.push({ gib: { [a]: gib }, nimm: { [b]: nimm } });
+  }
+  {
+    const a = ["holz", "lehm", "eisen"][Math.floor(rnd() * 3)], gold = 10 + 5 * Math.floor(rnd() * 3);
+    liste.push({ gib: { [a]: Math.round(gold * 12 * st / wert[a] / 10) * 10 }, nimm: { gold } });
+  }
+  return liste.map((a, i) => ({ ...a, weg: weg.includes(i) }));
+}
+function handle(stand, jetzt, i) {
+  const a = haendler(stand, jetzt)[i];
+  if (!a) return "Dieses Angebot gibt es nicht";
+  if (a.weg) return "Schon getauscht";
+  for (const [r, n] of Object.entries(a.gib)) if ((stand.roh[r] ?? 0) < n) return "Zu wenig Rohstoffe";
+  for (const [r, n] of Object.entries(a.gib)) stand.roh[r] -= n;
+  schreibeLohn(stand, a.nimm);
+  const tag = tagNr(jetzt);
+  stand.handel = { tag, weg: [...stand.handel?.tag === tag ? stand.handel.weg : [], i] };
+  return "";
+}
+var SCHON_BIS = 3;
+var schonzeit = (stand) => (stand.stufe?.langhaus ?? 1) < SCHON_BIS;
+var ERSTER_STAERKE = 1.8;
+var ersterRaubzug = (stand) => (stand.raubzuege ?? 0) === 0 && !(stand.karte?.runen?.[1] > 0);
+var ZAUBER_AB = { blitz: 3, heilung: 5 };
+function zauberVon(stand) {
+  const st = stand.stufe?.langhaus ?? 1, z = {};
+  for (const [k, ab] of Object.entries(ZAUBER_AB)) if (st >= ab) z[k] = st;
+  return z;
+}
+var LIGEN = [
+  { name: "Holz", ab: 0, lohn: { gold: 20 } },
+  { name: "Bronze", ab: 100, lohn: { gold: 50, holz: 500 } },
+  { name: "Eisen", ab: 300, lohn: { gold: 90, holz: 1e3, lehm: 800 } },
+  { name: "Silber", ab: 700, lohn: { gold: 140, holz: 2e3, lehm: 1500, eisen: 800 } },
+  { name: "Gold", ab: 1500, lohn: { gold: 200, holz: 4e3, lehm: 3e3, eisen: 1500 } },
+  { name: "Runen", ab: 3e3, lohn: { gold: 300, holz: 8e3, lehm: 6e3, eisen: 3e3 } },
+  { name: "Drachen", ab: 6e3, lohn: { gold: 450, holz: 15e3, lehm: 12e3, eisen: 6e3 } }
+];
+var ligaVon = (ruhm) => {
+  let n = 0;
+  for (let i = 0; i < LIGEN.length; i++) if ((ruhm ?? 0) >= LIGEN[i].ab) n = i;
+  return n;
+};
+var SAISON_WOCHEN = 4;
+var saisonNr = (jetzt) => Math.floor(wocheNr(jetzt) / SAISON_WOCHEN);
+function pruefeSaison(stand, jetzt, ruhm) {
+  if (!Number.isFinite(ruhm)) return null;
+  const nr = saisonNr(jetzt), liga = ligaVon(ruhm), s = stand.saison;
+  let e = null;
+  if (s && s.nr !== nr) {
+    const l = Math.max(0, Math.min(LIGEN.length - 1, s.best));
+    e = { liga: l, lohn: LIGEN[l].lohn, da: schreibeLohn(stand, LIGEN[l].lohn) };
+  }
+  stand.saison = { nr, best: s && s.nr === nr ? Math.max(s.best, liga) : liga };
+  return e;
+}
+var VERST_MAX = 6;
+var SPENDEN_AM_TAG = 5;
+var SPENDBAR = ["schild", "axt", "bogen", "berserker", "speer", "schildmaid"];
+var verstaerkt = (stand) => Object.values(stand.verstaerkung ?? {}).reduce((a, n) => a + n, 0);
+function nimmVerstaerkung(stand, liste) {
+  let n = 0;
+  for (const typ of Array.isArray(liste) ? liste : []) {
+    if (!SPENDBAR.includes(typ) || verstaerkt(stand) >= VERST_MAX) continue;
+    stand.verstaerkung = { ...stand.verstaerkung, [typ]: (stand.verstaerkung?.[typ] ?? 0) + 1 };
+    n++;
+  }
+  return n;
+}
+function spende(stand, jetzt, typ) {
+  if (!SPENDBAR.includes(typ) || !((stand.krieger?.fertig?.[typ] ?? 0) > 0)) return "Diesen Krieger hast du gerade nicht";
+  const tag = tagNr(jetzt), zahl2 = stand.spenden?.tag === tag ? stand.spenden.zahl : 0;
+  if (zahl2 >= SPENDEN_AM_TAG) return "Heute hast du schon genug Krieger geschickt";
+  const f = stand.krieger.fertig;
+  f[typ]--;
+  if (!f[typ]) delete f[typ];
+  stand.spenden = { tag, zahl: zahl2 + 1 };
+  schreibeLohn(stand, { gold: 2 });
+  return "";
+}
+var clanZiel = (mitglieder) => 30 + 15 * Math.max(1, Math.min(30, mitglieder ?? 1));
+var CLAN_TRUHE = { gold: 60, holz: 1500, lehm: 1200, eisen: 600 };
+function holeTruhe(stand, jetzt) {
+  const w = wocheNr(jetzt);
+  if (stand.truhe === w) return null;
+  stand.truhe = w;
+  return { lohn: CLAN_TRUHE, da: schreibeLohn(stand, CLAN_TRUHE) };
+}
+
+// vikings/js/dorfserver.js
+var REGELN = 12;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
-var H2 = 36e5;
+var H3 = 36e5;
 var kopie = (x) => JSON.parse(JSON.stringify(x));
 var zahl = (x, min, max) => Math.max(min, Math.min(max, Number.isFinite(+x) ? +x : min));
 var nein = (fehler) => ({ ok: false, fehler });
@@ -2622,7 +2866,7 @@ function bereinige(roh2, jetzt) {
   if (!d.orte.some((o) => o.art === "langhaus")) d.orte.unshift(...neu.orte.filter((o) => passt(d.orte, o).ok));
   if (s.bau && DORF_GEBAEUDE[s.bau.geb] && d.orte.some((o) => BAUARTEN[o.art].geb === s.bau.geb)) {
     const st = d.stufe[s.bau.geb] + 1;
-    if (st <= MAX_STUFE) d.bau = { geb: s.bau.geb, stufe: st, bis: Math.min(zahl(s.bau.bis, 0, jetzt + 48 * H2), jetzt + DORF_GEBAEUDE[s.bau.geb].zeit[st] * 6e4) };
+    if (st <= MAX_STUFE) d.bau = { geb: s.bau.geb, stufe: st, bis: Math.min(zahl(s.bau.bis, 0, jetzt + 48 * H3), jetzt + DORF_GEBAEUDE[s.bau.geb].zeit[st] * 6e4) };
   }
   d.raubzuege = Math.floor(zahl(s.raubzuege, 0, 1e6));
   d.schritte = Object.fromEntries(Object.keys(neu.schritte).map((k) => [k, s.schritte ? !!s.schritte[k] : d.stufe[k] >= 1]));
@@ -2641,6 +2885,7 @@ function bereinige(roh2, jetzt) {
 function zieheAb(stand, beute, jetzt, fallen = []) {
   aktualisiere(stand, jetzt);
   loeseAus(stand, fallen);
+  delete stand.verstaerkung;
   const weg = {};
   for (const r of ROHSTOFFE) {
     const n = Math.max(0, Math.min(Math.floor(stand.roh[r] ?? 0), Math.floor(+beute?.[r] || 0)));
@@ -2655,7 +2900,8 @@ var abbild = (s) => ({
   v: s.v,
   ...dorfwache(s) ? { wache: dorfwache(s) } : null,
   // nur wer fertig ausgebildet ist
-  ...Object.keys(s.krieger?.stufen ?? {}).length ? { krieger: { stufen: s.krieger.stufen } } : null
+  ...Object.keys(s.krieger?.stufen ?? {}).length ? { krieger: { stufen: s.krieger.stufen } } : null,
+  ...verstaerkt(s) ? { verst: s.verstaerkung } : null
 });
 var lagerVon = (s) => Object.fromEntries(ROHSTOFFE.map((k) => [k, Math.floor(s.roh[k] ?? 0)]));
 function feindVon(l) {
@@ -2666,7 +2912,12 @@ function feindVon(l) {
 var kampfKlasse = (l) => l.art === "schlacht" ? Feldschlacht : Raubzug;
 var nurBis3 = (dorf) => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
 function fuerAlte(stand, regeln) {
-  if (regeln >= 11 || !stand?.orte) return stand;
+  if (regeln >= 12 || !stand?.orte) return stand;
+  if (stand.verst) {
+    const { verst, ...rest2 } = stand;
+    stand = rest2;
+  }
+  if (regeln >= 11) return stand;
   stand = ohneWehr(stand);
   if (regeln >= 10) return stand;
   {
@@ -2694,7 +2945,8 @@ function ohneWehr(stand) {
 var UPDATE_NOETIG = "Bitte aktualisiere die App. · Please update the app.";
 var zuAlt = (stand, regeln) => regeln < 4 && Object.values(stand?.stufe ?? {}).some((n) => n > 3);
 function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
-  if (!raubzugFrei(s)) return nein("Zuerst ein Vorratshaus bauen");
+  const erster2 = regeln >= 12 && d?.art === "dorf" && d.nr === 1 && ersterRaubzug(s);
+  if (!raubzugFrei(s) && !erster2) return nein("Zuerst ein Vorratshaus bauen");
   const art = d?.art, l = { art, start: jetzt };
   if (art === "dorf") {
     const n = d.nr;
@@ -2723,6 +2975,17 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   l.truppe = bereiteTruppe(wer);
   l.bonus = bonus(wer);
   if (alt) l.bonus.altWeg = true;
+  if (regeln >= 12) {
+    l.bonus.kraft = true;
+    const z = zauberVon(wer);
+    if (Object.keys(z).length) l.bonus.zauber = z;
+    if (schonzeit(s)) l.schon = true;
+    if (erster2) {
+      l.erster = true;
+      l.bonus.schaden *= ERSTER_STAERKE;
+      l.bonus.leben *= ERSTER_STAERKE;
+    }
+  }
   if (regeln >= 11 && art === "dorf") l.wehr = true;
   if (regeln < 11 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
@@ -2730,12 +2993,12 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
     if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) };
   } else if (art === "dorf" || art === "schlacht") l.kraft = kampfkraft(wer);
   s.laufend = l;
-  return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, wehr: l.wehr, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
+  return { ok: true, antwort: { seed: l.seed, truppe: l.truppe, bonus: l.bonus, kraft: l.kraft, wehr: l.wehr, schon: l.schon, erster: l.erster, art, nr: l.nr, bot: l.bot, name: l.name, ziel: l.ziel } };
 }
 function rechneAb(s, uebrig = {}) {
   const l = s.laufend;
   delete s.laufend;
-  if (!l || l.alt || !l.truppe) return {};
+  if (!l || l.alt || l.schon || !l.truppe) return {};
   const weg = {};
   for (const [k, n] of Object.entries(l.truppe)) if (k !== "anfuehrer" && n - (uebrig[k] ?? 0) > 0) weg[k] = n - (uebrig[k] ?? 0);
   verbrauche(s, weg);
@@ -2777,14 +3040,14 @@ function kampfEnde(s, d, { jetzt, erlaubt }) {
     meldeRaubzug(s, jetzt, { dorf: "spieler", runen, tuerme, schreie, holz: a.beute.holz });
     if (l.art === "bot") {
       s.botSchutz = Object.fromEntries(Object.entries(s.botSchutz ?? {}).filter(([, bis]) => bis > jetzt));
-      if (runen > 0) s.botSchutz["bot-" + l.bot] = jetzt + SCHUTZ_STUNDEN * H2;
+      if (runen > 0) s.botSchutz["bot-" + l.bot] = jetzt + SCHUTZ_STUNDEN * H3;
       a.bot = l.bot;
       a.name = l.name;
     } else {
       a.opfer = l.opfer;
       a.name = l.name;
       a.geraubt = roh2;
-      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh2, fallen: ausgeloestIn(r) };
+      a.ueberfall = { opfer: l.opfer, seed: l.seed, eingaben, runen, beute: roh2, fallen: ausgeloestIn(r), kampf: { ziel: l.ziel, truppe: l.truppe, bonus: l.bonus } };
     }
   }
   return { ok: true, antwort: a };
@@ -2794,7 +3057,7 @@ function imWeg(s, regeln, ort) {
   return hindernisse(s);
 }
 var altUndWehr = (s, regeln, ort) => regeln < 11 && s.orte.some((o) => istWehr(o.art) && o.id !== ort.id && !passt([o], ort).ok);
-function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, gegner = null, erlaubt = null, regeln = REGELN } = {}) {
+function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, gegner = null, erlaubt = null, regeln = REGELN, ruhm = null, spenden = null } = {}) {
   if (!Number.isFinite(jetzt)) return nein("Zeit fehlt");
   const s = stand ? kopie(stand) : neuesDorf(jetzt), d = aktion?.daten ?? {};
   ergaenze(s);
@@ -2808,12 +3071,18 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   let e = null;
   switch (aktion?.name) {
     case "laden": {
-      if (s.laufend && jetzt - s.laufend.start > H2) rechneAb(s);
+      if (s.laufend && jetzt - s.laufend.start > H3) rechneAb(s);
       let bericht = null;
       if (!s.botAngriff?.naechster) {
         if (raubzugFrei(s) && (s.raubzuege ?? 0) >= 1) planeBotAngriff(s, jetzt, wurf());
       } else if (botAngriffFaellig(s, jetzt, schutzOnline)) bericht = botUeberfall(s, jetzt, wurf());
-      e = fertig(true, { bericht });
+      let saison = null, verst = 0;
+      if (regeln >= 12) {
+        lassTreiben(s, jetzt);
+        saison = pruefeSaison(s, jetzt, ruhm);
+        verst = nimmVerstaerkung(s, spenden);
+      }
+      e = fertig(true, { bericht, ...saison ? { saison } : null, ...verst ? { verst } : null });
       break;
     }
     case "setzen": {
@@ -3001,6 +3270,44 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
       e = fertig(true, a.antwort);
       break;
     }
+    // Seit Regeln 12 (js/mehr.js)
+    case "tageslohn": {
+      if (regeln < 12) return nein("Unbekannte Aktion");
+      const a = holeTageslohn(s, jetzt);
+      if (!a) return nein("Heute schon abgeholt");
+      e = fertig(true, a);
+      break;
+    }
+    case "bergen": {
+      if (regeln < 12) return nein("Unbekannte Aktion");
+      const a = birgTreibgut(s, jetzt);
+      if (!a) return nein("Ist schon weg");
+      e = fertig(true, a);
+      break;
+    }
+    case "handel": {
+      if (regeln < 12) return nein("Unbekannte Aktion");
+      const f = handle(s, jetzt, d.i);
+      if (f) return nein(f);
+      e = fertig(true);
+      break;
+    }
+    case "spenden": {
+      if (regeln < 12) return nein("Unbekannte Aktion");
+      if (!erlaubt?.spende || erlaubt.spende !== d.an) return nein("Das geht nur im eigenen Clan");
+      const f = spende(s, jetzt, d.typ);
+      if (f) return nein(f);
+      e = fertig(true, { spende: { an: d.an, typ: d.typ } });
+      break;
+    }
+    case "truhe": {
+      if (regeln < 12) return nein("Unbekannte Aktion");
+      if (!erlaubt?.truhe) return nein("Das Ziel der Woche ist noch nicht erreicht");
+      const a = holeTruhe(s, jetzt);
+      if (!a) return nein("Diese Woche schon abgeholt");
+      e = fertig(true, a);
+      break;
+    }
     default:
       return nein("Unbekannte Aktion");
   }
@@ -3010,7 +3317,7 @@ function fuehreAus(stand, aktion, { jetzt, wurf = () => 0.5, schutzOnline = 0, g
   return e;
 }
 
-// supabase/functions/dorf/kauf.js
+// vikings/supabase/functions/dorf/kauf.js
 var BUNDLE = "app.wellapps.vikings";
 var APPLE_WURZEL_SHA256 = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
 var OID_BLATT = "1.2.840.113635.100.6.11.1";
@@ -3149,7 +3456,7 @@ async function pruefeGoogle(token, produkt, { konto, dauerhaft = false, bundle =
   return { ok: true, produkt, transaktion, konto: k.obfuscatedExternalAccountId ?? null, umgebung: k.purchaseType === 0 ? "Test" : "Production", abschliessen };
 }
 
-// supabase/functions/dorf/quelle.ts
+// vikings/supabase/functions/dorf/quelle.ts
 var KOPF = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
@@ -3241,7 +3548,7 @@ Deno.serve(async (req) => {
       aktion = "gutschrift";
       daten = { produkt: kauf.produkt, transaktion: kauf.transaktion };
     }
-    const sp = await dienst(`/rest/v1/spieler?select=id,schutz_bis&id=eq.${ich}`), ichSp = sp.ok ? (await sp.json())[0] : null;
+    const sp = await dienst(`/rest/v1/spieler?select=*&id=eq.${ich}`), ichSp = sp.ok ? (await sp.json())[0] : null;
     let gegner = null;
     if (aktion === "kampfStart" && daten.art === "spieler") {
       const o = String(daten.opfer ?? "");
@@ -3251,6 +3558,22 @@ Deno.serve(async (req) => {
       const ab = z.ziel_abbild ?? { dorf: z.dorf, lager: z.lager };
       gegner = { id: z.id, name: z.name, dorf: ab.dorf, lager: ab.lager };
     }
+    let spenden = null, mehr = null;
+    if (regeln >= 12 && aktion === "laden") {
+      const r = await rpc("spenden_holen", { wer: ich });
+      if (r.ok && Array.isArray(r.j) && r.j.length) spenden = r.j;
+    }
+    if (regeln >= 12 && aktion === "spenden") {
+      const an = String(daten.an ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(an)) return antwort(400, { message: "Empfänger fehlt" });
+      const r = await rpc("spende_erlaubt", { von: ich, an });
+      if (r.ok && r.j === true) mehr = { spende: an };
+    }
+    if (regeln >= 12 && aktion === "truhe") {
+      const r = await rpc("clan_stand", { wer: ich });
+      if (r.ok && r.j && r.j.punkte >= clanZiel(r.j.mitglieder)) mehr = { truhe: true };
+    }
+    let clanGemeldet = false;
     let botRuhm2;
     let gemeldet = null;
     for (let versuch = 0; versuch < 3; versuch++) {
@@ -3262,7 +3585,9 @@ Deno.serve(async (req) => {
         wurf: zufall,
         gegner,
         schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0,
-        erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : null
+        ruhm: Number.isFinite(ichSp?.ruhm) ? ichSp.ruhm : null,
+        spenden,
+        erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : mehr
       };
       let e = fuehreAus(stand, { name: aktion, daten }, umgebung);
       if (!e.ok) {
@@ -3277,6 +3602,7 @@ Deno.serve(async (req) => {
       if (u && !gemeldet) {
         const m = await rpc("melde_ueberfall_geprueft", { angreifer: ich, opfer: u.opfer, seed: u.seed, eingaben: u.eingaben, runen: u.runen, beute: u.beute });
         const erlaubt = m.ok ? m.j?.beute ?? {} : {};
+        if (m.ok && u.kampf) await rpc("merke_kampf", { angreifer: ich, opfer: u.opfer, seed: u.seed, kampf: u.kampf }).catch(() => null);
         if (m.ok) for (let w = 0; w < 3; w++) {
           const o = await lade(u.opfer);
           if (!o.stand) break;
@@ -3296,6 +3622,11 @@ Deno.serve(async (req) => {
       }
       const v = await speichere(ich, version, e.stand);
       if (v === null) continue;
+      if (e.antwort?.spende) await rpc("spende_merken", { von: ich, an: e.antwort.spende.an, typ: e.antwort.spende.typ }).catch(() => null);
+      if (aktion === "kampfEnde" && e.antwort?.runen > 0 && ichSp?.clan && !clanGemeldet) {
+        clanGemeldet = true;
+        await rpc("clan_plus", { wer: ich, n: e.antwort.runen }).catch(() => null);
+      }
       if (kauf) {
         await dienst("/rest/v1/kauf", {
           method: "POST",

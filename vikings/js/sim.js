@@ -85,6 +85,25 @@ export function werteVon(typ, bonus) {
   const e = EINHEITEN[typ], f = staerkeVon(typ, bonus);
   return { leben: lebenVon(typ, bonus), schaden: Math.round(e.schaden * f.schaden), heilt: Math.round((e.heilt ?? 0) * f.heilt), tempo: e.tempo, reichweite: e.reichweite, takt: e.takt };
 }
+// Fähigkeiten (seit Regeln 12, Wunsch des Users: „mehr Spielbarkeit“; Werte ein Vorschlag): jede Krieger-Art hat eine, einmal je Kampf,
+// ausgelöst vom Spieler. Sie wirkt auf alle Krieger dieser Art, die gerade auf dem Feld stehen. dauer in Sekunden; eilig: Lauf- und
+// Schlagtempo; schaden: teilt mehr aus; nimmt: steckt weniger (oder mehr) ein; wurf: sofort ein Wurf mit so vielfachem Schaden bis `weit` Meter;
+// heil: heilt sofort alle Eigenen im Umkreis `weit` um diesen Anteil ihres Lebens. Nur mit bonus.kraft (alte Apps kennen sie nicht).
+export const KRAFT = {
+  schild:     { name: 'Schildwall', dauer: 6, nimmt: 0.4 },
+  axt:        { name: 'Ansturm',    dauer: 5, eilig: 1.6, schaden: 1.3 },
+  bogen:      { name: 'Pfeilhagel', dauer: 5, eilig: 2.5 },
+  berserker:  { name: 'Raserei',    dauer: 6, schaden: 1.8, nimmt: 1.25 },
+  speer:      { name: 'Speerwurf',  wurf: 3, weit: 8 },
+  schildmaid: { name: 'Standhaft',  dauer: 8, nimmt: 0.5 },
+  seherin:    { name: 'Heilwelle',  heil: 0.4, weit: 8 },
+};
+// Zauber (seit Regeln 12): Der Spieler tippt eine Stelle an. Blitz trifft dort Gebäude, Mauer und Gegner, Heilung heilt die eigenen Krieger.
+// Je Kampf so oft, wie bonus.zauber sagt ({ blitz: Stufe, heilung: Stufe }, 0 = gesperrt); wert[Stufe] = Schaden bzw. Heilung.
+export const ZAUBER = {
+  blitz:   { name: 'Blitz',   umkreis: 2.6, wert: [0, 150, 190, 230, 270, 310, 350, 390, 430, 470, 520] },
+  heilung: { name: 'Heilung', umkreis: 4,   wert: [0, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150] },
+};
 // Reihenfolge der Karten und Truppe im Probekampf
 export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
 export const AUS_KASERNE = new Set(['berserker', 'speer', 'schildmaid', 'seherin']);   // js/wirtschaft.js kaserne.krieger
@@ -254,6 +273,7 @@ export class Raubzug {
     this.ereignisse = [];                             // was in diesem Schritt passiert ist, für Bild und Ton
     this.eingaben = [];                               // alles, was der Spieler getan hat, mit Zeitpunkt
     this.schrei = { frei: true, bis: 0 };
+    this.kraefte = {}; this.zauber = { ...(this.bonus.zauber ?? {}) }; for (const k of Object.keys(this.zauber)) this.zauber[k] = this.zauber[k] > 0 ? 1 : 0;   // Fähigkeiten und Zauber: je einmal
     this.beute = Object.fromEntries(BEUTE.map(b => [b, 0]));
     this.bauten = dorf.bauten.map((b, i) => { const t = BAUTEN[b.typ];
       const leben = b.leben ?? t.leben; return { i, typ: b.typ, x: b.x, z: b.z, r: b.r ?? 0, radius: b.radius ?? t.radius, leben, maxLeben: leben, schaden: b.schaden ?? t.schaden,
@@ -292,6 +312,43 @@ export class Raubzug {
     this.eingaben.push({ tick: this.tick, art: 'schrei' });
     for (const f of this.figuren) if (f.team === 0 && f.zustand !== 'tot' && Math.hypot(f.x - a.x, f.z - a.z) <= K.SCHREI_RADIUS) f.schreiBis = this.schrei.bis;
     this.ereignisse.push({ art: 'schrei', x: a.x, z: a.z }); return true;
+  }
+  // Fähigkeit einer Krieger-Art (seit Regeln 12): einmal je Kampf, braucht mindestens einen lebenden Krieger der Art auf dem Feld
+  kraftMoeglich(typ) { return !this.fertig && !!this.bonus.kraft && !!KRAFT[typ] && !this.kraefte[typ] && this.figuren.some(f => f.team === 0 && f.typ === typ && f.zustand !== 'tot'); }
+  kraft(typ) {
+    if (!this.kraftMoeglich(typ)) return false;
+    const k = KRAFT[typ], wer = this.figuren.filter(f => f.team === 0 && f.typ === typ && f.zustand !== 'tot'); this.kraefte[typ] = true;
+    this.eingaben.push({ tick: this.tick, art: 'kraft', typ });
+    if (k.dauer) for (const f of wer) f.kraftBis = this.zeit + k.dauer;
+    if (k.wurf) for (const f of wer) {   // Speerwurf: aufs eigene Ziel, sonst auf den nächsten Gegner, sonst aufs nächste Gebäude in Wurfweite
+      let z = this.zielVon(f), ziel = z ? (f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig }) : null;
+      if (!z || this.abstand(f, z) > k.weit) { z = null; let bd = k.weit;
+        for (const g of this.figuren) { if (g.team !== 1 || g.zustand === 'tot' || g.unten) continue; const d = this.abstand(f, g); if (d < bd) { bd = d; z = g; ziel = { fig: g.id }; } }
+        if (!z) for (const b of this.heil) { const d = this.abstand(f, b); if (d < bd) { bd = d; z = b; ziel = { bau: b.i }; } } }
+      if (!z) continue;
+      const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO, schaden = Math.round(EINHEITEN[typ].schaden * this.staerke(typ).schaden * k.wurf);
+      this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, lang: true });
+      this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.3, nx: z.x, nz: z.z, ny: 0.9, dauer, speer: true });
+    }
+    if (k.heil) { const geheilt = new Set();
+      for (const f of wer) for (const g of this.figuren) { if (g.team !== 0 || g.zustand === 'tot' || g.leben >= g.maxLeben || geheilt.has(g.id) || Math.hypot(g.x - f.x, g.z - f.z) > k.weit) continue;
+        g.leben = Math.min(g.maxLeben, g.leben + Math.round(g.maxLeben * k.heil)); geheilt.add(g.id); }
+      for (const f of wer) this.ereignisse.push({ art: 'heil', id: f.id, x: f.x, z: f.z, ziele: [...geheilt], gross: k.weit }); }
+    this.ereignisse.push({ art: 'kraft', typ, ids: wer.map(f => f.id) }); return true;
+  }
+  aktiv(f) { return f.kraftBis > this.zeit ? KRAFT[f.typ] : null; }   // die gerade wirkende Fähigkeit dieses Kriegers
+  // Zauber (seit Regeln 12): Blitz oder Heilung auf eine Stelle im Feld
+  zauberMoeglich(was) { return !this.fertig && !!ZAUBER[was] && this.zauber[was] > 0; }
+  zaubere(was, x, z) {
+    if (!this.zauberMoeglich(was) || !Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > this.feld.b / 2 || Math.abs(z) > this.feld.t / 2) return false;
+    const Z = ZAUBER[was], wert = Z.wert[Math.max(1, Math.min(10, Math.floor(this.bonus.zauber[was])))]; this.zauber[was]--;
+    this.eingaben.push({ tick: this.tick, art: 'zauber', was, x, z });
+    this.ereignisse.push({ art: 'zauber', was, x, z, r: Z.umkreis });
+    if (was === 'blitz') {
+      for (const g of this.figuren) if (g.team === 1 && g.zustand !== 'tot' && Math.hypot(g.x - x, g.z - z) <= Z.umkreis + g.radius) this.trifft({ ziel: { fig: g.id }, schaden: wert, lang: true });
+      for (const b of [...this.heil]) if (!b.zerstoert && Math.hypot(b.x - x, b.z - z) <= Z.umkreis + b.radius) this.trifft({ ziel: { bau: b.i }, schaden: wert });
+    } else for (const g of this.figuren) if (g.team === 0 && g.zustand !== 'tot' && Math.hypot(g.x - x, g.z - z) <= Z.umkreis) g.leben = Math.min(g.maxLeben, g.leben + wert);
+    return true;
   }
   gibAuf() { if (this.fertig) return; this.eingaben.push({ tick: this.tick, art: 'ende' }); this.beende('aufgegeben'); }
 
@@ -386,7 +443,7 @@ export class Raubzug {
   }
 
   denke(f) {
-    const t = EINHEITEN[f.typ], eilig = f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1;
+    const t = EINHEITEN[f.typ], kr = f.kraftBis > this.zeit ? KRAFT[f.typ] : null, eilig = Math.max(f.schreiBis > this.zeit ? K.SCHREI_FAKTOR : 1, kr?.eilig ?? 1);
     if (f.takt > 0) f.takt -= DT * eilig;
     if (f.haelt > this.zeit) { f.zustand = 'steh'; return; }   // steckt in einer Fallgrube
     if (t.heilt) return this.heile(f, t, eilig);
@@ -402,7 +459,7 @@ export class Raubzug {
     if (this.abstand(f, z) <= t.reichweite) {
       f.zustand = 'kampf'; f.r = Math.atan2(z.x - f.x, z.z - f.z);
       if (f.takt <= 0) { f.takt = t.takt; f.schlagNr++;
-        const schaden = Math.round(t.schaden * (f.team === 0 ? this.staerke(f.typ).schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
+        const schaden = Math.round(t.schaden * (f.team === 0 ? this.staerke(f.typ).schaden : f.staerke ?? 1) * (1 + (this.rnd() * 2 - 1) * K.STREUUNG) * (kr?.schaden ?? 1)), ziel = f.ziel.bau !== undefined ? { bau: f.ziel.bau } : { fig: f.ziel.fig };
         if (t.fern) { const dauer = Math.hypot(z.x - f.x, z.z - f.z) / K.PFEIL_TEMPO;
           this.offen.push({ tick: this.tick + Math.max(1, Math.round(dauer / DT)), ziel, schaden, pfeil: true });
           this.ereignisse.push({ art: 'pfeil', id: f.id, vx: f.x, vz: f.z, vy: 1.2, nx: z.x, nz: z.z, ny: z.maxLeben > 400 ? 1.2 : 0.9, dauer }); }
@@ -536,6 +593,7 @@ export class Raubzug {
     const g = this.figuren[o.ziel.fig]; if (g.zustand === 'tot') return;
     if (g.unten || (g.fliegt && !o.pfeil && !o.lang)) { this.ereignisse.push({ art: 'daneben', id: g.id, x: g.x, z: g.z }); return; }   // Seeschlange unten, Drache in der Luft
     if (o.pfeil && EINHEITEN[g.typ].pfeilfest) o.schaden = Math.max(1, Math.round(o.schaden / 2));
+    if (g.kraftBis > this.zeit && KRAFT[g.typ].nimmt) o.schaden = Math.max(1, Math.round(o.schaden * KRAFT[g.typ].nimmt));   // Schildwall, Standhaft, Raserei
     g.leben -= o.schaden; this.ereignisse.push({ art: 'treffer', x: g.x, z: g.z, id: g.id, schaden: o.schaden });
     if (g.leben <= 0) { g.leben = 0; g.zustand = 'tot'; g.ziel = null; this.ereignisse.push({ art: 'tod', id: g.id, team: g.team, x: g.x, z: g.z }); }
     // Wucht (Keule des Frostriesen): alle aus derselben Mannschaft nahe am Getroffenen bekommen den halben Schaden
@@ -577,7 +635,7 @@ export class Raubzug {
     const grenze = Math.ceil(this.dauer / DT) + 5;
     while (!r.fertig && r.tick < grenze) {
       while (i < plan.length && plan[i].tick <= r.tick) { const e = plan[i++];
-        if (e.art === 'setze') r.setze(e.typ, e.x, e.z); else if (e.art === 'schrei') r.schreie(); else if (e.art === 'ende') r.gibAuf(); }
+        if (e.art === 'setze') r.setze(e.typ, e.x, e.z); else if (e.art === 'schrei') r.schreie(); else if (e.art === 'kraft') r.kraft(e.typ); else if (e.art === 'zauber') r.zaubere(e.was, e.x, e.z); else if (e.art === 'ende') r.gibAuf(); }
       if (!r.fertig) r.step();
     }
     return r;

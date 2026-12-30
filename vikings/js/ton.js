@@ -11,7 +11,8 @@ export const GERAEUSCHE = ['absetzen', 'axt', 'bauen', 'einsturz', 'fall', 'heil
 // damit es im Getümmel nicht prasselt
 const LAUT = { drache: 0.9, feuer: 0.75, fluegel: 0.5, platsch: 0.6, zischen: 0.55, axt: 0.35, schwert: 0.3, treffer: 0.3, pfeil: 0.25, fall: 0.45, absetzen: 0.35, klick: 0.4, heil: 0.4, muenzen: 0.55, bauen: 0.55 };
 const ABSTAND = { platsch: 1, zischen: 2, fluegel: 1, axt: 0.09, schwert: 0.09, treffer: 0.08, pfeil: 0.07, fall: 0.12, absetzen: 0.06, klick: 0.05 };
-const MUSIK_LAUT = { dorf: 0.32, kampf: 0.38 };
+// seit Regeln 12 sechs Stücke mehr: Startbild, Dorf am Abend, Karte, zweite Kampfmusik, Endgegner, Sieg
+const MUSIK_LAUT = { dorf: 0.32, kampf: 0.38, start: 0.34, 'dorf-abend': 0.3, karte: 0.32, kampf2: 0.36, endgegner: 0.38, 'sieg-lang': 0.34 };
 
 let ac = null, haupt = null, musikBus = null, offen = false;
 const puffer = new Map(), laden = new Map(), zuletzt = new Map();

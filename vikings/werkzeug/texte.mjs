@@ -15,7 +15,7 @@ const require = createRequire(join(process.env.NODE_PATH?.split(':')[0] ?? '.', 
 const acorn = require('acorn'), walk = require('acorn-walk'), parse5 = require('parse5');
 
 const HIER = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const REIN = ['sim.js', 'wirtschaft.js', 'dorfplan.js', 'dorfserver.js', 'ziel.js', 'bots.js', 'pruefung.js'];
+export const REIN = ['sim.js', 'mehr.js', 'wirtschaft.js', 'dorfplan.js', 'dorfserver.js', 'ziel.js', 'bots.js', 'pruefung.js'];
 const OHNE = ['sprache.js', 'konto-einstellung.js'];
 const glatt = s => s.replace(/\s+/g, ' ').trim();
 const texte = {};

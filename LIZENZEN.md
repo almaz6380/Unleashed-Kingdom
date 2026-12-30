@@ -33,6 +33,9 @@ Nutzungsbedingungen von kie.ai (kie.ai/terms-of-use, gelesen am 9.12.2026) regel
 ausdrücklich; vor dem Store-Start beim Anbieter nachfragen, ob kommerzielle Nutzung erlaubt ist.
 - Seit 10.12.2026 dazu (Kapitel 3, gleicher Weg über Suno Sounds bei kie.ai, eigene Beschreibungen): `drache.mp3`
   (Brüllen), `feuer.mp3` (Feueratem), `fluegel.mp3` (Flügelschlag), `platsch.mp3` (Auftauchen), `zischen.mp3` (Zischen).
+- Seit 30.12.2026 dazu (gleicher Weg über Suno bei kie.ai, eigene Beschreibungen, ohne Gesang): `start.mp3` (Startbild),
+  `dorf-abend.mp3` (Dorf am Abend), `karte.mp3` (Karte), `kampf2.mp3` (zweite Kampfmusik), `endgegner.mp3` (Endgegner),
+  `sieg-lang.mp3` (nach einem Sieg).
 - `vikings/modelle/dorf/katapult-s*.glb`, `speerschleuder-s*.glb`, `falle-s*.glb`, `pechkessel-s*.glb` (26.12.2026): mit dem Tripo-Konto des Users aus Text erzeugt. Gehören dem User.
 - `vikings/modelle/dorf/brunnen.glb`, `golddrache.glb` (22.12.2026): Brunnen vom User mit Tripo erzeugt; Goldener Drache aus seinem Drachen,
   Sockel aus eigenen Grundformen (`vikings/werkzeug/goldschmuck.mjs`).

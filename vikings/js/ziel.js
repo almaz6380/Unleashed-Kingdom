@@ -69,6 +69,10 @@ export function alsZiel(stand, name = 'Fremdes Dorf') {
   if (eigene) { wachen.length = 0; const b = bonus(stand), liste = Object.entries(eigene).flatMap(([typ, z]) => Array(z).fill(typ)), hinten = t => EINHEITEN[t].fern || EINHEITEN[t].heilt;
     for (const [gruppe, weit] of [[liste.filter(t => !hinten(t)), 2.6], [liste.filter(hinten), 1.2]]) gruppe.forEach((typ, i) => { const w = i / gruppe.length * Math.PI * 2 + 0.4, a = (lh.radius ?? 2) + weit, f = staerkeVon(typ, b);
       wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: f.leben * WACHE_TEIL, schaden: f.schaden * WACHE_TEIL }); }); }
+  // Verstärkung aus dem Clan (seit Regeln 12): steht im äußeren Ring ums Langhaus, so stark wie eine Dorfwache ohne Ausbau
+  { const liste = Object.entries(stand.verst ?? {}).flatMap(([typ, z]) => EINHEITEN[typ] && !EINHEITEN[typ].heilt ? Array(Math.max(0, Math.min(6, Math.floor(z) || 0))).fill(typ) : []).slice(0, 6);
+    liste.forEach((typ, i) => { const w = i / liste.length * Math.PI * 2 + 1.1, a = (lh.radius ?? 2) + 3.8;
+      wachen.push({ typ, x: +(lh.x + Math.sin(w) * a).toFixed(3), z: +(lh.z + Math.cos(w) * a).toFixed(3), leben: WACHE_TEIL, schaden: WACHE_TEIL }); }); }
   return { spieler: true, name, mauer, feld: { b: breite, t: tiefe }, bauten, wachen, deko,
     mauerStufe: stufeVon(stand, 'palisade'), turmStufe: stufeVon(stand, 'wachturm'), faktor: 1, plan: 'spieler' };
 }

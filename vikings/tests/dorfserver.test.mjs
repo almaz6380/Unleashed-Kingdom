@@ -73,7 +73,8 @@ a = tu(gross, 'aufstellung', { truppe: { schild: 2, berserker: 3, speer: 4, sehe
 ok(tu(a.stand, 'aufstellung', { truppe: null }).ok, 'Vorschlag wiederherstellen');
 
 console.log('Kämpfe: Dorf');
-ok(!tu(start, 'kampfStart', { art: 'dorf', nr: 1 }).ok, 'ohne Vorratshaus kein Kampf');
+ok(!tu(start, 'kampfStart', { art: 'schlacht', nr: 1 }).ok && !tu(start, 'kampfStart', { art: 'dorf', nr: 2 }).ok, 'ohne Vorratshaus kein Kampf');
+ok(tu(start, 'kampfStart', { art: 'dorf', nr: 1 }).antwort?.erster === true, 'nur der allererste Raubzug geht sofort (seit Regeln 12)');
 ok(!tu(gross, 'kampfStart', { art: 'dorf', nr: 3 }).ok, 'gesperrtes Dorf abgewiesen');
 ok(!tu(gross, 'kampfStart', { art: 'dorf', nr: 99 }).ok, 'Dorf 99 abgewiesen');
 ok(!tu(gross, 'kampfEnde', { eingaben: [] }).ok, 'Ende ohne Start abgewiesen');

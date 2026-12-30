@@ -37,7 +37,11 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await p.evaluate(() => !!document.querySelector('#fenster.an img.tippBild') && !!document.getElementById('tAus')), 'mit „Los geht’s“ und „Ohne Tipps spielen“');
   await bild(p, '54-tipp-willkommen');
   await p.click('#fZu');
-  ok(await warte(p, () => VD.tipp()?.id === 'bauen'), 'danach: Tipp „Bauen“');
+  // seit Regeln 12: zuerst der Raubzug nach Moosbucht (js/mehr.js ersterRaubzug); wer den Tipp wegtippt, baut wie bisher zuerst
+  ok(await warte(p, () => VD.tipp()?.id === 'ersterZug') && await p.evaluate(() => !document.getElementById('raubzug').classList.contains('gesperrt')), 'danach: Zeiger auf „Raubzug“, der ohne Vorratshaus frei ist');
+  await lage(p, 'Erster Raubzug', 'VD'); await bild(p, '119-tipp-erster-raubzug');
+  await p.click('#tipp .tZu');
+  ok(await warte(p, () => VD.tipp()?.id === 'bauen'), 'weggetippt: Tipp „Bauen“');
   ok(await sichtbar(p, '#tipp.an') && await sichtbar(p, '#zeiger.an'), 'Sprechblase und Zeiger sind zu sehen');
   { const z = await p.evaluate(() => { const a = document.getElementById('zeiger').getBoundingClientRect(), b = document.getElementById('shopKnopf').getBoundingClientRect();
       return Math.hypot(a.x + a.width / 2 - (b.x + b.width / 2), a.y + a.height / 2 - (b.y + b.height / 2)); });
@@ -91,10 +95,9 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
   ok(await warte(p, () => document.querySelector('#fenster.an h2')?.textContent === 'Gut gemacht!'), 'zurück im Dorf: einmal „Gut gemacht!“');
   await bild(p, '61-tipp-geschafft');
   await p.click('#fZu'); await p.waitForTimeout(1500);
-  // seit 1.3: abgesetzte Krieger sind weg, also noch ein Tipp zum Auffüllen
-  ok(await warte(p, () => VD.tipp() && document.querySelector('#tipp.an')?.textContent.includes('Truppe auffüllen')), 'danach: Tipp „Truppe auffüllen“ am Knopf „Truppe“'); await bild(p, '61b-tipp-auffuellen');
-  await p.click('#truppeKnopf'); await p.waitForTimeout(600); ok(!(await sichtbar(p, '#tipp.an')), 'im Fenster „Truppe“ keine Blase'); await p.click('#aFuellen'); await p.waitForTimeout(300); await p.click('#fZu'); await p.waitForTimeout(1500);
-  ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an'))), 'nach dem Auffüllen: keine Tipps mehr');
+  // seit Regeln 12: Schonzeit bis Langhaus 3, alle Krieger kommen zurück, also kein Tipp zum Auffüllen (den prüft tests/einfuehrung.test.mjs)
+  ok(await p.evaluate(() => { const s = VD.server.liesStand(); return Object.values(s.krieger?.fertig ?? {}).reduce((a, b) => a + b, 0) >= 5 && !s.krieger.reihe.length; }), 'Schonzeit: nach dem ersten Raubzug sind alle Krieger wieder da');
+  ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an'))), 'danach: keine Tipps mehr');
   await dorfOeffnen(p); await p.waitForTimeout(2000);
   ok(!(await p.evaluate(() => VD.tipp())) && !(await p.evaluate(() => document.querySelector('#fenster.an h2')?.textContent)), 'nach neuem Laden: weiterhin Ruhe');
   ohneFehler(p, 'keine Fehler zurück im Dorf'); await p.context().close();

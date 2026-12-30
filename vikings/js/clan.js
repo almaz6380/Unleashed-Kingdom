@@ -3,7 +3,10 @@
 // zwei Meldungen blenden aus. Hier nur die Fenster: Clan suchen/gründen, Chat mit festen Sätzen, Mitglieder.
 // Blockierte Spieler stehen im Spielstand (dorf.blockiert) und werden nur auf diesem Konto ausgeblendet.
 import * as konto from './konto.js';
-import { T, uhrzeitText, datumText } from './sprache.js';
+import { T, TF, uhrzeitText, datumText } from './sprache.js';
+import { neuerServer, clanZiel, CLAN_TRUHE, SPENDBAR, SPENDEN_AM_TAG, VERST_MAX } from './mehr.js';
+import { EINHEITEN } from './sim.js';
+import { ROHSTOFFE, tagNr, wocheNr } from './wirtschaft.js';
 // Meldungen der Datenbank (clans.sql, clan_info) kommen deutsch mit dem Spielernamen vorn: hier übersetzen
 const INFO = [
   [/^(.*) hat den Clan gegründet\.$/, n => T`${n} hat den Clan gegründet.`],
@@ -11,8 +14,9 @@ const INFO = [
   [/^(.*) hat den Clan verlassen\.$/, n => T`${n} hat den Clan verlassen.`],
   [/^(.*) ist jetzt Anführer\.$/, n => T`${n} ist jetzt Anführer.`],
   [/^(.*) wurde aus dem Clan geworfen\.$/, n => T`${n} wurde aus dem Clan geworfen.`],
+  [/^(.*) ⚔️→ (.*)$/, (a, b) => T`${a} hat ${b} einen Krieger geschickt. ⚔️`],
 ];
-const infoText = t => { for (const [re, f] of INFO) { const m = re.exec(t ?? ''); if (m) return f(m[1]); } return t; };
+const infoText = t => { for (const [re, f] of INFO) { const m = re.exec(t ?? ''); if (m) return f(m[1], m[2]); } return t; };
 
 // Feste Sätze: die Datenbank speichert nur die Nummer. Nur hinten anfügen, nie umstellen (alte Nachrichten!), höchstens 30.
 export const SAETZE = [T('Hallo, Clan! 👋'), T('Gut gemacht! 💪'), T('Danke! 🙏'), T('Viel Glück beim Raubzug! ⚔️'), T('Wer hilft mir?'), T('Ich wurde überfallen! 😠'),
@@ -45,6 +49,8 @@ export function clanTeil(h) {
   async function start() {
     const c = await konto.meinClan(); if (c?.fehler) return;
     setzeClan(c); zaehle(); clearInterval(z.zahlTakt); z.zahlTakt = setInterval(zaehle, TAKT_ZAHL);
+    // über einen Einladungs-Link gekommen (dorf.html?clan=Name): einmal die Suche mit diesem Namen öffnen
+    const ein = lies('vk_einladung', ''); if (ein) { merke('vk_einladung', ''); if (!c && !$('fenster')?.classList.contains('an')) zeigeSuche(String(ein).slice(0, 20)); }
   }
   function setzeClan(c) { z.clan = c ?? null; h.wik.clan = c ? { name: c.name, zeichen: c.zeichen } : null; h.oben(); }
 
@@ -103,6 +109,7 @@ export function clanTeil(h) {
     const c = z.clan, ruhm = c.mitglieder.reduce((a, m) => a + (m.ruhm ?? 0), 0);
     return `<h2 class="clanKopf">${S(c.zeichen)} ${S(c.name)} <small>👥 ${c.mitglieder.length}/${MAX} · 🏆 ${ruhm}</small></h2>`
       + `<div class="reiter"><button data-reiter="chat" class="${z.reiter === 'chat' ? 'an' : ''}">${T('💬 Chat')}</button><button data-reiter="leute" class="${z.reiter === 'leute' ? 'an' : ''}">${T('👥 Mitglieder')}</button>`
+      + (neuerServer(h.dorf) ? `<button data-reiter="ziel" class="${z.reiter === 'ziel' ? 'an' : ''}">${T('🎯 Ziel')}</button>` : '')
       + '<button class="zwei" id="fZu">✕</button></div>';
   }
   function verbinde() {
@@ -111,6 +118,7 @@ export function clanTeil(h) {
   }
   function zeigeClan() {
     if (z.reiter === 'leute') return zeigeLeute();
+    if (z.reiter === 'ziel' && neuerServer(h.dorf)) return zeigeZiel();
     h.fenster(kopf() + '<div id="clanChat"></div><div id="clanSaetze">' + SAETZE.map((t, i) => `<button type="button" data-satz="${i}">${S(t)}</button>`).join('') + '</div>'
       + `<form id="clanSchreib" class="zeile"><input id="clanText" maxlength="200" placeholder="${T('Nachricht an den Clan …')}" autocomplete="off" enterkeyhint="send"><button id="clanSenden">${T('Senden')}</button></form>`
       + '<p class="grund" id="clanMeld"></p>');
@@ -172,6 +180,7 @@ export function clanTeil(h) {
     stopp(); const c = z.clan, fuehrer = c.anfuehrer === c.ich;
     const zeile = m => { const ich = m.id === c.ich, b = istBlockiert(m.id);
       return `<div class="leute"><span>${m.id === c.anfuehrer ? '👑 ' : ''}<b>${S(m.name)}</b>${ich ? T(' (du)') : ''} <small>🏆 ${m.ruhm ?? 0}</small></span>`
+        + (ich || !neuerServer(h.dorf) ? '' : `<button data-spende="${S(m.id)}">⚔️</button>`)
         + (ich ? '' : (b ? `<button class="zwei" data-frei="${S(m.id)}">${T('Freigeben')}</button>` : `<button class="zwei" data-sperr="${S(m.id)}">${T('Blockieren')}</button>`)
           + (fuehrer ? `<button class="zwei" data-raus="${S(m.id)}">${T('Rauswerfen')}</button>` : '')) + '</div>'; };
     const fremdeBlockiert = blockiert().filter(b => !c.mitglieder.some(m => m.id === b.id));
@@ -182,6 +191,7 @@ export function clanTeil(h) {
     document.getElementById('fensterInhalt').classList.add('clanFenster');
     verbinde();
     for (const b of document.querySelectorAll('[data-sperr]')) b.onclick = () => { const m = c.mitglieder.find(x => x.id === b.dataset.sperr); blockiere(m.id, m.name); zeigeLeute(); };
+    for (const b of document.querySelectorAll('[data-spende]')) b.onclick = () => zeigeSpende(c.mitglieder.find(x => x.id === b.dataset.spende));
     for (const b of document.querySelectorAll('[data-frei]')) b.onclick = () => { gibFrei(b.dataset.frei); zeigeLeute(); };
     for (const b of document.querySelectorAll('[data-raus]')) b.onclick = () => { const m = c.mitglieder.find(x => x.id === b.dataset.raus);
       h.hinweis(T('Rauswerfen?'), T`<b>${S(m.name)}</b> aus dem Clan werfen?`, `<button id="clanJa">${T('Rauswerfen')}</button><button class="zwei" id="clanZurueck">${T('Zurück')}</button>`);
@@ -194,6 +204,38 @@ export function clanTeil(h) {
       $('clanZurueck').onclick = () => zeigeLeute();
       $('clanJa').onclick = async () => { const a = await konto.clanVerlassen(); if (!a.ok) return zeigeLeute(a.fehler); setzeClan(null); merke('vk_clanGelesen', 0); zeigeSuche(); };
     };
+  }
+
+  // ---------- Krieger schicken (seit Regeln 12): ein fertiger Krieger verstärkt die Dorfwache eines Clan-Mitglieds ----------
+  const lohnHtml = l => ROHSTOFFE.filter(r => l?.[r] > 0).map(r => `<span class="lohn">${h.rohBild(r)} ${l[r].toLocaleString('de')}</span>`).join(' ');
+  function zeigeSpende(m, meldung = '') {
+    stopp(); const f = h.dorf.krieger?.fertig ?? {}, heute = h.dorf.spenden?.tag === tagNr(h.jetzt()) ? h.dorf.spenden.zahl : 0, da = SPENDBAR.filter(t => f[t] > 0);
+    h.fenster(`<h2>⚔️ ${T`Krieger zu ${S(m.name)} schicken`}</h2><p>${T`Der Krieger verstärkt die Dorfwache und kämpft beim nächsten Überfall mit. Ein Dorf nimmt höchstens ${VERST_MAX} auf. Für jeden bekommst du 2 Gold.`}</p>`
+      + `<p><small>${T`Heute geschickt: ${heute} von ${SPENDEN_AM_TAG}`}</small></p><div id="spendeListe">`
+      + (da.length ? da.map(t => `<button data-typ="${t}" ${heute >= SPENDEN_AM_TAG ? 'disabled' : ''}><b>${TF(EINHEITEN[t].name)}</b><small>${T`${f[t]} bereit`}</small></button>`).join('') : `<p>${T('Du hast gerade keinen fertigen Krieger. Bilde unter „Truppe“ welche aus.')}</p>`)
+      + `</div><p class="grund" id="clanMeld">${S(meldung)}</p><div class="knoepfe"><button class="zwei" id="clanZurueck">${T('Zurück')}</button></div>`);
+    document.getElementById('fensterInhalt').classList.add('clanFenster'); $('clanZurueck').onclick = () => zeigeLeute();
+    for (const b of document.querySelectorAll('[data-typ]')) b.onclick = async () => { for (const x of document.querySelectorAll('[data-typ]')) x.disabled = true; $('clanMeld').textContent = T('Einen Moment …');
+      const a = await h.tuServer('spenden', { an: m.id, typ: b.dataset.typ }); if (!$('spendeListe')) return;
+      zeigeSpende(m, a.ok ? T`Dein Krieger ist unterwegs zu ${m.name}.` : TF(a.fehler)); };
+  }
+  // ---------- Ziel der Woche, Truhe, Rangliste der Clans, Einladen ----------
+  async function zeigeZiel(meldung = '') {
+    stopp(); const c = z.clan;
+    h.fenster(kopf() + `<div id="clanZiel"><p>${T('Einen Moment …')}</p></div><p class="grund" id="clanMeld">${S(meldung)}</p>`);
+    document.getElementById('fensterInhalt').classList.add('clanFenster'); verbinde();
+    const [st, rang] = await Promise.all([konto.clanZiel(), konto.clanRangliste()]); if (!$('clanZiel')) return;
+    if (!st || st.fehler) { $('clanZiel').innerHTML = `<p class="grund">${S(st?.fehler ?? T('Das Ziel der Woche ist noch nicht eingerichtet.'))}</p>`; return; }
+    const ziel = clanZiel(st.mitglieder), voll = st.punkte >= ziel, geholt = h.dorf.truhe === wocheNr(h.jetzt());
+    $('clanZiel').innerHTML = `<h3>🎯 ${T('Ziel der Woche')}</h3><p>${T('Jede Rune aus einem Raubzug oder Überfall zählt für den ganzen Clan. Ist das Ziel erreicht, holt sich jeder die Truhe.')}</p>`
+      + `<div class="balken"><i style="width:${Math.min(100, Math.round(100 * st.punkte / ziel))}%"></i><span>◆ ${st.punkte} / ${ziel}</span></div>`
+      + `<p>🧰 ${lohnHtml(CLAN_TRUHE)}</p><div class="knoepfe">${geholt ? `<span class="grund">${T('Truhe für diese Woche geholt. ✓')}</span>` : `<button id="clanTruhe" ${voll ? '' : 'disabled'}>${T('Truhe öffnen')}</button>`}`
+      + `<button class="zwei" id="clanEinladen">${T('➕ Einladen')}</button></div>`
+      + `<h3>🏆 ${T('Die besten Clans der Woche')}</h3><div id="rangListe">` + (Array.isArray(rang) && rang.length ? rang.map((r, i) => `<div class="${r.id === c.id ? 'ich' : ''}"><span class="nr">${i + 1}</span><span class="wer">${S(r.zeichen)} <b>${S(r.name)}</b> <small>👥 ${r.mitglieder}</small></span><span>◆ ${r.punkte}</span></div>`).join('') : `<p>${T('Noch hat kein Clan Runen gesammelt.')}</p>`) + '</div>';
+    if ($('clanTruhe')) $('clanTruhe').onclick = async () => { $('clanTruhe').disabled = true; const a = await h.tuServer('truhe', {}); if (!$('clanZiel')) return; if (a.ok) h.klang('muenzen'); zeigeZiel(a.ok ? T('Die Truhe ist dein!') : TF(a.fehler)); };
+    $('clanEinladen').onclick = async () => { const link = konto.einladung(c.name), text = T`Komm in meinen Clan „${c.name}“ bei Vikings: Unleashed Kingdom!`;
+      try { if (navigator.share) { await navigator.share({ text, url: link }); return; } await navigator.clipboard.writeText(text + ' ' + link); $('clanMeld').textContent = T('Der Link ist kopiert. Schick ihn deinen Freunden.'); }
+      catch (_) { $('clanMeld').textContent = link; } };
   }
 
   return { start, oeffne, zaehle, info: () => ({ clan: z.clan, nachrichten: z.nachrichten.length, takt: !!z.takt }) };

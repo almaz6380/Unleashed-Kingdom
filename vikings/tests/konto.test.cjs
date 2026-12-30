@@ -20,6 +20,12 @@ async function antworte(route) {
   const wer = () => { const t = (r.headers()['authorization'] || '').replace('Bearer ', ''); return [...dienst.nutzer.values()].find(n => 'T-' + n.id === t); };
   const sitzung = n => ({ access_token: 'T-' + n.id, refresh_token: 'R-' + n.id, expires_in: 3600, user: { id: n.id, email: n.email } });
   if (u.pathname === '/auth/v1/signup' && body.email === 'schon@beispiel.de') return json(200, { id: 'x', email: body.email, identities: [] });   // so antwortet Supabase bei vergebener E-Mail
+  if (u.pathname === '/auth/v1/signup' && !body.email) {   // Gast (seit Regeln 12): nur wenn im Projekt erlaubt
+    if (!dienst.gaeste) return json(422, { code: 422, error_code: 'anonymous_provider_disabled', msg: 'Anonymous sign-ins are disabled' });
+    const name = body.data?.name; if (name && [...dienst.nutzer.values()].some(x => x.name?.toLowerCase() === name.toLowerCase())) return json(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' });
+    const n = { id: 'id-' + (dienst.zaehler = (dienst.zaehler ?? 0) + 1), email: '', gast: true, bestaetigt: true, name }; dienst.nutzer.set('gast:' + n.id, n);
+    return json(200, { ...sitzung(n), user: { id: n.id, email: '', is_anonymous: true } });
+  }
   if (u.pathname === '/auth/v1/signup') {
     if (dienst.nutzer.has(body.email)) return json(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
     const name = body.data?.name; if (name && [...dienst.nutzer.values()].some(x => x.name?.toLowerCase() === name.toLowerCase())) return json(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error saving new user' });
@@ -34,7 +40,7 @@ async function antworte(route) {
     return json(200, sitzung(n));
   }
   if (u.pathname === '/auth/v1/user') { const n = wer(); if (!n) return json(401, { msg: 'invalid JWT' });
-    if (m === 'PUT') n.pw = body.password; return json(200, { id: n.id, email: n.email }); }
+    if (m === 'PUT') { n.pw = body.password; if (body.email) { n.email = body.email; n.gast = false; dienst.gesichert = body.email; } } return json(200, { id: n.id, email: n.email, is_anonymous: !!n.gast }); }
   if (u.pathname === '/auth/v1/resend') { dienst.mails.push({ an: body.email, art: 'nochmal-' + body.type, zurueck: u.searchParams.get('redirect_to') }); return json(200, {}); }
   if (u.pathname === '/rest/v1/rpc/konto_verwerfen') { const n = [...dienst.nutzer.values()].find(x => x.name?.toLowerCase() === body.n.toLowerCase());   // supabase/verwerfen.sql
     if (!n || n.pw !== body.passwort) return json(200, 'falsch'); if (n.bestaetigt) return json(200, 'bestaetigt'); dienst.nutzer.delete(n.email); dienst.zaehler--; return json(200, 'ok'); }
@@ -240,6 +246,18 @@ async function antworte(route) {
     ok(i.dorfName === 'Nebelfjord' && (await p.textContent('#start h1').catch(() => 'Nebelfjord')) === 'Nebelfjord' && i.texturMB < 300, `Dorf 7 Nebelfjord lädt (${i.texturMB} MB Grafikspeicher)`);
     await p.evaluate(() => { VK.zoome(0.1); }); await p.waitForTimeout(400); await bild(p, '17-dorf7');
     ok(p.fehler.length === 0, 'keine Fehler in Dorf 7' + (p.fehler[0] ? ': ' + p.fehler[0] : '')); await ctx.close(); }
+
+  console.log('Als Gast losspielen und das Dorf später sichern (seit Regeln 12)');
+  { dienst.gaeste = true; const ctx = await kontext(), p = await seite(ctx, '?neu&konto=test'); await p.waitForTimeout(800);
+    await tippe(p, '#kStartNeu'); ok(!(await p.$('#kPw')) && !(await p.$('#kMail')) && !!(await p.$('#fensterInhalt .recht a')), 'nur der Name wird gefragt, mit Hinweis auf Nutzungsbedingungen und Datenschutz');
+    await p.fill('#kName', 'Gunnar'); await p.click('#kLos'); await p.waitForFunction(() => !document.getElementById('kForm') && !document.body.classList.contains('imStart'), null, { timeout: 30000 }).catch(() => {});
+    const s = await p.evaluate(() => JSON.parse(localStorage.getItem('vk_sitzung') ?? localStorage.getItem('vk_konto') ?? 'null'));
+    ok(await p.evaluate(() => !document.getElementById('kForm') && !!VD.server.liesStand()?.server), 'nach dem Namen steht gleich das Dorf vom Server, ohne E-Mail und Passwort');
+    await p.evaluate(() => document.getElementById('fenster').classList.contains('an') && document.getElementById('fZu')?.click()); await tippe(p, '#einst');
+    ok(/als Gast/.test(await fenster(p)) && !!(await p.$('#kSichern')) && !(await p.$('#kAb')), 'Einstellungen: „Du spielst als Gast“ mit Knopf „Dorf sichern“, ohne Abmelden'); await bild(p, '118-gast');
+    await tippe(p, '#kSichern'); await p.fill('#kMail', 'gunnar@beispiel.de'); await p.fill('#kPw', 'langschiff'); await p.click('#kLos'); await p.waitForFunction(() => /gesichert/.test(document.getElementById('fensterInhalt').textContent), null, { timeout: 15000 }).catch(() => {});
+    ok(dienst.gesichert === 'gunnar@beispiel.de' && /gesichert/.test(await fenster(p)), 'E-Mail und Passwort hängen jetzt am selben Konto'); await tippe(p, '#fZu'); await tippe(p, '#einst');
+    ok(/Angemeldet als/.test(await fenster(p)) && !!(await p.$('#kAb')), 'danach ein normales Konto'); ohneFehler(p, 'keine Fehler als Gast'); dienst.gaeste = false; await ctx.close(); }
 
   await browser.close();
   console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlles grün');

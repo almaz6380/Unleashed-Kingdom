@@ -92,6 +92,30 @@
   #umschalter { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; top: calc(44px + env(safe-area-inset-top)); bottom: auto; }
   #umschalter button { padding: 6px 14px; font-size: 12px; }
   #hinweis { top: calc(104px + env(safe-area-inset-top)); bottom: auto; left: calc(14px + env(safe-area-inset-left)); right: auto; text-align: left; transition: opacity .8s; } #hinweis.weg { opacity: 0; }
+  /* Seit Regeln 12: Tageslohn, Händler, Rangliste (js/mehrbild.js) und die neuen Clan-Seiten */
+  #mehrKnoepfe { position: fixed; left: calc(10px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); display: none; gap: 8px; z-index: 5; }
+  #mehrKnoepfe button { position: relative; width: 44px; height: 44px; border: 0; border-radius: 50%; font-size: 21px; background: rgba(22,32,42,.92); box-shadow: 0 4px 12px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.55); cursor: pointer; padding: 0; }
+  #mehrKnoepfe button:active { transform: scale(.92); }
+  #mehrKnoepfe button i { display: none; position: absolute; right: -2px; top: -2px; width: 13px; height: 13px; border-radius: 50%; background: #e0452c; border: 2px solid #fff; }
+  #mehrKnoepfe button.neu i { display: block; } #mehrKnoepfe button.neu { animation: mehrHuepf 1.6s ease-in-out infinite; }
+  @keyframes mehrHuepf { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-6px); } 90% { transform: translateY(0); } }
+  body.setzt #mehrKnoepfe, body.imStart #mehrKnoepfe, body.setzt #treibMarke { display: none !important; }
+  #treibMarke { position: fixed; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ffd27a; background: rgba(22,32,42,.92); font-size: 20px; padding: 0; z-index: 4; cursor: pointer; box-shadow: 0 0 14px rgba(255,210,122,.7); }
+  .lohn { white-space: nowrap; font-weight: 800; }
+  #tagReihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  #tagReihe > div { position: relative; border-radius: 10px; padding: 6px 4px; background: rgba(255,255,255,.07); text-align: center; font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+  #tagReihe > div.gross { grid-column: span 2; background: rgba(255,210,122,.14); } #tagReihe > div.heute { box-shadow: inset 0 0 0 2px #ffd27a; background: rgba(255,210,122,.2); }
+  #tagReihe > div.geholt { opacity: .5; } #tagReihe em { position: absolute; right: 4px; top: 2px; color: #8fe08f; font-style: normal; font-weight: 900; }
+  #handelListe > div { display: flex; align-items: center; gap: 8px; padding: 8px; margin: 6px 0; border-radius: 10px; background: rgba(255,255,255,.07); }
+  #handelListe > div.weg { opacity: .5; } #handelListe .pfeil { font-weight: 900; color: #ffd27a; } #handelListe button { margin-left: auto; } #handelListe em { margin-left: auto; color: #8fe08f; font-style: normal; font-weight: 900; }
+  #ligaKopf { display: flex; gap: 12px; align-items: center; margin: 6px 0; } #ligaKopf .ligaBild { font-size: 44px; } #ligaKopf > div { flex: 1; text-align: left; }
+  .balken { position: relative; height: 14px; border-radius: 7px; background: rgba(255,255,255,.12); overflow: hidden; margin: 5px 0; } .balken i { display: block; height: 100%; background: linear-gradient(90deg, #c98a2c, #ffd27a); }
+  .balken span { position: absolute; inset: 0; font-size: 11px; font-weight: 900; line-height: 14px; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; }
+  #rangListe { max-height: 38vh; overflow-y: auto; text-align: left; margin: 6px 0; }
+  #rangListe > div { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; font-size: 14px; } #rangListe > div:nth-child(odd) { background: rgba(255,255,255,.05); }
+  #rangListe > div.ich { box-shadow: inset 0 0 0 1.5px #ffd27a; background: rgba(255,210,122,.14); } #rangListe .nr { width: 26px; text-align: right; font-weight: 900; color: #ffd27a; } #rangListe .wer { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #spendeListe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; } #spendeListe button { display: flex; flex-direction: column; gap: 2px; min-width: 96px; } #spendeListe small { font-weight: 400; }
+  .leute [data-spende] { padding: 4px 9px; }
   #unten { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; }
   #truppeKnopf { border: 0; border-radius: 999px; padding: 11px 17px; font-size: 15px; font-weight: 900; background: rgba(22,32,42,.92); color: #ffe3a6; box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,210,122,.55); }
   #truppeZeit { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #ffd27a; color: #2a1806; font-size: 12px; font-variant-numeric: tabular-nums; }

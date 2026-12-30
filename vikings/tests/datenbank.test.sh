@@ -29,7 +29,7 @@ create policy \"eigenen anlegen\" on public.spielstand for insert to authenticat
 create policy \"eigenen aendern\" on public.spielstand for update to authenticated using (nutzer = auth.uid());
 grant select, insert, update on public.spielstand to authenticated; grant all on all tables in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;" >/dev/null
-for f in ueberfall namen clans clans bots bots server server kauf kauf loeschen loeschen verwerfen verwerfen; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
+for f in ueberfall namen clans clans bots bots server server etappen etappen kauf kauf loeschen loeschen verwerfen verwerfen; do   # clans, bots, loeschen und server zweimal: darf mehrfach laufen
   cp "supabase/$f.sql" "$SQL"; out=$($P "psql -X -q -v ON_ERROR_STOP=1 -d vk_test -f $SQL" 2>&1) || { echo "  ✗ supabase/$f.sql: $out"; exit 1; }
 done
 echo "  ✓ ueberfall.sql, namen.sql, clans.sql, bots.sql, server.sql, kauf.sql, loeschen.sql und verwerfen.sql (zweimal) laufen ohne Fehler"
@@ -127,6 +127,27 @@ ok "$(q "set role service_role; select public.melde_ueberfall_geprueft('$A', '$C
 ok "$(q "select (lager->>'gold') || ' ' || (ziel_abbild is null) || ' ' || (schutz_bis > now()) from public.spieler where id = '$C'")" "980 true true" "Bjorn verliert 20 Gold, Abbild gelöscht, 8 h Schutz"
 ok "$(q "select ruhm from public.spieler where id = '$A'")" "$((RA + 20))" "Ragnar bekommt 20 Ruhm"
 ok "$(q "set role service_role; select public.melde_ueberfall_geprueft('$A', '$C', 1, '[]', 2, '{}')" | grep -c 'kein laufender')" "1" "derselbe Überfall zählt nur einmal"
+
+echo "Rangliste, Clan-Ziel, Krieger für Freunde, Überfall ansehen (etappen.sql)"
+S="set role service_role;"
+q "$S select public.merke_kampf('$A', '$C', 1, '{\"truppe\":{\"axt\":2}}')" >/dev/null
+ok "$(als $C "select kampf->'truppe'->>'axt' from public.ueberfall where opfer = '$C' order by zeit desc limit 1")" "2" "das Opfer kann den Kampf zum Ansehen lesen"
+ok "$(als $B "select count(*) from public.ueberfall where opfer = '$C'")" "0" "ein Dritter sieht ihn nicht"
+ok "$(als $A "select public.merke_kampf('$A', '$C', 1, '{}')" | grep -c denied)" "1" "das Handy darf keinen Kampf hinterlegen"
+ok "$(als $A "select (public.rangliste()->>'platz') || ' ' || jsonb_array_length(public.rangliste()->'liste') || ' ' || (public.rangliste()->'liste'->0->>'name')")" "1 3 Ragnar" "Rangliste: der mit dem meisten Ruhm steht oben, eigener Platz stimmt"
+ok "$(q "set role anon; select public.rangliste()" | grep -c denied)" "1" "ohne Anmeldung keine Rangliste"
+q "$S select public.clan_plus('$A', 2); select public.clan_plus('$B', 9); select public.clan_plus('$C', 1);" >/dev/null
+ok "$(als $A "select (public.clan_ziel()->>'punkte') || ' ' || (public.clan_ziel()->>'mitglieder')")" "5 2" "Clan-Ziel: Runen aller Mitglieder zählen zusammen, höchstens 3 je Kampf"
+ok "$(als $A "select string_agg(name || ':' || punkte, ',') from public.clan_rangliste()")" "Die Wölfe:5,Raben:1" "Rangliste der Clans nach Runen der Woche"
+ok "$(als $A "select public.clan_plus('$A', 3)" | grep -c denied)" "1" "das Handy darf keine Runen gutschreiben"
+ok "$(q "$S select public.spende_erlaubt('$A', '$B') || ' ' || public.spende_erlaubt('$A', '$C') || ' ' || public.spende_erlaubt('$A', '$A')")" "true false false" "Krieger schicken: nur im eigenen Clan, nicht an sich selbst"
+q "$S select public.spende_merken('$A', '$B', 'axt'); select public.spende_merken('$A', '$B', 'schild'); select public.spende_merken('$A', '$C', 'axt');" >/dev/null
+ok "$(q "$S select public.spenden_holen('$B')")$(q "$S select public.spenden_holen('$B')")$(q "$S select public.spenden_holen('$C')")" '["axt", "schild"][][]' "sie kommen einmal an, an Fremde gar nicht"
+for i in 1 2 3 4 5 6 7; do q "$S select public.spende_merken('$A', '$B', 'axt')" >/dev/null; done
+ok "$(q "$S select jsonb_array_length(public.spenden_holen('$B'))")" "6" "höchstens 6 warten beim Freund"
+ok "$(als $B "select count(*) from public.clan_nachricht where art = 'info' and inhalt like 'Ragnar%Astrid'" )" "8" "der Clan sieht im Chat, wer wem Krieger schickt"
+ok "$(als $A "select public.spenden_holen('$A')" | grep -c denied)$(als $A "select count(*) from public.clan_spende" | grep -c denied)" "11" "das Handy kommt an die Spenden nicht heran"
+
 als $A "select public.clan_verlassen()" >/dev/null
 ok "$(als $B "select (public.mein_clan()->>'anfuehrer') = '$B'")" "t" "Anführer geht: Astrid wird Anführerin"
 ok "$(als $B "select count(*) from public.clan_nachricht where art = 'info' and inhalt like '%Anführer%'")" "1" "Hinweis im Chat"

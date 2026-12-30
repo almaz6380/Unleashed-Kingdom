@@ -5,18 +5,26 @@
 // Vorgabe: leicht halten (die Liste „Erste Schritte“ war ihm am 6.12. „zu penetrant“): eine kleine Blase, nichts sperrt.
 import { ausgeloeste, DORF_GEBAEUDE, ERSTE_SCHRITTE, ersteSchritte, raubzugFrei, fehlende } from './wirtschaft.js';
 import { T, TF } from './sprache.js';
+import { neuerServer, ersterRaubzug } from './mehr.js';
 
 // Orte: 'dorf' (nichts offen), 'liste' (Shop mit Gebäuden), 'setzen', 'fenster:<geb>' (Fenster eines Gebäudes), 'karte',
 // 'raubzug-start' (Startfenster), 'raubzug' (Kampf läuft). Ziel: CSS-Auswahl, { geb } (Gebäude im Dorf) oder null.
-const neu = s => (s.raubzuege ?? 0) === 0;
+// neu: bis zum ersten Raubzug; seit Regeln 12 kommt der erste Raubzug vor dem Bauen, deshalb gilt danach weiter als neu, wer noch kein Vorratshaus hat
+const neu = s => (s.raubzuege ?? 0) === 0 || ((s.raubzuege ?? 0) <= 2 && !raubzugFrei(s));
+const zuerstKampf = s => neuerServer(s) && ersterRaubzug(s) && !raubzugFrei(s);
 const naechsterBau = s => ERSTE_SCHRITTE.map(e => e.geb).find(g => s.stufe[g] === 0 && !(s.orte ?? []).some(o => o.art === g) && s.bau?.geb !== g);
 const name = g => TF(DORF_GEBAEUDE[g].name);
 const MIN_SAMMELN = 10;   // ab so viel lohnt der Tipp „einsammeln“ (Holzfällerlager Stufe 1: nach 10 Minuten)
 const sammelbar = s => ['holzfaeller', 'lehmgrube', 'eisenmine'].find(g => s.stufe[g] >= 1 && (s.voll?.[g] ?? 0) >= MIN_SAMMELN);
 
 export const TIPPS = [
-  { id: 'willkommen', fenster: true, wann: (s, o) => o === 'dorf' && neu(s) && s.stufe.holzfaeller === 0 && !s.bau && !(s.orte ?? []).some(q => q.art === 'holzfaeller'),
+  { id: 'willkommen', fenster: true, wann: (s, o) => o === 'dorf' && (s.raubzuege ?? 0) === 0 && s.stufe.holzfaeller === 0 && !s.bau && !(s.orte ?? []).some(q => q.art === 'holzfaeller'),
     titel: T('Willkommen, Jarl!'), text: T('Das ist dein Dorf. Bau es aus, dann zieh mit deinen Kriegern auf Raubzug und hol Beute und Runen. Ich zeige dir die ersten Schritte.') },
+  // Seit Regeln 12: zuerst ein Raubzug (Moosbucht, mit Odins Hilfe sicher zu gewinnen), erst danach das Bauen
+  { id: 'ersterZug', merkt: ['mitgemacht'], wann: (s, o) => o === 'dorf' && zuerstKampf(s) && s.stufe.holzfaeller === 0 && !s.bau, ziel: '#raubzug',
+    text: T('Deine Krieger warten schon am Schiff. Tippe auf <b>Raubzug</b>: Wir holen uns gleich die erste Beute!') },
+  { id: 'ersterSieg', fenster: true, wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && !raubzugFrei(s) && g.has('mitgemacht'),
+    titel: T('Die erste Beute!'), text: T('So geht ein Raubzug. Jetzt bauen wir dein Dorf aus: Mit einem <b>Vorratshaus</b> hast du Platz für mehr Beute, dann geht es weiter zum nächsten Dorf.') },
   // Lohn für einen erledigten ersten Schritt
   { id: 'lohn', wann: (s, o) => o === 'dorf' && neu(s) && ersteSchritte(s).some(e => e.fertig && !e.abgeholt), ziel: '#schritte [data-lohn]',
     text: T('Geschafft! Oben links wartet deine Belohnung: tippe auf „abholen“.') },
@@ -41,7 +49,9 @@ export const TIPPS = [
   { id: 'karte', merkt: ['mitgemacht'], wann: (s, o) => o === 'karte' && neu(s), ziel: '[data-dorf="1"]',
     text: T('Fang mit Moosbucht an. Für jede Rune wird ein neues Dorf frei.') },
   // Im Raubzug (js/spiel.js)
-  { id: 'start', wann: (s, o) => o === 'raubzug-start' && neu(s), ziel: '#los',
+  { id: 'start1', wann: (s, o) => o === 'raubzug-start' && zuerstKampf(s), ziel: '#los',
+    text: T('Das ist Moosbucht. Tippe auf „Raubzug starten“, dann setz deine Krieger am Rand ab.') },
+  { id: 'start', wann: (s, o) => o === 'raubzug-start' && neu(s) && !zuerstKampf(s), ziel: '#los',
     text: T('Hier stellst du später selbst auf, wer mitkommt. Fürs Erste passt es so: „Raubzug starten“.') },
   { id: 'schrei', wann: (s, o, z) => o === 'raubzug' && neu(s) && !!z?.schrei, ziel: '#schrei',
     text: T('Dein Anführer ist da: Sein <b>Kriegsschrei</b> macht alle in der Nähe schneller und stärker.') },
@@ -49,7 +59,7 @@ export const TIPPS = [
     text: T('Gut! Halte den Finger auf dem Boden, dann kommen mehrere Krieger nacheinander.') },
   // Nach dem ersten Raubzug, einmal. Nur wer die Einführung mitgemacht hat (Tipp „karte“ gesehen, merkt „mitgemacht“), sonst sehen alte
   // Spieler auf einem neuen Handy plötzlich „Gut gemacht“.
-  { id: 'geschafft', fenster: true, wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && g.has('mitgemacht'),
+  { id: 'geschafft', fenster: true, wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && raubzugFrei(s) && g.has('mitgemacht'),
     titel: T('Gut gemacht!'), text: T('Mit der Beute baust du weiter: Die <b>Schmiede</b> macht deine Krieger stärker, der <b>Trainingsplatz</b> bringt mehr Plätze. Oben links stehen jeden Tag neue Aufgaben, und auf der Karte findest du unter „Gegner suchen“ andere Wikinger.') },
   // Krieger ausbilden und ausbauen (seit 26.12., Version 1.3): neue Spieler nach dem ersten Raubzug, wer schon länger spielt einmal als Fenster
   { id: 'auffuellen', merkt: ['kriegerNeu'], wann: (s, o, z, g) => o === 'dorf' && (s.raubzuege ?? 0) >= 1 && g.has('mitgemacht') && !!s.krieger && !s.krieger.reihe.length && Object.keys(fehlende(s)).length > 0, ziel: '#truppeKnopf',

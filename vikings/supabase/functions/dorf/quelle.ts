@@ -11,6 +11,7 @@
 // fremden Seiten (11.12.: „Cannot import from almaz6380.github.io“). Ändern sich die Regeln: neu bündeln und neu einfügen.
 import { fuehreAus, neuesDorf, bereinige, zieheAb, abbild, lagerVon, REGELN, UMZUG_BIS, zuAlt, fuerAlte } from '../../../js/dorfserver.js';
 import { SHOP } from '../../../js/wirtschaft.js';
+import { clanZiel } from '../../../js/mehr.js';
 import { pruefeApple, pruefeGoogle } from './kauf.js';
 
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
@@ -86,7 +87,7 @@ Deno.serve(async (req: Request) => {
     if (aktion === 'kauf') { kauf = await pruefeKauf(daten, ich); if (!kauf.ok) console.error('Kauf abgelehnt:', kauf.fehler, String(daten.plattform), String(daten.produkt)); if (!kauf.ok) return antwort(200, { ok: false, fehler: kauf.fehler, regeln: REGELN });
       aktion = 'gutschrift'; daten = { produkt: kauf.produkt, transaktion: kauf.transaktion }; }
     // eigener Spieler (Schutz aus echten Überfällen) und beim Überfall der gesperrte Gegner
-    const sp = await dienst(`/rest/v1/spieler?select=id,schutz_bis&id=eq.${ich}`), ichSp = sp.ok ? (await sp.json())[0] : null;
+    const sp = await dienst(`/rest/v1/spieler?select=*&id=eq.${ich}`), ichSp = sp.ok ? (await sp.json())[0] : null;
     let gegner: Stand = null;
     if (aktion === 'kampfStart' && daten.art === 'spieler') {
       const o = String(daten.opfer ?? ''); if (!/^[0-9a-f-]{36}$/i.test(o)) return antwort(400, { message: 'Gegner fehlt' });
@@ -95,13 +96,20 @@ Deno.serve(async (req: Request) => {
       const ab = z.ziel_abbild ?? { dorf: z.dorf, lager: z.lager };
       gegner = { id: z.id, name: z.name, dorf: ab.dorf, lager: ab.lager };
     }
+    // Seit Regeln 12 (supabase/etappen.sql). Fehlt das SQL noch, bleibt alles wie vorher: die neuen Dinge gibt es dann einfach nicht.
+    let spenden: Stand = null, mehr: Stand = null;
+    if (regeln >= 12 && aktion === 'laden') { const r = await rpc('spenden_holen', { wer: ich }); if (r.ok && Array.isArray(r.j) && r.j.length) spenden = r.j; }
+    if (regeln >= 12 && aktion === 'spenden') { const an = String(daten.an ?? ''); if (!/^[0-9a-f-]{36}$/i.test(an)) return antwort(400, { message: 'Empfänger fehlt' });
+      const r = await rpc('spende_erlaubt', { von: ich, an }); if (r.ok && r.j === true) mehr = { spende: an }; }
+    if (regeln >= 12 && aktion === 'truhe') { const r = await rpc('clan_stand', { wer: ich }); if (r.ok && r.j && r.j.punkte >= clanZiel(r.j.mitglieder)) mehr = { truhe: true }; }
+    let clanGemeldet = false;
     let botRuhm: number | null | undefined; let gemeldet: { erlaubt: Stand; extra: Stand } | null = null;   // ein Überfall wird nur einmal gemeldet
     for (let versuch = 0; versuch < 3; versuch++) {
       const jetzt = Date.now(), { stand: roh, version } = await lade(ich), stand = erster(roh, b.alt, jetzt);
       // App älter als das Dorf (Stufe 4–10 seit Regeln 4): nichts tun und keinen Stand schicken, den sie falsch zeigen würde
       if (zuAlt(stand, regeln)) return antwort(200, { ok: false, fehler: 'Bitte aktualisiere die App. · Please update the app.', regeln: REGELN });
-      const umgebung: Stand = { jetzt, regeln, wurf: zufall, gegner, schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0,
-        erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : null };
+      const umgebung: Stand = { jetzt, regeln, wurf: zufall, gegner, schutzOnline: ichSp?.schutz_bis ? Date.parse(ichSp.schutz_bis) : 0, ruhm: Number.isFinite(ichSp?.ruhm) ? ichSp.ruhm : null, spenden,
+        erlaubt: kauf ? { kauf: { produkt: kauf.produkt, transaktion: kauf.transaktion } } : mehr };
       let e: Ergebnis = fuehreAus(stand, { name: aktion, daten }, umgebung);
       if (!e.ok) { if (version === 0 || stand !== roh) { const v = await speichere(ich, version, stand); if (v === null) continue; }
         return antwort(200, { ok: false, fehler: e.fehler, stand: fuerAlte(stand, regeln), regeln: REGELN }); }
@@ -111,6 +119,7 @@ Deno.serve(async (req: Request) => {
       if (u && !gemeldet) {
         const m = await rpc('melde_ueberfall_geprueft', { angreifer: ich, opfer: u.opfer, seed: u.seed, eingaben: u.eingaben, runen: u.runen, beute: u.beute });
         const erlaubt = m.ok ? m.j?.beute ?? {} : {};
+        if (m.ok && u.kampf) await rpc('merke_kampf', { angreifer: ich, opfer: u.opfer, seed: u.seed, kampf: u.kampf }).catch(() => null);   // damit das Opfer den Überfall ansehen kann
         if (m.ok) for (let w = 0; w < 3; w++) { const o = await lade(u.opfer); if (!o.stand) break; const os = erster(o.stand, null, jetzt);
           zieheAb(os, erlaubt, jetzt, u.fallen); if (await speichere(u.opfer, o.version, os) !== null) break; }
         gemeldet = { erlaubt, extra: { gemeldet: m.ok, ruhm: m.ok ? 10 * (m.j?.runen ?? 0) : 0 } };
@@ -121,6 +130,9 @@ Deno.serve(async (req: Request) => {
       }
       const v = await speichere(ich, version, e.stand);
       if (v === null) continue;   // ein anderes Gerät war schneller: neu laden und nochmal (ein Überfall bleibt einmal gemeldet)
+      // erst nach dem Speichern: Krieger an den Clan-Freund, Runen fürs Clan-Ziel der Woche
+      if (e.antwort?.spende) await rpc('spende_merken', { von: ich, an: e.antwort.spende.an, typ: e.antwort.spende.typ }).catch(() => null);
+      if (aktion === 'kampfEnde' && e.antwort?.runen > 0 && ichSp?.clan && !clanGemeldet) { clanGemeldet = true; await rpc('clan_plus', { wer: ich, n: e.antwort.runen }).catch(() => null); }
       if (kauf) {   // erst nach dem Speichern: Kauf merken (über Konten hinweg) und bei Google verbrauchen bzw. bestätigen
         await dienst('/rest/v1/kauf', { method: 'POST', headers: { prefer: 'resolution=ignore-duplicates' } as HeadersInit,
           body: JSON.stringify({ transaktion: kauf.transaktion, nutzer: ich, produkt: kauf.produkt, plattform: kauf.plattform, umgebung: kauf.umgebung ?? null }) });

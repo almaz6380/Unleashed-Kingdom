@@ -11,7 +11,10 @@ import { clone as kloneSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { umgebung } from './licht.js';
 import { entsperren, spiele as klang, musik, setzeMusik, setzeGeraeusch, musikAn, geraeuschAn, tonInfo } from './ton.js';
 // Ton (seit 9.12.): ruhige Wikinger-Musik in Schleife ab dem ersten Tippen, Holzklick auf Knöpfen
-entsperren(); if (!new URLSearchParams(location.search).has('still')) musik('dorf');
+entsperren(); // Abend (seit Regeln 12): von 18 bis 6 Uhr nach der Uhr des Handys wärmeres, dunkleres Licht und die ruhige Abendmusik (?abend=1/0 zum Prüfen)
+const ABEND = (a => a !== null ? a === '1' : !navigator.webdriver && (h => h >= 18 || h < 6)(new Date().getHours()))(new URLSearchParams(location.search).get('abend'));
+const dorfMusik = () => ABEND ? 'dorf-abend' : 'dorf';
+if (!new URLSearchParams(location.search).has('still')) musik(dorfMusik());
 addEventListener('click', e => { if (e.target.closest?.('button')) klang('klick'); }, { capture: true });
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
@@ -22,6 +25,9 @@ import * as konto from './konto.js';
 import * as server from './server.js';
 import { neuesDorf } from './dorfserver.js';
 import { clanTeil } from './clan.js';
+import { mehrTeil } from './mehrbild.js';
+import { neuerServer, ersterRaubzug } from './mehr.js';
+import { planeMeldungen, frageMeldungen } from './meldungen.js';
 import { maskeAus, bodenMaterial, streue, wind, texturMB } from './boden.js';
 import { dorfLevel, DORF_GEBAEUDE, ROHSTOFFE, ROH_BILD, rohBild, ROH_NAME, MAX_STUFE, neuerSpielstand, aktualisiere, sammle, kannVerbessern, mauerPreis, kannMauer, verbessere, sofort, goldFuerSofort, preisFuer, fuellPreis, kannFuellen,
   kosten, lagerGrenze, eigenesLager, wirkung, ergaenze, fehlt, bezahle, ersteSchritte, holeLohn, raubzugFrei, ERSTE_SCHRITTE, dorfFrei, schlachtFrei, schlachtRunen, tagesAufgaben, holeAufgabe, wochenAufgaben, holeWochenAufgabe, kapitelFrei,
@@ -73,6 +79,7 @@ sonne.shadow.mapSize.set(2048, 2048);
 function setzeSonne() { const l = landFuer(dorf), h = l.n / 2 + 18, z = l.z1 - l.n / 2; sonne.target.position.set(0, 0, z); sonne.position.set(-49, 63, z + 35); sonne.target.updateMatrixWorld();
   Object.assign(sonne.shadow.camera, { left: -h, right: h, top: h * 0.92, bottom: -h * 0.92, near: 1, far: 100 + h * 1.6 }); sonne.shadow.camera.updateProjectionMatrix(); }
 setzeSonne();
+if (ABEND) { scene.background.setHex(0x54506e); scene.fog.color.setHex(0x54506e); himmel.color.setHex(0x8a86b0); himmel.groundColor.setHex(0x2c2620); himmel.intensity = 0.55; sonne.color.setHex(0xff9a58); sonne.intensity = 1.25; scene.environmentIntensity = 0.3; renderer.toneMappingExposure = 0.92; }
 sonne.shadow.bias = -0.0005; sonne.shadow.normalBias = 0.05; scene.add(sonne);
 wendeStilAn(renderer, scene, { sonne, himmel });   // Stil zum Vergleichen (js/stil.js, ?stil=)
 
@@ -476,6 +483,7 @@ const RECHTLICHES = `<p class="recht"><a href="${rechtSeite('impressum')}">${T('
 function zeigeEinstellungen() {
   const knopf = (attr, wert, [name, text], an) => `<button data-${attr}="${wert}" class="${an ? 'an' : ''}"><b>${name}</b><small>${text}</small></button>`;
   const s = konto.sitzung(), kh = !konto.eingerichtet() ? `<p>${T('Kommt bald: Das Konto ist noch nicht eingerichtet.')}</p>`
+    : konto.angemeldet() && konto.istGast() ? `<p>${T`Du spielst als Gast <b>${schutz(wik.name ?? '')}</b>. Dein Dorf gibt es nur auf diesem Handy.`}</p><div class="knoepfe"><button id="kSichern">${T('Dorf sichern')}</button><button class="zwei loeschen" id="kLoesch">${T('Konto löschen')}</button></div>`
     : konto.angemeldet() ? `<p>${T`Angemeldet als <b>${schutz(wik.name ?? s.email)}</b>${wik.name ? ` (${schutz(s.email)})` : ''}. Dein Dorf liegt sicher auf dem Server.`}</p><div class="knoepfe"><button class="zwei" id="kAb">${T('Abmelden')}</button><button class="zwei loeschen" id="kLoesch">${T('Konto löschen')}</button></div>`
     : `<p>${T('Ohne Konto wird nichts gespeichert.')}</p><div class="knoepfe"><button id="kNeu">${T('Konto anlegen')}</button><button class="zwei" id="kAn">${T('Anmelden')}</button></div>`;
   const an = x => x ? T('an') : T('aus');
@@ -499,6 +507,7 @@ function zeigeEinstellungen() {
   for (const b of $('fensterInhalt').querySelectorAll('[data-tipps]')) b.onclick = () => { setzeTipps(b.dataset.tipps !== 'aus'); if (b.dataset.tipps === 'neu') location.reload(); else zeigeEinstellungen(); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');
+  if ($('kSichern')) $('kSichern').onclick = () => zeigeKonto('sichern');
   if ($('kAn')) $('kAn').onclick = () => zeigeKonto('an');
   if ($('kLoesch')) $('kLoesch').onclick = zeigeLoeschen;
   if ($('kAb')) $('kAb').onclick = async () => { await konto.meldeAb(); Object.assign(wik, { name: null, ruhm: 0, schutz: null, clan: null }); zeigeOben(); schliesse(); };
@@ -531,19 +540,19 @@ function zeigeKonto(modus, meldung = '') {
       + (alt ? `<p>${T('Dein bisheriges Dorf auf diesem Handy kommt beim ersten Anmelden mit.')}</p>` : '') + RECHTLICHES);
     $('fensterInhalt').classList.add('startKarte'); $('kStartNeu').onclick = () => zeigeKonto('neu'); $('kStartAn').onclick = () => zeigeKonto('an'); return;
   }
-  const titel = { neu: T('Wie heißt du, Wikinger?'), neu2: T('Sichere dein Dorf'), an: T('Anmelden'), vergessen: T('Passwort vergessen'), passwort: T('Neues Passwort') }[modus];
+  const titel = { neu: T('Wie heißt du, Wikinger?'), neu2: T('Sichere dein Dorf'), sichern: T('Sichere dein Dorf'), an: T('Anmelden'), vergessen: T('Passwort vergessen'), passwort: T('Neues Passwort') }[modus];
   const name = modus === 'neu' ? `<label>${T('Wikinger-Name')}<input id="kName" maxlength="16" autocomplete="username" autocapitalize="words" value="${schutz(neuName)}"></label>` : '';
   const mail = modus === 'an' ? `<label>${T('E-Mail oder Wikinger-Name')}<input id="kMail" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`
-    : modus === 'neu2' || modus === 'vergessen' ? `<label>${T('E-Mail')}<input id="kMail" type="email" autocomplete="email" inputmode="email" value="${schutz(neuMail)}"></label>` : '';
-  const pw = modus === 'an' || modus === 'neu2' || modus === 'passwort' ? `<label>${modus === 'passwort' ? T('Neues Passwort') : T('Passwort')}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
-  const knopf = { neu: T('Weiter'), neu2: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Link schicken'), passwort: T('Speichern') }[modus];
+    : modus === 'neu2' || modus === 'vergessen' || modus === 'sichern' ? `<label>${T('E-Mail')}<input id="kMail" type="email" autocomplete="email" inputmode="email" value="${schutz(neuMail)}"></label>` : '';
+  const pw = modus === 'an' || modus === 'neu2' || modus === 'passwort' || modus === 'sichern' ? `<label>${modus === 'passwort' ? T('Neues Passwort') : T('Passwort')}<input id="kPw" type="password" autocomplete="${modus === 'an' ? 'current-password' : 'new-password'}" minlength="6"></label>` : '';
+  const knopf = { sichern: T('Sichern'), neu: T('Weiter'), neu2: T('Konto anlegen'), an: T('Anmelden'), vergessen: T('Link schicken'), passwort: T('Speichern') }[modus];
   const unten = { an: `<button id="kWechsel" data-ziel="neu">${T('Neu hier? Konto anlegen')}</button><button id="kVerg">${T('Passwort vergessen?')}</button>`,
     neu: `<button id="kWechsel" data-ziel="an">${T('Schon ein Konto? Anmelden')}</button>`, neu2: `<button id="kWechsel" data-ziel="neu">${T('Zurück')}</button>`,
     vergessen: mussAnmelden() ? `<button id="kWechsel" data-ziel="an">${T('Zurück')}</button>` : '' }[modus] ?? '';
-  const info = { neu: T('So sehen dich die anderen Spieler. Der Name bleibt für immer.'), neu2: T('Du bekommst eine E-Mail mit einem Link. Tippe ihn an, dann ist dein Dorf fertig.'),
+  const info = { sichern: T('Mit E-Mail und Passwort bleibt dir dein Dorf auch auf einem neuen Handy erhalten.'), neu: T('So sehen dich die anderen Spieler. Der Name bleibt für immer.'), neu2: T('Du bekommst eine E-Mail mit einem Link. Tippe ihn an, dann ist dein Dorf fertig.'),
     vergessen: T('Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.') }[modus];
-  const recht = modus === 'neu2' ? `<p class="recht">${T`Mit dem Anlegen akzeptierst du die <a href="${rechtSeite('nutzungsbedingungen')}">Nutzungsbedingungen</a> und die <a href="${rechtSeite('datenschutz')}">Datenschutzerklärung</a>.`}</p>` : '';
-  zeigeFensterHtml((modus === 'neu' || modus === 'neu2' ? `<span class="kSchritt">${modus === 'neu' ? 1 : 2} / 2</span>` : '') + `<h2>${titel}</h2>` + (info ? `<p>${info}</p>` : '')
+  const recht = modus === 'neu2' || modus === 'neu' ? `<p class="recht">${T`Mit dem Anlegen akzeptierst du die <a href="${rechtSeite('nutzungsbedingungen')}">Nutzungsbedingungen</a> und die <a href="${rechtSeite('datenschutz')}">Datenschutzerklärung</a>.`}</p>` : '';
+  zeigeFensterHtml((modus === 'neu2' ? `<span class="kSchritt">2 / 2</span>` : '') + `<h2>${titel}</h2>` + (info ? `<p>${info}</p>` : '')
     + `<form id="kForm" class="konto" novalidate>${name}${mail}${pw}<p id="kMeld" class="grund">${schutz(meldung)}</p>`
     + `<div class="knoepfe"><button type="submit" id="kLos">${knopf}</button>${mussAnmelden() ? '' : `<button type="button" class="zwei" id="fZu">${T('Schließen')}</button>`}</div></form>`
     + (unten ? `<div class="knoepfe unten">${unten}</div>` : '') + recht);
@@ -557,7 +566,16 @@ function zeigeKonto(modus, meldung = '') {
     if (modus === 'an' && email.length < 3) return meld(T('Bitte gib deine E-Mail oder deinen Wikinger-Namen ein.'));
     if (modus === 'neu') {   // Schritt 1: ist der Name frei?
       $('kLos').disabled = true; meld(T('Einen Moment …')); const f = await konto.nameFrei(wname); if (!$('kName')) return; $('kLos').disabled = false;
-      if (!f.ok) return meld(TF(f.fehler)); neuName = wname; return zeigeKonto('neu2'); }
+      if (!f.ok) return meld(TF(f.fehler)); neuName = wname;
+      // seit Regeln 12: gleich als Gast losspielen; E-Mail und Passwort kommen später („Dorf sichern“). Sind Gäste im Projekt nicht erlaubt, der alte Weg.
+      $('kLos').disabled = true; meld(T('Einen Moment …')); const g = await konto.gast(wname); if (!$('kName')) return; $('kLos').disabled = false;
+      if (g.ok) { schliesse(); vomServer(); return; }
+      if (g.aus) return zeigeKonto('neu2'); return meld(TF(g.fehler)); }
+    if (modus === 'sichern') {
+      if (!email.includes('@')) return meld(T('Bitte gib deine E-Mail-Adresse ein.')); if (pw.length < 6) return meld(T('Das Passwort braucht mindestens 6 Zeichen.'));
+      $('kLos').disabled = true; meld(T('Einen Moment …')); const a = await konto.sichere(email, pw); if (!$('kLos')) return; $('kLos').disabled = false;
+      if (!a.ok) return meld(TF(a.fehler));
+      return zeigeHinweis(T('Sichere dein Dorf'), a.bestaetigen ? T`Wir haben eine E-Mail an <b>${schutz(email)}</b> geschickt. Tippe auf den Link darin, dann ist dein Dorf gesichert.` : T('Dein Dorf ist jetzt gesichert.')); }
     if (modus !== 'passwort' && modus !== 'an' && !email.includes('@')) return meld(T('Bitte gib deine E-Mail-Adresse ein.'));
     if (modus !== 'vergessen' && pw.length < 6) return meld(T('Das Passwort braucht mindestens 6 Zeichen.'));
     $('kLos').disabled = true; meld(T('Einen Moment …'));
@@ -605,7 +623,7 @@ function zeigeHinweis(titel, html, knoepfe = `<button class="zwei" id="fZu">${T(
 const start = { basis: false, server: false, fertig: false, zahl: 0, alle: 0, bilder: 0, anteil: 0, seit: 0, sofort: navigator.webdriver && !Q.has('startbild') };
 THREE.DefaultLoadingManager.onStart = THREE.DefaultLoadingManager.onProgress = (_, da, alle) => { start.zahl = da; start.alle = alle; };
 function starteStartbild() {   // auch nach dem Abmelden: Konto liegt immer auf dem Startbild
-  start.fertig = false; start.server = false; document.body.classList.add('imStart'); $('lade').classList.add('konto'); $('lade').classList.remove('weg'); $('lade').style.display = ''; }
+  if (!STILL) musik('start'); start.fertig = false; start.server = false; document.body.classList.add('imStart'); $('lade').classList.add('konto'); $('lade').classList.remove('weg'); $('lade').style.display = ''; }
 function pruefeStart() {
   if (start.fertig) return;
   const ruhig = start.basis && start.zahl >= start.alle;
@@ -617,7 +635,7 @@ function pruefeStart() {
   document.body.classList.remove('imStart'); $('lade').classList.remove('konto');
   if (!start.sofort && !(ruhig && start.server) && performance.now() - start.seit < 12000) { start.bilder = 0; return; }
   if (!start.sofort && ++start.bilder < 5) return;   // ein paar Bilder hinter dem Startbild, damit es danach nicht ruckelt
-  start.fertig = true; $('lade').classList.add('weg');
+  start.fertig = true; $('lade').classList.add('weg'); if (!STILL && !$('fenster').classList.contains('an')) musik(dorfMusik());
   setTimeout(() => { if (start.fertig) $('lade').style.display = 'none'; }, start.sofort ? 0 : 650);
 }
 setInterval(pruefeStart, 100);
@@ -629,6 +647,7 @@ async function vomServer() {
   start.server = true;
   if (a.ok && a.antwort?.bericht) zeigeBotBericht(a.antwort.bericht);
   if (!server.LOKAL && a.status !== 0) await ladeWikinger();
+  if (a.ok) { mehr.nachLaden(a.antwort); if ((dorf.raubzuege ?? 0) >= 1) frageMeldungen(); }
   if (a.ok) kauf.nachholen().then(({ n, fehler }) => { if (n) kaufDa(); else if (fehler) zeigeHinweis(T('Kauf nicht gutgeschrieben'), schutz(TF(fehler))); });
   return a;
 }
@@ -649,13 +668,17 @@ async function ladeWikinger() {
       : (runen === 1 ? T`<b>${wer}</b> hat dein Dorf überfallen und ${runen} Rune geholt.` : T`<b>${wer}</b> hat dein Dorf überfallen und ${runen} Runen geholt.`);
     if (!$('fenster').classList.contains('an')) zeigeHinweis(neu.length > 1 ? T`${neu.length} Überfälle!` : T('Überfall!'), satz
       + (verlust ? '<br>' + T`Geraubt: ${verlust}.` : '<br>' + T('Geraubt wurde nichts.')) + (wik.schutz > Date.now() ? '<br>' + T`Dein Dorf ist bis ${uhrzeit(wik.schutz)} geschützt.` : '')
-      + fallenSatz() + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.'), `${fallenKnopf()}<button class="zwei" id="fZu">${T('Schließen')}</button>`), verbindeFallen();
+      + fallenSatz() + '<br>' + T('Tipp: Mauern und Türme verbessern, dann wird es schwerer.'), `${fallenKnopf()}${neuerServer(dorf) ? `<button class="zwei" id="bAnsehen">▶ ${T('Ansehen')}</button>` : ''}<button class="zwei" id="fZu">${T('Schließen')}</button>`), verbindeFallen(), verbindeAnsehen(neu.at(-1));
     konto.gesehen(neu.map(b => b.id));
   }
 }
+// Überfall ansehen (seit Regeln 12): Der Server hat Ziel, Truppe und Eingaben des Angreifers gemerkt; der Kampf-Bildschirm spielt sie nach.
+function verbindeAnsehen(b) { const k = $('bAnsehen'); if (!k) return; k.onclick = async () => { k.disabled = true; const u = await konto.ueberfallZumAnsehen(b.id);
+  if (!u) { k.textContent = T('Dieser Überfall lässt sich nicht mehr ansehen.'); return; }
+  try { localStorage.setItem('vk_wdh', JSON.stringify({ seed: u.seed, eingaben: u.eingaben ?? [], kampf: u.kampf, name: u.angreifer_name })); } catch (_) { return; } location.href = 'index.html?wdh'; }; }
 const uhrzeit = t => uhrzeitText(t);
 // Beim Öffnen: Rückkehr über den Link aus einer Mail (E-Mail bestätigt oder Passwort vergessen), sonst anmelden, dann vom Server laden
-(async () => { if (server.LOKAL) { start.server = true; pruefeBotAngriff(); return; } const l = await konto.ausLink();
+(async () => { if (server.LOKAL) { start.server = true; pruefeBotAngriff(); setTimeout(() => { if (!Q.has('ohneui')) mehr.nachLaden({}); }, 300); return; } const l = await konto.ausLink();
   // Direkter Link zum Anmelden (seit 6.12.): dorf.html?konto=neu öffnet gleich „Konto anlegen“
   if (!l && !konto.angemeldet()) { zeigeKonto(Q.get('konto') === 'neu' ? 'neu' : server.liesStand()?.server ? 'an' : 'start'); return; }
   if (l?.fehler) zeigeHinweis(T('Link abgelaufen'), schutz(TF(l.fehler)));
@@ -853,7 +876,7 @@ function zeigeKreis(o) {   // o: Ort oder null
     ring((b.mind ?? 0) / KAMPF_MASS, R, 0xffd27a, 0.13); ring(R - 0.35, R, 0xffe9b0, 0.85); if (b.mind) ring(b.mind / KAMPF_MASS - 0.25, b.mind / KAMPF_MASS, 0xff7a5a, 0.8); }
   kreis.position.set(o.x, 0.16, o.z);
 }
-function schliesse() { if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; seitlich(null); if (!setz) zeigeKreis(null); $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
+function schliesse() { musik(mussAnmelden() ? 'start' : dorfMusik()); if (mussAnmelden() && !$('kForm')) { zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if ($('kForm') && mussAnmelden()) return; offen = null; seitlich(null); if (!setz) zeigeKreis(null); $('fensterInhalt').classList.remove('clanFenster', 'shopFenster', 'truppeFenster', 'startKarte', 'gruss'); $('fenster').classList.remove('an'); $('fensterInhalt').dataset.html = ''; }
 $('fenster').addEventListener('click', e => { if (e.target.id === 'fenster') schliesse(); });
 // Tipp auf ein Gebäude (oder sein Schild) öffnet sein Fenster
 const strahl = new THREE.Raycaster(), _m = new THREE.Vector2();
@@ -1046,7 +1069,7 @@ function zeigeSchritte() {
     for (const k of el.querySelectorAll('[data-lohn]')) k.onclick = () => { if (tu('lohn', { geb: k.dataset.lohn })) klang('muenzen'); };
     for (const k of el.querySelectorAll('[data-aufgabe]')) k.onclick = () => { if (tu('aufgabe', { i: +k.dataset.aufgabe })) klang('muenzen'); };
     for (const k of el.querySelectorAll('[data-woche]')) k.onclick = () => { if (tu('woche', { i: +k.dataset.woche })) klang('muenzen'); }; }
-  $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf));
+  $('raubzug').classList.toggle('gesperrt', !raubzugFrei(dorf) && !ersterZug());
 }
 // Karte (seit 5.12., vom User gewählt): 12 Dörfer an der Küste, jedes wird frei, wenn im vorigen (bei 7–12: im Partner-Dorf)
 // mindestens 1 Rune geholt wurde. Hintergrund: Kartenbild des Users (bilder/karte.webp, 6.12.).
@@ -1118,8 +1141,17 @@ async function onlineBereit() {
   return true;
 }
 const clan = clanTeil({ fenster: zeigeFensterHtml, hinweis: (t, h, k) => zeigeHinweis(t, h, k), schliesse: () => schliesse(), schutz: t => schutz(t), bereit: onlineBereit,
-  dorf, speichere: () => tu('gesehen', { blockiert: dorf.blockiert ?? [] }), wik, oben: () => zeigeOben() });
+  dorf, speichere: () => tu('gesehen', { blockiert: dorf.blockiert ?? [] }), wik, oben: () => zeigeOben(), jetzt: () => jetzt(), klang: n => klang(n), rohBild,
+  // Aktionen, die nur der Server entscheidet (Krieger schicken, Clan-Truhe): nicht vorab auf dem Handy rechnen
+  tuServer: async (n, d) => { const a = await server.aktion(n, d, { sofort: false, leise: true }).fertig; if (a.ok && a.stand) nimm(a.stand); return a; } });
+if (Q.get('clan')) try { localStorage.setItem('vk_einladung', JSON.stringify(Q.get('clan').slice(0, 20))); } catch (_) {}
 if (!server.LOKAL) $('clanKnopf').style.display = 'block';
+const _mv = new THREE.Vector3();
+const mehr = mehrTeil({ fenster: zeigeFensterHtml, hinweis: (t, h, k) => zeigeHinweis(t, h, k), schliesse: () => schliesse(), schutz: t => schutz(t), tu: (n, d) => tu(n, d), dorf, wik, jetzt: () => jetzt(), klang: n => klang(n), rohBild,
+  bereit: onlineBereit, scene, hoehe, kurz: h => zeigeKurz(h), frei: () => !setz && !anpassen && !$('fenster').classList.contains('an') && anzeige.art === '3d', sichern: () => zeigeKonto('sichern'),
+  weltZuBild: (x, y, z) => { _mv.set(x, y, z).project(camera); return { x: (_mv.x + 1) / 2 * innerWidth, y: (1 - _mv.y) / 2 * innerHeight }; } });
+// Meldungen aufs Handy (seit Regeln 12, nur in der App): beim Verlassen planen, was fertig wird
+document.addEventListener('visibilitychange', () => planeMeldungen(document.hidden ? dorf : null, jetzt()));
 $('clanKnopf').onclick = () => { if (!setz) clan.oeffne(); };
 
 // ---------- Shop (seit 15.12., Wunsch des Users: Gold, Rohstoffe und Bauarbeiter für echtes Geld) ----------
@@ -1225,6 +1257,7 @@ function zeigeTruppeZeit() {
 }
 $('truppeKnopf').onclick = () => { if (mussAnmelden()) return zeigeKonto('start'); if (!setz) zeigeTruppe(); };
 function zeigeKarte(kap) {
+  musik('karte');   // seit Regeln 12: eigene Musik über der Karte; beim Schließen wieder die Dorfmusik
   const runen = dorf.karte?.runen ?? {}, frei2 = kapitelFrei(dorf, 2), frei3 = kapitelFrei(dorf, 3);
   // Kapitel (seit 9.12.): Reiter oben; wird ein Kapitel frei, öffnet die Karte einmal von selbst dort
   let neu2 = false, neu3 = false;
@@ -1263,10 +1296,27 @@ function zeigeKarte(kap) {
   for (const k of document.querySelectorAll('[data-kap]')) k.onclick = () => { const n = +k.dataset.kap;
     if (!kapitelFrei(dorf, n)) { const z = $('kapitelZu'); z.textContent = T`Kapitel ${n} wird frei, sobald du eine Rune in ${TF(DOERFER[KAPITEL[n - 1].ab - 1].name)} holst.`; z.style.display = 'block'; return; } zeigeKarte(n); };
 }
+function ersterZug() { return neuerServer(dorf) && ersterRaubzug(dorf); }
 $('raubzug').addEventListener('click', e => { if (mussAnmelden()) { e.preventDefault(); zeigeKonto(neuMail || server.liesStand()?.server ? 'an' : 'start'); return; } if (raubzugFrei(dorf)) { e.preventDefault(); if (!setz) zeigeKarte(); return; } e.preventDefault();
+  if (ersterZug()) { if (!setz) location.href = 'index.html?dorf=1' + (Q.get('konto') === 'test' ? '&konto=test' : ''); return; }   // der allererste Raubzug geht ohne Vorratshaus, gleich nach Moosbucht
   const t = $('raubzugHinweis'); t.style.display = 'block'; clearTimeout(t.zu); t.zu = setTimeout(() => { t.style.display = 'none'; }, 3500); });
 setInterval(wirtschaftTakt, 1000); zeigeRoh(); zeigeSchritte();
 
+// Möwen und Rauch (seit Regeln 12, Wunsch des Users: mehr Leben im Dorf): drei Möwen kreisen über dem Strand, aus dem Langhaus steigt Rauch
+const moewen = [0, 1, 2].map(i => { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: ABEND ? 0xcfc8d8 : 0xffffff, side: THREE.DoubleSide });
+  const fl = [-1, 1].map(v => { const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.22, 0, 0, 0.22, v * 1.25, 0, 0.1], 3)), mat); g.add(m); return m; });
+  g.userData = { fl, r: 13 + i * 6, v: 0.16 + i * 0.045, h: 15 + i * 3.5, p: i * 2.1, mx: -6 + i * 9, mz: 22 - i * 3 }; g.visible = !STILL; scene.add(g); return g; });
+function zeigeMoewen(zeit) { for (const g of moewen) { const u = g.userData, a = zeit * u.v + u.p; g.position.set(u.mx + Math.cos(a) * u.r, u.h + Math.sin(zeit * 0.7 + u.p) * 1.2, u.mz + Math.sin(a) * u.r * 0.6);
+  g.rotation.y = -a - Math.PI / 2; const s = Math.sin(zeit * 5.5 + u.p) * 0.55; u.fl[0].rotation.z = -s; u.fl[1].rotation.z = s; } }
+const rauchTeile = []; let rauchTakt = 0, rauchBild = null;
+function zeigeRauch(dt) {
+  const o = dorf.stufe.langhaus >= 1 && dorf.orte.find(q => q.art === 'langhaus'); rauchTakt += dt * 2.2;
+  while (o && rauchTakt >= 1) { rauchTakt -= 1; rauchBild ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: rauchBild, color: ABEND ? 0x8a8494 : 0xd8d4cc, transparent: true, opacity: 0.4, depthWrite: false })); sp.position.set(o.x + (Math.random() - 0.5) * 0.6, hoehe(o.x, o.z) + 6.2, o.z + (Math.random() - 0.5) * 0.6); scene.add(sp); rauchTeile.push({ sp, t: 0, d: 5 + Math.random() * 2 }); }
+  if (!o) rauchTakt = 0;
+  for (let i = rauchTeile.length - 1; i >= 0; i--) { const r = rauchTeile[i], q = (r.t += dt) / r.d; if (q >= 1) { scene.remove(r.sp); r.sp.material.dispose(); rauchTeile.splice(i, 1); continue; }
+    r.sp.position.y += dt * 1.1; r.sp.position.x += dt * 0.55; r.sp.scale.setScalar(1 + q * 3.2); r.sp.material.opacity = 0.4 * (1 - q); }
+}
 const uhr = new THREE.Clock(); let zeit = +(Q.get('zeit') || 0), mt = 0, mn = 0, letzteSchaerfe = regler.wert();
 const MESS = Q.has('fps');   // Anzeige „Bilder pro Sekunde“ nur noch zum Messen (seit 6.12., Wunsch des Users)
 function bild() {
@@ -1276,7 +1326,7 @@ function bild() {
   if (start.fertig) regler.bild(echt); if (regler.wert() !== letzteSchaerfe) { letzteSchaerfe = regler.wert(); try { localStorage.setItem('vk_schaerfe', String(letzteSchaerfe)); } catch (_) {} }   // im Gemälde ruht die 3D-Szene
   if (!STILL || zeit < 2) { zeit += dt; zeigeFeuer(dt, zeit); flackere(zeit); bewegeWild(dt); zeigeFiguren(STILL ? 0 : dt); }
   wind.value = STILL ? 0.8 : zeit;
-  welle.zeit.value = zeit;
+  welle.zeit.value = zeit; if (!STILL) { zeigeMoewen(zeit); zeigeRauch(dt); } mehr.bild(zeit);
   renderer.render(scene, camera); legeSchilder();
   mt += dt; mn++; if (mt >= 1) { stand.bilder = Math.round(mn / mt); mt = 0; mn = 0;
     if (MESS) $('mess').textContent = T`${stand.bilder} Bilder pro Sekunde · ${zahlText(Math.round(renderer.info.render.triangles / 1000))} Tsd. Flächen im Bild`; }
@@ -1313,7 +1363,7 @@ function pruefeTipp() {
   if ($('tAus')) $('tAus').onclick = () => { setzeTipps(false); schliesse(); };
 }
 setInterval(pruefeTipp, 300);
-const VD = window.VD = { tipp: () => tipp.jetzt(),  bildpunkt: id => { const o = dorf.orte.find(q => q.id === id), v = new THREE.Vector3(o.x, 1, o.z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }, kreis: () => kreis.visible, server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
+const VD = window.VD = { mehr, tipp: () => tipp.jetzt(),  bildpunkt: id => { const o = dorf.orte.find(q => q.id === id), v = new THREE.Vector3(o.x, 1, o.z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }, kreis: () => kreis.visible, server, nimm, tu, vomServer, clan, gegnerSuchen, pruefeBotAngriff, botBerichte: () => botBerichteGezeigt, gitter: () => gitter.visible, bereit: false, stand, kam, zeigeArt, dorf, tippe, zeigeFenster, objekte, masse, zeigeAlle: () => Promise.all(dorf.orte.map(zeigeOrt)).then(orteGeaendert), bauListe, zeigeShop, zeigeKarte, starteSetzen, bewegeSetz, dreheSetz, setzFertig, setzAbbrechen,
   tippeWild: () => { const o = dorf.wild.liste[0]; if (o) zeigeWildFenster(o.id); return o; }, wild: () => ({ da: wildes.size, faellt: faellt.length }), anpassen: () => anpassen && { zurueck: anpassen.zurueck.length }, setz: () => setz && { ...setz.ort, ok: setz.ok, grund: setz.grund }, BAUARTEN, weltZuBild: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
   spule(ms) { versatz += ms; nimm(server.liesStand() ?? dorf); wirtschaftTakt(); }, info: () => ({ ...stand, ton: tonInfo(), stil: STIL, orte: dorf.orte.length, texturMB: texturMB(scene, Object.values(bodenU).map(u => u.value)), art: anzeige.art, schaerfe: regler.wert(), feuerTeile: teile.length, imBild: renderer.info.render.triangles }) };
 streueDorf(); setzeFeuer(); setzeKamera(); zeigeArt(anzeige.art);

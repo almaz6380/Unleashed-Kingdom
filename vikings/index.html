@@ -75,6 +75,25 @@
   .karte.breit #startText { display: none; }
   #aufstellung { margin: 2px 0 10px; text-align: left; }
   #meldung { font-size: 12px; color: #ffcf9a; min-height: 1.2em; margin-top: 6px; }
+  /* Fähigkeiten und Zauber (seit Regeln 12): runde Knöpfe links über den Karten */
+  #kraefte { position: fixed; left: 0; right: calc(100px + env(safe-area-inset-right)); bottom: calc(104px + env(safe-area-inset-bottom)); display: none; gap: 6px; justify-content: center; z-index: 6; pointer-events: none; }   /* die Leiste selbst fängt keine Tipps ab: daneben lässt sich weiter absetzen */
+  #kraefte button { pointer-events: auto; flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #ffd27a; background: radial-gradient(circle at 35% 30%, #5a3a1c, #1c1208); color: #fff; padding: 0; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,.6), 0 0 12px rgba(255,200,90,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; animation: kraftDa .35s ease-out; }
+  #kraefte button span { font-size: 18px; line-height: 1; } #kraefte button small { font-size: 7px; font-weight: 800; letter-spacing: -.2px; margin-top: 1px; max-width: 42px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #kraefte button.zauber { border-color: #9fd4ff; background: radial-gradient(circle at 35% 30%, #24476e, #0c1626); box-shadow: 0 3px 8px rgba(0,0,0,.6), 0 0 12px rgba(140,200,255,.45); }
+  #kraefte button.zauber.an { transform: scale(1.14); box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(140,200,255,.9); }
+  #kraefte button:active { transform: scale(.92); }
+  @keyframes kraftDa { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  /* Siegbild (seit Regeln 12): Anführer links, Beute fliegt ein */
+  #ergBild { display: none; float: left; width: 96px; margin: -6px 12px 0 -6px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+  #ergebnis.sieg #ergBild { display: block; animation: ergRein .5s ease-out; }
+  #ergebnis.sieg .karte { box-shadow: 0 0 0 2px #ffd27a, 0 0 40px rgba(255,200,90,.45), 0 10px 30px rgba(0,0,0,.6); }
+  #ergebnis.sieg #ergRunen { animation: ergPuls .9s ease-out; }
+  #ergBeute span { display: inline-block; animation: ergFlug .6s cubic-bezier(.2,1.4,.4,1) backwards; }
+  #ergBeute span:nth-child(2) { animation-delay: .12s; } #ergBeute span:nth-child(3) { animation-delay: .24s; } #ergBeute span:nth-child(4) { animation-delay: .36s; }
+  @keyframes ergRein { from { transform: translateX(-40px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes ergPuls { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+  @keyframes ergFlug { from { transform: translateY(-70px) scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
   #ergRunen { font-size: 44px; letter-spacing: 8px; color: #ffd27a; margin: 2px 0 6px; text-shadow: 0 0 18px rgba(255,200,90,.6); }
   #ergTruppe { font-size: 13px; color: #dbe6ee; text-align: left; margin: -6px 0 12px; }
   .beute { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 0 0 14px; min-height: 30px; }
@@ -141,6 +160,7 @@
 <div id="banner"></div>
 <div id="hinweis"></div>
 <button id="schrei">📯<small>Kriegsschrei</small></button>
+<div id="kraefte"></div>
 <div id="karten"></div>
 
 <div id="start" class="fenster an"><div class="karte">
@@ -153,6 +173,7 @@
 </div></div>
 
 <div id="ergebnis" class="fenster"><div class="karte">
+  <img id="ergBild" src="bilder/figuren/anfuehrer.webp" alt="">
   <h2 id="ergTitel"></h2>
   <div id="ergRunen"></div>
   <p id="ergText"></p>

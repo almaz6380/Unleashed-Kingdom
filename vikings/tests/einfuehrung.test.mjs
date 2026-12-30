@@ -22,7 +22,11 @@ const g = new Set();
 let s = tu(null, 'laden', {});
 ok(id(s, 'dorf', g) === 'willkommen' && naechsterTipp(s, 'dorf', g).fenster, 'zuerst: Willkommen (als Fenster)');
 g.add('willkommen');
-let t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'bauen' && t.ziel === '#shopKnopf' && t.text.includes('Holzfällerlager'), `dann: Zeiger auf den Shop („${t?.text}“)`);
+let t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'ersterZug' && t.ziel === '#raubzug' && t.merkt.includes('mitgemacht'), 'seit Regeln 12 zuerst: Zeiger auf den Raubzug');
+ok(id(s, 'raubzug-start', g) === 'start1', 'im Startfenster des ersten Raubzugs: eigener Tipp');
+ok(id({ ...s, server: 11 }, 'dorf', g) === 'bauen', 'alter Server: gleich bauen wie bisher');
+{ const n = { ...s, raubzuege: 1 }, g2 = new Set(['willkommen', 'ersterZug', 'mitgemacht']); ok(id(n, 'dorf', g2) === 'ersterSieg', 'nach dem ersten Raubzug ohne Vorratshaus: „Die erste Beute“'); g2.add('ersterSieg'); ok(id(n, 'dorf', g2) === 'bauen', 'danach geht es mit dem Bauen weiter'); }
+g.add('ersterZug'); t = naechsterTipp(s, 'dorf', g); ok(t?.id === 'bauen' && t.ziel === '#shopKnopf' && t.text.includes('Holzfällerlager'), `dann: Zeiger auf den Shop („${t?.text}“)`);
 t = naechsterTipp(s, 'liste', g); ok(t?.ziel === '[data-bau="holzfaeller"]', 'in der Bauliste: Zeiger auf das Holzfällerlager');
 ok(id(s, 'setzen', g) === 'setzen', 'beim Setzen: „Hier bauen“');
 s = tu(s, 'setzen', { art: 'holzfaeller', ...freierPlatz(hindernisse(s), 'holzfaeller', 0, 0, 0, landFuer(s)) });

@@ -26,8 +26,9 @@ export function truppeErlaubt(stand, truppe) {
 // eingaben: [{ tick, art: 'setze'|'schrei'|'ende', typ, x, z }] wie raubzug.eingaben
 export function eingabenGueltig(eingaben) {
   if (!Array.isArray(eingaben) || eingaben.length > MAX_EINGABEN) return false;
-  return eingaben.every(e => e && Number.isInteger(e.tick) && e.tick >= 0 && e.tick <= 200 * 30 && ['setze', 'schrei', 'ende'].includes(e.art)
-    && (e.art !== 'setze' || (typeof e.typ === 'string' && Number.isFinite(e.x) && Number.isFinite(e.z))));
+  return eingaben.every(e => e && Number.isInteger(e.tick) && e.tick >= 0 && e.tick <= 200 * 30 && ['setze', 'schrei', 'ende', 'kraft', 'zauber'].includes(e.art)
+    && (e.art !== 'setze' || (typeof e.typ === 'string' && Number.isFinite(e.x) && Number.isFinite(e.z)))
+    && (e.art !== 'kraft' || typeof e.typ === 'string') && (e.art !== 'zauber' || (typeof e.was === 'string' && Number.isFinite(e.x) && Number.isFinite(e.z))));
 }
 
 // angreifer: hochgeladenes Dorf des Angreifers ({ stufe }); ziel: Dorf und Lager des Opfers beim Sperren
