@@ -840,4 +840,6 @@ export default {
 "Angriff": "공격",
 "Kriegsbuch": "전쟁 기록",
 "Noch keine Kämpfe gegen andere Wikinger.": "아직 다른 바이킹과의 전투가 없습니다.",
+"Reiter": "기병",
+"Sturmritt": "기마 돌격",
 };

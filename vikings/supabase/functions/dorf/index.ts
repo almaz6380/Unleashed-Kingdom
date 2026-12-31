@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Edge Function „dorf“ für Supabase, Regeln-Fassung 12. NICHT VON HAND ÄNDERN: gebaut von
+// Edge Function „dorf“ für Supabase, Regeln-Fassung 13. NICHT VON HAND ÄNDERN: gebaut von
 // vikings/werkzeug/funktion-buendeln.mjs aus quelle.ts und den Spielregeln in vikings/js/.
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „dorf“, diesen ganzen Text einfügen,
 // Deploy function; danach „Verify JWT“ ausschalten.
@@ -327,6 +327,9 @@ var EINHEITEN = {
   schildmaid: { name: "Schildmaid", bild: "⚔️", leben: 150, tempo: 3.6, schaden: 11, takt: 0.9, reichweite: 0.9, radius: 0.42, platz: 2, pfeilfest: true },
   // heilt: greift nie an, folgt den eigenen Kriegern und heilt alle takt Sekunden alle Eigenen im Umkreis reichweite
   seherin: { name: "Seherin", bild: "🔮", leben: 60, tempo: 3.4, schaden: 0, takt: 2, reichweite: 4, radius: 0.38, platz: 2, heilt: 15 },
+  // Reiter (seit Regeln 13, Wunsch des Users; Werte ein Vorschlag): schnell, hält wenig aus. zuerst: reitet auf Schützen und
+  // Türme los, solange einer näher als so viele Meter ist (js: sucheZiel), sonst wie alle anderen
+  reiter: { name: "Reiter", bild: "🐎", leben: 160, tempo: 6.4, schaden: 22, takt: 0.9, reichweite: 1.2, radius: 0.45, platz: 2, zuerst: 9 },
   wache: { name: "Dorfwache", bild: "⚔️", leben: 90, tempo: 3.5, schaden: 12, takt: 1, reichweite: 0.9, radius: 0.4 },
   // Gegner der späteren Dörfer (seit 5.12., Karte mit 6 Dörfern)
   feindbogen: { name: "Feindlicher Bogenschütze", bild: "🏹", leben: 40, tempo: 3.5, schaden: 9, takt: 1.2, reichweite: 5.5, radius: 0.35, fern: true },
@@ -363,7 +366,8 @@ var AUSBAU = {
   berserker: { max: 5, leben: 0.06, schaden: 0.1 },
   speer: { max: 5, leben: 0.08, schaden: 0.1 },
   schildmaid: { max: 5, leben: 0.12, schaden: 0.07 },
-  seherin: { max: 4, leben: 0.1, schaden: 0.2 }
+  seherin: { max: 4, leben: 0.1, schaden: 0.2 },
+  reiter: { max: 5, leben: 0.08, schaden: 0.1 }
 };
 function staerkeVon(typ, bonus2 = {}) {
   const k = AUS_KASERNE.has(typ) ? bonus2.kaserne ?? 1 : 1, a = AUSBAU[typ], n = a ? Math.max(0, Math.min(a.max, bonus2.stufen?.[typ] ?? 1) - 1) : 0;
@@ -380,14 +384,15 @@ var KRAFT = {
   berserker: { name: "Raserei", dauer: 6, schaden: 1.8, nimmt: 1.25 },
   speer: { name: "Speerwurf", wurf: 3, weit: 8 },
   schildmaid: { name: "Standhaft", dauer: 8, nimmt: 0.5 },
-  seherin: { name: "Heilwelle", heil: 0.4, weit: 8 }
+  seherin: { name: "Heilwelle", heil: 0.4, weit: 8 },
+  reiter: { name: "Sturmritt", dauer: 5, eilig: 1.4, schaden: 1.6 }
 };
 var ZAUBER = {
   blitz: { name: "Blitz", umkreis: 2.6, wert: [0, 150, 190, 230, 270, 310, 350, 390, 430, 470, 520] },
   heilung: { name: "Heilung", umkreis: 4, wert: [0, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150] }
 };
-var KARTEN = ["schild", "axt", "anfuehrer", "bogen", "berserker", "speer", "schildmaid", "seherin"];
-var AUS_KASERNE = /* @__PURE__ */ new Set(["berserker", "speer", "schildmaid", "seherin"]);
+var KARTEN = ["schild", "axt", "anfuehrer", "bogen", "berserker", "speer", "schildmaid", "seherin", "reiter"];
+var AUS_KASERNE = /* @__PURE__ */ new Set(["berserker", "speer", "schildmaid", "seherin", "reiter"]);
 var TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
 var plaetzeVon = (truppe) => Object.entries(truppe ?? {}).reduce((s, [k, n]) => s + (EINHEITEN[k]?.platz ?? 0) * (n || 0), 0);
 var GRUND_PLAETZE = plaetzeVon(TRUPPE);
@@ -853,6 +858,30 @@ var Raubzug = class {
         if (d < K.SICHT && d < bd) {
           bd = d;
           best = { fig: g.id };
+        }
+      }
+      const weit = EINHEITEN[f.typ].zuerst;
+      if (weit) {
+        let vor = null, vd = weit;
+        for (const g of this.figuren) {
+          if (g.team !== 1 || g.zustand === "tot" || !EINHEITEN[g.typ].fern || !this.trifftBar(f, g)) continue;
+          const d = this.abstand(f, g);
+          if (d < vd) {
+            vd = d;
+            vor = { fig: g.id };
+          }
+        }
+        if (!vor && !best) for (const b of this.bauten) {
+          if (b.zerstoert || !BAUTEN[b.typ].reichweite || BAUTEN[b.typ].falle) continue;
+          const d = this.abstand(f, b);
+          if (d < vd) {
+            vd = d;
+            vor = { bau: b.i };
+          }
+        }
+        if (vor) {
+          best = vor;
+          bd = vd;
         }
       }
       if (!best) for (const b of this.bauten) {
@@ -1332,6 +1361,7 @@ function botEingaben(art = "klug", truppe = TRUPPE, ort = ANGRIFF) {
   reihe("berserker", truppe.berserker ?? 0, 3.2, 1, 4);
   reihe("speer", truppe.speer ?? 0, 3.8, 1.5, 4);
   reihe("seherin", truppe.seherin ?? 0, 5.2, 1.8, 1.5);
+  reihe("reiter", truppe.reiter ?? 0, 5.6, 2.6, 5);
   if (truppe.anfuehrer) e.push({ tick: t(SCHREI_NACH), art: "schrei" });
   return e;
 }
@@ -1426,6 +1456,18 @@ var Feldschlacht = class extends Raubzug {
       if (d < bd) {
         bd = d;
         best = { fig: g.id };
+      }
+    }
+    const weit = f.team === 0 && EINHEITEN[f.typ].zuerst;
+    if (weit) {
+      let vd = weit;
+      for (const g of this.figuren) {
+        if (g.team !== 1 || g.zustand === "tot" || !EINHEITEN[g.typ].fern || !this.trifftBar(f, g)) continue;
+        const d = this.abstand(f, g);
+        if (d < vd) {
+          vd = d;
+          best = { fig: g.id };
+        }
       }
     }
     return best;
@@ -1612,7 +1654,7 @@ var DORF_GEBAEUDE = {
   kaserne: {
     name: "Kaserne",
     was: "Hier lernen neue Krieger das Kämpfen. Ab Stufe 4 werden sie mit jeder Stufe stärker.",
-    krieger: [[], ["berserker"], ["speer", "schildmaid"], ["seherin"]],
+    krieger: [[], ["berserker"], ["speer", "schildmaid"], ["seherin"], ["reiter"]],
     staerke: [1, 1, 1, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35],
     // Leben und Schaden dieser vier Krieger (seit 22.12.)
     kosten: { 1: { holz: 300, lehm: 150, eisen: 80 }, 2: { holz: 600, lehm: 400, eisen: 300 }, 3: { holz: 1400, lehm: 900, eisen: 800 } },
@@ -1956,9 +1998,10 @@ function bonus(stand) {
 }
 var kampfkraft = (stand) => 3 + ["schmiede", "trainingsplatz", "kaserne"].reduce((n, g) => n + Math.max(0, (stand?.stufe?.[g] ?? 0) - 3), 0) / 3 + KRAFT_AUSBAU * ausbauAnteil(stand);
 var GRUND_KRIEGER = ["schild", "axt", "bogen"];
+var kenntReiter = (stand) => stand?.server === void 0 || stand.server >= 13;
 function freieKrieger(stand) {
-  const k = DORF_GEBAEUDE.kaserne.krieger, s = stand?.stufe?.kaserne ?? 0;
-  return [...GRUND_KRIEGER, ...k.slice(1, s + 1).flat()];
+  const k = DORF_GEBAEUDE.kaserne.krieger, s = stand?.stufe?.kaserne ?? 0, alle = [...GRUND_KRIEGER, ...k.slice(1, s + 1).flat()];
+  return kenntReiter(stand) ? alle : alle.filter((t) => t !== "reiter");
 }
 var kriegerAb = (typ) => DORF_GEBAEUDE.kaserne.krieger.findIndex((l) => l.includes(typ));
 var plaetze = (stand) => GRUND_PLAETZE + plaetzeVon(DORF_GEBAEUDE.trainingsplatz.truppe[stand?.stufe?.trainingsplatz ?? 0]);
@@ -2067,7 +2110,8 @@ var AUSBILDUNG = {
   schild: [40, { holz: 15, eisen: 5 }],
   berserker: [45, { holz: 15, eisen: 8 }],
   schildmaid: [45, { holz: 15, eisen: 8 }],
-  seherin: [60, { holz: 15, lehm: 10 }]
+  seherin: [60, { holz: 15, lehm: 10 }],
+  reiter: [60, { holz: 20, eisen: 10 }]
 };
 var ausbildungsZeit = (stand, typ) => Math.round(AUSBILDUNG[typ][0] / (1 + 0.1 * (stand.stufe.kaserne ?? 0)) * 1e3);
 var ausbildungsPreis = (stand, typ) => Object.fromEntries(Object.entries(AUSBILDUNG[typ][1]).map(([r, n]) => [r, Math.round(n * (1 + 0.25 * (kriegerStufe(stand, typ) - 1)))]));
@@ -2827,7 +2871,7 @@ function holeTruhe(stand, jetzt) {
 }
 
 // vikings/js/dorfserver.js
-var REGELN = 12;
+var REGELN = 13;
 var KAMPF_MINUTEN = 10;
 var UMZUG_BIS = Date.UTC(2027, 0, 1);
 var H3 = 36e5;
@@ -2912,7 +2956,9 @@ function feindVon(l) {
 var kampfKlasse = (l) => l.art === "schlacht" ? Feldschlacht : Raubzug;
 var nurBis3 = (dorf) => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dorf.stufe ?? {}).map(([k, n]) => [k, Math.min(3, n)])) });
 function fuerAlte(stand, regeln) {
-  if (regeln >= 12 || !stand?.orte) return stand;
+  if (regeln >= 13 || !stand?.orte) return stand;
+  stand = ohneReiter(stand);
+  if (regeln >= 12) return stand;
   if (stand.verst) {
     const { verst, ...rest2 } = stand;
     stand = rest2;
@@ -2930,6 +2976,27 @@ function fuerAlte(stand, regeln) {
   if (regeln >= 7) return stand;
   const orte = stand.orte.filter((o) => regeln >= 5 || !BAUARTEN[o.art]?.gold).map(({ s, ...o }) => o);
   return { ...stand, orte, stufe: { ...stand.stufe, ...stand.stufe ? { palisade: orte.some((o) => o.art === "palisade") ? kleinsteMauer(stand) : stand.stufe.palisade } : null } };
+}
+var ohne = (t) => {
+  if (!t || !("reiter" in t)) return t;
+  const { reiter, ...rest } = t;
+  return rest;
+};
+function ohneReiter(stand) {
+  const k = stand.krieger, hat = (t) => !!t && "reiter" in t;
+  if (!["wache", "verst", "verstaerkung"].some((f) => hat(stand[f])) && !hat(stand.aufstellung?.truppe) && !hat(stand.laufend?.truppe) && !["fertig", "wache", "stufen"].some((f) => hat(k?.[f])) && !k?.reihe?.some((r) => r.typ === "reiter") && k?.bau?.typ !== "reiter") return stand;
+  const neu = { ...stand };
+  for (const f of ["wache", "verst", "verstaerkung"]) if (neu[f]) neu[f] = ohne(neu[f]);
+  if (neu.aufstellung?.truppe) neu.aufstellung = { ...neu.aufstellung, truppe: ohne(neu.aufstellung.truppe) };
+  if (neu.laufend?.truppe) neu.laufend = { ...neu.laufend, truppe: ohne(neu.laufend.truppe) };
+  if (k) {
+    const n = { ...k };
+    for (const f of ["fertig", "wache", "stufen"]) if (n[f]) n[f] = ohne(n[f]);
+    if (n.reihe) n.reihe = n.reihe.filter((r) => r.typ !== "reiter");
+    if (n.bau?.typ === "reiter") delete n.bau;
+    neu.krieger = n;
+  }
+  return neu;
 }
 var istWehr = (art) => !!BAUARTEN[art]?.wehr;
 function ohneWehr(stand) {
@@ -2970,8 +3037,10 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   } else return nein("Unbekannter Kampf");
   l.seed = 1 + Math.floor(wurf() * 1073741823);
   if (s.laufend) rechneAb(s);
-  const alt = regeln < 10, wer = alt ? { ...s, krieger: void 0 } : s;
+  const alt = regeln < 10;
+  let wer = alt ? { ...s, krieger: void 0 } : s;
   if (alt) l.alt = true;
+  if (regeln < 13) wer = { ...wer, server: 12 };
   l.truppe = bereiteTruppe(wer);
   l.bonus = bonus(wer);
   if (alt) l.bonus.altWeg = true;
@@ -2987,6 +3056,7 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
     }
   }
   if (regeln >= 11 && art === "dorf") l.wehr = true;
+  if (regeln < 13 && l.ziel?.dorf) l.ziel = { ...l.ziel, dorf: ohneReiter(l.ziel.dorf) };
   if (regeln < 11 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };
   if (regeln < 4) {

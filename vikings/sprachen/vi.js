@@ -840,4 +840,6 @@ export default {
 "Angriff": "Tấn công",
 "Kriegsbuch": "Sổ chiến tranh",
 "Noch keine Kämpfe gegen andere Wikinger.": "Chưa có trận nào với Viking khác.",
+"Reiter": "Kỵ sĩ",
+"Sturmritt": "Phi ngựa xung phong",
 };

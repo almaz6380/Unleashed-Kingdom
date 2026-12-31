@@ -840,4 +840,6 @@ export default {
 "Angriff": "进攻",
 "Kriegsbuch": "战争记录",
 "Noch keine Kämpfe gegen andere Wikinger.": "还没有与其他维京人的战斗。",
+"Reiter": "骑兵",
+"Sturmritt": "策马冲锋",
 };

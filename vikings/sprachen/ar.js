@@ -840,4 +840,6 @@ export default {
 "Angriff": "هجوم",
 "Kriegsbuch": "سجل الحرب",
 "Noch keine Kämpfe gegen andere Wikinger.": "لا معارك ضد فايكنغ آخرين بعد.",
+"Reiter": "فارس",
+"Sturmritt": "هجمة الخيل",
 };

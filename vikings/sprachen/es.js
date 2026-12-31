@@ -840,4 +840,6 @@ export default {
 "Angriff": "Ataque",
 "Kriegsbuch": "Diario de guerra",
 "Noch keine Kämpfe gegen andere Wikinger.": "Aún no hay combates contra otros vikingos.",
+"Reiter": "Jinete",
+"Sturmritt": "Cabalgada",
 };

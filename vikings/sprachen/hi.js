@@ -840,4 +840,6 @@ export default {
 "Angriff": "हमला",
 "Kriegsbuch": "युद्ध पुस्तिका",
 "Noch keine Kämpfe gegen andere Wikinger.": "अभी तक दूसरे वाइकिंगों से कोई लड़ाई नहीं हुई।",
+"Reiter": "घुड़सवार",
+"Sturmritt": "घुड़ धावा",
 };

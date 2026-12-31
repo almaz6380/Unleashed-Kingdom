@@ -840,4 +840,6 @@ export default {
 "Angriff": "Serangan",
 "Kriegsbuch": "Buku Perang",
 "Noch keine Kämpfe gegen andere Wikinger.": "Belum ada pertempuran melawan Viking lain.",
+"Reiter": "Penunggang",
+"Sturmritt": "Serbu Berkuda",
 };

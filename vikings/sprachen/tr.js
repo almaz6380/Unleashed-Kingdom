@@ -840,4 +840,6 @@ export default {
 "Angriff": "Saldırı",
 "Kriegsbuch": "Savaş Defteri",
 "Noch keine Kämpfe gegen andere Wikinger.": "Henüz diğer Vikinglerle savaş yok.",
+"Reiter": "Atlı",
+"Sturmritt": "Dörtnala Hücum",
 };

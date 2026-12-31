@@ -2,7 +2,7 @@
 // Die Regeln stehen in wirtschaft.js (aufstellung, plaetze, dorfwache, wachPlaetze); hier nur Anzeige und Tippen.
 // Seit 26.12. (Version 1.3) dazu: wie viele bereit sind, „Truppe auffüllen“ (Ausbildung in der Kaserne) und die Seite „Ausbauen“.
 import { EINHEITEN, KARTEN, plaetzeVon, AUSBAU, werteVon } from './sim.js';
-import { aufstellung, freieKrieger, plaetze, kriegerAb, wacheWunsch, wachPlaetze, bonus, kriegerStufe, ausbauKosten, ausbauZeit, kannAusbauen, fehlende, kostenFuer, zeitFuer, ausbildungsPreis, goldFuerKrieger, ROHSTOFFE, rohBild } from './wirtschaft.js';
+import { aufstellung, freieKrieger, kenntReiter, plaetze, kriegerAb, wacheWunsch, wachPlaetze, bonus, kriegerStufe, ausbauKosten, ausbauZeit, kannAusbauen, fehlende, kostenFuer, zeitFuer, ausbildungsPreis, goldFuerKrieger, ROHSTOFFE, rohBild } from './wirtschaft.js';
 import { WACHE_TEIL } from './ziel.js';
 import { T, TF, zahlText } from './sprache.js';
 
@@ -25,7 +25,7 @@ const stil = document.createElement('style'); stil.textContent = `
   #fenster .karte.truppeFenster { box-sizing: border-box; width: min(760px, 96vw); padding: 10px 14px; text-align: left; }
   .truppeFenster .oben2 { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; } .truppeFenster .oben2 h2 { margin: 0; } .truppeFenster .oben2 .reiter { flex: 1; margin: 0; }
   #fenster .truppeFenster p { margin: 7px 0 0; font-size: 12px; line-height: 1.3; }
-  .truppeFenster .aListe, .karte.breit .aListe { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .truppeFenster .aListe.acht { grid-template-columns: repeat(8, minmax(0, 1fr)); } .truppeFenster .aWerte { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 5px; }
+  .truppeFenster .aListe, .karte.breit .aListe { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .truppeFenster .aListe.acht, .truppeFenster .aListe.mehr, .karte.breit .aListe.mehr { grid-template-columns: repeat(8, minmax(0, 1fr)); } .truppeFenster .aListe.acht.mehr { grid-template-columns: repeat(9, minmax(0, 1fr)); } .truppeFenster .aWerte { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 5px; }
   .aBild { position: relative; display: block; line-height: 0; } .aBild .aStufe { position: absolute; left: -5px; top: -5px; min-width: 14px; height: 18px; padding: 0 2px; border-radius: 9px; background: #ffd27a; color: #2a1806; font: 800 11px/18px system-ui; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
   .aBild .aBereit { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0 2px; border-radius: 0 0 8px 8px; background: rgba(22,72,34,.88); color: #dcffd9; font: 800 11.5px/14px system-ui; text-align: center; } .aBild .aBereit.wenig { background: rgba(140,62,12,.92); color: #ffe6c4; }
   .aAus { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 7px; padding: 5px 8px; border-radius: 12px; background: rgba(0,0,0,.25); font-size: 12.5px; line-height: 1.25; } .aAus > span { flex: 1; min-width: 150px; } .aAus b { font-variant-numeric: tabular-nums; }
@@ -74,8 +74,8 @@ function ausbildung(d, A) {
 // Zeichnet die Karten in `el`. stand(): aktueller Spielstand; tu(aktion, daten): führt aus und zeichnet neu; jetzt(): Uhrzeit; fuss: Zusatz unter den Karten
 export function zeigeKarten(el, art, { stand, tu, jetzt, fuss = '' }) {
   const A = ART[art], d = stand(), t = A.wunsch(d), da = d.krieger[A.liste], max = A.max(d), frei = freieKrieger(d), belegt = plaetzeVon(t), leer = art === 'wache' && !belegt;
-  let h = `<div class="aKopf"><b>${A.titel()}</b><span>${T`Plätze ${belegt} / ${max}`}</span>${leer ? '' : `<button class="klein" id="aStandard">${art === 'wache' ? T('Einfache Wachen') : T('Wie vorgeschlagen')}</button>`}</div><div class="aListe">`;
-  for (const k of KARTEN) { if (k === 'anfuehrer') continue; const e = EINHEITEN[k], ok = frei.includes(k), n = t[k] ?? 0, bereit = Math.min(n, da[k] ?? 0), s = kriegerStufe(d, k);
+  let h = `<div class="aKopf"><b>${A.titel()}</b><span>${T`Plätze ${belegt} / ${max}`}</span>${leer ? '' : `<button class="klein" id="aStandard">${art === 'wache' ? T('Einfache Wachen') : T('Wie vorgeschlagen')}</button>`}</div><div class="aListe${kenntReiter(d) ? ' mehr' : ''}">`;
+  for (const k of KARTEN) { if (k === 'anfuehrer' || (k === 'reiter' && !kenntReiter(d))) continue;   // Reiter erst, wenn der Server ihn kennt const e = EINHEITEN[k], ok = frei.includes(k), n = t[k] ?? 0, bereit = Math.min(n, da[k] ?? 0), s = kriegerStufe(d, k);
     h += `<div class="aKrieger${ok ? '' : ' zu'}" data-k="${k}"><span class="aBild">${bildTag(k, s)}${ok ? `<i class="aStufe">${s}</i>` : ''}${ok && n ? `<i class="aBereit${bereit < n ? ' wenig' : ''}">${bereit} / ${n}</i>` : ''}</span>`
       + `<b>${TF(e.name)}</b><small>${ok ? (e.platz === 1 ? T`${e.platz} Platz` : T`${e.platz} Plätze`) : T`Kaserne Stufe ${kriegerAb(k)}`}</small>`
       + (ok ? `<div class="aZahl"><button data-m="-1" ${n ? '' : 'disabled'}>−</button><i>${n}</i><button data-m="1" ${belegt + e.platz <= max ? '' : 'disabled'}>+</button></div>` : '<div class="aZahl">🔒</div>') + '</div>'; }
@@ -102,7 +102,7 @@ export function zeigeAusbau(el, { stand, tu, jetzt, typ = null, waehle, gebaeude
   const d = stand(), bau = d.krieger.bau; let h = '';
   const laeuft = bau && `<div class="aAus"><span>${T`${NAME(bau.typ)} wird auf Stufe ${bau.stufe} ausgebaut, noch ${zeitTag(bau.bis)}`}</span>${sofortKnopf(d, 'ausbau')}</div>`;
   if (!typ) {
-    h = `<div class="aListe acht">` + ['anfuehrer', ...KARTEN.filter(k => k !== 'anfuehrer')].map(k => { const s = kriegerStufe(d, k), m = AUSBAU[k].max, kann = kannAusbauen(d, k), frei = k === 'anfuehrer' || freieKrieger(d).includes(k);
+    h = `<div class="aListe acht${kenntReiter(d) ? ' mehr' : ''}">` + ['anfuehrer', ...KARTEN.filter(k => k !== 'anfuehrer' && (k !== 'reiter' || kenntReiter(d)))].map(k => { const s = kriegerStufe(d, k), m = AUSBAU[k].max, kann = kannAusbauen(d, k), frei = k === 'anfuehrer' || freieKrieger(d).includes(k);
       return `<button class="aKrieger${frei ? '' : ' zu'}" data-typ="${k}"><span class="aBild">${bildTag(k, s)}<i class="aStufe">${s}</i></span><b>${NAME(k)}</b><small>${frei ? `${s} / ${m}` : T`Kaserne Stufe ${kriegerAb(k)}`}</small>`
         + (bau?.typ === k ? `<i class="aPfeil">⏱ ${zeitTag(bau.bis)}</i>` : s >= m ? `<i class="aPfeil nein">${T('Höchste')}</i>` : kann.ok ? `<i class="aPfeil">▲ ${T('Bereit')}</i>` : `<i class="aPfeil nein">${T('Ansehen')}</i>`) + '</button>'; }).join('') + '</div>'
       + (laeuft || `<small class="aFuss">${T('Tippe einen Krieger an. Immer nur einer kann gleichzeitig ausgebaut werden.')}</small>`)

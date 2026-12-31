@@ -764,7 +764,7 @@ window.addEventListener('blur', () => loslassen()); document.addEventListener('v
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 // Fähigkeiten und Zauber (seit Regeln 12): Knöpfe über den Karten. Eine Fähigkeit wirkt sofort auf alle Krieger der Art; ein Zauber
 // wartet auf einen Tipp ins Feld.
-const KRAFT_BILD = { schild: '🛡️', axt: '💨', bogen: '🏹', berserker: '🔥', speer: '🔱', schildmaid: '⚔️', seherin: '✨' }, ZAUBER_BILD = { blitz: '⚡', heilung: '💚' };
+const KRAFT_BILD = { schild: '🛡️', axt: '💨', bogen: '🏹', berserker: '🔥', speer: '🔱', schildmaid: '⚔️', seherin: '✨', reiter: '🐎' }, ZAUBER_BILD = { blitz: '⚡', heilung: '💚' };
 function nutzeKraft(typ) { const r = app.r; if (!r || !app.läuft || !r.kraft(typ)) return false; nimmEreignisse(); zeigeKraefte(); return true; }
 function zaubereWelt(was, x, z) { const r = app.r; if (!r || !app.läuft || !r.zaubere(was, x, z)) return false; app.zauber = null; nimmEreignisse(); zeigeKraefte(); return true; }
 function zaubere(cx, cy) { const p = bodenPunkt(cx, cy); if (!p) return false; if (!zaubereWelt(app.zauber, klemme(p.x, -HX, HX), klemme(p.z, -HZ, HZ))) { app.zauber = null; zeigeKraefte(); return false; } hinweis(''); return true; }

@@ -39,6 +39,9 @@ export const EINHEITEN = {
   schildmaid: { name: 'Schildmaid',  bild: '⚔️', leben: 150, tempo: 3.6, schaden: 11, takt: 0.9, reichweite: 0.9, radius: 0.42, platz: 2, pfeilfest: true },
   // heilt: greift nie an, folgt den eigenen Kriegern und heilt alle takt Sekunden alle Eigenen im Umkreis reichweite
   seherin:   { name: 'Seherin',      bild: '🔮', leben: 60,  tempo: 3.4, schaden: 0, takt: 2.0, reichweite: 4, radius: 0.38, platz: 2, heilt: 15 },
+  // Reiter (seit Regeln 13, Wunsch des Users; Werte ein Vorschlag): schnell, hält wenig aus. zuerst: reitet auf Schützen und
+  // Türme los, solange einer näher als so viele Meter ist (js: sucheZiel), sonst wie alle anderen
+  reiter:    { name: 'Reiter',       bild: '🐎', leben: 160, tempo: 6.4, schaden: 22, takt: 0.9, reichweite: 1.2, radius: 0.45, platz: 2, zuerst: 9 },
   wache:     { name: 'Dorfwache',    bild: '⚔️', leben: 90,  tempo: 3.5, schaden: 12, takt: 1.0, reichweite: 0.9, radius: 0.4 },
   // Gegner der späteren Dörfer (seit 5.12., Karte mit 6 Dörfern)
   feindbogen: { name: 'Feindlicher Bogenschütze', bild: '🏹', leben: 40, tempo: 3.5, schaden: 9, takt: 1.2, reichweite: 5.5, radius: 0.35, fern: true },
@@ -70,6 +73,7 @@ export const AUSBAU = {
   speer:      { max: 5,  leben: 0.08, schaden: 0.1 },
   schildmaid: { max: 5,  leben: 0.12, schaden: 0.07 },
   seherin:    { max: 4,  leben: 0.1,  schaden: 0.2 },
+  reiter:     { max: 5,  leben: 0.08, schaden: 0.1 },
 };
 // Faktoren für Leben und Schaden (Heilen) eines eigenen Kriegers: Gebäude, Kaserne und Ausbau zusammen. Einzige Quelle für
 // Kampf, Dorfwache (js/ziel.js) und die Anzeige im Fenster „Truppe“.
@@ -97,6 +101,7 @@ export const KRAFT = {
   speer:      { name: 'Speerwurf',  wurf: 3, weit: 8 },
   schildmaid: { name: 'Standhaft',  dauer: 8, nimmt: 0.5 },
   seherin:    { name: 'Heilwelle',  heil: 0.4, weit: 8 },
+  reiter:     { name: 'Sturmritt',  dauer: 5, eilig: 1.4, schaden: 1.6 },
 };
 // Zauber (seit Regeln 12): Der Spieler tippt eine Stelle an. Blitz trifft dort Gebäude, Mauer und Gegner, Heilung heilt die eigenen Krieger.
 // Je Kampf so oft, wie bonus.zauber sagt ({ blitz: Stufe, heilung: Stufe }, 0 = gesperrt); wert[Stufe] = Schaden bzw. Heilung.
@@ -105,8 +110,8 @@ export const ZAUBER = {
   heilung: { name: 'Heilung', umkreis: 4,   wert: [0, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150] },
 };
 // Reihenfolge der Karten und Truppe im Probekampf
-export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin'];   // neue nur hinten anfügen
-export const AUS_KASERNE = new Set(['berserker', 'speer', 'schildmaid', 'seherin']);   // js/wirtschaft.js kaserne.krieger
+export const KARTEN = ['schild', 'axt', 'anfuehrer', 'bogen', 'berserker', 'speer', 'schildmaid', 'seherin', 'reiter'];   // neue nur hinten anfügen
+export const AUS_KASERNE = new Set(['berserker', 'speer', 'schildmaid', 'seherin', 'reiter']);   // js/wirtschaft.js kaserne.krieger
 export const TRUPPE = { schild: 2, axt: 6, anfuehrer: 1, bogen: 4 };
 // Plätze, die eine Truppe belegt (der Anführer zählt nicht)
 export const plaetzeVon = truppe => Object.entries(truppe ?? {}).reduce((s, [k, n]) => s + (EINHEITEN[k]?.platz ?? 0) * (n || 0), 0);
@@ -399,6 +404,12 @@ export class Raubzug {
     let best = null, bd = Infinity;
     if (f.team === 0) {
       for (const g of this.figuren) { if (g.team !== 1 || g.zustand === 'tot' || !this.trifftBar(f, g)) continue; const d = this.abstand(f, g); if (d < K.SICHT && d < bd) { bd = d; best = { fig: g.id }; } }
+      // Reiter: zuerst der nächste Schütze, dann der nächste Turm oder das nächste Geschütz in seiner Sichtweite
+      const weit = EINHEITEN[f.typ].zuerst;
+      if (weit) { let vor = null, vd = weit;
+        for (const g of this.figuren) { if (g.team !== 1 || g.zustand === 'tot' || !EINHEITEN[g.typ].fern || !this.trifftBar(f, g)) continue; const d = this.abstand(f, g); if (d < vd) { vd = d; vor = { fig: g.id }; } }
+        if (!vor && !best) for (const b of this.bauten) { if (b.zerstoert || !BAUTEN[b.typ].reichweite || BAUTEN[b.typ].falle) continue; const d = this.abstand(f, b); if (d < vd) { vd = d; vor = { bau: b.i }; } }
+        if (vor) { best = vor; bd = vd; } }
       if (!best) for (const b of this.bauten) { if (b.zerstoert || BAUTEN[b.typ].mauer || BAUTEN[b.typ].falle) continue; const d = this.abstand(f, b); if (d < bd) { bd = d; best = { bau: b.i }; } }
       if (!best) return null;
       // Steht ein Stück Palisade im Weg, wird zuerst das eingerissen
@@ -663,6 +674,7 @@ export function botEingaben(art = 'klug', truppe = TRUPPE, ort = ANGRIFF) {
   reihe('berserker', truppe.berserker ?? 0, 3.2, 1.0, 4);
   reihe('speer', truppe.speer ?? 0, 3.8, 1.5, 4);
   reihe('seherin', truppe.seherin ?? 0, 5.2, 1.8, 1.5);
+  reihe('reiter', truppe.reiter ?? 0, 5.6, 2.6, 5);
   if (truppe.anfuehrer) e.push({ tick: t(SCHREI_NACH), art: 'schrei' });
   return e;
 }
@@ -743,6 +755,8 @@ export class Feldschlacht extends Raubzug {
   sucheZiel(f) {
     let best = null, bd = Infinity;
     for (const g of this.figuren) { if (g.team === f.team || g.zustand === 'tot' || !this.trifftBar(f, g)) continue; const d = this.abstand(f, g); if (d < bd) { bd = d; best = { fig: g.id }; } }
+    const weit = f.team === 0 && EINHEITEN[f.typ].zuerst;   // Reiter: zuerst der nächste Schütze in seiner Sichtweite
+    if (weit) { let vd = weit; for (const g of this.figuren) { if (g.team !== 1 || g.zustand === 'tot' || !EINHEITEN[g.typ].fern || !this.trifftBar(f, g)) continue; const d = this.abstand(f, g); if (d < vd) { vd = d; best = { fig: g.id }; } } }
     return best;
   }
   lebenAnteil(team) {
@@ -779,6 +793,7 @@ export function botSchlacht(truppe = TRUPPE) {
   reihe('speer', truppe.speer ?? 0, 2.4, 6.2, 6);
   reihe('bogen', truppe.bogen ?? 0, 2.8, 8, 6);
   reihe('seherin', truppe.seherin ?? 0, 3.2, 7.5, 2);
+  reihe('reiter', truppe.reiter ?? 0, 3.5, 8.6, 8);
   if (truppe.anfuehrer) e.push({ tick: t(SCHLACHT_SCHREI), art: 'schrei' });
   return e;
 }

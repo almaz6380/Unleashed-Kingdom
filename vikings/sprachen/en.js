@@ -840,4 +840,6 @@ export default {
 "Angriff": "Attack",
 "Kriegsbuch": "War Log",
 "Noch keine Kämpfe gegen andere Wikinger.": "No battles against other Vikings yet.",
+"Reiter": "Rider",
+"Sturmritt": "Charge Ride",
 };

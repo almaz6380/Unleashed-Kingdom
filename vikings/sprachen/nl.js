@@ -840,4 +840,6 @@ export default {
 "Angriff": "Aanval",
 "Kriegsbuch": "Oorlogsboek",
 "Noch keine Kämpfe gegen andere Wikinger.": "Nog geen gevechten tegen andere Vikingen.",
+"Reiter": "Ruiter",
+"Sturmritt": "Stormrit",
 };

@@ -840,4 +840,6 @@ export default {
 "Angriff": "Atak",
 "Kriegsbuch": "Księga wojenna",
 "Noch keine Kämpfe gegen andere Wikinger.": "Nie ma jeszcze walk z innymi wikingami.",
+"Reiter": "Jeździec",
+"Sturmritt": "Szarża konna",
 };

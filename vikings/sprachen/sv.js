@@ -840,4 +840,6 @@ export default {
 "Angriff": "Anfall",
 "Kriegsbuch": "Krigsbok",
 "Noch keine Kämpfe gegen andere Wikinger.": "Inga strider mot andra vikingar ännu.",
+"Reiter": "Ryttare",
+"Sturmritt": "Stormritt",
 };

@@ -58,7 +58,7 @@ export const DORF_GEBAEUDE = {
     kosten: { 1: { holz: 300, lehm: 100, eisen: 50 }, 2: { holz: 700, lehm: 300, eisen: 150 }, 3: { holz: 1600, lehm: 800, eisen: 500 } }, zeit: { 1: 4, 2: 8, 3: 35 } },
   // Kaserne (seit 8.12., Wunsch des Users): bildet neue Krieger aus. krieger[stufe] = was auf dieser Stufe dazukommt
   kaserne:       { name: 'Kaserne', was: 'Hier lernen neue Krieger das Kämpfen. Ab Stufe 4 werden sie mit jeder Stufe stärker.',
-    krieger: [[], ['berserker'], ['speer', 'schildmaid'], ['seherin']],
+    krieger: [[], ['berserker'], ['speer', 'schildmaid'], ['seherin'], ['reiter']],
     staerke: [1, 1, 1, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35],   // Leben und Schaden dieser vier Krieger (seit 22.12.)
     kosten: { 1: { holz: 300, lehm: 150, eisen: 80 }, 2: { holz: 600, lehm: 400, eisen: 300 }, 3: { holz: 1400, lehm: 900, eisen: 800 } }, zeit: { 1: 4, 2: 10, 3: 35 } },
 };
@@ -318,8 +318,11 @@ export const kampfkraft = stand => 3 + ['schmiede', 'trainingsplatz', 'kaserne']
 // ---------- Truppe selbst aufstellen (seit 8.12.) ----------
 export const GRUND_KRIEGER = ['schild', 'axt', 'bogen'];
 // Krieger, die das Dorf mitnehmen kann (Reihenfolge wie die Karten)
-export function freieKrieger(stand) { const k = DORF_GEBAEUDE.kaserne.krieger, s = stand?.stufe?.kaserne ?? 0;
-  return [...GRUND_KRIEGER, ...k.slice(1, s + 1).flat()]; }
+// Den Reiter gibt es erst mit Regeln 13: Ein Stand, den zuletzt ein älterer Server geschrieben hat, bekommt ihn nicht angeboten
+// (der Server würde ihn abweisen). Ohne Nummer (Abbild eines Dorfs, Prüfung nur mit Stufen) gilt die Kaserne allein.
+export const kenntReiter = stand => stand?.server === undefined || stand.server >= 13;
+export function freieKrieger(stand) { const k = DORF_GEBAEUDE.kaserne.krieger, s = stand?.stufe?.kaserne ?? 0, alle = [...GRUND_KRIEGER, ...k.slice(1, s + 1).flat()];
+  return kenntReiter(stand) ? alle : alle.filter(t => t !== 'reiter'); }
 export const kriegerAb = typ => DORF_GEBAEUDE.kaserne.krieger.findIndex(l => l.includes(typ));   // ab welcher Kaserne-Stufe
 export const plaetze = stand => GRUND_PLAETZE + plaetzeVon(DORF_GEBAEUDE.trainingsplatz.truppe[stand?.stufe?.trainingsplatz ?? 0]);
 // ohne eigene Aufstellung: die bisherige Truppe samt Trainingsplatz-Kriegern
@@ -392,7 +395,7 @@ export function baueKriegerAus(stand, typ, jetzt) {
 }
 // Ausbildung: [Sekunden, Kosten]. Die Kaserne macht sie schneller (Stufe 10 doppelt so schnell), jede Ausbau-Stufe 25 % teurer.
 const AUSBILDUNG = { axt: [20, { holz: 10 }], bogen: [20, { holz: 10, eisen: 1 }], speer: [25, { holz: 10, eisen: 3 }], schild: [40, { holz: 15, eisen: 5 }],
-  berserker: [45, { holz: 15, eisen: 8 }], schildmaid: [45, { holz: 15, eisen: 8 }], seherin: [60, { holz: 15, lehm: 10 }] };
+  berserker: [45, { holz: 15, eisen: 8 }], schildmaid: [45, { holz: 15, eisen: 8 }], seherin: [60, { holz: 15, lehm: 10 }], reiter: [60, { holz: 20, eisen: 10 }] };
 export const ausbildungsZeit = (stand, typ) => Math.round(AUSBILDUNG[typ][0] / (1 + 0.1 * (stand.stufe.kaserne ?? 0)) * 1000);   // Millisekunden
 export const ausbildungsPreis = (stand, typ) => Object.fromEntries(Object.entries(AUSBILDUNG[typ][1]).map(([r, n]) => [r, Math.round(n * (1 + 0.25 * (kriegerStufe(stand, typ) - 1)))]));
 // Was zum Wunsch noch fehlt (Fertige und schon Bestellte zählen mit), als { typ: Anzahl }

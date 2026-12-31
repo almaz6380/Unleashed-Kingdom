@@ -840,4 +840,6 @@ export default {
 "Angriff": "Нападение",
 "Kriegsbuch": "Военная книга",
 "Noch keine Kämpfe gegen andere Wikinger.": "Пока нет боёв с другими викингами.",
+"Reiter": "Всадник",
+"Sturmritt": "Конный натиск",
 };

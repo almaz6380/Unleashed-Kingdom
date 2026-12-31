@@ -840,4 +840,6 @@ export default {
 "Angriff": "โจมตี",
 "Kriegsbuch": "บันทึกสงคราม",
 "Noch keine Kämpfe gegen andere Wikinger.": "ยังไม่มีการต่อสู้กับไวกิ้งคนอื่น",
+"Reiter": "ทหารม้า",
+"Sturmritt": "ควบม้าบุก",
 };

@@ -19,7 +19,7 @@ import { holeTageslohn, lassTreiben, birgTreibgut, handle, schonzeit, ersterRaub
 // Fassung der Regeln: bei JEDER Änderung an Regeln, die der Server rechnet (sim.js, wirtschaft.js, dorfplan.js, bots.js,
 // ziel.js, pruefung.js, diese Datei), um 1 erhöhen. Ist das Handy älter als der Server, lädt es neu; ist der Server
 // älter, rechnet er mit seinen Regeln (seine Antwort gilt) und das Handy zeigt einen Hinweis.
-export const REGELN = 12;   // 12: Fähigkeiten und Zauber im Kampf, Tageslohn, Treibgut, Händler, Schonzeit, erster Raubzug sofort, Ligen, Verstärkung und Truhe im Clan (js/mehr.js); 11: Katapult, Speerschleuder, Pechkessel, Fallgruben (26.12.); 10: Krieger ausbauen und ausbilden (25.12.); 9: Bauzeit ab Stufe 4 doppelt so lang (26.12., Wunsch des Users); 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
+export const REGELN = 13;   // 13: Reiter (ab Kaserne 4); 12: Fähigkeiten und Zauber im Kampf, Tageslohn, Treibgut, Händler, Schonzeit, erster Raubzug sofort, Ligen, Verstärkung und Truhe im Clan (js/mehr.js); 11: Katapult, Speerschleuder, Pechkessel, Fallgruben (26.12.); 10: Krieger ausbauen und ausbilden (25.12.); 9: Bauzeit ab Stufe 4 doppelt so lang (26.12., Wunsch des Users); 8: Land nach Langhaus-Stufe, Wildwuchs, eigene Dorfwache (26.12.); 6: bis zu 80 Mauerstücke (24.12.); 5: Gold beim ersten Bau, Auffüllen, Schmuck für Gold (22.12.); 2: Vorratshaus-Platz 8 m (11.12.); 3: Bauarbeiter und Shop (15.12.); 4: Stufe 4–10, Gegner wachsen mit (22.12.)
 export const KAMPF_MINUTEN = 10;          // ein Kampf ohne Ende nach so vielen Minuten zählt als verloren
 export const UMZUG_BIS = Date.UTC(2027, 0, 1);   // bis dahin wird ein Dorf, das nur auf dem Handy lag, einmal übernommen
 const H = 3600e3;
@@ -97,7 +97,8 @@ const nurBis3 = dorf => ({ ...dorf, stufe: Object.fromEntries(Object.entries(dor
 // Ältere Apps kennen den Schmuck für Gold nicht und würden daran abstürzen: für sie bleibt er unsichtbar (im Dorf steht er weiter)
 // Apps vor Regeln 7 kennen nur eine Stufe für die ganze Mauer: Sie sehen die des schwächsten Stücks (auch als Gegner, sonst rechnen Handy und Server verschieden)
 export function fuerAlte(stand, regeln) {
-  if (regeln >= 12 || !stand?.orte) return stand;
+  if (regeln >= 13 || !stand?.orte) return stand;
+  stand = ohneReiter(stand); if (regeln >= 12) return stand;   // vor Regeln 13: kein Reiter (im Dorf bleibt er)
   if (stand.verst) { const { verst, ...rest } = stand; stand = rest; }   // vor Regeln 12: keine Verstärkung aus dem Clan
   if (regeln >= 11) return stand;
   stand = ohneWehr(stand); if (regeln >= 10) return stand;   // vor Regeln 11: die neuen Verteidigungen bleiben unsichtbar (im Dorf stehen sie weiter)
@@ -107,6 +108,23 @@ export function fuerAlte(stand, regeln) {
   if (regeln >= 7) return stand;
   const orte = stand.orte.filter(o => regeln >= 5 || !BAUARTEN[o.art]?.gold).map(({ s, ...o }) => o);
   return { ...stand, orte, stufe: { ...stand.stufe, ...(stand.stufe ? { palisade: orte.some(o => o.art === 'palisade') ? kleinsteMauer(stand) : stand.stufe.palisade } : null) } };
+}
+// Ein Stand oder das Abbild eines Dorfs ohne den Reiter: Apps vor Regeln 13 kennen ihn nicht
+const ohne = t => { if (!t || !('reiter' in t)) return t; const { reiter, ...rest } = t; return rest; };
+export function ohneReiter(stand) {
+  const k = stand.krieger, hat = t => !!t && 'reiter' in t;
+  if (!['wache', 'verst', 'verstaerkung'].some(f => hat(stand[f])) && !hat(stand.aufstellung?.truppe) && !hat(stand.laufend?.truppe)
+    && !['fertig', 'wache', 'stufen'].some(f => hat(k?.[f])) && !k?.reihe?.some(r => r.typ === 'reiter') && k?.bau?.typ !== 'reiter') return stand;   // nichts zu tun: derselbe Stand
+  const neu = { ...stand };
+  for (const f of ['wache', 'verst', 'verstaerkung']) if (neu[f]) neu[f] = ohne(neu[f]);
+  if (neu.aufstellung?.truppe) neu.aufstellung = { ...neu.aufstellung, truppe: ohne(neu.aufstellung.truppe) };
+  if (neu.laufend?.truppe) neu.laufend = { ...neu.laufend, truppe: ohne(neu.laufend.truppe) };
+  if (k) { const n = { ...k };
+    for (const f of ['fertig', 'wache', 'stufen']) if (n[f]) n[f] = ohne(n[f]);
+    if (n.reihe) n.reihe = n.reihe.filter(r => r.typ !== 'reiter');
+    if (n.bau?.typ === 'reiter') delete n.bau;
+    neu.krieger = n; }
+  return neu;
 }
 const istWehr = art => !!BAUARTEN[art]?.wehr;
 function ohneWehr(stand) {
@@ -134,11 +152,13 @@ function kampfStart(s, d, { jetzt, wurf, gegner, regeln = REGELN }) {
   l.seed = 1 + Math.floor(wurf() * 0x3fffffff);
   if (s.laufend) rechneAb(s);   // ein Kampf, der nie zu Ende gemeldet wurde: seine Krieger sind weg
   // Vor Regeln 10 zieht immer die volle Truppe ohne Ausbau los, und niemand geht verloren
-  const alt = regeln < 10, wer = alt ? { ...s, krieger: undefined } : s; if (alt) l.alt = true;
+  const alt = regeln < 10; let wer = alt ? { ...s, krieger: undefined } : s; if (alt) l.alt = true;
+  if (regeln < 13) wer = { ...wer, server: 12 };   // Apps vor Regeln 13 ziehen ohne Reiter los (js/wirtschaft.js kenntReiter)
   l.truppe = bereiteTruppe(wer); l.bonus = bonus(wer); if (alt) l.bonus.altWeg = true;   // altWeg: ihre Krieger kennen den Weg durch eine Mauerlücke nicht
   if (regeln >= 12) { l.bonus.kraft = true; const z = zauberVon(wer); if (Object.keys(z).length) l.bonus.zauber = z; if (schonzeit(s)) l.schon = true;
     if (erster) { l.erster = true; l.bonus.schaden *= ERSTER_STAERKE; l.bonus.leben *= ERSTER_STAERKE; } }
   if (regeln >= 11 && art === 'dorf') l.wehr = true;
+  if (regeln < 13 && l.ziel?.dorf) l.ziel = { ...l.ziel, dorf: ohneReiter(l.ziel.dorf) };   // als Dorfwache oder Verstärkung des Gegners
   if (regeln < 11 && l.ziel) l.ziel = { ...l.ziel, dorf: fuerAlte(l.ziel.dorf, regeln) };   // sonst rechnet die alte App mit einem anderen Feld als der Server
   if (regeln < 6 && l.ziel) l.ziel = { ...l.ziel, dorf: { ...l.ziel.dorf, altMauer: true } };   // die ältere App rechnet mit voller Mauer, der Server dann auch
   if (regeln < 4) { if (l.ziel) l.ziel = { ...l.ziel, dorf: nurBis3(l.ziel.dorf) }; } else if (art === 'dorf' || art === 'schlacht') l.kraft = kampfkraft(wer);

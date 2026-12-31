@@ -840,4 +840,6 @@ export default {
 "Angriff": "攻撃",
 "Kriegsbuch": "戦記",
 "Noch keine Kämpfe gegen andere Wikinger.": "他のヴァイキングとの戦いはまだありません。",
+"Reiter": "騎兵",
+"Sturmritt": "騎馬突撃",
 };

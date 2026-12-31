@@ -1,16 +1,16 @@
 // Prüft die Regeln seit Fassung 12 (js/mehr.js und was dorfserver.js und sim.js daraus machen).
 import assert from 'node:assert/strict';
 import { fuehreAus, neuesDorf, abbild, fuerAlte, zieheAb, REGELN } from '../js/dorfserver.js';
-import { Raubzug, Feldschlacht, botEingaben, dorfNr, TRUPPE, DT, KRAFT, SCHLACHTEN, botSchlacht } from '../js/sim.js';
+import { Raubzug, Feldschlacht, botEingaben, dorfNr, TRUPPE, DT, KRAFT, SCHLACHTEN, botSchlacht, EINHEITEN, AUSBAU, KARTEN } from '../js/sim.js';
 import { TAGESLOHN, tageslohn, haendler, ligaVon, saisonNr, saisonEnde, clanZiel, VERST_MAX } from '../js/mehr.js';
-import { TAG, bonus } from '../js/wirtschaft.js';
+import { TAG, bonus, freieKrieger } from '../js/wirtschaft.js';
 import { alsZiel } from '../js/ziel.js';
 import { eingabenGueltig } from '../js/pruefung.js';
 
 let n = 0; const ok = (name, f) => { f(); n++; console.log('  ✓ ' + name); };
 const T0 = Date.UTC(2027, 0, 4, 10), tu = (s, name, daten, mehr = {}) => fuehreAus(s, { name, daten }, { jetzt: T0, ...mehr });
 
-ok('Regeln stehen auf 12', () => assert.equal(REGELN, 12));
+ok('Regeln stehen auf 13', () => assert.equal(REGELN, 13));
 
 ok('Tageslohn: einmal am Tag, 7 Tage steigend, Lücke beginnt neu', () => {
   let s = neuesDorf(T0), gold = s.roh.gold;
@@ -142,6 +142,37 @@ ok('Überfall auf einen Spieler merkt sich, was zum Ansehen nötig ist', () => {
   const u = e.antwort.ueberfall; assert.ok(u.kampf.ziel.dorf.orte && u.kampf.truppe && u.kampf.bonus);
   const r = Raubzug.wiederhole(u.seed, alsZiel({ ...u.kampf.ziel.dorf, roh: u.kampf.ziel.lager }, 'x'), u.kampf.truppe, u.eingaben, u.kampf.bonus);
   assert.equal(r.runen(), u.runen);
+});
+
+// ---------- Reiter (seit Regeln 13) ----------
+ok('Reiter: ab Kaserne 4, nur wenn der Server die Regeln 13 kennt', () => {
+  const s = neuesDorf(T0); s.stufe.kaserne = 4;
+  assert.ok(freieKrieger(s).includes('reiter')); assert.ok(freieKrieger({ stufe: s.stufe }).includes('reiter'));
+  assert.ok(!freieKrieger({ ...s, server: 12 }).includes('reiter')); s.stufe.kaserne = 3; assert.ok(!freieKrieger(s).includes('reiter'));
+  assert.ok(EINHEITEN.reiter.tempo > 1.5 * EINHEITEN.axt.tempo && KRAFT.reiter && AUSBAU.reiter && KARTEN.at(-1) === 'reiter');
+});
+ok('Reiter: ein Raubzug mit Reitern läuft und ist wiederholbar', () => {
+  const t = { ...TRUPPE, axt: 2, reiter: 2 }, ein = botEingaben('klug', t), a = Raubzug.wiederhole(7, dorfNr(3), t, ein, { kraft: true }), b = Raubzug.wiederhole(7, dorfNr(3), t, ein, { kraft: true });
+  assert.ok(ein.filter(e => e.typ === 'reiter').length === 2); assert.equal(a.runen(), b.runen()); assert.equal(a.prozent(), b.prozent());
+});
+ok('Reiter: reitet zuerst auf den Schützen los, auch wenn ein anderer Gegner näher steht', () => {
+  const r = new Feldschlacht(3, SCHLACHTEN[1], { reiter: 1, axt: 1 }); r.setze('reiter', 0, 6); r.setze('axt', 2, 6);
+  for (let i = 0; i < 400 && !r.figuren.some(f => f.team === 1 && EINHEITEN[f.typ].fern); i++) r.step();
+  const reiter = r.figuren.find(f => f.typ === 'reiter'), axt = r.figuren.find(f => f.typ === 'axt'), fern = r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot' && EINHEITEN[f.typ].fern);
+  if (fern.length && reiter.zustand !== 'tot') { const z = r.sucheZiel(reiter); assert.ok(fern.some(f => f.id === z.fig) || fern.every(f => r.abstand(reiter, f) >= EINHEITEN.reiter.zuerst)); }
+  assert.ok(axt);
+});
+ok('Reiter: Apps vor Regeln 13 sehen ihn nicht und ziehen ohne ihn los', () => {
+  const s = neuesDorf(T0); s.stufe.kaserne = 4; s.stufe.vorratshaus = 1; s.raubzuege = 2;
+  s.aufstellung = { truppe: { axt: 2, reiter: 1 }, max: 99 }; s.wache = { reiter: 1, axt: 1 }; s.verstaerkung = { reiter: 1 };
+  s.krieger = { ...s.krieger, fertig: { axt: 5, reiter: 2 }, wache: { reiter: 1, axt: 1 }, stufen: { reiter: 2 }, reihe: [{ typ: 'reiter', art: 'truppe', bis: T0 + 1 }] };
+  const a = fuerAlte(s, 12); assert.equal(JSON.stringify(a).includes('reiter'), false); assert.ok(a.wache.axt === 1 && a.krieger.fertig.axt === 5);
+  assert.equal(fuerAlte(s, 13), s); assert.ok(JSON.stringify(s).includes('reiter'));
+  const neu = tu(s, 'kampfStart', { art: 'dorf', nr: 1 }), alt = tu(s, 'kampfStart', { art: 'dorf', nr: 1 }, { regeln: 12 });
+  assert.equal(neu.antwort.truppe.reiter, 1); assert.equal(alt.antwort.truppe.reiter, undefined);
+  const o = neuesDorf(T0); o.stufe.kaserne = 4; o.wache = { reiter: 2 }; const g = { id: 'o', name: 'Olaf', dorf: abbild(o), lager: { holz: 500 } };
+  assert.equal(tu(s, 'kampfStart', { art: 'spieler' }, { gegner: g, regeln: 12 }).antwort.ziel.dorf.wache?.reiter, undefined);
+  assert.equal(tu(s, 'kampfStart', { art: 'spieler' }, { gegner: g }).antwort.ziel.dorf.wache.reiter, 2);
 });
 
 console.log(`\nAlles grün (${n})`);
