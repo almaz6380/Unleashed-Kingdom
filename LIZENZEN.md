@@ -39,5 +39,6 @@ ausdrücklich; vor dem Store-Start beim Anbieter nachfragen, ob kommerzielle Nut
 - `vikings/modelle/dorf/katapult-s*.glb`, `speerschleuder-s*.glb`, `falle-s*.glb`, `pechkessel-s*.glb` (26.12.2026): mit dem Tripo-Konto des Users aus Text erzeugt. Gehören dem User.
 - `vikings/modelle/dorf/brunnen.glb`, `golddrache.glb` (22.12.2026): Brunnen vom User mit Tripo erzeugt; Goldener Drache aus seinem Drachen,
   Sockel aus eigenen Grundformen (`vikings/werkzeug/goldschmuck.mjs`).
+- `vikings/modelle/reiter-80k.glb`, `vikings/modelle/klein/reiter.glb`, `vikings/bilder/figuren/reiter.webp` (31.12.2026): Reiter, mit dem Tripo-Konto des Users aus Text erzeugt, Skelett und Schritt-Bewegung von Tripo; Stehen, Aufbäumen und Umfallen selbst ergänzt. Gehört dem User.
 - `vikings/modelle/drache-60k.glb`, `seeschlange-60k.glb`: Drache und Seeschlange, vom User mit Tripo erzeugt (29.11.2026,
   Vorlagen in `almaz6380/Unleashed2`), auf 60.000 Dreiecke verkleinert. Gehören dem User. Bewegung aus dem Code.

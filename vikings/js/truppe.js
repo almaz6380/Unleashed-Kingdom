@@ -75,7 +75,7 @@ function ausbildung(d, A) {
 export function zeigeKarten(el, art, { stand, tu, jetzt, fuss = '' }) {
   const A = ART[art], d = stand(), t = A.wunsch(d), da = d.krieger[A.liste], max = A.max(d), frei = freieKrieger(d), belegt = plaetzeVon(t), leer = art === 'wache' && !belegt;
   let h = `<div class="aKopf"><b>${A.titel()}</b><span>${T`Plätze ${belegt} / ${max}`}</span>${leer ? '' : `<button class="klein" id="aStandard">${art === 'wache' ? T('Einfache Wachen') : T('Wie vorgeschlagen')}</button>`}</div><div class="aListe${kenntReiter(d) ? ' mehr' : ''}">`;
-  for (const k of KARTEN) { if (k === 'anfuehrer' || (k === 'reiter' && !kenntReiter(d))) continue;   // Reiter erst, wenn der Server ihn kennt const e = EINHEITEN[k], ok = frei.includes(k), n = t[k] ?? 0, bereit = Math.min(n, da[k] ?? 0), s = kriegerStufe(d, k);
+  for (const k of KARTEN) { if (k === 'anfuehrer' || (k === 'reiter' && !kenntReiter(d))) continue; /* Reiter erst, wenn der Server ihn kennt */ const e = EINHEITEN[k], ok = frei.includes(k), n = t[k] ?? 0, bereit = Math.min(n, da[k] ?? 0), s = kriegerStufe(d, k);
     h += `<div class="aKrieger${ok ? '' : ' zu'}" data-k="${k}"><span class="aBild">${bildTag(k, s)}${ok ? `<i class="aStufe">${s}</i>` : ''}${ok && n ? `<i class="aBereit${bereit < n ? ' wenig' : ''}">${bereit} / ${n}</i>` : ''}</span>`
       + `<b>${TF(e.name)}</b><small>${ok ? (e.platz === 1 ? T`${e.platz} Platz` : T`${e.platz} Plätze`) : T`Kaserne Stufe ${kriegerAb(k)}`}</small>`
       + (ok ? `<div class="aZahl"><button data-m="-1" ${n ? '' : 'disabled'}>−</button><i>${n}</i><button data-m="1" ${belegt + e.platz <= max ? '' : 'disabled'}>+</button></div>` : '<div class="aZahl">🔒</div>') + '</div>'; }

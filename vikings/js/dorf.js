@@ -355,7 +355,7 @@ const neueFigur = (g, hoehe, ton, typ, look) => { if (!g) return null; const m =
 const spiele = (f, n) => { const a = f.akt[n]; if (!a || f.jetzt === a) return; a.reset().play(); if (f.jetzt) a.crossFadeFrom(f.jetzt, 0.25, false); f.jetzt = a; };
 // Die eigene Dorfwache steht im Dorf (seit 26.12.): je Krieger-Art eine leichte Fassung (modelle/klein, werkzeug/klein.mjs), höchstens 8 zu sehen.
 // Zwei am Tor, die übrigen um das Langhaus, dort wo frei ist. Sie stehen nur da, gekämpft wird in js/sim.js.
-const WACHT = { schild: [1.9, 'axtEinfach', 'rundschild'], axt: [1.8, 'axtEinfach'], bogen: [1.7, null, 'bogen'], berserker: [1.95, 'axtEinfach'], speer: [1.85, 'speer'], schildmaid: [1.8, 'schwert', 'rundschild'], seherin: [1.75, 'stab'] };
+const WACHT = { schild: [1.9, 'axtEinfach', 'rundschild'], axt: [1.8, 'axtEinfach'], bogen: [1.7, null, 'bogen'], berserker: [1.95, 'axtEinfach'], speer: [1.85, 'speer'], schildmaid: [1.8, 'schwert', 'rundschild'], seherin: [1.75, 'stab'], reiter: [2.4] };
 const wachen = []; let wachStand = '', wachLauf = 0;
 function wachOrte(n) {
   const l = ersterOrt('langhaus'), t = ersterOrt('tor'), L = [], frei = (x, z) => !imOrt(x, z, 0.9) && !(dorf.wild?.liste ?? []).some(w => Math.hypot(w.x - x, w.z - z) < 2.2) && !L.some(p => Math.hypot(p.x - x, p.z - z) < 2.4);

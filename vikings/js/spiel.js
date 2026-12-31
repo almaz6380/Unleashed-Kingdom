@@ -410,6 +410,9 @@ const AUSSEHEN = {
   speer:     { datei: `modelle/speertraeger-${FEINHEIT_AXT}.glb`, hoehe: 2.2, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'speer' },
   schildmaid: { datei: `modelle/schildmaid-${FEINHEIT_AXT}.glb`, hoehe: 2.15, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 3.5, tod: 1.3, waffe: 'schwert', links: 'rundschild' },
   seherin:   { datei: `modelle/seherin-${FEINHEIT_AXT}.glb`, hoehe: 2.1, ton: 0xffffff, eigen: true, glut: 0.14, lauf: 3.3, tod: 1.3, waffe: 'stab' },
+  // Reiter (seit Regeln 13): Pferd und Mann als ein Tripo-Modell mit Vierbeiner-Skelett. „lauf“ ist Tripos Schritt-Bewegung (schneller
+  // abgespielt), „steh“, „schlag1“ (Aufbäumen) und „tod“ (Umkippen) sind einfache Bewegungen des ganzen Tiers. Keine Waffe in der Hand.
+  reiter:    { datei: 'modelle/reiter-80k.glb', hoehe: 2.9, ton: 0xffffff, eigen: true, glut: 0.12, lauf: 2.2, tod: 1.0 },
 };
 // Geladen werden nur Figuren, die vorkommen: die Gegner dieses Dorfs und die eigene Truppe (seit 8.12. selbst aufgestellt;
 // kommt beim Aufstellen ein neuer Krieger dazu, lädt ladeVorlagen ihn vor dem Start nach)
