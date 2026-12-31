@@ -21,6 +21,7 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
 
   if (!TEIL || TEIL === 'fenster') { console.log('Fenster');
     const p = await neu(); await p.los('&neu'); await vor(p, { stufen: { axt: 3, schild: 6, anfuehrer: 5 }, fertig: { axt: 2 } }); await p.los('&neigung=45&abstand=45');
+    await p.waitForFunction(() => document.getElementById('truppeZeit').textContent === '!', null, { timeout: 30000 }).catch(() => {});   // der Knopf wird im Sekundentakt nachgeführt
     ok(await p.evaluate(() => document.getElementById('truppeZeit').textContent) === '!', 'Knopf „Truppe“ zeigt, dass Krieger fehlen');
     await p.click('#truppeKnopf'); await p.waitForTimeout(700); ok(/2 \/ \d/.test(await p.text()) && /Krieger fehlen/.test(await p.text()), 'bereit und gewünscht stehen da, Zeile zum Auffüllen'); ok(await p.passt(), 'Seite Raubzug passt bei 640 × 360 ohne Rollen'); await p.screenshot({ path: BILD + '90-truppe-auffuellen.png' });
     const roh0 = (await p.stand()).roh; await p.klick('#aFuellen'); await p.waitForTimeout(300); let s = await p.stand(); ok(s.krieger.reihe.length > 5 && s.roh.holz < roh0.holz, `Ausbildung läuft: ${s.krieger.reihe.length} Krieger bestellt und bezahlt`);
@@ -43,7 +44,7 @@ let fehler = 0; const ok = (b, t) => { console.log((b ? '  ✓ ' : '  ✗ ') + t
     await p.klick('#dZurueck'); await p.klick('[data-typ="bogen"]'); await p.waitForTimeout(150); ok(await p.evaluate(() => document.getElementById('dBauen').disabled) && /schon ein anderer/.test(await p.text()), 'zweiter Ausbau gleichzeitig geht nicht, der Grund steht da');
     await p.klick('#dZurueck'); await p.klick('[data-typ="schild"]'); await p.waitForTimeout(150); ok(/Höchste Stufe/.test(await p.text()) && !await p.evaluate(() => !!document.getElementById('dBauen')), 'höchste Stufe: nur „Jetzt“, kein Knopf'); ok(await p.passt(), 'passt');
     await p.klick('#fZu'); await p.evaluate(() => VD.spule(VD.dorf.krieger.bau.bis - Date.now() + 5000)); await p.waitForTimeout(1300); ok(/Axtkämpfer ist jetzt Stufe 4/.test(await p.evaluate(() => document.getElementById('netz').textContent)), 'Meldung „Axtkämpfer ist jetzt Stufe 4!“'); await p.screenshot({ path: BILD + '96-ausbau-fertig.png' });
-    await p.evaluate(() => VD.zeigeFenster('kaserne1')); await p.klick('#fAusbau'); await p.waitForTimeout(100); ok(await p.evaluate(() => document.querySelectorAll('[data-typ]').length) === 8, 'Kaserne führt zum Ausbauen'); await p.context().close(); }
+    await p.evaluate(() => VD.zeigeFenster('kaserne1')); await p.klick('#fAusbau'); await p.waitForTimeout(100); ok(await p.evaluate(() => document.querySelectorAll('[data-typ]').length) === 9, 'Kaserne führt zum Ausbauen'); await p.context().close(); }
 
   if (!TEIL || TEIL === 'kampf') { console.log('Kampf');
     const p = await neu(844, 390); await p.los('&neu'); await vor(p, { stufen: { axt: 6, schild: 5, anfuehrer: 10, speer: 3 }, fertig: { axt: 3, schild: 1 }, wache: { schild: 2, speer: 2 } }); await p.evaluate(() => { const s = VD.server.liesStand(); s.wache = { schild: 2, speer: 2 }; VD.server.ersetze(s); });
