@@ -467,7 +467,7 @@ let fehler = 0; const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗
     const rz = await ctx.newPage(); rz.fehler = []; rz.on('pageerror', e => rz.fehler.push(e.message)); rz.on('console', m => { if (m.type() === 'error') rz.fehler.push(m.text()); });
     await rz.goto(URL + '?grafik=sparsam&auto&dorf&tempo=8&seed=4'); await rz.waitForFunction('window.VK && VK.bereit', null, { timeout: 240000 });
     const zeilen = await rz.$$eval('.aKrieger', d => d.map(x => ({ k: x.dataset.k, zu: x.classList.contains('zu') })));
-    ok(zeilen.length === 7 && zeilen.every(z => !z.zu) && (await rz.textContent('.aKopf span')) === 'Plätze 14 / 14', 'Startfenster: 7 Krieger zur Wahl (Kaserne Stufe 3), Plätze 14 / 14');
+    ok(zeilen.length === 8 && zeilen.filter(z => z.zu).length === 1 && (await rz.textContent('.aKopf span')) === 'Plätze 14 / 14', 'Startfenster: 7 Krieger zur Wahl (Kaserne Stufe 3), der Reiter noch gesperrt, Plätze 14 / 14');
     const klick = async (k, m, n = 1) => { for (let i = 0; i < n; i++) await rz.click(`[data-k="${k}"] [data-m="${m}"]`); };
     await klick('axt', '-1', 5); await klick('bogen', '-1', 2); await klick('seherin', '1'); await klick('berserker', '1'); await klick('speer', '1'); await klick('schildmaid', '1');
     const gespeichert = await rz.evaluate(() => JSON.parse(localStorage.getItem('vk_dorf')).aufstellung?.truppe);
