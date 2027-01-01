@@ -452,7 +452,8 @@ function baueFigur(f) {
   const a = AUSSEHEN[f.typ], v = vorlagen[a.datei], grp = new THREE.Group(), eigen = f.team === 0, look = lookFuer(f.typ, eigen), waffe = look.waffe ?? a.waffe, links = look.links ?? a.links;
   // grp trägt nur die Lage; gedreht wird allein der Körper, damit Ring und Lebensbalken gerade bleiben
   const koerper = new THREE.Group(); grp.add(koerper);
-  const s = { grp, koerper, mixer: null, akt: {}, jetzt: null, mats: [], r: f.r, schlagNr: f.schlagNr, zustand: '', totSeit: 0, eigen, glut: a.glut ?? GLUT, eigenMat: !!a.eigen, schreiEnde: 0 };
+  const s = { grp, koerper, mixer: null, akt: {}, jetzt: null, mats: [], r: f.r, schlagNr: f.schlagNr, zustand: '', totSeit: 0, eigen, glut: a.glut ?? GLUT, eigenMat: !!a.eigen, schreiEnde: 0, hieb: null, ruck: 0, zuck: 0, stossX: 0, stossZ: 0, wipp: 0 };
+  if (!a.tier) koerper.rotation.order = 'YXZ';   // Neigung nach vorn/hinten in Blickrichtung (Hieb, Treffer)
   if (v) { const m = kloneSkelett(v.szene); m.position.y = -v.y0; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(a.hoehe / v.h * look.gross); koerper.add(halter);
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
       if (a.eigen) { const neu = o.material.clone(); neu.emissive = new THREE.Color(0xffffff); neu.emissiveMap = neu.map; neu.emissiveIntensity = s.glut; faerbeFigur(neu, f.typ, look); o.material = neu; s.mats.push(neu); return; }
@@ -495,6 +496,29 @@ function spiele(s, name, einmal, dauer) { // Bewegung wechseln, weich überblend
 // die Figur gerade tut. Die Beine laufen oder stehen also weiter.
 function rufe(s) { const a = s?.akt.schrei; if (!a) return; const dauer = 1.5;
   a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = a.getClip().duration / dauer; a.weight = 8; a.fadeIn(0.15).play(); s.schreiEnde = zeit + dauer - 0.3; }
+// Hieb (seit 1.1.): Der Treffer sitzt K.SCHLAG_VERZUG nach dem Ausholen. Damit die Bewegung dazu passt, läuft sie nicht gleichmäßig ab:
+// kurz ausholen, schnell zuschlagen (die Waffe ist im Moment des Treffers am schnellsten), dann ausschwingen und zurück in die Kampfhaltung.
+// Nur Bild: die Regeln merken davon nichts.
+const hiebPunkte = new Map(), _h0 = new THREE.Vector3(), _h1 = new THREE.Vector3();
+function hiebPunkt(v, clip) {   // Anteil der Bewegung, an dem die rechte Hand am schnellsten ist
+  if (hiebPunkte.has(clip)) return hiebPunkte.get(clip);
+  let p = 0.45, hand = null; v.szene.traverse(o => { if (!hand && /RightHand$/.test(o.name)) hand = o; });
+  if (hand) { const m = new THREE.AnimationMixer(v.szene), a = m.clipAction(clip), n = 30; let best = 0; a.play();
+    for (let i = 0; i <= n; i++) { a.time = clip.duration * i / n; m.update(0); v.szene.updateMatrixWorld(true); hand.getWorldPosition(_h1); if (i) { const d = _h1.distanceTo(_h0); if (d > best) { best = d; p = (i - 0.5) / n; } } _h0.copy(_h1); }
+    m.stopAllAction(); m.uncacheRoot(v.szene); v.szene.updateMatrixWorld(true); }
+  p = klemme(p + 0.04, 0.25, 0.7); hiebPunkte.set(clip, p); return p; }
+function starteHieb(s, f, a, dauer) { const akt = s.jetzt, v = vorlagen[a.datei]; if (!akt || !s.mixer || !v) return;
+  dauer *= 1 + ((f.id * 37) % 9 - 4) * 0.012;   // je Figur ein wenig anders, sonst schlagen alle im Gleichschritt
+  akt.timeScale = 0; s.hieb = { akt, t: 0, dauer, lang: akt.getClip().duration, p: hiebPunkt(v, akt.getClip()), tv: Math.min(K.SCHLAG_VERZUG, dauer * 0.5) }; }
+function fuehreHieb(s, f, dt) { const h = s.hieb; if (!h) return;
+  if (f.zustand !== 'kampf' || s.jetzt !== h.akt) { s.hieb = null; return; }
+  h.t += dt; let k;
+  if (h.t < h.tv) { const u = h.t / h.tv;   // ausholen (wird langsamer), dann zuschlagen (wird schneller)
+    if (u < 0.55) { const w = u / 0.55; k = h.p * 0.5 * (1 - (1 - w) * (1 - w)); s.ruck = -0.09 * Math.sin(w * Math.PI / 2); }
+    else { const w = (u - 0.55) / 0.45; k = h.p * (0.5 + 0.5 * w * w); s.ruck = lerp(-0.09, 0.15, w * w); } }
+  else { const u = Math.min(1, (h.t - h.tv) / Math.max(0.05, h.dauer - h.tv)), w = 1 - (1 - u) * (1 - u); k = h.p + (1 - h.p) * w; s.ruck = 0.15 * (1 - u) * (1 - u); }
+  h.akt.time = k * h.lang;
+  if (h.t >= h.dauer) { s.hieb = null; spiele(s, 'steh', false); } }   // zurück in die Kampfhaltung statt in der Endpose zu erstarren
 function zeigeFigur(s, f, dt, anteil, r) {
   const t = EINHEITEN[f.typ], eilig = f.schreiBis > r.zeit && f.zustand !== 'tot';
   const x = f.px === undefined ? f.x : lerp(f.px, f.x, anteil), z = f.pz === undefined ? f.z : lerp(f.pz, f.z, anteil);
@@ -506,10 +530,16 @@ function zeigeFigur(s, f, dt, anteil, r) {
   if (s.schreiEnde && (zeit > s.schreiEnde || f.zustand === 'tot')) { s.akt.schrei.fadeOut(0.3); s.schreiEnde = 0; }
   if (f.zustand === 'tot') { if (s.zustand !== 'tot') { spiele(s, 'tod', true, a.tod ?? 0.9); s.ring.visible = false; s.balken.visible = false; if (!s.mixer) s.koerper.rotation.z = 1.4; }
     s.totSeit += dt; if (s.totSeit > 2.2) s.grp.position.y = -Math.min(1.6, (s.totSeit - 2.2) * 0.9); if (s.totSeit > 4.2) s.grp.visible = false; }
-  else if (f.zustand === 'kampf') { if (s.schlagNr !== f.schlagNr) { s.schlagNr = f.schlagNr; spiele(s, s.akt.schlag2 && f.schlagNr % 2 === 0 ? 'schlag2' : 'schlag1', true, (a.schuss ? t.takt * 0.85 : Math.min(0.7, t.takt * 0.8)) / (eilig ? K.SCHREI_FAKTOR : 1)); } else if (s.zustand !== 'kampf') spiele(s, 'steh', false); }
+  else if (f.zustand === 'kampf') { if (s.schlagNr !== f.schlagNr) { s.schlagNr = f.schlagNr; const dauer = (a.schuss ? t.takt * 0.85 : Math.min(0.7, t.takt * 0.8)) / (eilig ? K.SCHREI_FAKTOR : 1);
+      spiele(s, s.akt.schlag2 && f.schlagNr % 2 === 0 ? 'schlag2' : 'schlag1', true, dauer); if (!a.schuss && !f.heilt && EINHEITEN[f.typ].schaden > 0) starteHieb(s, f, a, dauer); } else if (s.zustand !== 'kampf') spiele(s, 'steh', false); }
   else if (f.zustand === 'lauf') { spiele(s, 'lauf', false); if (s.jetzt === s.akt.lauf) s.jetzt.timeScale = t.tempo / (a.lauf ?? 3.4) * (eilig ? K.SCHREI_FAKTOR : 1); }
   else spiele(s, 'steh', false);
-  s.zustand = f.zustand; s.mixer?.update(dt);
+  s.zustand = f.zustand; fuehreHieb(s, f, dt); s.mixer?.update(dt);
+  // Treffer: ein paar Zentimeter zurückgeworfen und kurz nach hinten geneigt; in der Kampfhaltung leichtes Wippen
+  { const ab = Math.exp(-dt * 14); s.stossX *= ab; s.stossZ *= ab; s.zuck *= Math.exp(-dt * 11); if (!s.hieb) s.ruck *= Math.exp(-dt * 12);
+    const lebt = f.zustand !== 'tot'; s.wipp += ((lebt && f.zustand === 'kampf' && !s.hieb ? 1 : 0) - s.wipp) * (1 - Math.exp(-dt * 8));
+    s.koerper.position.set(lebt ? s.stossX : 0, lebt && s.mixer ? s.wipp * 0.018 * Math.sin(zeit * 7 + f.id) : 0, lebt ? s.stossZ : 0);
+    if (s.mixer) s.koerper.rotation.x = lebt ? s.ruck - 0.13 * s.zuck : 0; }
   if (s.sehne) { const j = s.jetzt, an = f.zustand === 'kampf' && j === s.akt.schlag1 && j.time / j.getClip().duration > 0.45;
     s.sehne.visible = an;
     if (an) { s.grp.updateMatrixWorld(true); s.rHand.getWorldPosition(_hand); s.links.getWorldPosition(_bogen).sub(_hand).normalize();
@@ -566,6 +596,25 @@ function funken(x, y, z, farbe, n, wucht, staub = false) {
     s.userData = { vx: Math.cos(a) * v, vy: (staub ? 0.6 : 1) + Math.random() * wucht * 0.8, vz: Math.sin(a) * v, t: 0, d: (staub ? 0.8 : 0.3) + Math.random() * 0.3, g: (staub ? 0.7 : 0.16) + Math.random() * 0.25, fall: staub ? 1.5 : 9, o: staub ? 0.6 : 1 };
     scene.add(s); teile.push(s); }
 }
+// Trümmer (seit 1.1.): kantige Brocken bei großen Einschlägen (Keule, Katapult, Drachenfeuer); fliegen im Bogen, prallen einmal ab
+const brockenGeo = new THREE.DodecahedronGeometry(0.11, 0), brockenMat = {};
+function truemmer(x, z, n, farbe, wucht = 4) {
+  if (grafik.stufe === 'sparsam') n = Math.ceil(n / 2);
+  const mat = brockenMat[farbe] ??= new THREE.MeshLambertMaterial({ color: farbe, flatShading: true });
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(brockenGeo, mat), a = Math.random() * 6.283, v = (0.5 + Math.random()) * wucht * 0.5, g = 0.6 + Math.random() * 1.1;
+    m.position.set(x + Math.cos(a) * 0.3, 0.2, z + Math.sin(a) * 0.3); m.scale.setScalar(g); m.rotation.set(a, a * 2, 0);
+    m.userData = { brocken: true, t: 0, d: 0.7 + Math.random() * 0.5, vx: Math.cos(a) * v, vy: 2.5 + Math.random() * wucht, vz: Math.sin(a) * v, g }; scene.add(m); teile.push(m); }
+}
+// Treffer an einer Figur (seit 1.1.): Funken in Brusthöhe, etwas Staub am Boden, die Figur wird ein paar Zentimeter vom Gegner weggestoßen.
+// Verschoben wird nur das Bild (s.koerper), nie die Figur der Regeln.
+function trefferBild(e) {
+  const r = app.r, g = r.figuren[e.id], s = app.figBild?.get(e.id), a = g && AUSSEHEN[g.typ], y = (s?.hoehe ?? 0) + (a?.hoehe ?? 2) * 0.55;
+  funken(e.x, y, e.z, 0xffe8c0, 4, 2.4); if (!g?.fliegt) funken(e.x, 0.15, e.z, 0xb8a888, 2, 1.0, true);
+  if (!g || !s || s.tier || g.zustand === 'tot') return;
+  let dx = -Math.sin(g.r), dz = -Math.cos(g.r), nah = 4;   // weg vom nächsten Gegner; ist keiner nah (Pfeil, Stein), dann nach hinten
+  for (const h of r.figuren) { if (h.team === g.team || h.zustand === 'tot') continue; const d = Math.hypot(g.x - h.x, g.z - h.z); if (d < nah && d > 0.01) { nah = d; dx = (g.x - h.x) / d; dz = (g.z - h.z) / d; } }
+  const w = a?.riese ? 0.03 : 0.08; s.stossX = klemme(s.stossX + dx * w, -0.14, 0.14); s.stossZ = klemme(s.stossZ + dz * w, -0.14, 0.14); s.zuck = a?.riese ? 0.3 : 1;
+}
 const pfeilGeo = new THREE.BoxGeometry(0.05, 0.05, 0.7), pfeilMat = new THREE.MeshBasicMaterial({ color: 0x3a2a18 });
 function pfeil(e) { const m = new THREE.Mesh(pfeilGeo, pfeilMat); m.userData = { pfeil: true, t: 0, d: Math.max(0.08, e.dauer), a: new THREE.Vector3(e.vx, e.vy, e.vz), b: new THREE.Vector3(e.nx, e.ny, e.nz) }; m.position.copy(m.userData.a); scene.add(m); teile.push(m); }
 // Katapult, Speerschleuder, Pech (seit 26.12.): Stein im hohen Bogen, dicker Speer, brennende Lache
@@ -602,8 +651,10 @@ function zeigeBraende(dt) {
 const _p = new THREE.Vector3();
 function bewegeTeile(dt) {
   for (let i = teile.length - 1; i >= 0; i--) { const s = teile[i], u = s.userData; u.t += dt; const k = u.t / u.d;
-    if (k >= 1) { scene.remove(s); if (!u.pfeil && !u.stein) { s.material.dispose(); if (u.welle || u.pfuetze) s.geometry.dispose(); } teile.splice(i, 1); continue; }
+    if (k >= 1) { scene.remove(s); if (!u.pfeil && !u.stein && !u.brocken) { s.material.dispose(); if (u.welle || u.pfuetze) s.geometry.dispose(); } teile.splice(i, 1); continue; }
     if (u.stein) { s.position.copy(u.a).lerp(u.b, k); s.position.y += Math.sin(Math.PI * k) * (1.2 + u.d * 3.2); s.rotation.x += dt * 7; s.rotation.z += dt * 4; continue; }
+    if (u.brocken) { u.vy -= 14 * dt; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; if (s.position.y < 0.06) { s.position.y = 0.06; u.vy *= -0.35; u.vx *= 0.6; u.vz *= 0.6; }
+      s.rotation.x += dt * 9; s.rotation.z += dt * 6; s.scale.setScalar(u.g * (k > 0.7 ? (1 - k) / 0.3 : 1)); continue; }
     if (u.pfuetze) { s.material.opacity = u.o * (1 - k * k); continue; }
     if (u.pfeil) { _p.copy(u.a).lerp(u.b, k); _p.y += Math.sin(Math.PI * k) * (0.6 + u.d * 2); s.lookAt(_p); s.position.copy(_p); continue; }
     if (u.welle) { s.scale.setScalar(lerp(0.5, u.weit, k)); s.material.opacity = 0.9 * (1 - k); continue; }
@@ -618,6 +669,9 @@ function ton(freq, dauer, art = 'square', laut = 0.07, ziel = freq) { if (!gerae
     o.type = art; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, ziel), t + dauer); g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dauer); } catch (e) {} }
 let wackel = 0, bannerUhr = 0, hinweisUhr = 0;
+// Beben bei großen Treffern (seit 1.1.): kurzes Wackeln des Bildes, Ausschlag im Verhältnis zum Kamera-Abstand (bei jedem Zoom gleich gut zu sehen)
+const bebe = { t: 0, d: 0.2, s: 0 };
+function beben(staerke, dauer = 0.2) { if (bebe.t <= 0 || staerke >= bebe.s) { bebe.s = staerke; bebe.d = dauer; bebe.t = dauer; } }
 function banner(text, ms = 1100) { const el = $('banner'); el.textContent = text; el.classList.add('an'); clearTimeout(bannerUhr); bannerUhr = setTimeout(() => el.classList.remove('an'), ms); }
 function hinweis(text, falsch = false, ms = 0) { const el = $('hinweis'); el.textContent = text; el.classList.toggle('falsch', falsch); el.classList.toggle('an', !!text); clearTimeout(hinweisUhr); if (ms) hinweisUhr = setTimeout(() => el.classList.remove('an'), ms); }
 const BEUTE_BILD = Object.fromEntries(Object.keys(ROH_BILD).map(k => [k, rohBild(k)])), BEUTE_NAME = ROH_NAME;   // gemalte Bilder wie im eigenen Dorf (seit 9.12.)
@@ -627,7 +681,7 @@ const _bogen = new THREE.Vector3(), _hand = new THREE.Vector3();
 function feuerStoss(e) {
   const s = app.figBild.get(e.id); if (s) s.feuerGlut = 1;
   const A = AUSSEHEN.drache, dx = Math.sin(e.r), dz = Math.cos(e.r), mx = e.x + dx * A.hoehe * A.maul[0], mz = e.z + dz * A.hoehe * A.maul[0], my = (s?.hoehe ?? FLUG_HOEHE) + A.hoehe * A.maul[1], n = grafik.stufe === 'sparsam' ? 12 : 24;
-  wackel = Math.max(wackel, 0.35); klang('feuer') || ton(90, 0.8, 'sawtooth', 0.08, 40);
+  beben(0.009); klang('feuer') || ton(90, 0.8, 'sawtooth', 0.08, 40);
   // Flammen als Strom vom Maul bis auf den Boden vor ihm (e.lang Meter weit): jedes Flämmchen startet irgendwo auf der
   // Strecke, fliegt weiter in Stromrichtung und wird dabei größer und blasser
   const vorn = A.hoehe * A.maul[0];
@@ -639,7 +693,8 @@ function feuerStoss(e) {
     sp.position.set(mx + (tx - mx) * k, my * (1 - k), mz + (tz - mz) * k);
     sp.userData = { vx: (tx - mx) / 0.9, vy: -my / 0.9 + 1.5, vz: (tz - mz) / 0.9, t: 0, d, g: 0.5 + k * 1.1, fall: 1, o: 0.55 };
     scene.add(sp); teile.push(sp); } }, b * 80);
-  setTimeout(() => { for (const id of e.ziele ?? []) { const g = app.r.figuren[id]; if (g) funken(g.x, 0.6, g.z, 0xffa040, 4, 2); } }, 380);
+  setTimeout(() => { for (const id of e.ziele ?? []) { const g = app.r.figuren[id]; if (g) funken(g.x, 0.6, g.z, 0xffa040, 6, 2.6); }
+    const weit = Math.max(e.lang * 0.5, vorn + 1.5) + 1.5, gx = e.x + dx * weit, gz = e.z + dz * weit; truemmer(gx, gz, 7, 0x2a1c14, 3.5); funken(gx, 0.3, gz, 0xffc060, 10, 3.5); funken(gx, 0.3, gz, 0x4a4038, 6, 2, true); beben(0.007); }, 380);
 }
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
@@ -647,18 +702,18 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
     if (e.typ === 'drache') { banner(T('Der Drache greift an!'), 1800); wackel = Math.max(wackel, 0.45); klang('drache', { tonhoehe: 0 }) || klang('riese', { tonhoehe: 0 }) || ton(60, 1.0, 'sawtooth', 0.12, 35); setTimeout(() => klang('horn', { laut: 0.6, tonhoehe: 0 }), 700); }
     if (e.typ === 'frostriese') { banner(T('Der Frostriese kommt!'), 1600); wackel = Math.max(wackel, 0.4); klang('riese', { tonhoehe: 0 }) || ton(70, 0.9, 'sawtooth', 0.12, 40); setTimeout(() => klang('horn', { laut: 0.6, tonhoehe: 0 }), 500); } }
   // Keule des Frostriesen: eisblaue Welle um den Getroffenen, der Boden bebt
-  else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); wackel = Math.max(wackel, 0.28); klang('riese', { laut: 0.8 }) || ton(75, 0.3, 'sawtooth', 0.09, 35); }
+  else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); funken(e.x, 0.7, e.z, 0xeaf6ff, 8, 3.6); truemmer(e.x, e.z, 9, SCHNEE ? 0xdcecf8 : 0x7a6a58, 4.5); beben(0.012); klang('riese', { laut: 0.8 }) || ton(75, 0.3, 'sawtooth', 0.09, 35); }
   else if (e.art === 'pfeil') { const s = e.id !== undefined && app.figBild.get(e.id);   // Pfeil der Bogenschützin fliegt vom Bogen los
     if (s?.links) { s.links.getWorldPosition(_bogen); e = { ...e, vx: _bogen.x, vy: _bogen.y, vz: _bogen.z }; }
     pfeil(e); klang('pfeil', { laut: e.turm !== undefined ? 0.7 : 1 }) || (e.turm !== undefined && ton(900, 0.05, 'triangle', 0.02, 500)); }
   // Verteidigungen (seit 26.12.)
   else if (e.art === 'stein') { app.wehrSchuesse++; schiesst(e.bau, e.nx, e.nz); fliege(new THREE.Mesh(steinGeo, steinMat), e, 'stein'); funken(e.vx, 1.2, e.vz, 0xc8b898, 4, 1.4, true); klang('axt', { laut: 0.7 }) || ton(110, 0.2, 'triangle', 0.06, 60); }
-  else if (e.art === 'einschlag') { welle(e.x, e.z, 0xe8d0a0, e.r); lache(e.x, e.z, e.r * 0.8, 0x2a2018, 1.6, 0.5); funken(e.x, 0.3, e.z, 0xa89880, 12, 3, true); wackel = Math.max(wackel, 0.22); klang('einsturz', { laut: 0.5 }) || ton(80, 0.25, 'sawtooth', 0.08, 35); }
+  else if (e.art === 'einschlag') { welle(e.x, e.z, 0xe8d0a0, e.r); lache(e.x, e.z, e.r * 0.8, 0x2a2018, 1.6, 0.5); funken(e.x, 0.3, e.z, 0xa89880, 12, 3, true); funken(e.x, 0.5, e.z, 0xffd9a0, 8, 4); truemmer(e.x, e.z, 10, 0x6a5a48, 5); beben(0.010); klang('einsturz', { laut: 0.5 }) || ton(80, 0.25, 'sawtooth', 0.08, 35); }
   else if (e.art === 'bolzen') { app.wehrSchuesse++; schiesst(e.bau, e.nx, e.nz); const m = new THREE.Mesh(speerGeo, speerMat); m.add(new THREE.Mesh(spitzeGeo, spitzeMat)); fliege(m, e, 'pfeil'); klang('pfeil', { laut: 1, tonhoehe: 0 }) || ton(500, 0.1, 'triangle', 0.04, 250); }
   else if (e.art === 'pech') { app.wehrSchuesse++; lache(e.x, e.z, e.r, 0x14100c, 1.3, 0.45); for (const id of e.ziele) { const g = r.figuren[id]; if (g) funken(g.x, 0.3, g.z, 0xff8a28, 6, 1.8); } funken(e.x, 1.4, e.z, 0xff7a18, 6, 1.6);
     if (zeit - (app.pechUhr ?? -9) > 1.2) { app.pechUhr = zeit; klang('zischen', { laut: 0.6 }) || ton(200, 0.3, 'sawtooth', 0.03, 90); } }
   else if (e.art === 'falle') { app.fallen++; const s = app.bauBild[e.bau]; if (s) { s.haus.visible = true; s.auf = 0; s.haus.scale.set(0.01, 1, 0.01); } funken(e.x, 0.2, e.z, 0x8a7050, 14, 2.6, true); schweb(e.x, e.z, 2.4, T('Fallgrube!')); wackel = Math.max(wackel, 0.2); klang('fall', { laut: 1 }); klang('einsturz', { laut: 0.35 }) || ton(140, 0.3, 'sawtooth', 0.08, 40); }
-  else if (e.art === 'treffer') { if (e.bau !== undefined) { app.bauBild[e.bau].wackel = 0.18; funken(e.x + (Math.random() - 0.5), 0.9, e.z + 0.8, 0xd8b070, 2, 2); } else funken(e.x, 1.2, e.z, 0xffe8c0, 3, 2.4);
+  else if (e.art === 'treffer') { if (e.bau !== undefined) { app.bauBild[e.bau].wackel = 0.18; funken(e.x + (Math.random() - 0.5), 0.9, e.z + 0.8, 0xd8b070, 2, 2); } else trefferBild(e);
     if (zeit - letzterSchlag > 0.07) { letzterSchlag = zeit; klang(e.bau !== undefined ? 'axt' : (e.id & 1 ? 'schwert' : 'axt')) || ton(e.bau !== undefined ? 130 : 180, 0.09, 'sawtooth', 0.035, 60); } }
   else if (e.art === 'tod') { funken(e.x, 1, e.z, e.team === 0 ? 0xffb090 : 0xffe0a0, 8, 3); klang('fall', { tonhoehe: 0.12 }) || ton(e.team === 0 ? 150 : 240, 0.25, 'sawtooth', 0.06, 50); }
   else if (e.art === 'einsturz') { const b = r.bauten[e.bau]; funken(e.x, 1, e.z, 0x9a8a78, 16, 2.6, true); staubWolke(e.x, e.z, b.radius); if (!BAUTEN[e.typ].mauer) braende.push({ x: e.x, z: e.z, r: b.radius, t: 0, bis: 26 }); funken(e.x, 1.2, e.z, 0xffb060, 10, 4); wackel = Math.max(wackel, BAUTEN[e.typ].haupt ? 0.7 : 0.35); klang('einsturz', { laut: BAUTEN[e.typ].haupt ? 1 : BAUTEN[e.typ].mauer ? 0.45 : 0.75 }) || ton(90, 0.5, 'sawtooth', 0.11, 30);
@@ -866,7 +921,7 @@ async function starte(opt = {}) {
   if (WDH) { truppe = WDH.kampf.truppe; b = WDH.kampf.bonus; app.seed = WDH.seed; eigeneStufen = b?.stufen ?? {}; }
   raeumeAuf(); app.truppe = truppe;
   app.r = neuerKampf(app.seed, truppe, b); app.beuteFaktor = neuesFeind().faktor; app.figBild = new Map(); app.bauBild = app.r.bauten.map(baueBau);
-  app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.wehrSchuesse = 0; app.fallen = 0; app.pechUhr = -9; app.feuerstoesse = 0; app.taucher = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0;
+  app.verbucht = false; app.heilungen = 0; app.wuchten = 0; app.wehrSchuesse = 0; app.fallen = 0; app.pechUhr = -9; app.feuerstoesse = 0; app.taucher = 0; app.beute = null; app.läuft = true; app.rest = 0; app.gesetzt = 0; app.karte = KARTEN.find(k => truppe[k] > 0); eingabe.halten = null; wackel = 0; bebe.t = 0;
   app.schon = !!app.kampf?.schon; app.erster = !!app.kampf?.erster; app.zauber = null; app.kraftStand = '';
   app.bot = WDH ? { plan: [...WDH.eingaben].sort((a, b) => a.tick - b.tick), i: 0 } : Q.has('auto') ? { plan: (SCHLACHT ? botSchlacht(truppe) : botEingaben(Q.get('auto') || 'klug', truppe, SPIELER ? angriffsOrt(neuesFeind()) : undefined)).sort((a, b) => a.tick - b.tick), i: 0 } : null;
   $('start').classList.remove('an'); $('ergebnis').classList.remove('an'); $('oben').style.display = 'grid'; $('karten').style.display = 'flex'; zeigeBeute(true);
@@ -987,7 +1042,8 @@ function bild() {
   const kann = r && app.läuft && !r.fertig && r.rest() > 0, z = zone.userData; z.rot = Math.max(0, z.rot - echt);
   zone.material.color.setHex(z.rot > 0 ? 0xff5a4a : 0xffd27a); zone.material.opacity = z.rot > 0 ? 0.35 : kann ? 0.1 + 0.06 * Math.sin(zeit * 4) : 0; zoneRand.material.opacity = kann ? 0.55 : 0;
   zeigeBraende(echt); bewegeTeile(echt);
-  wackel = Math.max(0, wackel - echt * 1.6); setzeKamera(wackel ? (Math.random() - 0.5) * wackel : 0, wackel ? (Math.random() - 0.5) * wackel : 0);
+  wackel = Math.max(0, wackel - echt * 1.6); bebe.t = Math.max(0, bebe.t - echt); const bw = bebe.t > 0 ? bebe.s * kam.d * bebe.t / bebe.d : 0;
+  setzeKamera((wackel ? (Math.random() - 0.5) * wackel : 0) + bw * Math.sin(zeit * 74), (wackel ? (Math.random() - 0.5) * wackel : 0) + bw * Math.cos(zeit * 57));
   renderer.render(scene, camera);
 }
 
@@ -1004,7 +1060,7 @@ async function init() {
 // Was trotz zweitem Versuch nicht ankam (seit 11.12.): Figuren, Gebäude, Boden-Bilder. Mit ?ohne=modelle gewollt, kein Hinweis.
 const fehltListe = () => Q.get('ohne') === 'modelle' ? [] : [...fehlend, ...Object.keys(bauVorlagen).filter(d => bauVorlagen[d] === null), ...bodenStand.fehlend];
 function pruefeFehlt() { zeigeFehlt(fehltListe().length); }
-const VK = window.VK = { tipp: () => tipp.jetzt(), bereit: false, app, grafik, kam, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
+const VK = window.VK = { tipp: () => tipp.jetzt(), bereit: false, app, grafik, kam, regler, zoome, schiebe, drehe, zeichnung: () => ({ dreiecke: renderer.info.render.triangles, aufrufe: renderer.info.render.calls }), K, EINHEITEN, BAUTEN, TRUPPE, KARTEN, Raubzug, Feldschlacht, fehlend, starte, absetzenWelt, schreie, weltZuBild, setzeGrafik,
   info: () => { const r = app.r; return { ton: tonInfo(), schlacht: SCHLACHT?.nr ?? null, gelaende: SCHLACHT?.gelaende ?? null, schnee: SCHNEE, feindeUebrig: r.feindeUebrig?.() ?? null, sieg: r.sieg ?? null, moeglich: r ? moeglicheBeute() : null, stil: STIL, schaerfe: regler.wert(), dorfNr: DORF_NR, dorfName: FEIND.name, spieler: SPIELER, feld: [2 * HX, 2 * HZ], typen: [...new Set(r.figuren.map(f => f.typ))], sehnen: [...(app.figBild?.values() ?? [])].filter(x => x.sehne?.visible).length, läuft: app.läuft, zeit: r.zeit, tick: r.tick, fertig: r.fertig, grund: r.grund, runen: r.runen(), prozent: r.prozent(), karte: app.karte, vorrat: { ...r.vorrat },
     eigene: r.eigene().length, wachen: r.figuren.filter(f => f.team === 1 && f.zustand !== 'tot').length, schreiMoeglich: r.schreiMoeglich(), schreiAktiv: r.schrei.bis > r.zeit && !r.schrei.frei,
     bauten: r.bauten.map(b => ({ typ: b.typ, leben: b.leben, max: b.maxLeben, zerstoert: b.zerstoert })), beute: { ...r.beute }, boden: { ...bodenStand }, fehlt: fehltListe(), gebaeudeModelle: (app.bauBild || []).filter(s => s.modell).length, kulisse: stand.kulisse || 0, baeume: stand.baeume || 0, texturMB: texturMB(scene, Object.values(bodenUniforms).map(u => u.value)) }; } };
