@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Lance-javelots",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Brûle tous les guerriers proches. Place-le tout contre le mur. Dès le niveau 6, tu peux en placer trois.",
 "Verteidigung": "Défense",
+"Vibration": "Vibration",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Lance des pierres qui touchent tous les guerriers de la zone, mais pas juste à côté. Dès le niveau 6, tu peux en placer deux.",
 "Wirkt alle": "Agit toutes les",
 "{0} bereit": "{0} prêts",

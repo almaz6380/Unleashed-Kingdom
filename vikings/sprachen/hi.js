@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "भाला यंत्र",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "पास खड़े सभी योद्धाओं को जलाता है। इसे दीवार के बिल्कुल पास रखो। स्तर 6 से तीन रख सकते हो।",
 "Verteidigung": "रक्षा",
+"Vibration": "कंपन",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "पत्थर फेंकता है जो आसपास के सभी योद्धाओं को लगते हैं, पर ठीक अपने बगल में नहीं। स्तर 6 से दो रख सकते हो।",
 "Wirkt alle": "असर हर",
 "{0} bereit": "{0} तैयार",

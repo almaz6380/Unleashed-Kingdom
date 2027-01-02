@@ -21,6 +21,7 @@ import { WAFFEN, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { mulberry32 } from './sim.js';
 import { mitWiederholung, zeigeFehlt, keinMetall } from './nachladen.js';
 import { tempoRegler } from './tempo.js';
+import { vibrationAn, setzeVibration, vibrationMoeglich } from './vibration.js';
 import * as konto from './konto.js';
 import * as server from './server.js';
 import { neuesDorf } from './dorfserver.js';
@@ -497,7 +498,7 @@ function zeigeEinstellungen() {
     + Object.entries(SPRACHEN).map(([c, n]) => `<option value="${c}"${c === SPRACHE ? ' selected' : ''}>${n}</option>`).join('') + '</select></div>';
   const h = `<h2>${T('Einstellungen')}</h2>` + sprachWahl + `<h3>${T('Konto')}</h3>` + kh + `<h3>${T('Stil')}</h3><div class="wahl">` + STILE.map(s => knopf('stil', s, STIL_TEXT[s], s === STIL)).join('') + '</div>' +
     `<h3>${T('Grafik')}</h3><div class="wahl">` + Object.keys(GRAFIK_TEXT).map(g => knopf('grafik', g, GRAFIK_TEXT[g], g === grafikWahl())).join('') + '</div>' +
-    `<h3>${T('Ton')}</h3><div class="wahl">` + knopf('musik', musikAn() ? 'aus' : 'an', [T('Musik'), an(musikAn())], musikAn()) + knopf('geraeusch', geraeuschAn() ? 'aus' : 'an', [T('Geräusche'), an(geraeuschAn())], geraeuschAn()) + '</div>' +
+    `<h3>${T('Ton')}</h3><div class="wahl">` + knopf('musik', musikAn() ? 'aus' : 'an', [T('Musik'), an(musikAn())], musikAn()) + knopf('geraeusch', geraeuschAn() ? 'aus' : 'an', [T('Geräusche'), an(geraeuschAn())], geraeuschAn()) + (vibrationMoeglich() ? knopf('vibration', vibrationAn() ? 'aus' : 'an', [T('Vibration'), an(vibrationAn())], vibrationAn()) : '') + '</div>' +
     `<h3>${T('Tipps für Neue')}</h3><div class="wahl">` + knopf('tipps', tippsAn() ? 'aus' : 'an', [T('Tipps'), an(tippsAn())], tippsAn()) + knopf('tipps', 'neu', [T('Nochmal zeigen'), T('von vorn')], false) + '</div>' +
     `<h3>${T('Ansicht')}</h3><div class="wahl">` + knopf('art', '3d', ['3D', T('dein Dorf zum Bauen')], anzeige.art === '3d') + knopf('art', 'bild', [T('Gemälde'), T('das gemalte Dorf')], anzeige.art === 'bild') + '</div>' +
     `<div class="knoepfe"><button class="zwei" id="fZu">${T('Schließen')}</button></div>` + RECHTLICHES;
@@ -509,6 +510,7 @@ function zeigeEinstellungen() {
     const u = new URL(location.href); u.searchParams.delete('grafik'); location.href = u.href; };
   for (const b of $('fensterInhalt').querySelectorAll('[data-musik]')) b.onclick = () => { setzeMusik(b.dataset.musik === 'an'); zeigeEinstellungen(); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-geraeusch]')) b.onclick = () => { setzeGeraeusch(b.dataset.geraeusch === 'an'); zeigeEinstellungen(); };
+  for (const b of $('fensterInhalt').querySelectorAll('[data-vibration]')) b.onclick = () => { setzeVibration(b.dataset.vibration === 'an'); zeigeEinstellungen(); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-tipps]')) b.onclick = () => { setzeTipps(b.dataset.tipps !== 'aus'); if (b.dataset.tipps === 'neu') location.reload(); else zeigeEinstellungen(); };
   for (const b of $('fensterInhalt').querySelectorAll('[data-art]')) b.onclick = () => { zeigeArt(b.dataset.art); schliesse(); };
   if ($('kNeu')) $('kNeu').onclick = () => zeigeKonto('neu');

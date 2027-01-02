@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "长矛投射机",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "灼烧站在附近的所有战士。把它放在紧靠城墙的地方。6级起可以放三个。",
 "Verteidigung": "防御",
+"Vibration": "振动",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "投出石头，击中范围内的所有战士，但打不到紧挨着它的人。6级起可以放两台。",
 "Wirkt alle": "间隔",
 "{0} bereit": "{0} 名就绪",

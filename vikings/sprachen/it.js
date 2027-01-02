@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Lanciagiavellotti",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Brucia tutti i guerrieri vicini. Mettilo proprio accanto al muro. Dal livello 6 puoi piazzarne tre.",
 "Verteidigung": "Difesa",
+"Vibration": "Vibrazione",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Lancia pietre che colpiscono tutti i guerrieri nella zona, ma non proprio accanto a sé. Dal livello 6 puoi piazzarne due.",
 "Wirkt alle": "Agisce ogni",
 "{0} bereit": "{0} pronti",

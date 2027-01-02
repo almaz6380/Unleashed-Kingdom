@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Mızrak fırlatıcı",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Yakında duran tüm savaşçıları yakar. Duvarın hemen yanına koy. Seviye 6'dan sonra üç tane koyabilirsin.",
 "Verteidigung": "Savunma",
+"Vibration": "Titreşim",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Çevredeki tüm savaşçılara isabet eden taşlar atar, ama hemen yanındakilere değil. Seviye 6'dan sonra iki tane koyabilirsin.",
 "Wirkt alle": "Etki aralığı",
 "{0} bereit": "{0} hazır",

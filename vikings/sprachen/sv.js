@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Spjutkastare",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Bränner alla krigare som står nära. Ställ den tätt intill muren. Från nivå 6 får du ställa upp tre.",
 "Verteidigung": "Försvar",
+"Vibration": "Vibration",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Kastar stenar som träffar alla krigare i området, men inte precis bredvid sig. Från nivå 6 får du ställa upp två.",
 "Wirkt alle": "Verkar var",
 "{0} bereit": "{0} redo",

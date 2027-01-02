@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Lançadora de lanças",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Queima todos os guerreiros próximos. Coloque-o bem junto à muralha. A partir do nível 6 você pode colocar três.",
 "Verteidigung": "Defesa",
+"Vibration": "Vibração",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Lança pedras que atingem todos os guerreiros da área, mas não logo ao lado. A partir do nível 6 você pode colocar duas.",
 "Wirkt alle": "Age a cada",
 "{0} bereit": "{0} prontos",

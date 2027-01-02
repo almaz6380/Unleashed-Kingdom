@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Копьемёт",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Жжёт всех воинов поблизости. Поставь его вплотную к стене. С уровня 6 можно поставить три.",
 "Verteidigung": "Оборона",
+"Vibration": "Вибрация",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Бросает камни, которые поражают всех воинов вокруг места падения, но не рядом с собой. С уровня 6 можно поставить две.",
 "Wirkt alle": "Действует каждые",
 "{0} bereit": "Готово: {0}",

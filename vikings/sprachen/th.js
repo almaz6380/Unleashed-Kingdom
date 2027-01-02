@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "เครื่องยิงหอก",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "เผานักรบทุกคนที่ยืนใกล้ วางไว้ชิดกำแพง ตั้งแต่ระดับ 6 วางได้สามใบ",
 "Verteidigung": "ป้องกัน",
+"Vibration": "การสั่น",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "ขว้างหินโดนนักรบทุกคนในบริเวณนั้น แต่ไม่โดนคนที่อยู่ติดตัวเครื่อง ตั้งแต่ระดับ 6 วางได้สองเครื่อง",
 "Wirkt alle": "ทำงานทุก",
 "{0} bereit": "พร้อม {0}",

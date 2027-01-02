@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Speerwerper",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Verbrandt alle krijgers die dichtbij staan. Zet hem vlak bij de muur. Vanaf niveau 6 mag je er drie plaatsen.",
 "Verteidigung": "Verdediging",
+"Vibration": "Trillen",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Gooit stenen die alle krijgers in de buurt raken, maar niet vlak naast zich. Vanaf niveau 6 mag je er twee plaatsen.",
 "Wirkt alle": "Werkt elke",
 "{0} bereit": "{0} klaar",

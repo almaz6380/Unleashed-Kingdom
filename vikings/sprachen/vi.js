@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Máy phóng giáo",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Thiêu đốt mọi chiến binh đứng gần. Hãy đặt sát tường. Từ cấp 6 bạn được đặt ba cái.",
 "Verteidigung": "Phòng thủ",
+"Vibration": "Rung",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Ném đá trúng mọi chiến binh trong vùng, nhưng không trúng kẻ đứng sát bên. Từ cấp 6 bạn được đặt hai cái.",
 "Wirkt alle": "Tác dụng mỗi",
 "{0} bereit": "{0} sẵn sàng",

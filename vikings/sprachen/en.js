@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Spear thrower",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Burns all warriors standing close by. Place it right next to the wall. From level 6 you may place three.",
 "Verteidigung": "Defense",
+"Vibration": "Vibration",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Hurls stones that hit all warriors in the area, but not right next to it. From level 6 you may place two.",
 "Wirkt alle": "Acts every",
 "{0} bereit": "{0} ready",

@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "창 발사기",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "가까이 선 모든 전사를 태웁니다. 성벽 바로 옆에 놓으세요. 레벨 6부터 세 개를 놓을 수 있습니다.",
 "Verteidigung": "방어",
+"Vibration": "진동",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "돌을 던져 주변의 모든 전사를 맞히지만 바로 옆은 맞히지 못합니다. 레벨 6부터 두 개를 놓을 수 있습니다.",
 "Wirkt alle": "발동 간격",
 "{0} bereit": "{0}명 준비됨",

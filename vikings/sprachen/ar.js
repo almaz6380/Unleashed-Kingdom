@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "قاذف الرماح",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "يحرق كل المحاربين القريبين. ضعه ملاصقًا للسور. من المستوى 6 يمكنك وضع ثلاثة.",
 "Verteidigung": "الدفاع",
+"Vibration": "اهتزاز",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "يرمي حجارة تصيب كل المحاربين في المنطقة، لكن ليس بجانبه مباشرة. من المستوى 6 يمكنك وضع اثنين.",
 "Wirkt alle": "يعمل كل",
 "{0} bereit": "{0} جاهز",

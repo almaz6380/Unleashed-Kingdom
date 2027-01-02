@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Miotacz włóczni",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Parzy wszystkich wojowników stojących blisko. Postaw go tuż przy murze. Od poziomu 6 możesz postawić trzy.",
 "Verteidigung": "Obrona",
+"Vibration": "Wibracje",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Miota kamienie, które trafiają wszystkich wojowników w okolicy, ale nie tuż obok. Od poziomu 6 możesz postawić dwie.",
 "Wirkt alle": "Działa co",
 "{0} bereit": "Gotowi: {0}",

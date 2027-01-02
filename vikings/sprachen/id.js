@@ -730,6 +730,7 @@ export default {
 "Speerschleuder": "Pelontar tombak",
 "Verbrennt alle Krieger, die nah dabei stehen. Stell ihn dicht an die Mauer. Ab Stufe 6 darfst du drei aufstellen.": "Membakar semua prajurit di dekatnya. Letakkan tepat di samping tembok. Mulai level 6 kamu boleh memasang tiga.",
 "Verteidigung": "Pertahanan",
+"Vibration": "Getaran",
 "Wirft Steine, die alle Krieger im Umkreis treffen, aber nicht direkt neben sich. Ab Stufe 6 darfst du zwei aufstellen.": "Melempar batu yang mengenai semua prajurit di sekitarnya, tetapi tidak tepat di sampingnya. Mulai level 6 kamu boleh memasang dua.",
 "Wirkt alle": "Bekerja tiap",
 "{0} bereit": "{0} siap",

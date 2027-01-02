@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { umgebung } from './licht.js';
 import { entsperren, spiele as klang, musik, setzeMusik, setzeGeraeusch, musikAn, geraeuschAn, tonInfo } from './ton.js';
 import { tempoRegler } from './tempo.js';
+import { vibriere } from './vibration.js';
 import { STIL, STILE, waehleStil, wendeStilAn, stilFuer } from './stil.js';
 import { WAFFEN, WAFFEN_FEINHEIT, STANDARD_FEINHEIT, haengeAn } from './waffen.js';
 import { macheTier } from './tierbewegung.js';
@@ -452,7 +453,7 @@ function baueFigur(f) {
   const a = AUSSEHEN[f.typ], v = vorlagen[a.datei], grp = new THREE.Group(), eigen = f.team === 0, look = lookFuer(f.typ, eigen), waffe = look.waffe ?? a.waffe, links = look.links ?? a.links;
   // grp trägt nur die Lage; gedreht wird allein der Körper, damit Ring und Lebensbalken gerade bleiben
   const koerper = new THREE.Group(); grp.add(koerper);
-  const s = { grp, koerper, mixer: null, akt: {}, jetzt: null, mats: [], r: f.r, schlagNr: f.schlagNr, zustand: '', totSeit: 0, eigen, glut: a.glut ?? GLUT, eigenMat: !!a.eigen, schreiEnde: 0, hieb: null, ruck: 0, zuck: 0, stossX: 0, stossZ: 0, wipp: 0 };
+  const s = { grp, koerper, mixer: null, akt: {}, jetzt: null, mats: [], r: f.r, schlagNr: f.schlagNr, zustand: '', totSeit: 0, eigen, glut: a.glut ?? GLUT, eigenMat: !!a.eigen, schreiEnde: 0, hieb: null, ruck: 0, zuck: 0, stossX: 0, stossZ: 0, wipp: 0, blitz: 0, spur: null, spurY: a.hoehe * 0.62 };
   if (!a.tier) koerper.rotation.order = 'YXZ';   // Neigung nach vorn/hinten in Blickrichtung (Hieb, Treffer)
   if (v) { const m = kloneSkelett(v.szene); m.position.y = -v.y0; const halter = new THREE.Group(); halter.add(m); halter.scale.setScalar(a.hoehe / v.h * look.gross); koerper.add(halter);
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
@@ -488,7 +489,9 @@ function baueFigur(f) {
 }
 function spiele(s, name, einmal, dauer) { // Bewegung wechseln, weich überblenden
   const a = s.akt[name]; if (!a || (s.jetzt === a && !einmal)) return;
-  const blende = name.startsWith('schlag') ? 0.06 : name === 'tod' ? 0.12 : 0.16;
+  // Überblendung je Wechsel (seit 2.1. länger, damit nichts hart umschaltet): aus dem Lauf in den Hieb, aus dem Hieb in die Kampfhaltung, Lauf und Stehen
+  const vonHieb = s.jetzt === s.akt.schlag1 || s.jetzt === s.akt.schlag2;
+  const blende = name.startsWith('schlag') ? (vonHieb ? 0.06 : 0.1) : name === 'tod' ? 0.12 : vonHieb ? 0.25 : 0.2;
   a.reset(); a.setLoop(einmal ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = dauer ? a.getClip().duration / dauer : 1;
   if (s.jetzt && s.jetzt !== a) { a.crossFadeFrom(s.jetzt, blende, false); a.play(); } else a.fadeIn(blende).play(); s.jetzt = a;
 }
@@ -519,6 +522,41 @@ function fuehreHieb(s, f, dt) { const h = s.hieb; if (!h) return;
   else { const u = Math.min(1, (h.t - h.tv) / Math.max(0.05, h.dauer - h.tv)), w = 1 - (1 - u) * (1 - u); k = h.p + (1 - h.p) * w; s.ruck = 0.15 * (1 - u) * (1 - u); }
   h.akt.time = k * h.lang;
   if (h.t >= h.dauer) { s.hieb = null; spiele(s, 'steh', false); } }   // zurück in die Kampfhaltung statt in der Endpose zu erstarren
+// Waffenspur (seit 2.1.): heller Bogen hinter der Klinge, nur im schnellen Teil des Hiebs; verblasst sofort wieder. Nicht bei Grafik „sparsam“.
+const BLITZ = 0.8;   // Aufleuchten einer getroffenen Figur (Zusatz zum Eigenleuchten)
+const SPUR_N = 16, SPUR_Z = 4, spurMat = new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const spurIndex = (() => { const l = []; for (let i = 0; i < SPUR_N - 1; i++) { const a = 2 * i; l.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } return l; })(), _sm = new THREE.Matrix4(), _si = new THREE.Matrix4();
+function spurSpitze(s) {   // äußerstes Ende der Waffe, in ihrem eigenen Maß (einmal je Figur gemessen)
+  if (s.spitze !== undefined) return s.spitze; s.spitze = null; s.grp.updateMatrixWorld(true);
+  const box = new THREE.Box3(); _si.copy(s.waffe.matrixWorld).invert();
+  s.waffe.traverse(o => { if (!o.isMesh) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(_sm.multiplyMatrices(_si, o.matrixWorld))); });
+  if (box.isEmpty()) return null;
+  const g = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), ax = g.x >= g.y && g.x >= g.z ? 'x' : g.y >= g.z ? 'y' : 'z';
+  c[ax] = Math.abs(box.max[ax]) > Math.abs(box.min[ax]) ? box.max[ax] : box.min[ax]; return s.spitze = c; }
+function zieheSpur(s, dt, an) {
+  if (dt > 0.05) an = false; else if (dt <= 0) return;   // ruckelt das Bild, gäbe es nur Splitter statt eines Bogens; im kurzen Halt steht auch die Spur
+  let p = s.spur;
+  if (an && !p) { if (grafik.stufe === 'sparsam' || !spurSpitze(s)) return;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPUR_N * 6), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SPUR_N * 6), 3)); geo.setIndex(spurIndex);
+    p = s.spur = { mesh: new THREE.Mesh(geo, spurMat), n: 0, aus: 0, a: new THREE.Vector3(), b: new THREE.Vector3() }; p.mesh.frustumCulled = false; p.mesh.renderOrder = 3; scene.add(p.mesh); }
+  if (!p) return;
+  const pos = p.mesh.geometry.attributes.position, far = p.mesh.geometry.attributes.color;
+  if (an) { s.grp.updateMatrixWorld(true); s.waffe.getWorldPosition(_h0); s.waffe.localToWorld(_h1.copy(s.spitze)); _h0.lerp(_h1, 0.78);   // nur die Spitze der Waffe zieht die Spur: ein schmaler Streifen
+    if (!p.n) { for (let i = 0; i < SPUR_N; i++) { pos.setXYZ(2 * i, _h0.x, _h0.y, _h0.z); pos.setXYZ(2 * i + 1, _h1.x, _h1.y, _h1.z); } p.n = 1; }
+    else {   // zwischen zwei Bildern liegt ein gutes Stück Schwung: Zwischenpunkte auf einem Bogen um die Brust der Figur, sonst wäre die Spur eckig
+      _sp.set(s.grp.position.x, s.grp.position.y + s.spurY, s.grp.position.z); pos.array.copyWithin(6 * SPUR_Z, 0, (SPUR_N - SPUR_Z) * 6);
+      for (let k = 1; k <= SPUR_Z; k++) { const u = k / SPUR_Z, i = SPUR_Z - k; bogen(p.a, _h0, u, _sa); pos.setXYZ(2 * i, _sa.x, _sa.y, _sa.z); bogen(p.b, _h1, u, _sa); pos.setXYZ(2 * i + 1, _sa.x, _sa.y, _sa.z); }
+      p.n = Math.min(SPUR_N, p.n + SPUR_Z); }
+    p.a.copy(_h0); p.b.copy(_h1); p.aus = 0; pos.needsUpdate = true; }
+  else p.aus += dt;
+  const blass = 1 - p.aus / 0.12; if (blass <= 0) { loeseSpur(s); return; }
+  for (let i = 0; i < SPUR_N; i++) { const w = 1 - i / p.n, h = i < p.n ? blass * w * w * 0.3 : 0; far.setXYZ(2 * i, 0, 0, 0); far.setXYZ(2 * i + 1, h, h * 0.93, h * 0.72); }
+  far.needsUpdate = true; }
+// Punkt zwischen a und b auf einem Bogen um _sp (Richtung gedreht, Abstand gemittelt)
+const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sq = new THREE.Quaternion(), _s1 = new THREE.Quaternion();
+function bogen(a, b, u, ziel) { ziel.copy(a).sub(_sp); _sb.copy(b).sub(_sp); const la = ziel.length(), lb = _sb.length(); if (la < 1e-4 || lb < 1e-4) return ziel.copy(a).lerp(b, u);
+  ziel.divideScalar(la); _sb.divideScalar(lb); _sq.setFromUnitVectors(ziel, _sb); _s1.identity().slerp(_sq, u); return ziel.applyQuaternion(_s1).multiplyScalar(la + (lb - la) * u).add(_sp); }
+function loeseSpur(s) { if (!s.spur) return; scene.remove(s.spur.mesh); s.spur.mesh.geometry.dispose(); s.spur = null; }
 function zeigeFigur(s, f, dt, anteil, r) {
   const t = EINHEITEN[f.typ], eilig = f.schreiBis > r.zeit && f.zustand !== 'tot';
   const x = f.px === undefined ? f.x : lerp(f.px, f.x, anteil), z = f.pz === undefined ? f.z : lerp(f.pz, f.z, anteil);
@@ -529,12 +567,14 @@ function zeigeFigur(s, f, dt, anteil, r) {
   if (s.tier) { zeigeTier(s, f, dt, a); return; }
   if (s.schreiEnde && (zeit > s.schreiEnde || f.zustand === 'tot')) { s.akt.schrei.fadeOut(0.3); s.schreiEnde = 0; }
   if (f.zustand === 'tot') { if (s.zustand !== 'tot') { spiele(s, 'tod', true, a.tod ?? 0.9); s.ring.visible = false; s.balken.visible = false; if (!s.mixer) s.koerper.rotation.z = 1.4; }
-    s.totSeit += dt; if (s.totSeit > 2.2) s.grp.position.y = -Math.min(1.6, (s.totSeit - 2.2) * 0.9); if (s.totSeit > 4.2) s.grp.visible = false; }
+    s.totSeit += dt; if (s.totSeit > 2.2) s.grp.position.y = -Math.min(1.6, (s.totSeit - 2.2) * 0.9); if (s.totSeit > 4.2) { s.grp.visible = false; loeseSpur(s); } }
   else if (f.zustand === 'kampf') { if (s.schlagNr !== f.schlagNr) { s.schlagNr = f.schlagNr; const dauer = (a.schuss ? t.takt * 0.85 : Math.min(0.7, t.takt * 0.8)) / (eilig ? K.SCHREI_FAKTOR : 1);
       spiele(s, s.akt.schlag2 && f.schlagNr % 2 === 0 ? 'schlag2' : 'schlag1', true, dauer); if (!a.schuss && !f.heilt && EINHEITEN[f.typ].schaden > 0) starteHieb(s, f, a, dauer); } else if (s.zustand !== 'kampf') spiele(s, 'steh', false); }
   else if (f.zustand === 'lauf') { spiele(s, 'lauf', false); if (s.jetzt === s.akt.lauf) s.jetzt.timeScale = t.tempo / (a.lauf ?? 3.4) * (eilig ? K.SCHREI_FAKTOR : 1); }
   else spiele(s, 'steh', false);
   s.zustand = f.zustand; fuehreHieb(s, f, dt); s.mixer?.update(dt);
+  { const h = s.hieb; if (s.spur || (h && s.waffe && !a.riese)) zieheSpur(s, dt, !!h && f.zustand === 'kampf' && h.t > h.tv * 0.5 && h.t < h.tv + 0.07); }
+  s.blitz = Math.max(0, s.blitz - dt / 0.14);
   // Treffer: ein paar Zentimeter zurückgeworfen und kurz nach hinten geneigt; in der Kampfhaltung leichtes Wippen
   { const ab = Math.exp(-dt * 14); s.stossX *= ab; s.stossZ *= ab; s.zuck *= Math.exp(-dt * 11); if (!s.hieb) s.ruck *= Math.exp(-dt * 12);
     const lebt = f.zustand !== 'tot'; s.wipp += ((lebt && f.zustand === 'kampf' && !s.hieb ? 1 : 0) - s.wipp) * (1 - Math.exp(-dt * 8));
@@ -545,7 +585,7 @@ function zeigeFigur(s, f, dt, anteil, r) {
     if (an) { s.grp.updateMatrixWorld(true); s.rHand.getWorldPosition(_hand); s.links.getWorldPosition(_bogen).sub(_hand).normalize();
       s.sehne.position.copy(_hand).addScaledVector(_bogen, 0.3).sub(s.grp.position); _bogen.add(s.sehne.position); s.sehne.lookAt(_bogen.add(s.grp.position)); } }
   if (f.zustand !== 'tot') { setzeBalken(s.balken, f.leben / f.maxLeben);
-    for (const m of s.mats) if (m.emissiveMap) m.emissiveIntensity = eilig ? s.glut + (s.eigenMat ? 0.22 : 0.4) * (1 + 0.5 * Math.sin(zeit * 14)) : s.glut;
+    for (const m of s.mats) if (m.emissiveMap) m.emissiveIntensity = (eilig ? s.glut + (s.eigenMat ? 0.22 : 0.4) * (1 + 0.5 * Math.sin(zeit * 14)) : s.glut) + s.blitz * BLITZ;
     s.ring.material.color.setHex(eilig ? 0xffffff : s.eigen ? 0xffd27a : 0xff5a4a); }
 }
 
@@ -579,7 +619,7 @@ function zeigeTier(s, f, dt, a) {
     s.balken.visible = lebt && !f.unten; s.ring.visible = lebt && !f.unten; if (s.zeiger) s.zeiger.visible = lebt && !f.unten;
     s.tier.bewege(zeit, { schnapp: s.schnapp, tot });
   }
-  if (lebt) setzeBalken(s.balken, f.leben / f.maxLeben);
+  if (lebt) { setzeBalken(s.balken, f.leben / f.maxLeben); if (s.blitz > 0 || s.blitzte) { s.blitz = Math.max(0, s.blitz - dt / 0.14); s.blitzte = s.blitz > 0; for (const m of s.mats) if (m.emissiveMap) m.emissiveIntensity = s.glut + s.blitz * BLITZ; } }
   if (!lebt && s.totSeit > 4.5) s.grp.visible = false;
 }
 
@@ -610,6 +650,7 @@ function truemmer(x, z, n, farbe, wucht = 4) {
 function trefferBild(e) {
   const r = app.r, g = r.figuren[e.id], s = app.figBild?.get(e.id), a = g && AUSSEHEN[g.typ], y = (s?.hoehe ?? 0) + (a?.hoehe ?? 2) * 0.55;
   funken(e.x, y, e.z, 0xffe8c0, 4, 2.4); if (!g?.fliegt) funken(e.x, 0.15, e.z, 0xb8a888, 2, 1.0, true);
+  if (s && g && g.zustand !== 'tot') s.blitz = 1;   // kurz aufleuchten
   if (!g || !s || s.tier || g.zustand === 'tot') return;
   let dx = -Math.sin(g.r), dz = -Math.cos(g.r), nah = 4;   // weg vom nächsten Gegner; ist keiner nah (Pfeil, Stein), dann nach hinten
   for (const h of r.figuren) { if (h.team === g.team || h.zustand === 'tot') continue; const d = Math.hypot(g.x - h.x, g.z - h.z); if (d < nah && d > 0.01) { nah = d; dx = (g.x - h.x) / d; dz = (g.z - h.z) / d; } }
@@ -656,6 +697,7 @@ function bewegeTeile(dt) {
     if (u.brocken) { u.vy -= 14 * dt; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; if (s.position.y < 0.06) { s.position.y = 0.06; u.vy *= -0.35; u.vx *= 0.6; u.vz *= 0.6; }
       s.rotation.x += dt * 9; s.rotation.z += dt * 6; s.scale.setScalar(u.g * (k > 0.7 ? (1 - k) / 0.3 : 1)); continue; }
     if (u.pfuetze) { s.material.opacity = u.o * (1 - k * k); continue; }
+    if (u.zahl) { s.position.y = u.y0 + u.h * (1 - (1 - k) * (1 - k)); s.material.opacity = k < 0.6 ? 1 : (1 - k) / 0.4; continue; }
     if (u.pfeil) { _p.copy(u.a).lerp(u.b, k); _p.y += Math.sin(Math.PI * k) * (0.6 + u.d * 2); s.lookAt(_p); s.position.copy(_p); continue; }
     if (u.welle) { s.scale.setScalar(lerp(0.5, u.weit, k)); s.material.opacity = 0.9 * (1 - k); continue; }
     u.vy -= u.fall * dt; s.position.x += u.vx * dt; s.position.y = Math.max(0.05, s.position.y + u.vy * dt); s.position.z += u.vz * dt; s.scale.setScalar(u.g * (1 + k * (u.fall < 5 ? 1.5 : -0.5))); s.material.opacity = u.o * (1 - k); }
@@ -672,6 +714,27 @@ let wackel = 0, bannerUhr = 0, hinweisUhr = 0;
 // Beben bei großen Treffern (seit 1.1.): kurzes Wackeln des Bildes, Ausschlag im Verhältnis zum Kamera-Abstand (bei jedem Zoom gleich gut zu sehen)
 const bebe = { t: 0, d: 0.2, s: 0 };
 function beben(staerke, dauer = 0.2) { if (bebe.t <= 0 || staerke >= bebe.s) { bebe.s = staerke; bebe.d = dauer; bebe.t = dauer; } }
+// Kurzer Halt bei großen Treffern (seit 2.1.): das Geschehen steht für einen Wimpernschlag, Funken und Beben laufen weiter. Die Regeln rechnen in
+// festen Schritten und merken davon nichts. Nicht im schnellen Vorlauf.
+let stopp = 0;
+function halt(d = 0.07) { if (app.tempo <= 2) stopp = Math.max(stopp, d); }
+// Schadenszahlen (seit 2.1.), nur bei großen Treffern (Keule, Katapult, Drachenfeuer): steigen kurz auf und verblassen
+const zahlBilder = new Map();
+function zahl(x, y, z, n, farbe) {
+  const k = n + farbe; let tex = zahlBilder.get(k);
+  if (!tex) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.font = '900 84px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = '#1c0f06'; g.strokeText('-' + n, 128, 66); g.fillStyle = farbe; g.fillText('-' + n, 128, 66); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; zahlBilder.set(k, tex); }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false })), g = kam.d * 0.085;
+  s.scale.set(g, g / 2, 1); s.renderOrder = 6; s.position.set(x + (Math.random() - 0.5) * 0.5, y, z); s.userData = { zahl: true, t: 0, d: 0.8, y0: y, h: kam.d * 0.035 }; scene.add(s); teile.push(s); }
+function zeigeZahlen(liste) {   // je großem Schlag eine Zahl: der Schaden aller Treffer dieses Rechenschritts, die zu ihm gehören
+  for (const e of liste) { if (e.art !== 'wucht' && e.art !== 'einschlag' && e.art !== 'feuer') continue;
+    let summe = 0, n = 0, x = 0, z = 0, y = 0, eigen = false;
+    for (const t of liste) { if (t.art !== 'treffer' || t.id === undefined || t.gezeigt) continue;
+      if (e.art === 'feuer' ? !e.ziele?.includes(t.id) : Math.hypot(t.x - e.x, t.z - e.z) > e.r + 0.01) continue;
+      t.gezeigt = true; const g = app.r.figuren[t.id]; summe += t.schaden; n++; x += t.x; z += t.z; eigen ||= g?.team === 0; y = Math.max(y, (app.figBild?.get(t.id)?.hoehe ?? 0) + (AUSSEHEN[g?.typ]?.hoehe ?? 2)); }
+    if (n) zahl(x / n, y + 1.2, z / n, summe, eigen ? '#ff7a5a' : '#ffe9b0'); }
+}
+function verteile(liste) { if (grafik.stufe !== 'sparsam' || liste.length < 40) zeigeZahlen(liste); for (const e of liste) fx(e); }
 function banner(text, ms = 1100) { const el = $('banner'); el.textContent = text; el.classList.add('an'); clearTimeout(bannerUhr); bannerUhr = setTimeout(() => el.classList.remove('an'), ms); }
 function hinweis(text, falsch = false, ms = 0) { const el = $('hinweis'); el.textContent = text; el.classList.toggle('falsch', falsch); el.classList.toggle('an', !!text); clearTimeout(hinweisUhr); if (ms) hinweisUhr = setTimeout(() => el.classList.remove('an'), ms); }
 const BEUTE_BILD = Object.fromEntries(Object.keys(ROH_BILD).map(k => [k, rohBild(k)])), BEUTE_NAME = ROH_NAME;   // gemalte Bilder wie im eigenen Dorf (seit 9.12.)
@@ -694,7 +757,7 @@ function feuerStoss(e) {
     sp.userData = { vx: (tx - mx) / 0.9, vy: -my / 0.9 + 1.5, vz: (tz - mz) / 0.9, t: 0, d, g: 0.5 + k * 1.1, fall: 1, o: 0.55 };
     scene.add(sp); teile.push(sp); } }, b * 80);
   setTimeout(() => { for (const id of e.ziele ?? []) { const g = app.r.figuren[id]; if (g) funken(g.x, 0.6, g.z, 0xffa040, 6, 2.6); }
-    const weit = Math.max(e.lang * 0.5, vorn + 1.5) + 1.5, gx = e.x + dx * weit, gz = e.z + dz * weit; truemmer(gx, gz, 7, 0x2a1c14, 3.5); funken(gx, 0.3, gz, 0xffc060, 10, 3.5); funken(gx, 0.3, gz, 0x4a4038, 6, 2, true); beben(0.007); }, 380);
+    const weit = Math.max(e.lang * 0.5, vorn + 1.5) + 1.5, gx = e.x + dx * weit, gz = e.z + dz * weit; truemmer(gx, gz, 7, 0x2a1c14, 3.5); funken(gx, 0.3, gz, 0xffc060, 10, 3.5); funken(gx, 0.3, gz, 0x4a4038, 6, 2, true); beben(0.007); halt(0.06); vibriere(50); }, 380);
 }
 function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   const r = app.r;
@@ -702,13 +765,13 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
     if (e.typ === 'drache') { banner(T('Der Drache greift an!'), 1800); wackel = Math.max(wackel, 0.45); klang('drache', { tonhoehe: 0 }) || klang('riese', { tonhoehe: 0 }) || ton(60, 1.0, 'sawtooth', 0.12, 35); setTimeout(() => klang('horn', { laut: 0.6, tonhoehe: 0 }), 700); }
     if (e.typ === 'frostriese') { banner(T('Der Frostriese kommt!'), 1600); wackel = Math.max(wackel, 0.4); klang('riese', { tonhoehe: 0 }) || ton(70, 0.9, 'sawtooth', 0.12, 40); setTimeout(() => klang('horn', { laut: 0.6, tonhoehe: 0 }), 500); } }
   // Keule des Frostriesen: eisblaue Welle um den Getroffenen, der Boden bebt
-  else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); funken(e.x, 0.7, e.z, 0xeaf6ff, 8, 3.6); truemmer(e.x, e.z, 9, SCHNEE ? 0xdcecf8 : 0x7a6a58, 4.5); beben(0.012); klang('riese', { laut: 0.8 }) || ton(75, 0.3, 'sawtooth', 0.09, 35); }
+  else if (e.art === 'wucht') { app.wuchten++; welle(e.x, e.z, 0xa8dcff, e.r); funken(e.x, 0.3, e.z, 0xd8f0ff, 10, 3, true); funken(e.x, 0.7, e.z, 0xeaf6ff, 8, 3.6); truemmer(e.x, e.z, 9, SCHNEE ? 0xdcecf8 : 0x7a6a58, 4.5); beben(0.012); halt(); vibriere(35); klang('riese', { laut: 0.8 }) || ton(75, 0.3, 'sawtooth', 0.09, 35); }
   else if (e.art === 'pfeil') { const s = e.id !== undefined && app.figBild.get(e.id);   // Pfeil der Bogenschützin fliegt vom Bogen los
     if (s?.links) { s.links.getWorldPosition(_bogen); e = { ...e, vx: _bogen.x, vy: _bogen.y, vz: _bogen.z }; }
     pfeil(e); klang('pfeil', { laut: e.turm !== undefined ? 0.7 : 1 }) || (e.turm !== undefined && ton(900, 0.05, 'triangle', 0.02, 500)); }
   // Verteidigungen (seit 26.12.)
   else if (e.art === 'stein') { app.wehrSchuesse++; schiesst(e.bau, e.nx, e.nz); fliege(new THREE.Mesh(steinGeo, steinMat), e, 'stein'); funken(e.vx, 1.2, e.vz, 0xc8b898, 4, 1.4, true); klang('axt', { laut: 0.7 }) || ton(110, 0.2, 'triangle', 0.06, 60); }
-  else if (e.art === 'einschlag') { welle(e.x, e.z, 0xe8d0a0, e.r); lache(e.x, e.z, e.r * 0.8, 0x2a2018, 1.6, 0.5); funken(e.x, 0.3, e.z, 0xa89880, 12, 3, true); funken(e.x, 0.5, e.z, 0xffd9a0, 8, 4); truemmer(e.x, e.z, 10, 0x6a5a48, 5); beben(0.010); klang('einsturz', { laut: 0.5 }) || ton(80, 0.25, 'sawtooth', 0.08, 35); }
+  else if (e.art === 'einschlag') { welle(e.x, e.z, 0xe8d0a0, e.r); lache(e.x, e.z, e.r * 0.8, 0x2a2018, 1.6, 0.5); funken(e.x, 0.3, e.z, 0xa89880, 12, 3, true); funken(e.x, 0.5, e.z, 0xffd9a0, 8, 4); truemmer(e.x, e.z, 10, 0x6a5a48, 5); beben(0.010); halt(); vibriere(35); klang('einsturz', { laut: 0.5 }) || ton(80, 0.25, 'sawtooth', 0.08, 35); }
   else if (e.art === 'bolzen') { app.wehrSchuesse++; schiesst(e.bau, e.nx, e.nz); const m = new THREE.Mesh(speerGeo, speerMat); m.add(new THREE.Mesh(spitzeGeo, spitzeMat)); fliege(m, e, 'pfeil'); klang('pfeil', { laut: 1, tonhoehe: 0 }) || ton(500, 0.1, 'triangle', 0.04, 250); }
   else if (e.art === 'pech') { app.wehrSchuesse++; lache(e.x, e.z, e.r, 0x14100c, 1.3, 0.45); for (const id of e.ziele) { const g = r.figuren[id]; if (g) funken(g.x, 0.3, g.z, 0xff8a28, 6, 1.8); } funken(e.x, 1.4, e.z, 0xff7a18, 6, 1.6);
     if (zeit - (app.pechUhr ?? -9) > 1.2) { app.pechUhr = zeit; klang('zischen', { laut: 0.6 }) || ton(200, 0.3, 'sawtooth', 0.03, 90); } }
@@ -718,7 +781,7 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   else if (e.art === 'tod') { funken(e.x, 1, e.z, e.team === 0 ? 0xffb090 : 0xffe0a0, 8, 3); klang('fall', { tonhoehe: 0.12 }) || ton(e.team === 0 ? 150 : 240, 0.25, 'sawtooth', 0.06, 50); }
   else if (e.art === 'einsturz') { const b = r.bauten[e.bau]; funken(e.x, 1, e.z, 0x9a8a78, 16, 2.6, true); staubWolke(e.x, e.z, b.radius); if (!BAUTEN[e.typ].mauer) braende.push({ x: e.x, z: e.z, r: b.radius, t: 0, bis: 26 }); funken(e.x, 1.2, e.z, 0xffb060, 10, 4); wackel = Math.max(wackel, BAUTEN[e.typ].haupt ? 0.7 : 0.35); klang('einsturz', { laut: BAUTEN[e.typ].haupt ? 1 : BAUTEN[e.typ].mauer ? 0.45 : 0.75 }) || ton(90, 0.5, 'sawtooth', 0.11, 30);
     const lohn = BEUTE.filter(k => e.beute[k]).map(k => `${BEUTE_BILD[k]} +${e.beute[k]}`).join('  '); schweb(e.x, e.z, 2.5, lohn || T`${TF(BAUTEN[b.typ].name)} zerstört`, !!lohn); if (BAUTEN[e.typ].haupt) banner(T('Langhaus gefallen!')); }
-  else if (e.art === 'schrei') { welle(e.x, e.z); rufe(app.figBild.get(r.anfuehrer()?.id)); banner(T('Kriegsschrei!'), 900); wackel = Math.max(wackel, 0.3); if (!klang('schrei', { tonhoehe: 0 })) { ton(180, 0.6, 'sawtooth', 0.1, 520); setTimeout(() => ton(260, 0.5, 'square', 0.06, 640), 90); } if (navigator.vibrate) try { navigator.vibrate([40, 30, 90]); } catch (x) {} }
+  else if (e.art === 'schrei') { welle(e.x, e.z); rufe(app.figBild.get(r.anfuehrer()?.id)); banner(T('Kriegsschrei!'), 900); wackel = Math.max(wackel, 0.3); if (!klang('schrei', { tonhoehe: 0 })) { ton(180, 0.6, 'sawtooth', 0.1, 520); setTimeout(() => ton(260, 0.5, 'square', 0.06, 640), 90); } vibriere([40, 30, 90]); }
   else if (e.art === 'heil') { app.heilungen++; welle(e.x, e.z, 0x8affb0, EINHEITEN.seherin.reichweite); for (const id of e.ziele) { const g = r.figuren[id]; funken(g.x, 1.3, g.z, 0x9affc0, 3, 1.2); } klang('heil') || ton(780, 0.18, 'sine', 0.03, 1040); }
   // Drache (seit 10.12.): Feuerstoß in einem Kegel, Landung wirbelt Staub auf; Seeschlange taucht unter und auf
   else if (e.art === 'feuer') { app.feuerstoesse++; feuerStoss(e); }
@@ -727,8 +790,8 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   else if (e.art === 'tauch') { app.taucher++; welle(e.x, e.z, 0xd8fff4, 3.5); funken(e.x, 0.4, e.z - 1, 0xeefcff, 16, 3, true); klang('platsch') || ton(120, 0.3, 'triangle', 0.05, 60); if (!e.unten) klang('zischen', { laut: 0.8 }); }
   else if (e.art === 'daneben') { if (zeit - (app.danebenUhr ?? 0) > 1.2) { app.danebenUhr = zeit; const g = r.figuren[e.id]; schweb(e.x, e.z, g?.fliegt ? FLUG_HOEHE + 1 : 2.2, g?.fliegt ? T('in der Luft!') : T('abgetaucht!')); } }
   // Fähigkeiten und Zauber (seit Regeln 12)
-  else if (e.art === 'kraft') { banner(TF(KRAFT_NAME[e.typ]) + '!', 900); for (const id of e.ids) { const g = r.figuren[id]; if (g) { funken(g.x, 1.4, g.z, 0xffd27a, 5, 1.6); welle(g.x, g.z, 0xffd27a, 1.3); } } klang('horn', { laut: 0.5, tonhoehe: 0.2 }) || ton(330, 0.25, 'triangle', 0.06, 660); if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} }
-  else if (e.art === 'zauber') { if (e.was === 'blitz') { blitz(e.x, e.z); welle(e.x, e.z, 0xcfe8ff, e.r); funken(e.x, 0.5, e.z, 0xeaf6ff, 22, 5); funken(e.x, 0.3, e.z, 0x8a8a8a, 10, 2.5, true); wackel = Math.max(wackel, 0.6); klang('einsturz', { laut: 0.9, tonhoehe: 0.3 }) || ton(60, 0.5, 'sawtooth', 0.14, 30); if (navigator.vibrate) try { navigator.vibrate([20, 20, 120]); } catch (x) {} }
+  else if (e.art === 'kraft') { banner(TF(KRAFT_NAME[e.typ]) + '!', 900); for (const id of e.ids) { const g = r.figuren[id]; if (g) { funken(g.x, 1.4, g.z, 0xffd27a, 5, 1.6); welle(g.x, g.z, 0xffd27a, 1.3); } } klang('horn', { laut: 0.5, tonhoehe: 0.2 }) || ton(330, 0.25, 'triangle', 0.06, 660); vibriere(30); }
+  else if (e.art === 'zauber') { if (e.was === 'blitz') { blitz(e.x, e.z); welle(e.x, e.z, 0xcfe8ff, e.r); funken(e.x, 0.5, e.z, 0xeaf6ff, 22, 5); funken(e.x, 0.3, e.z, 0x8a8a8a, 10, 2.5, true); wackel = Math.max(wackel, 0.6); klang('einsturz', { laut: 0.9, tonhoehe: 0.3 }) || ton(60, 0.5, 'sawtooth', 0.14, 30); vibriere([20, 20, 120]); }
     else { welle(e.x, e.z, 0x8affb0, e.r); funken(e.x, 1, e.z, 0x9affc0, 18, 2.2); klang('heil', { tonhoehe: 0 }) || ton(660, 0.3, 'sine', 0.05, 990); } }
   else if (e.art === 'ende') setTimeout(zeigeErgebnis, 1300);
 }
@@ -779,7 +842,7 @@ window.addEventListener('resize', passeAn);
 const strahl = new THREE.Raycaster(), ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _m = new THREE.Vector2(), _treff = new THREE.Vector3();
 function bodenPunkt(cx, cy) { _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); strahl.setFromCamera(_m, camera); return strahl.ray.intersectPlane(ebene, _treff) ? { x: _treff.x, z: _treff.z } : null; }
 const eingabe = { halten: null };
-function nimmEreignisse() { const r = app.r; for (const e of r.ereignisse.splice(0)) fx(e); }
+function nimmEreignisse() { const r = app.r; verteile(r.ereignisse.splice(0)); }
 function absetzenWelt(typ, x, z) { // true, wenn ein Krieger abgesetzt wurde
   const r = app.r; if (!r || r.fertig || !app.läuft) return false;
   const f = r.setze(typ, x, z); if (!f) return false;
@@ -878,7 +941,7 @@ function zeigeAnzeige() {
 // Ablauf
 // =====================================================================
 let zeit = 0;
-function raeumeAuf() { braende.length = 0; for (const s of app.figBild?.values() ?? []) scene.remove(s.grp); for (const s of app.bauBild ?? []) scene.remove(s.grp); for (const t of teile.splice(0)) scene.remove(t); }
+function raeumeAuf() { braende.length = 0; for (const s of app.figBild?.values() ?? []) { scene.remove(s.grp); loeseSpur(s); } for (const s of app.bauBild ?? []) scene.remove(s.grp); for (const t of teile.splice(0)) scene.remove(t); }
 // Eigenes Dorf (dorf.html, js/wirtschaft.js): gibt es einen Spielstand, bringt er Bonus und mehr Krieger mit, und die
 // Beute landet nach dem Raubzug im Dorf. Ohne Spielstand (oder mit ?auto, ?neu) ist es der Probekampf wie bisher.
 // Seit 10.12. liegt das Dorf auf dem Server (js/server.js): vk_dorf ist nur die Anzeige-Kopie. Ein Kampf mit Dorf beginnt
@@ -1019,7 +1082,7 @@ const uhr = new THREE.Clock();
 function schritt(r) { // ein Rechenschritt samt allem, was davor an Eingaben fällig ist
   const bot = app.bot; if (bot) while (bot.i < bot.plan.length && bot.plan[bot.i].tick <= r.tick) { const e = bot.plan[bot.i++]; if (e.art === 'setze') absetzenWelt(e.typ, e.x, e.z); else if (e.art === 'schrei') schreie(); else if (e.art === 'kraft') nutzeKraft(e.typ); else if (e.art === 'zauber') zaubereWelt(e.was, e.x, e.z); else if (e.art === 'ende') { r.gibAuf(); nimmEreignisse(); } }
   for (const f of r.figuren) { f.px = f.x; f.pz = f.z; }
-  r.step(); for (const e of r.ereignisse) fx(e);
+  r.step(); verteile(r.ereignisse);
 }
 // ?fps: kleine Anzeige „Bilder pro Sekunde“ zum Messen auf dem Handy des Users
 const fps = Q.has('fps') ? Object.assign(document.body.appendChild(document.createElement('div')), { style: 'position:fixed;left:8px;top:58px;z-index:50;font:700 13px system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none' }) : null;
@@ -1029,14 +1092,15 @@ function bild() {
   { const vor = regler.wert(); regler.bild(echt0); if (regler.wert() !== vor) { speicher.schreib('schaerfe', String(regler.wert())); } }
   if (fps) { fpsZaehler.t += echt0; fpsZaehler.n++; if (fpsZaehler.t >= 1) { fps.textContent = T`${Math.round(fpsZaehler.n / fpsZaehler.t)} Bilder pro Sekunde · ${Math.round(renderer.info.render.triangles / 1000)} Tsd. Flächen`; fpsZaehler.t = 0; fpsZaehler.n = 0; } }
   if (feuer.licht) { feuer.licht.intensity = 16 + Math.sin(zeit * 13) * 3 + Math.sin(zeit * 23.7) * 2.5; feuer.glut.material.opacity = 0.7 + Math.sin(zeit * 17) * 0.15; }
+  const lauf = stopp > 0 ? 0 : echt; stopp = Math.max(0, stopp - echt0);   // kurzer Halt bei großen Treffern: Kampf und Figuren stehen, Effekte laufen
   if (r && app.läuft) {
     if (!grafik.mess.fertig && !r.fertig) { const g = grafik.mess; g.t += echt; g.n++; if (g.t >= 4) { g.fertig = true; const stufe = g.n / g.t < 40 ? 'sparsam' : 'hoch'; speicher.schreib('grafikAuto', stufe); if (stufe !== grafik.stufe) setzeGrafik(stufe); } }
     const h = eingabe.halten; if (h && !r.fertig) { h.t += echt; if (h.t >= 0.2) { h.t = 0; if (absetzen(h.x, h.y)) h.n++; else eingabe.halten = null; } }
-    app.rest += echt * app.tempo; let n = 0; while (app.rest >= DT && n++ < 90) { app.rest -= DT; if (!r.fertig) schritt(r); }
+    app.rest += lauf * app.tempo; let n = 0; while (app.rest >= DT && n++ < 90) { app.rest -= DT; if (!r.fertig) schritt(r); }
   }
   if (r && app.kampf && !app.verbucht && r.eingaben.length !== app.gemerkt) { app.gemerkt = r.eingaben.length; server.merkeKampf({ seed: app.seed, eingaben: r.eingaben }); }   // falls die App jetzt geschlossen wird
   if (r) { const anteil = r.fertig ? 1 : klemme(app.rest / DT, 0, 1);
-    for (const f of r.figuren) { let s = app.figBild.get(f.id); if (!s) { s = baueFigur(f); app.figBild.set(f.id, s); } if (s.grp.visible) zeigeFigur(s, f, echt, anteil, r); }
+    for (const f of r.figuren) { let s = app.figBild.get(f.id); if (!s) { s = baueFigur(f); app.figBild.set(f.id, s); } if (s.grp.visible) zeigeFigur(s, f, lauf, anteil, r); }
     r.bauten.forEach((b, i) => zeigeBau(app.bauBild[i], b, echt)); zeigeAnzeige(); }
   // Strand leuchtet, solange man absetzen kann; rot, wenn daneben getippt wurde
   const kann = r && app.läuft && !r.fertig && r.rest() > 0, z = zone.userData; z.rot = Math.max(0, z.rot - echt);
