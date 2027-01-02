@@ -590,7 +590,7 @@ function zeigeFigur(s, f, dt, anteil, r) {
 }
 
 // Drache und Seeschlange (seit 10.12.): Höhe, Drehung, Tod und die Bewegung des Netzes (js/tierbewegung.js)
-const FLUG_HOEHE = 5.2;
+const FLUG_HOEHE = 5.2, FEUER_FLUG = 0.9;   // FEUER_FLUG (seit 2.1.): so lange bleibt der Drache im Bild noch in der Luft, wenn er Feuer speit (in den Regeln landet er im selben Augenblick)
 function zeigeTier(s, f, dt, a) {
   const lebt = f.zustand !== 'tot', k = 1 - Math.exp(-dt * 3);
   if (s.zeiger) { s.zeiger.visible = lebt; s.zeiger.position.y = s.zeigerY + s.hoehe + Math.sin(zeit * 4) * 0.25; s.zeiger.rotation.y = zeit * 2; if (lebt) s.puls.scale.setScalar(1 + 0.18 * Math.sin(zeit * 5)); }
@@ -601,9 +601,10 @@ function zeigeTier(s, f, dt, a) {
   const tot = lebt ? 0 : Math.min(1, s.totSeit / 1.4);
   if (s.tierArt === 'drache') {
     // fliegt: hoch über dem Feld, leicht auf und ab; Boden: landet; tot: stürzt und kippt zur Seite
-    const ziel = lebt && f.fliegt ? FLUG_HOEHE + Math.sin(zeit * 1.3) * 0.4 : 0;
+    s.feuerFlug = Math.max(0, (s.feuerFlug ?? 0) - dt); const oben = lebt && (f.fliegt || s.feuerFlug > 0);
+    const ziel = oben ? FLUG_HOEHE + Math.sin(zeit * 1.3) * 0.4 : 0;
     s.hoehe += (ziel - s.hoehe) * (lebt ? k : Math.min(1, dt * 4)); s.koerper.position.y = s.hoehe;
-    s.flug = (s.flug ?? 1) + ((f.fliegt && lebt ? 1 : 0) - (s.flug ?? 1)) * (1 - Math.exp(-dt * 4));
+    s.flug = (s.flug ?? 1) + ((oben ? 1 : 0) - (s.flug ?? 1)) * (1 - Math.exp(-dt * 4));
     s.koerper.rotation.x = lebt ? -0.12 * s.flug + 0.15 * s.feuerGlut : 0; s.koerper.rotation.z = 1.2 * tot;
     s.balken.position.y = a.hoehe + 0.4 + s.hoehe;
     if (s.licht) s.licht.intensity = lebt ? 14 + 60 * s.feuerGlut : 0;
@@ -742,7 +743,7 @@ const BEUTE_BILD = Object.fromEntries(Object.keys(ROH_BILD).map(k => [k, rohBild
 const _bogen = new THREE.Vector3(), _hand = new THREE.Vector3();
 // Feuer des Drachen: Flammen aus dem Maul schräg nach unten in die Richtung des Kegels, über gut eine halbe Sekunde
 function feuerStoss(e) {
-  const s = app.figBild.get(e.id); if (s) s.feuerGlut = 1;
+  const s = app.figBild.get(e.id); if (s) { s.feuerGlut = 1; s.feuerFlug = FEUER_FLUG; }
   const A = AUSSEHEN.drache, dx = Math.sin(e.r), dz = Math.cos(e.r), mx = e.x + dx * A.hoehe * A.maul[0], mz = e.z + dz * A.hoehe * A.maul[0], my = (s?.hoehe ?? FLUG_HOEHE) + A.hoehe * A.maul[1], n = grafik.stufe === 'sparsam' ? 12 : 24;
   beben(0.009); klang('feuer') || ton(90, 0.8, 'sawtooth', 0.08, 40);
   // Flammen als Strom vom Maul bis auf den Boden vor ihm (e.lang Meter weit): jedes Flämmchen startet irgendwo auf der
@@ -785,7 +786,8 @@ function fx(e) { // Ereignisse aus den Regeln ⇒ Bild und Ton
   else if (e.art === 'heil') { app.heilungen++; welle(e.x, e.z, 0x8affb0, EINHEITEN.seherin.reichweite); for (const id of e.ziele) { const g = r.figuren[id]; funken(g.x, 1.3, g.z, 0x9affc0, 3, 1.2); } klang('heil') || ton(780, 0.18, 'sine', 0.03, 1040); }
   // Drache (seit 10.12.): Feuerstoß in einem Kegel, Landung wirbelt Staub auf; Seeschlange taucht unter und auf
   else if (e.art === 'feuer') { app.feuerstoesse++; feuerStoss(e); }
-  else if (e.art === 'landung') { funken(e.x, 0.3, e.z, 0x9a8a78, 14, 3, true); wackel = Math.max(wackel, 0.3); klang('riese', { laut: 0.7 }); }
+  else if (e.art === 'landung') { const auf = () => { funken(e.x, 0.3, e.z, 0x9a8a78, 14, 3, true); wackel = Math.max(wackel, 0.3); klang('riese', { laut: 0.7 }); };   // Staub und Ton erst, wenn er im Bild aufsetzt
+    const warte = [...app.figBild.values()].some(s => s.feuerFlug > 0) ? (FEUER_FLUG + 0.5) * 1000 / Math.max(1, app.tempo) : 0; if (warte) setTimeout(auf, warte); else auf(); }
   else if (e.art === 'abheben') { funken(e.x, 0.3, e.z, 0x9a8a78, 10, 2.5, true); klang('fluegel'); }
   else if (e.art === 'tauch') { app.taucher++; welle(e.x, e.z, 0xd8fff4, 3.5); funken(e.x, 0.4, e.z - 1, 0xeefcff, 16, 3, true); klang('platsch') || ton(120, 0.3, 'triangle', 0.05, 60); if (!e.unten) klang('zischen', { laut: 0.8 }); }
   else if (e.art === 'daneben') { if (zeit - (app.danebenUhr ?? 0) > 1.2) { app.danebenUhr = zeit; const g = r.figuren[e.id]; schweb(e.x, e.z, g?.fliegt ? FLUG_HOEHE + 1 : 2.2, g?.fliegt ? T('in der Luft!') : T('abgetaucht!')); } }
